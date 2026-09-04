@@ -11,7 +11,7 @@ export function LibrarySection() {
             { term: <Ui>Workspaces</Ui>, body: "Folders for songs. Picking one selects it and takes you to Create so new songs land there." },
             { term: <Ui>Voices</Ui>, body: "Saved singers. My Voices and Favorites, sort, search and the Create Voice row." },
             { term: <Ui>Lyrics</Ui>, body: "Placeholder for lyric drafts. Coming soon." },
-            { term: <Ui>Styles</Ui>, body: "Placeholder for saved style prompts. Coming soon." },
+            { term: <Ui>Styles</Ui>, body: "Style prompts you saved from the Create form. Click one to load it into the Styles box and jump to Create, hover to rename or delete, search when the list gets long. The + button saves whatever is in the Styles box right now." },
             { term: <Ui>History</Ui>, body: "Every Create run with its stage, clip count and how long it took. In progress jobs have a Cancel button, finished ones an Open button." },
           ]}
         />
