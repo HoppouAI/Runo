@@ -102,6 +102,11 @@ export const lmFile: Record<LmSize, string> = {
   "4B": "acestep-5Hz-lm-4B-Q8_0",
 };
 
+export const coverRanges = {
+  context: { min: 0.35, span: 0.55 },
+  noise: { min: 0.1, span: 0.15 },
+};
+
 export const embeddingFile = "Qwen3-Embedding-0.6B-Q8_0";
 export const vaeFile = "vae-BF16";
 

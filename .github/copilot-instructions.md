@@ -45,5 +45,6 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 ## Suno to ACE mapping
 - Simple mode: caption = description, lyrics empty (or `[Instrumental]`), `lm_batch_size` = clips.
 - Advanced: caption = styles, lyrics = lyrics, `synth_batch_size` = clips when lyrics are given.
-- Weirdness 0..100 -> `lm_temperature` 0.5..1.2. Style Influence -> `lm_cfg_scale` 1..4 and `guidance_scale` 1..3 on non-turbo. Audio Influence -> `audio_cover_strength`. Vocal Gender appends `male vocals` / `female vocals` to the caption.
+- Weirdness 0..100 -> `lm_temperature` 0.5..1.2. Style Influence -> `lm_cfg_scale` 1..4 and `guidance_scale` 1..3 on non-turbo. Vocal Gender appends `male vocals` / `female vocals` to the caption.
+- Cover (`applyCoverTuning` in mapping.ts, ranges in `coverRanges` shared): Audio Influence -> `audio_cover_strength` 0.35..0.9 and `cover_noise_strength` 0.1..0.25 (0 at 0%). Turbo tiers raise `inference_steps` so ~8 steps survive the noise blend truncation (cap 20). Non-turbo tiers map Style Influence -> `guidance_scale` 5..10. Advanced overrides win.
 - Remaster = `cover-nofsq`, strength 0.35, `ref_latents` = source.
