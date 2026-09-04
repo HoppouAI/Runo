@@ -56,7 +56,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] help me write lyrics (lm inspire)
 - [ ] enhance style (lm format)
 - [ ] style suggestion chips
-- [ ] voices from song or upload as timbre reference
+- [x] voices from song or upload as timbre reference (Make a voice from the song menu, Create Voice dialog with record, upload or library pick, picker with favorites, search and sort, the saved 30 s reference rides along as ref_latents on every clip)
 - [ ] saved lyrics and saved styles
 
 ## Phase 7: stems (experimental, base model)
