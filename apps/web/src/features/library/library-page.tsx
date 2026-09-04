@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -10,6 +10,7 @@ import { LibrarySongs } from "./library-songs";
 import { LibraryPlaylists } from "./library-playlists";
 import { LibraryWorkspaces } from "./library-workspaces";
 import { LibraryHistory } from "./library-history";
+import { LibraryUploadButton } from "./library-upload-button";
 
 const tabs = [
   { value: "songs", label: "Songs" },
@@ -40,10 +41,7 @@ export function LibraryPage() {
       <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center">
         <h1 className="ml-6 py-4 text-3xl font-semibold tracking-tight">Library</h1>
         <div className="mr-6 flex items-center gap-2 py-4">
-          <Button variant="secondary" size="lg" className="px-4 py-2.5 text-xs" onClick={() => void navigate("/create")}>
-            <Plus size={16} strokeWidth={2} />
-            Audio
-          </Button>
+          <LibraryUploadButton />
           <Button variant={tab === "trash" ? "primary" : "secondary"} size="icon-lg" aria-label="Trash" aria-pressed={tab === "trash"} onClick={() => go(tab === "trash" ? "songs" : "trash")}>
             <Trash2 size={18} strokeWidth={1.75} />
           </Button>

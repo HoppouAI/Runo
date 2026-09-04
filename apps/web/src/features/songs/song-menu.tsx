@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { Download, FileAudio, ListEnd, ListPlus, ListMusic, MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2, Wand2, XCircle } from "lucide-react";
+import { Download, FileAudio, ListEnd, ListPlus, ListMusic, MoreHorizontal, Pencil, RotateCcw, Scissors, Sparkles, StepForward, Trash2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -27,6 +27,11 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
+  const canRemix = ready && song.hasLatent;
+  const remix = (mode: "cover" | "remaster" | "extend" | "replace") => () => {
+    attachAudio(song, mode);
+    void navigate("/create");
+  };
 
   const items: MenuItemSpec[] = trashed
     ? [
@@ -46,15 +51,11 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
             void navigate("/create");
           },
         },
-        {
-          label: "Cover this song",
-          icon: <Wand2 />,
-          disabled: !ready || !song.hasLatent,
-          onClick: () => {
-            attachAudio(song, "cover");
-            void navigate("/create");
-          },
-        },
+        { label: "Cover this song", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
+        { label: "Remaster", icon: <WandSparkles />, disabled: !canRemix, onClick: remix("remaster") },
+        { label: "Extend", icon: <StepForward />, disabled: !canRemix, onClick: remix("extend") },
+        { label: "Replace a section", icon: <Scissors />, disabled: !canRemix, onClick: remix("replace") },
+        { type: "separator" },
         { label: "Rename", icon: <Pencil />, onClick: onRename },
         { label: "Download MP3", icon: <Download />, disabled: !ready, onClick: () => download(`${songAudioUrl(song.id)}?download`, `${song.title}.mp3`) },
         {
