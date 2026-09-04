@@ -39,7 +39,7 @@ export function PlayerSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Song details panel" body="The info button in the player bar opens a panel on the right for whatever is playing.">
+      <GuideSection title="Song details panel" body="The info button in the player bar opens a panel on the right for whatever is playing. Clicking a song row in the Library points the panel at that song instead, until you play something else.">
         <Bullets
           items={[
             <>Art, then play count, like, dislike and download pills, then the title and its model.</>,
