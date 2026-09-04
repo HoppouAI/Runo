@@ -23,7 +23,7 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
         <header className="flex flex-col gap-1">
           <h2 className="text-base font-medium text-foreground-primary">Gemini</h2>
           <p className="text-xs text-foreground-tertiary">
-            Uploaded songs get their lyrics transcribed by Gemini when a key is set, which is far more accurate than the built in engine, and recognized songs get their real title. Uses Gemini 3.5 Flash-Lite and falls back to 3.1 Flash-Lite, then 3.8 Flash, when Google is busy.
+            Uploaded songs get their lyrics transcribed by Gemini when a key is set, which is far more accurate than the built in engine, and recognized songs get their real title. The Enhance and Write lyrics helpers on the Create page can also use Gemini, pick that under Writing helpers on the General tab. Uses Gemini 3.5 Flash-Lite and falls back to 3.1 Flash-Lite, then 3.8 Flash, when Google is busy.
           </p>
         </header>
 
@@ -76,7 +76,7 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
             </div>
 
             <div className="flex items-center justify-between text-xs text-foreground-tertiary">
-              <span>Used only for audio transcription when importing songs.</span>
+              <span>Used for transcribing imported songs and, if you choose it, the writing helpers.</span>
               <a
                 href="https://aistudio.google.com/apikey"
                 target="_blank"
