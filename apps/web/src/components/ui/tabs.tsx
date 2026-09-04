@@ -19,7 +19,7 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, ariaLab
         aria-label={ariaLabel}
         className={cn(
           "relative isolate flex items-center",
-          variant === "pill" ? "h-10 rounded-full p-0.75 glass-border" : "gap-1 border-b border-border-primary",
+          variant === "pill" ? "h-10 rounded-full p-0.75 glass-border" : "overflow-x-auto border-b border-border-primary scrollbar-hide",
         )}
       >
         {tabs.map((tab) => (
@@ -28,8 +28,10 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, ariaLab
             value={tab.value}
             disabled={tab.disabled}
             className={cn(
-              "relative z-10 flex flex-1 items-center justify-center gap-2 whitespace-nowrap px-3 text-sm font-medium text-foreground-primary outline-none transition-colors select-none data-disabled:opacity-40",
-              variant === "pill" ? "h-8.5 rounded-[1.25rem]" : "h-10 text-foreground-tertiary hover:text-foreground-primary data-selected:text-foreground-primary",
+              "relative z-10 flex items-center justify-center gap-2 whitespace-nowrap outline-none transition-colors select-none data-disabled:opacity-40",
+              variant === "pill"
+                ? "h-8.5 flex-1 rounded-[1.25rem] px-3 text-sm font-medium text-foreground-primary"
+                : "h-11 px-4 py-3 text-sm leading-5 font-normal tracking-[0.02em] text-foreground-secondary hover:text-foreground-primary data-selected:text-foreground-primary",
             )}
           >
             {tab.label}

@@ -44,7 +44,10 @@ export function useServerEvents() {
     const dispatch = (event: ServerEvent) => {
       if (event.type === "toast") toast[event.level](event.message);
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
-      if (event.type === "song" || event.type === "songRemoved") void client.invalidateQueries({ queryKey: ["songs"] });
+      if (event.type === "song" || event.type === "songRemoved") {
+        void client.invalidateQueries({ queryKey: ["songs"] });
+        void client.invalidateQueries({ queryKey: ["playlists"] });
+      }
       if (event.type === "job") void client.invalidateQueries({ queryKey: ["jobs"] });
       handlers.forEach((h) => h(event));
     };
