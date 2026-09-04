@@ -78,7 +78,7 @@ export function LyricsCard() {
       collapsed={collapsed}
       onToggle={() => toggleCard("lyrics")}
       height={height}
-      minHeight={60}
+      minHeight={100}
       onHeightChange={(h) => setHeight("lyrics", h)}
       actions={
         <>
@@ -110,7 +110,7 @@ export function LyricsCard() {
         spellCheck={false}
         className={cn(cardTextarea, "pt-1 disabled:opacity-60")}
       />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-transparent to-background-secondary/90" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background-secondary/90" />
       <CardCounter count={lyrics.length} max={5000} visible={focused} />
     </ResizableCard>
   );
