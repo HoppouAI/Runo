@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { GpuBackend, LmSize, ModelTier } from "./engine";
 import { Solver } from "./ace";
+import { AssistProvider } from "./assist";
 
 export const AdvancedOverrides = z.object({
   steps: z.number().int().min(0).max(200).default(0),
@@ -25,6 +26,8 @@ export const Settings = z.object({
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
   geminiApiKey: z.string().max(200).default(""),
+  enhanceProvider: AssistProvider.default("engine"),
+  lyricsProvider: AssistProvider.default("engine"),
   advanced: AdvancedOverrides.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
@@ -41,6 +44,8 @@ export const SettingsPatch = z.object({
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),
   geminiApiKey: z.string().max(200),
+  enhanceProvider: AssistProvider,
+  lyricsProvider: AssistProvider,
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),

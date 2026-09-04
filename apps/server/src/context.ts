@@ -12,6 +12,7 @@ import { Pipeline } from "./engine/pipeline";
 import { Ingest } from "./engine/ingest";
 import { ProgressTracker } from "./engine/progress";
 import { Downloader } from "./setup/downloads";
+import { Assist } from "./assist/assist";
 
 export type AppContext = {
   db: Db;
@@ -27,6 +28,7 @@ export type AppContext = {
   pipeline: Pipeline;
   ingest: Ingest;
   downloader: Downloader;
+  assist: Assist;
 };
 
 export function createContext(): AppContext {
@@ -46,6 +48,7 @@ export function createContext(): AppContext {
   const pipeline = new Pipeline(engine, events, songs, jobs, progress);
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
   const downloader = new Downloader(events, () => engine.modelsChanged());
+  const assist = new Assist(engine, settings);
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, engine, progress, pipeline, ingest, downloader };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, engine, progress, pipeline, ingest, downloader, assist };
 }
