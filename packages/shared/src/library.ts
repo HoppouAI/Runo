@@ -66,6 +66,12 @@ export const SavedStyle = z.object({
 });
 export type SavedStyle = z.infer<typeof SavedStyle>;
 
+export const SavedStylePatch = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  body: z.string().trim().min(1).max(1000).optional(),
+});
+export type SavedStylePatch = z.infer<typeof SavedStylePatch>;
+
 export const Upload = z.object({
   id: z.string(),
   name: z.string(),
@@ -77,5 +83,5 @@ export type Upload = z.infer<typeof Upload>;
 
 export const NameBody = z.object({ name: z.string().min(1).max(120) });
 export const TitleBodyText = z.object({ title: z.string().min(1).max(120), body: z.string().max(5000) });
-export const NameBodyText = z.object({ name: z.string().min(1).max(120), body: z.string().max(1000) });
+export const NameBodyText = z.object({ name: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(1000) });
 export const IdList = z.object({ ids: z.array(z.string()).min(1) });
