@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { BulkSongBody, SongPatch, SongQuery } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
-import { removeSongFiles } from "../audio/files";
+import { hasSongAudio, removeSongFiles } from "../audio/files";
+import { songPeaks } from "../audio/peaks";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -36,6 +37,13 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     const parent = song.parentId ? ctx.songs.get(song.parentId) : null;
     return c.json({ song, parent, children: ctx.songs.children(song.id) });
+  });
+
+  app.get("/:id/peaks", async (c) => {
+    const id = c.req.param("id");
+    if (!ctx.songs.get(id) || !hasSongAudio(id)) return notFound("audio");
+    c.header("cache-control", "private, max-age=31536000, immutable");
+    return c.json(await songPeaks(id));
   });
 
   app.patch("/:id", async (c) => {
