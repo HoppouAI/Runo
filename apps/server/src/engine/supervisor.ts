@@ -167,8 +167,17 @@ export class EngineSupervisor {
   private pushLog(line: string) {
     this.logs.push(line);
     if (this.logs.length > 500) this.logs.splice(0, this.logs.length - 500);
+    if (!this.logStream) this.openLogFile();
     this.logStream?.write(`${line}\n`);
     this.events.emit({ type: "log", line });
+  }
+
+  closeLogFile(): Promise<void> {
+    const stream = this.logStream;
+    this.logStream = null;
+    this.logs = [];
+    if (!stream) return Promise.resolve();
+    return new Promise((resolve) => stream.end(() => resolve()));
   }
 
   private openLogFile() {
