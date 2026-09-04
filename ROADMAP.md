@@ -25,18 +25,21 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] mapping.ts: Suno form to AceRequest
 - [x] pipeline: placeholders, /lm, /synth, save mp3 + vae, art, status events (peaks deferred to Phase 4 with the waveform card)
 - [x] /api/songs list, patch, delete, restore, media streaming with range
-- [x] ui kit: menu, tick slider, split pane, resizable card (dialog, popover, tooltip still to come)
+- [x] ui kit: menu, tick slider, split pane, resizable card, dialog (popover, tooltip still to come)
 - [x] create page: Simple and Advanced tabs, resizable lyrics and styles cards, more options, title, workspace, Create button, draggable form width
 - [x] song rows with chips, inline title edit, like/dislike, more menu
-- [x] player bar, queue store, shuffle, repeat (queue panel and keyboard shortcuts still to come)
+- [x] player bar, queue store, shuffle, repeat, queue side panel, keyboard shortcuts (space, arrows, shift+arrows, M, Q)
 - Layout matches suno.com/create measured at 1920x1080, see repo memory suno-ui-reference.md for the numbers
 
 ## Phase 3: library
-- [ ] library tabs: Songs, Playlists, Workspaces, Voices, Lyrics, Styles, History
-- [ ] filters, sort, search, list/grid, bulk select and actions, trash and restore
-- [ ] playlists CRUD, mosaic covers, reorder, play from playlist
-- [ ] song page with lineage and children
-- [ ] downloads: mp3 direct, wav via vae decode cache
+- [x] library tabs: Songs, Playlists, Workspaces, Voices, Lyrics, Styles, History (Voices, Lyrics, Styles show a coming soon state until Phase 6)
+- [x] filters, sort, search, workspace picker, bulk select and actions (like, add to playlist, move, trash, restore, delete forever), trash view with empty trash
+- [x] playlists CRUD, mosaic covers, add to playlist dialog, reorder, remove, play and shuffle from playlist
+- [x] song page with lineage card, children list, lyrics and details tabs, inline rename
+- [x] downloads: mp3 direct, wav decoded from the saved latents via /vae and cached under data/cache/wav
+- [x] workspaces tab: create, rename, archive, delete, open in Create
+- [x] history tab from the jobs table with cancel for running jobs
+- List view only for now, the grid toggle Suno has is skipped until someone asks
 
 ## Phase 4: audio conditioning
 - [ ] add audio: browse library, upload, record

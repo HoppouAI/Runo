@@ -24,8 +24,9 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 
 ## Conventions
 - Validation at the HTTP boundary only, via `parseBody`/`parseQuery` in `routes/validate.ts` with shared zod schemas.
-- Server pushes `ServerEvent`s over `GET /api/events` (SSE). Web listens in `lib/use-server-events.ts` and invalidates TanStack Query keys (`["songs"]`, `["jobs"]`, engine status).
-- Client state: TanStack Query for server data, Zustand for UI/player state, `persist` only for UI prefs.
+- Server pushes `ServerEvent`s over `GET /api/events` (SSE). Web listens in `lib/use-server-events.ts` and invalidates TanStack Query keys (`["songs"]`, `["jobs"]`, `["playlists"]`, engine status).
+- Client state: TanStack Query for server data, Zustand for UI/player state, `persist` only for UI prefs. Multi-select is `features/songs/selection-store.ts`, the floating `BulkBar` posts `POST /api/songs/bulk`.
+- Media: `/media/songs/:id.mp3` streams with Range (`?download` for attachment), `/media/songs/:id.wav` decodes the saved latent through the engine `/vae` and caches under `data/cache/wav`. `/media/art/:seed.svg` is procedural cover art.
 - Styling: Tailwind utilities with semantic tokens (`bg-background-secondary`, `text-foreground-tertiary`, `border-border-primary`, `text-accent-brand`). Radii default `rounded-xl`. Panels are `bg-background-secondary rounded-xl` on the `#101012` page. Active Create button uses the `aura` utility (orange to pink gradient).
 - Fonts: sans Hanken Grotesk, serif Instrument Serif (big titles, empty states), mono JetBrains Mono.
 - Icons: lucide-react, `size={16}` or `18`, `strokeWidth={1.75}`.
