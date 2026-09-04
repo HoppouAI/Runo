@@ -60,6 +60,7 @@ export function SongRow({ song, queue }: Props) {
   const selected = useSelection((s) => s.ids.includes(song.id));
   const anySelected = useSelection((s) => s.ids.length > 0);
   const toggleSelected = useSelection((s) => s.toggle);
+  const rangeTo = useSelection((s) => s.rangeTo);
   const showDetails = useUi((s) => s.showDetails);
   const inDetails = useUi((s) => s.detailsOpen && !s.queueOpen && (s.detailsSong ? s.detailsSong.id === song.id : current));
   const patch = usePatchSong();
@@ -72,7 +73,16 @@ export function SongRow({ song, queue }: Props) {
 
   const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, input, label, [role=menu]")) return;
+    if (e.shiftKey && anySelected) {
+      rangeTo(song.id, queue.map((s) => s.id));
+      return;
+    }
     showDetails(song);
+  };
+
+  const onSelectClick = (e: MouseEvent<HTMLInputElement>) => {
+    if (e.shiftKey) rangeTo(song.id, queue.map((s) => s.id));
+    else toggleSelected(song.id);
   };
 
   const onPlay = () => {
@@ -109,12 +119,13 @@ export function SongRow({ song, queue }: Props) {
         className={cn("group flex h-27.5 items-center justify-between gap-4 rounded-[1.25rem] p-3 transition-colors hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", (current || inDetails) && "bg-background-fog-thin", song.disliked && "opacity-60")}
         onClick={onRowClick}
         onDoubleClick={onPlay}
+        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       >
       <div className="flex min-w-0 items-center gap-4">
         <div className="relative -mr-3 -ml-2 size-4 shrink-0">
           {unplayed && <span aria-label="Not played yet" role="img" className={cn("absolute inset-0 m-auto size-2 rounded-full bg-accent-brand transition-opacity group-hover:opacity-0", anySelected && "opacity-0")} />}
           <label className={cn("absolute inset-0 flex items-center justify-center transition-opacity", anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
-            <input type="checkbox" checked={selected} onChange={() => toggleSelected(song.id)} aria-label={`Select ${song.title}`} className="size-4 cursor-pointer accent-accent-brand" />
+            <input type="checkbox" checked={selected} onClick={onSelectClick} onChange={() => undefined} aria-label={`Select ${song.title}`} className="size-4 cursor-pointer accent-accent-brand" />
           </label>
         </div>
         <button
