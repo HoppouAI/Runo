@@ -9,6 +9,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { useCreateStore } from "@/features/create/create-store";
 import { usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
+import { useSelection } from "./selection-store";
 
 type Props = { song: Song; queue: Song[] };
 
@@ -42,6 +43,9 @@ export function SongRow({ song, queue }: Props) {
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
   const attachAudio = useCreateStore((s) => s.attachAudio);
+  const selected = useSelection((s) => s.ids.includes(song.id));
+  const anySelected = useSelection((s) => s.ids.length > 0);
+  const toggleSelected = useSelection((s) => s.toggle);
   const patch = usePatchSong();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(song.title);
@@ -83,6 +87,9 @@ export function SongRow({ song, queue }: Props) {
       onDoubleClick={onPlay}
     >
       <div className="flex min-w-0 items-center gap-4">
+        <label className={cn("-mr-3 -ml-2 flex size-4 shrink-0 items-center justify-center transition-opacity", anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
+          <input type="checkbox" checked={selected} onChange={() => toggleSelected(song.id)} aria-label={`Select ${song.title}`} className="size-4 cursor-pointer accent-accent-brand" />
+        </label>
         <button
           type="button"
           onClick={onPlay}

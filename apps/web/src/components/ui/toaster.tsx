@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type ToastItem = { id: number; level: "info" | "error"; message: string };
+type ToastItem = { id: number; level: "info" | "success" | "error"; message: string };
 
 type ToastState = {
   items: ToastItem[];
@@ -24,6 +24,7 @@ export const useToasts = create<ToastState>((set) => ({
 
 export const toast = {
   info: (message: string) => useToasts.getState().push("info", message),
+  success: (message: string) => useToasts.getState().push("success", message),
   error: (message: string) => useToasts.getState().push("error", message),
 };
 
@@ -41,7 +42,7 @@ export function Toaster() {
             item.level === "error" && "border-accent-error/40",
           )}
         >
-          <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", item.level === "error" ? "bg-accent-error" : "bg-accent-brand")} />
+          <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", item.level === "error" ? "bg-accent-error" : item.level === "success" ? "bg-accent-success" : "bg-accent-brand")} />
           <span className="flex-1 text-foreground-primary">{item.message}</span>
           <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss" className="text-foreground-tertiary hover:text-foreground-primary">
             <X size={14} />

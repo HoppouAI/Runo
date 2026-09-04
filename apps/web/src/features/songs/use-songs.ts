@@ -43,6 +43,21 @@ export function useWorkspaces() {
   });
 }
 
+export function useWorkspaceMutations() {
+  const client = useQueryClient();
+  const invalidate = () => {
+    void client.invalidateQueries({ queryKey: workspaceKeys.all });
+    void client.invalidateQueries({ queryKey: songKeys.all });
+  };
+  const create = useMutation({ mutationFn: (name: string) => api.post<Workspace>("/workspaces", { name }), onSuccess: invalidate });
+  const patch = useMutation({
+    mutationFn: ({ id, ...body }: { id: string; name?: string; archived?: boolean }) => api.patch<Workspace>(`/workspaces/${id}`, body),
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({ mutationFn: (id: string) => api.del(`/workspaces/${id}`), onSuccess: invalidate });
+  return { create, patch, remove };
+}
+
 export function useCreate() {
   const client = useQueryClient();
   return useMutation({

@@ -1,13 +1,22 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { Download, ListEnd, ListPlus, MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2, Wand2, XCircle } from "lucide-react";
+import { Download, FileAudio, ListEnd, ListPlus, ListMusic, MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2, Wand2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { songAudioUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useCreateStore } from "@/features/create/create-store";
+import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useSongAction } from "./use-songs";
+
+function download(href: string, name: string) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  a.click();
+}
 
 export function SongMenu({ song, onRename }: { song: Song; onRename: () => void }) {
   const navigate = useNavigate();
@@ -15,6 +24,7 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
   const { playNext, enqueue } = usePlayer.getState();
   const prefill = useCreateStore((s) => s.prefill);
   const attachAudio = useCreateStore((s) => s.attachAudio);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
 
@@ -26,6 +36,7 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
     : [
         { label: "Play next", icon: <ListEnd />, disabled: !ready, onClick: () => playNext(song) },
         { label: "Add to queue", icon: <ListPlus />, disabled: !ready, onClick: () => enqueue(song) },
+        { label: "Add to playlist", icon: <ListMusic />, disabled: !ready, onClick: () => setPlaylistOpen(true) },
         { type: "separator" },
         {
           label: "Reuse prompt",
@@ -45,15 +56,14 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
           },
         },
         { label: "Rename", icon: <Pencil />, onClick: onRename },
+        { label: "Download MP3", icon: <Download />, disabled: !ready, onClick: () => download(`${songAudioUrl(song.id)}?download`, `${song.title}.mp3`) },
         {
-          label: "Download MP3",
-          icon: <Download />,
-          disabled: !ready,
+          label: "Download WAV",
+          icon: <FileAudio />,
+          disabled: !ready || !song.hasLatent,
           onClick: () => {
-            const a = document.createElement("a");
-            a.href = `${songAudioUrl(song.id)}?download`;
-            a.download = `${song.title}.mp3`;
-            a.click();
+            toast.info("Decoding the WAV, the download starts when it is ready");
+            download(`/media/songs/${song.id}.wav`, `${song.title}.wav`);
           },
         },
         { type: "separator" },
@@ -69,13 +79,16 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
       ];
 
   return (
-    <Menu
-      items={items}
-      trigger={
-        <Button variant="standard" size="icon" aria-label="More options">
-          <MoreHorizontal size={16} strokeWidth={1.75} />
-        </Button>
-      }
-    />
+    <>
+      <Menu
+        items={items}
+        trigger={
+          <Button variant="standard" size="icon" aria-label="More options">
+            <MoreHorizontal size={16} strokeWidth={1.75} />
+          </Button>
+        }
+      />
+      <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
+    </>
   );
 }
