@@ -14,7 +14,7 @@ import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { StemsList, stemsOf } from "@/features/stems/stems-list";
 import { SongMeta } from "./song-meta";
 
-const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of", stem: "Stem of", layer: "Layered on" };
+const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of", edit: "Edit of", stem: "Stem of", layer: "Layered on" };
 
 export function SongPage() {
   const { id = "" } = useParams<{ id: string }>();

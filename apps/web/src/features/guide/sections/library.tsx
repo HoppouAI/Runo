@@ -41,7 +41,7 @@ export function LibrarySection() {
             <>Click anywhere else on the row to open that song in the details panel on the right without changing what is playing. Double click plays it. The panel goes back to following the player when you start another song.</>,
             <>A small pink dot to the left of the art marks songs you have not listened to yet. It disappears the first time the song plays.</>,
             <>Click the title to open the song page. Hover it for the pencil to rename inline, Enter saves, Escape cancels.</>,
-            <>After the title you see the model tier in small caps, a kind badge (Upload, Cover, Remaster, Extend, Edit) and a voice chip when one was used. The line under it is the style prompt, or the error when a song failed.</>,
+            <>After the title you see the model tier in small caps, a kind badge (Upload, Cover, Remaster, Extend, Edit, Stem, Layer) and a voice chip when one was used. The line under it is the style prompt, or the error when a song failed.</>,
             <>Like and dislike thumbs, a download button for the MP3, a Remix button that attaches the song as a cover source, and the three dot menu.</>,
             <>Right click anywhere on the row for the same menu. A checkbox appears on hover for multi select, shift click picks a whole run of rows.</>,
           ]}
@@ -53,7 +53,7 @@ export function LibrarySection() {
           head={["Entry", "Contains", "Notes"]}
           rows={[
             ["Remix", "Cover, Reuse Prompt, Voice", "Cover and Voice need a finished song with saved audio. Voice is off for instrumentals. Reuse Prompt loads the song's text and sliders back into Create."],
-            ["Edit", "Extend, Replace Section, Remaster, Get Stems, Add Stem", "The first three attach the song and open Create in that mode. Get Stems and Add Stem open their own dialogs, see Covers and edits."],
+            ["Edit", "Extend, Replace Section, Remaster, then Reverse, Adjust Speed, Fade In, Fade Out, then Get Stems, Add Stem", "The first three attach the song and open Create in that mode. The rest run on the spot or open a small dialog, see Covers and edits."],
             ["Download", "MP3, WAV", "WAV is decoded from the saved engine audio on demand and needs the engine running. A toast tells you when it starts."],
             ["Manage", "Song Details, Rename, Move to Workspace", "Song Details opens the full editor, see below."],
             ["Play Next, Add to Queue, Add to Playlist", "", "Queue entries live until you clear them. Add to Playlist can create a new playlist inline."],
