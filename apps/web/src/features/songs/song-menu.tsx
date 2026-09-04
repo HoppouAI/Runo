@@ -12,6 +12,7 @@ import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
 import { VoiceDialog } from "@/features/voices/voice-dialog";
 import { GetStemsDialog } from "@/features/stems/get-stems-dialog";
+import { AddStemDialog } from "@/features/stems/add-stem-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
 
@@ -34,6 +35,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [stemsOpen, setStemsOpen] = useState(false);
+  const [addStemOpen, setAddStemOpen] = useState(false);
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
@@ -86,6 +88,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
             { type: "separator" },
             { label: "Get Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
+            { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
           ],
         },
         { type: "separator" },
@@ -139,6 +142,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
       <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
       <VoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
       <GetStemsDialog song={song} open={stemsOpen} onOpenChange={setStemsOpen} />
+      <AddStemDialog song={song} open={addStemOpen} onOpenChange={setAddStemOpen} />
     </>
   );
 

@@ -166,6 +166,23 @@ export function CoversSection() {
           ]}
         />
       </GuideSection>
+
+      <GuideSection title="Add Stem" body="The opposite direction: describe a new part and the Studio model plays it along to the finished song.">
+        <Steps
+          items={[
+            <>
+              Song menu, <Path parts={["Edit", "Add Stem"]} />. Pick which part to add from the same twelve tracks.
+            </>,
+            <>
+              Describe it: instrument, sound, playing style and where it sits, like <Strong>funky wah guitar riff, syncopated, plays in the chorus</Strong>. The placeholder shows an example for each track. For Vocals or Backing Vocals you also write the lyrics the new voice sings.
+            </>,
+            <>Pick Studio or XL Studio and hit <Ui>Add</Ui>. One full render, same length, tempo and key as the source.</>,
+          ]}
+        />
+        <Note kind="info" title="What comes back">
+          A new row titled <Strong>Song (+ Guitar)</Strong> with a Layer badge. It is the whole song re rendered with the new part on top, not the part on its own. Want the part alone? Run Get Stems on the layered version and pull that track out.
+        </Note>
+      </GuideSection>
     </>
   );
 }
