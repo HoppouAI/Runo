@@ -1,10 +1,16 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import type { AppContext } from "../context";
 import { coverArtSvg } from "../audio/art";
 import { hasSongAudio, songAudioSize, songMp3Path } from "../audio/files";
+import { decodeSongWav } from "../audio/wav";
 import { notFound } from "./validate";
+
+function safeName(title: string) {
+  return title.replace(/[\\/:*?"<>|]+/g, "").trim() || "song";
+}
 
 function parseRange(header: string | undefined, size: number) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? "");
@@ -18,8 +24,28 @@ function parseRange(header: string | undefined, size: number) {
 export function mediaRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/songs/:file", (c) => {
-    const id = c.req.param("file").replace(/\.mp3$/, "");
+  app.get("/songs/:file", async (c) => {
+    const file = c.req.param("file");
+    if (file.endsWith(".wav")) {
+      const id = file.replace(/\.wav$/, "");
+      const song = ctx.songs.get(id);
+      if (!song || !song.hasLatent) return notFound("audio");
+      let path: string;
+      try {
+        path = await decodeSongWav(ctx.engine, id);
+      } catch (err) {
+        throw new HTTPException(503, { message: err instanceof Error ? err.message : "Could not decode this song" });
+      }
+      return new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, {
+        status: 200,
+        headers: {
+          "content-type": "audio/wav",
+          "content-length": String(statSync(path).size),
+          "content-disposition": `attachment; filename="${encodeURIComponent(safeName(song.title))}.wav"`,
+        },
+      });
+    }
+    const id = file.replace(/\.mp3$/, "");
     const song = ctx.songs.get(id);
     if (!song || !hasSongAudio(id)) return notFound("audio");
     const size = songAudioSize(id);
@@ -30,8 +56,7 @@ export function mediaRoutes(ctx: AppContext) {
       "cache-control": "private, max-age=31536000, immutable",
     };
     if (c.req.query("download") !== undefined) {
-      const safe = song.title.replace(/[\\/:*?"<>|]+/g, "").trim() || "song";
-      headers["content-disposition"] = `attachment; filename="${encodeURIComponent(safe)}.mp3"`;
+      headers["content-disposition"] = `attachment; filename="${encodeURIComponent(safeName(song.title))}.mp3"`;
     }
     if (!range) {
       headers["content-length"] = String(size);

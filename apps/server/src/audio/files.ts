@@ -40,4 +40,5 @@ export async function readLatent(id: string) {
 export async function removeSongFiles(id: string) {
   await rm(songMp3Path(id), { force: true });
   await rm(songVaePath(id), { force: true });
+  await rm(resolve(paths.wavCache, `${id}.wav`), { force: true });
 }

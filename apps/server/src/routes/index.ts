@@ -8,6 +8,7 @@ import { songRoutes } from "./songs";
 import { createRoutes } from "./create";
 import { jobRoutes } from "./jobs";
 import { workspaceRoutes } from "./workspaces";
+import { playlistRoutes } from "./playlists";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -20,5 +21,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/create", createRoutes(ctx));
   api.route("/jobs", jobRoutes(ctx));
   api.route("/workspaces", workspaceRoutes(ctx));
+  api.route("/playlists", playlistRoutes(ctx));
   return api;
 }

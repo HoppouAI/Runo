@@ -1,13 +1,35 @@
 import { Hono } from "hono";
-import { SongPatch, SongQuery } from "@opensuno/shared";
+import { BulkSongBody, SongPatch, SongQuery } from "@opensuno/shared";
 import type { AppContext } from "../context";
-import { notFound, parseBody, parseQuery } from "./validate";
+import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { removeSongFiles } from "../audio/files";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
 
   app.get("/", (c) => c.json(ctx.songs.list(parseQuery(c, SongQuery))));
+
+  app.post("/bulk", async (c) => {
+    const body = await parseBody(c, BulkSongBody);
+    if (body.action === "move" && !body.workspaceId) badRequest("workspaceId is required to move songs");
+    const ids = body.ids.filter((id) => ctx.songs.get(id));
+    for (const id of ids) {
+      if (body.action === "delete") {
+        ctx.songs.hardDelete(id);
+        await removeSongFiles(id);
+        ctx.events.emit({ type: "songRemoved", id });
+        continue;
+      }
+      const song =
+        body.action === "trash" ? ctx.songs.softDelete(id)
+        : body.action === "restore" ? ctx.songs.restore(id)
+        : body.action === "like" ? ctx.songs.update(id, { liked: true, disliked: false })
+        : body.action === "unlike" ? ctx.songs.update(id, { liked: false })
+        : ctx.songs.update(id, { workspaceId: body.workspaceId });
+      if (song) ctx.events.emit({ type: "song", song });
+    }
+    return c.json({ ok: true, count: ids.length });
+  });
 
   app.get("/:id", (c) => {
     const song = ctx.songs.get(c.req.param("id"));

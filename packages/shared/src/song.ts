@@ -63,6 +63,16 @@ export const SongPatch = z
   .partial();
 export type SongPatch = z.infer<typeof SongPatch>;
 
+export const BulkAction = z.enum(["trash", "restore", "delete", "like", "unlike", "move"]);
+export type BulkAction = z.infer<typeof BulkAction>;
+
+export const BulkSongBody = z.object({
+  ids: z.array(z.string()).min(1).max(500),
+  action: BulkAction,
+  workspaceId: z.string().optional(),
+});
+export type BulkSongBody = z.infer<typeof BulkSongBody>;
+
 export const SongSort = z.enum(["newest", "oldest", "title", "duration", "liked"]);
 export type SongSort = z.infer<typeof SongSort>;
 
