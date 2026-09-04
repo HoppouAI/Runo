@@ -4,6 +4,7 @@ import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
 import type { EngineSupervisor } from "./supervisor";
 import type { AudioParts } from "./client";
+import type { ProgressTracker } from "./progress";
 import { latentDuration, writeSongFiles } from "../audio/files";
 import { titleFrom, type Plan } from "./mapping";
 
@@ -24,6 +25,7 @@ export class Pipeline {
     private events: EventBus,
     private songs: SongsRepo,
     private jobs: JobsRepo,
+    private progress: ProgressTracker,
   ) {}
 
   enqueue(item: QueuedJob) {
@@ -63,24 +65,28 @@ export class Pipeline {
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
       this.engine.setBusy(false);
+      this.progress.end(item.job.id);
       this.running = null;
       void this.pump();
     }
   }
 
   private async run(item: QueuedJob, signal: AbortSignal) {
+    const { plan, songIds } = item;
+    const jobId = item.job.id;
+    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine");
     if (!this.engine.isReady()) {
       await this.engine.start();
       if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
     }
     const client = this.engine.client;
-    const { plan, songIds } = item;
     let requests: AceRequestInput[] = [];
     if (plan.needsLm) {
       this.stage(item, "lm");
       let first: AceRequest | null = null;
       for (const [i, songId] of songIds.entries()) {
         this.setSongStatus(songId, "planning");
+        this.progress.clip(jobId, i + 1);
         const req: AceRequestInput = first
           ? { ...plan.base, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed: -1 }
           : { ...plan.base, seed: -1 };
@@ -97,11 +103,13 @@ export class Pipeline {
       requests = [{ ...plan.base, synth_batch_size: songIds.length }];
     }
     this.stage(item, "synth");
+    this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
     const synthId = item.parts ? await client.submitSynth(requests[0] as AceRequestInput, item.parts) : await client.submitSynth(requests);
     const synthStatus = await client.wait(synthId, { signal });
     if (synthStatus !== "done") throw new Error(synthStatus === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
     this.stage(item, "post");
+    this.progress.phase(jobId, "save", "Saving the songs");
     const tracks = await client.resultTracks(synthId);
     for (const [i, songId] of songIds.entries()) {
       const track = tracks[i];

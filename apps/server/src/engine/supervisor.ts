@@ -7,6 +7,7 @@ import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
 import { coreModelsInstalled, engineInstalled, installedLmSizes, installedTiers } from "../setup/manifest";
 import { AceClient } from "./client";
+import type { ProgressTracker } from "./progress";
 
 const backendEnv: Record<GpuBackend, string | undefined> = {
   auto: undefined,
@@ -35,6 +36,7 @@ export class EngineSupervisor {
   constructor(
     private events: EventBus,
     private settings: SettingsRepo,
+    private progress: ProgressTracker,
   ) {
     this.client = new AceClient(`http://127.0.0.1:${config.enginePort}`);
     this.refreshInstallState();
@@ -158,16 +160,8 @@ export class EngineSupervisor {
       const line = raw.trim();
       if (!line) continue;
       this.pushLog(line);
-      this.parseProgress(line);
+      this.progress.parseLine(line);
     }
-  }
-
-  private parseProgress(line: string) {
-    const dit = /^\[DiT\] Step (\d+)\/(\d+)/.exec(line);
-    if (dit) return this.events.emit({ type: "progress", stage: "dit", step: Number(dit[1]), total: Number(dit[2]) });
-    const lm = /^\[LM-Phase(\d)\] Step (\d+),/.exec(line);
-    if (lm) return this.events.emit({ type: "progress", stage: "lm", step: Number(lm[2]), total: 0 });
-    if (/^\[VAE-Decode/.test(line)) this.events.emit({ type: "progress", stage: "vae", step: 0, total: 0 });
   }
 
   private pushLog(line: string) {

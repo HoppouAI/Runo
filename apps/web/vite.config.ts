@@ -1,9 +1,21 @@
-import { defineConfig } from "vite";
+import { defineConfig, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
 const apiTarget = process.env.OPENSUNO_API ?? "http://127.0.0.1:8787";
+
+const proxy: ProxyOptions = {
+  target: apiTarget,
+  changeOrigin: true,
+  configure: (server) => {
+    server.on("proxyRes", (proxyRes, _req, res) => {
+      proxyRes.on("close", () => {
+        if (!res.writableEnded) res.end();
+      });
+    });
+  },
+};
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -13,8 +25,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": { target: apiTarget, changeOrigin: true },
-      "/media": { target: apiTarget, changeOrigin: true },
+      "/api": proxy,
+      "/media": proxy,
     },
   },
 });

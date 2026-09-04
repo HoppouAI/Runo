@@ -2,8 +2,22 @@ import { z } from "zod";
 import { Song, Job } from "./song";
 import { EngineStatus, DownloadItem } from "./engine";
 
-export const ProgressStage = z.enum(["lm", "dit", "vae"]);
-export type ProgressStage = z.infer<typeof ProgressStage>;
+export const ProgressPhase = z.enum(["queued", "compose", "encode", "analyze", "render", "decode", "save"]);
+export type ProgressPhase = z.infer<typeof ProgressPhase>;
+
+export const Progress = z.object({
+  jobId: z.string(),
+  label: z.string(),
+  steps: z.array(ProgressPhase),
+  phase: ProgressPhase,
+  detail: z.string().default(""),
+  step: z.number().default(0),
+  total: z.number().default(0),
+  clip: z.number().default(1),
+  clips: z.number().default(1),
+  startedAt: z.string(),
+});
+export type Progress = z.infer<typeof Progress>;
 
 export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("song"), song: Song }),
@@ -12,7 +26,7 @@ export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("engine"), status: EngineStatus }),
   z.object({ type: z.literal("download"), item: DownloadItem }),
   z.object({ type: z.literal("log"), line: z.string() }),
-  z.object({ type: z.literal("progress"), stage: ProgressStage, step: z.number(), total: z.number() }),
+  z.object({ type: z.literal("progress"), progress: Progress.nullable() }),
   z.object({ type: z.literal("toast"), level: z.enum(["info", "error"]), message: z.string() }),
 ]);
 export type ServerEvent = z.infer<typeof ServerEvent>;

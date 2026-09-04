@@ -4,6 +4,7 @@ import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
 import type { EngineSupervisor } from "./supervisor";
+import type { ProgressTracker } from "./progress";
 import { toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { latentDuration, songMp3Path, songVaePath } from "../audio/files";
 
@@ -18,6 +19,7 @@ export class Ingest {
     private events: EventBus,
     private songs: SongsRepo,
     private jobs: JobsRepo,
+    private progress: ProgressTracker,
   ) {}
 
   enqueue(item: IngestItem) {
@@ -39,6 +41,7 @@ export class Ingest {
       this.events.toast("error", `Could not import the audio: ${message}`);
     } finally {
       await rm(item.sourcePath, { force: true });
+      this.progress.end(item.job.id);
       this.running = false;
       void this.pump();
     }
@@ -47,6 +50,7 @@ export class Ingest {
   private async run(item: IngestItem) {
     const { songId, sourcePath } = item;
     this.stage(item, "encode");
+    this.progress.begin(item.job, ["encode", "analyze", "save"], 1, "Converting the audio");
     this.setSong(songId, { status: "planning" });
     const [mp3, wav] = await Promise.all([toMp3(sourcePath), toWav48k(sourcePath)]);
     await writeFile(songMp3Path(songId), mp3);
@@ -65,16 +69,19 @@ export class Ingest {
     this.engine.setBusy(true);
     try {
       const client = this.engine.client;
+      this.progress.phase(item.job.id, "encode", "Encoding the audio for the engine");
       const encodeId = await client.submitVae({ audio: wav });
       const encodeStatus = await client.wait(encodeId);
       if (encodeStatus !== "done") throw new Error("The engine could not encode the audio");
       const { body: latent } = await client.resultRaw(encodeId);
       await writeFile(songVaePath(songId), latent);
       this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
+      this.progress.phase(item.job.id, "analyze", "Listening for lyrics, tempo and key");
       await this.understand(songId, latent);
     } finally {
       this.engine.setBusy(false);
     }
+    this.progress.phase(item.job.id, "save", "Saving the song");
     this.setSong(songId, { status: "done", error: "" });
     this.stage(item, "done");
   }
