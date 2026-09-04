@@ -67,3 +67,10 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory
+
+## Phase 9: linux and nix
+- [x] platform aware engine handling: win32 downloads the win64 build, linux runs a native ace-server, spawn and install checks switch on the platform
+- [x] `OPENSUNO_ENGINE` env override for the engine folder, `bin/acestep` stays the default
+- [x] flake.nix: dev shell with node, pnpm 10.33 and ffmpeg, `packages.acestep` builds the engine from source (CPU variants + Vulkan, runtime backend loading)
+- [x] verified end to end on NixOS with Vulkan: setup downloads models only, engine ready, song generated, mp3 and latent saved, peaks and media endpoints fine
+- CUDA on Linux is not built, the nix engine is CPU + Vulkan, picking CUDA in settings fails with a clear engine error

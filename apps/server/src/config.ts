@@ -25,7 +25,7 @@ export const paths = {
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
-  engine: resolve(config.binDir, "acestep"),
+  engine: resolve(env.OPENSUNO_ENGINE ?? resolve(config.binDir, "acestep")),
 };
 
 export function ensureDirs() {
