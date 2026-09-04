@@ -46,6 +46,7 @@ export function AddAudioRow() {
       <div className="grid h-14 w-full grid-cols-2 gap-px overflow-hidden rounded-full">
         <Menu
           align="start"
+          arrow={false}
           popupClassName="min-w-0 rounded-[10px] border-0 bg-background-tertiary p-0 shadow-[0_3px_5px_rgba(0,0,0,0.3)]"
           itemClassName="h-10 gap-2 rounded-none px-4 py-2 text-[15px] font-medium first:rounded-t-[10px] last:rounded-b-[10px]"
           items={[
