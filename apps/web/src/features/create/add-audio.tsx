@@ -7,6 +7,7 @@ import { useCreateStore } from "./create-store";
 import { LibraryPicker } from "./library-picker";
 import { RecordDialog } from "./record-dialog";
 import { useUploadAudio } from "./use-audio-source";
+import { VoicePickerDialog } from "@/features/voices/voice-slot";
 
 const segment = "flex h-full w-full items-center justify-center gap-1 bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick disabled:text-foreground-inactive disabled:hover:bg-background-fog-thin";
 
@@ -17,6 +18,7 @@ export function AddAudioRow() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [browse, setBrowse] = useState(false);
   const [record, setRecord] = useState(false);
+  const [voice, setVoice] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
 
   const send = (file: Blob, name: string) => {
@@ -58,7 +60,7 @@ export function AddAudioRow() {
             </button>
           }
         />
-        <button type="button" disabled className={segment} title="Voices arrive in a later update">
+        <button type="button" onClick={() => setVoice(true)} className={segment} aria-label="Add voice">
           <Mic2 size={16} strokeWidth={2} />
           Voice
         </button>
@@ -66,6 +68,7 @@ export function AddAudioRow() {
       <input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" className="hidden" onChange={(e) => onFile(e.target.files)} />
       <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} />
       <RecordDialog open={record} onOpenChange={setRecord} onDone={send} />
+      <VoicePickerDialog open={voice} onOpenChange={setVoice} />
     </>
   );
 }

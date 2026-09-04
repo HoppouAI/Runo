@@ -72,10 +72,10 @@ export class ProgressTracker {
     this.emit();
   }
 
-  clip(jobId: string, clip: number) {
+  clip(jobId: string, clip: number, detail?: string) {
     const p = this.current;
     if (!p || p.jobId !== jobId) return;
-    this.current = { ...p, clip, detail: p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail, step: 0, total: 0 };
+    this.current = { ...p, clip, detail: detail ?? (p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail), step: 0, total: 0 };
     this.emit();
   }
 

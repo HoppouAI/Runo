@@ -4,7 +4,7 @@ import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { planCreate, type Plan } from "../engine/mapping";
-import { readLatent } from "../audio/files";
+import { readLatent, readVoiceRef } from "../audio/files";
 import type { AudioParts } from "../engine/client";
 
 function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index: number): Song {
@@ -57,6 +57,12 @@ export function createRoutes(ctx: AppContext) {
       const latent = await readLatent(source.id);
       if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
       parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
+    }
+    if (req.voiceId) {
+      const voice = ctx.voices.get(req.voiceId);
+      const ref = voice ? await readVoiceRef(voice.id) : null;
+      if (!voice || !ref) return badRequest("That voice no longer exists, pick another one");
+      if (req.audio?.mode !== "remaster") parts = { ...(parts ?? {}), refLatents: ref };
     }
     const plan = planCreate(req, settings, source);
     if (!String(plan.base.caption ?? "").trim()) {

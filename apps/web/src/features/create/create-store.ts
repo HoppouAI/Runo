@@ -14,6 +14,7 @@ type Fields = {
   instrumental: boolean;
   title: string;
   workspaceId: string;
+  voiceId: string | null;
   vocalGender: VocalGender;
   weirdness: number;
   styleInfluence: number;
@@ -45,6 +46,7 @@ const blankFields: Fields = {
   instrumental: false,
   title: "",
   workspaceId: "default",
+  voiceId: null,
   vocalGender: "any",
   weirdness: 50,
   styleInfluence: 50,
@@ -97,6 +99,7 @@ export function isDirty(s: Fields) {
     s.instrumental ||
     s.title !== "" ||
     s.audio !== null ||
+    s.voiceId !== null ||
     optionsDirty(s)
   );
 }

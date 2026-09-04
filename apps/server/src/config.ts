@@ -20,6 +20,7 @@ export const paths = {
   db: resolve(config.dataDir, "opensuno.sqlite"),
   songs: resolve(config.dataDir, "songs"),
   uploads: resolve(config.dataDir, "uploads"),
+  voices: resolve(config.dataDir, "voices"),
   wavCache: resolve(config.dataDir, "cache", "wav"),
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   logs: resolve(config.dataDir, "logs"),

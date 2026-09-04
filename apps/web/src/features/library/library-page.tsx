@@ -9,6 +9,7 @@ import { useSelection } from "@/features/songs/selection-store";
 import { LibrarySongs } from "./library-songs";
 import { LibraryPlaylists } from "./library-playlists";
 import { LibraryWorkspaces } from "./library-workspaces";
+import { LibraryVoices } from "./library-voices";
 import { LibraryHistory } from "./library-history";
 import { LibraryUploadButton } from "./library-upload-button";
 
@@ -56,7 +57,7 @@ export function LibraryPage() {
         {tab === "playlists" && <LibraryPlaylists />}
         {tab === "workspaces" && <LibraryWorkspaces />}
         {tab === "history" && <LibraryHistory />}
-        {tab === "voices" && <EmptyState title="Voices" body="Save a voice from any song and reuse it on new ones. Coming in the audio update." />}
+        {tab === "voices" && <LibraryVoices />}
         {tab === "lyrics" && <EmptyState title="Lyrics" body="Keep lyric drafts here and drop them into the Create form. Coming soon." />}
         {tab === "styles" && <EmptyState title="Styles" body="Save style prompts you like and reuse them with one click. Coming soon." />}
       </div>
