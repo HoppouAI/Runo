@@ -4,6 +4,7 @@ import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
 import type { EngineSupervisor } from "./supervisor";
 import type { AudioParts } from "./client";
+import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { latentDuration, writeSongFiles } from "../audio/files";
 import { titleFrom, type Plan } from "./mapping";
@@ -105,12 +106,9 @@ export class Pipeline {
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
-    const synthId = item.parts ? await client.submitSynth(requests[0] as AceRequestInput, item.parts) : await client.submitSynth(requests);
-    const synthStatus = await client.wait(synthId, { signal });
-    if (synthStatus !== "done") throw new Error(synthStatus === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
+    const tracks = await this.synth(requests, item.parts, jobId, signal);
     this.stage(item, "post");
     this.progress.phase(jobId, "save", "Saving the songs");
-    const tracks = await client.resultTracks(synthId);
     for (const [i, songId] of songIds.entries()) {
       const track = tracks[i];
       if (!track) {
@@ -133,6 +131,24 @@ export class Pipeline {
     }
     const job = this.jobs.setStage(item.job.id, "done");
     if (job) this.events.emit({ type: "job", job });
+  }
+
+  private async synth(requests: AceRequestInput[], parts: AudioParts | null, jobId: string, signal: AbortSignal): Promise<TrackResult[]> {
+    const client = this.engine.client;
+    const runOne = async (request: AceRequestInput | AceRequestInput[]) => {
+      const id = parts ? await client.submitSynth(request, parts) : await client.submitSynth(request);
+      const status = await client.wait(id, { signal });
+      if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
+      return client.resultTracks(id);
+    };
+    if (!parts || requests.length === 1) return runOne(parts ? (requests[0] as AceRequestInput) : requests);
+    const tracks: TrackResult[] = [];
+    for (const [i, request] of requests.entries()) {
+      this.progress.phase(jobId, "render", `Rendering clip ${i + 1} of ${requests.length}`);
+      this.progress.clip(jobId, i + 1, `Rendering clip ${i + 1} of ${requests.length}`);
+      tracks.push(...(await runOne(request)));
+    }
+    return tracks;
   }
 
   private applyMetadata(songId: string, filled: AceRequest, plan: Plan) {

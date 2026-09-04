@@ -14,6 +14,7 @@ import { AddAudioRow } from "./add-audio";
 import { AudioCard, sourceReady } from "./audio-card";
 import { MoreOptionsCard } from "./more-options";
 import { DescriptionCard, LyricsCard, StylesCard } from "./text-cards";
+import { VoiceSlot } from "@/features/voices/voice-slot";
 
 const modeTabs: { value: CreateMode; label: string }[] = [
   { value: "simple", label: "Simple" },
@@ -61,6 +62,7 @@ export function CreateForm() {
       instrumental: s.instrumental,
       title: s.title,
       workspaceId: s.workspaceId,
+      voiceId: s.voiceId,
       vocalGender: s.vocalGender,
       weirdness: s.weirdness,
       styleInfluence: s.styleInfluence,
@@ -85,6 +87,7 @@ export function CreateForm() {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
           {s.audio ? <AudioCard /> : <AddAudioRow />}
+          <VoiceSlot />
           {s.mode === "simple" ? (
             <DescriptionCard />
           ) : (

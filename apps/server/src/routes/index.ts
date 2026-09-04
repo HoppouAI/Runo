@@ -10,6 +10,7 @@ import { jobRoutes } from "./jobs";
 import { workspaceRoutes } from "./workspaces";
 import { playlistRoutes } from "./playlists";
 import { uploadRoutes } from "./uploads";
+import { voiceRoutes } from "./voices";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -24,5 +25,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/workspaces", workspaceRoutes(ctx));
   api.route("/playlists", playlistRoutes(ctx));
   api.route("/uploads", uploadRoutes(ctx));
+  api.route("/voices", voiceRoutes(ctx));
   return api;
 }

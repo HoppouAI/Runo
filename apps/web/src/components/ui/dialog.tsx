@@ -14,6 +14,37 @@ type Props = {
   className?: string;
 };
 
+export function DialogShell({ open, onOpenChange, children, className, label }: { open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode; className?: string; label: string }) {
+  return (
+    <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
+      <BaseDialog.Portal>
+        <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <BaseDialog.Popup
+          aria-label={label}
+          className={cn(
+            "fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden bg-background-secondary text-foreground-primary shadow-2xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+            className,
+          )}
+        >
+          {children}
+        </BaseDialog.Popup>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
+  );
+}
+
+export function DialogClose({ className }: { className?: string }) {
+  return (
+    <BaseDialog.Close
+      render={
+        <Button variant="standard" size="icon" aria-label="Close" className={className}>
+          <X size={18} strokeWidth={1.75} />
+        </Button>
+      }
+    />
+  );
+}
+
 export function Dialog({ open, onOpenChange, title, description, children, footer, className }: Props) {
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>

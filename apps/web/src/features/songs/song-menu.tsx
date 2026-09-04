@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { Download, FileAudio, FileText, ListEnd, ListPlus, ListMusic, MoreHorizontal, Pencil, RotateCcw, Scissors, Sparkles, StepForward, Trash2, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { Download, FileAudio, FileText, ListEnd, ListPlus, ListMusic, Mic2, MoreHorizontal, Pencil, RotateCcw, Scissors, Sparkles, StepForward, Trash2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -9,6 +9,7 @@ import { songAudioUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useCreateStore } from "@/features/create/create-store";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
+import { VoiceDialog } from "@/features/voices/voice-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction } from "./use-songs";
 
@@ -27,6 +28,7 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
   const attachAudio = useCreateStore((s) => s.attachAudio);
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
@@ -57,6 +59,7 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
         { label: "Remaster", icon: <WandSparkles />, disabled: !canRemix, onClick: remix("remaster") },
         { label: "Extend", icon: <StepForward />, disabled: !canRemix, onClick: remix("extend") },
         { label: "Replace a section", icon: <Scissors />, disabled: !canRemix, onClick: remix("replace") },
+        { label: "Make a voice", icon: <Mic2 />, disabled: !canRemix || song.instrumental, onClick: () => setVoiceOpen(true) },
         { type: "separator" },
         { label: "Rename", icon: <Pencil />, onClick: onRename },
         { label: "Edit details", icon: <FileText />, disabled: !ready, onClick: () => setDetailsOpen(true) },
@@ -94,6 +97,7 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
       />
       <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
       <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
+      <VoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
     </>
   );
 }

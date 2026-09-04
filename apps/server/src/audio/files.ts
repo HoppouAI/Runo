@@ -37,6 +37,20 @@ export async function readLatent(id: string) {
   return readFile(file);
 }
 
+export function voiceRefPath(id: string) {
+  return resolve(paths.voices, `${id}.vae`);
+}
+
+export async function readVoiceRef(id: string) {
+  const file = voiceRefPath(id);
+  if (!existsSync(file)) return null;
+  return readFile(file);
+}
+
+export async function removeVoiceRef(id: string) {
+  await rm(voiceRefPath(id), { force: true });
+}
+
 export async function removeSongFiles(id: string) {
   await rm(songMp3Path(id), { force: true });
   await rm(songVaePath(id), { force: true });

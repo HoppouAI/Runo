@@ -25,11 +25,29 @@ export type Playlist = z.infer<typeof Playlist>;
 export const Voice = z.object({
   id: z.string(),
   name: z.string(),
+  description: z.string().default(""),
   sourceSongId: z.string().nullable(),
-  uploadId: z.string().nullable(),
+  sourceTitle: z.string().default(""),
+  artSeed: z.string(),
+  songCount: z.number().int().default(0),
+  favorite: z.boolean().default(false),
   createdAt: z.string(),
 });
 export type Voice = z.infer<typeof Voice>;
+
+export const VoiceCreate = z.object({
+  songId: z.string().min(1),
+  name: z.string().min(1).max(120),
+  description: z.string().max(1000).default(""),
+});
+export type VoiceCreate = z.infer<typeof VoiceCreate>;
+
+export const VoicePatch = z.object({
+  name: z.string().min(1).max(120).optional(),
+  description: z.string().max(1000).optional(),
+  favorite: z.boolean().optional(),
+});
+export type VoicePatch = z.infer<typeof VoicePatch>;
 
 export const SavedLyrics = z.object({
   id: z.string(),

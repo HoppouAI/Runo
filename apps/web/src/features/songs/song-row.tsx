@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useCreateStore } from "@/features/create/create-store";
+import { VoiceChip } from "@/features/voices/voice-chip";
 import { usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
@@ -141,6 +142,7 @@ export function SongRow({ song, queue }: Props) {
             {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status]}
           </p>
           <div className="mt-1 flex items-center gap-2">
+            <VoiceChip voiceId={song.voiceId} />
             <Button variant="standard" size="icon-xs" aria-label="Like" onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
               <ThumbsUp size={14} strokeWidth={1.75} fill={song.liked ? "currentColor" : "none"} />
             </Button>

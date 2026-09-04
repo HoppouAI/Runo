@@ -5,6 +5,7 @@ import { SongsRepo } from "./db/repos/songs";
 import { JobsRepo } from "./db/repos/jobs";
 import { WorkspacesRepo } from "./db/repos/workspaces";
 import { PlaylistsRepo } from "./db/repos/playlists";
+import { VoicesRepo } from "./db/repos/voices";
 import { EventBus } from "./events";
 import { EngineSupervisor } from "./engine/supervisor";
 import { Pipeline } from "./engine/pipeline";
@@ -20,6 +21,7 @@ export type AppContext = {
   jobs: JobsRepo;
   workspaces: WorkspacesRepo;
   playlists: PlaylistsRepo;
+  voices: VoicesRepo;
   engine: EngineSupervisor;
   progress: ProgressTracker;
   pipeline: Pipeline;
@@ -36,6 +38,7 @@ export function createContext(): AppContext {
   const jobs = new JobsRepo(db);
   const workspaces = new WorkspacesRepo(db);
   const playlists = new PlaylistsRepo(db);
+  const voices = new VoicesRepo(db);
   songs.markStaleAsFailed();
   jobs.markStaleAsFailed();
   const progress = new ProgressTracker(events);
@@ -44,5 +47,5 @@ export function createContext(): AppContext {
   const ingest = new Ingest(engine, events, songs, jobs, progress);
   const downloader = new Downloader(events);
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, engine, progress, pipeline, ingest, downloader };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, engine, progress, pipeline, ingest, downloader };
 }

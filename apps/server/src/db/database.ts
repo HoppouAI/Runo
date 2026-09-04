@@ -5,7 +5,18 @@ import { resolve } from "node:path";
 export type Db = DatabaseSync;
 export type Row = Record<string, string | number | bigint | null | Uint8Array>;
 
-const migrations: string[] = [];
+function addColumn(db: Db, table: string, column: string, ddl: string) {
+  const cols = (db.prepare(`PRAGMA table_info(${table})`).all() as Row[]).map((r) => String(r.name));
+  if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+}
+
+const migrations: ((db: Db) => void)[] = [
+  (db) => {
+    addColumn(db, "voices", "description", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "voices", "art_seed", "TEXT NOT NULL DEFAULT ''");
+  },
+  (db) => addColumn(db, "voices", "favorite", "INTEGER NOT NULL DEFAULT 0"),
+];
 
 export function openDatabase(file: string): Db {
   const db = new DatabaseSync(file);
@@ -14,8 +25,8 @@ export function openDatabase(file: string): Db {
   db.exec("PRAGMA busy_timeout = 5000");
   db.exec(readFileSync(resolve(import.meta.dirname, "schema.sql"), "utf8"));
   const current = Number((db.prepare("PRAGMA user_version").get() as Row).user_version ?? 0);
-  migrations.slice(current).forEach((sql, i) => {
-    db.exec(sql);
+  migrations.slice(current).forEach((run, i) => {
+    run(db);
     db.exec(`PRAGMA user_version = ${current + i + 1}`);
   });
   if (current < migrations.length) return db;

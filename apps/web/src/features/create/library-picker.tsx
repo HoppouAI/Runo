@@ -6,17 +6,17 @@ import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSongs } from "@/features/songs/use-songs";
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void };
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string };
 
 const kindLabel: Partial<Record<Song["kind"], string>> = { upload: "Upload", cover: "Cover", remaster: "Remaster", extend: "Extend", replace: "Edit" };
 
-export function LibraryPicker({ open, onOpenChange, onPick }: Props) {
+export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description = "Pick the song you want to cover, extend or edit." }: Props) {
   const [search, setSearch] = useState("");
   const songs = useSongs({ search, sort: "newest", pageSize: 100 });
   const items = (songs.data?.items ?? []).filter((s) => s.status === "done" && s.hasLatent);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Use a song from your library" description="Pick the song you want to cover, extend or edit." className="max-w-lg">
+    <Dialog open={open} onOpenChange={onOpenChange} title={title} description={description} className="max-w-lg">
       <label className="flex h-10 items-center gap-2 rounded-full bg-background-fog-thin px-4 text-sm focus-within:bg-background-fog-thick">
         <Search size={16} strokeWidth={1.75} className="shrink-0 text-foreground-tertiary" />
         <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your songs" aria-label="Search your songs" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-foreground-inactive" />
