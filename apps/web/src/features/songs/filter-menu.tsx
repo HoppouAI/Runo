@@ -1,0 +1,70 @@
+import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
+import type { SongFlag } from "@opensuno/shared";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import type { SongListState } from "./song-toolbar";
+
+const flagItems: { value: SongFlag; label: string }[] = [
+  { value: "liked", label: "Liked" },
+  { value: "disliked", label: "Disliked" },
+  { value: "uploads", label: "Uploads" },
+  { value: "songs", label: "Full songs" },
+  { value: "covers", label: "Covers" },
+  { value: "remasters", label: "Remasters" },
+  { value: "extensions", label: "Extensions" },
+  { value: "stems", label: "Stems" },
+  { value: "instrumental", label: "Instrumental" },
+  { value: "vocals", label: "With vocals" },
+];
+
+const itemClass = "flex h-9 cursor-default items-center gap-2.5 rounded-lg pr-2 pl-2.5 text-sm outline-none select-none data-highlighted:bg-background-glass-thick";
+
+function Row({ checked, label, onChange }: { checked: boolean; label: string; onChange: (checked: boolean) => void }) {
+  return (
+    <BaseMenu.CheckboxItem checked={checked} onCheckedChange={onChange} closeOnClick={false} className={itemClass}>
+      <span className="flex-1">{label}</span>
+      <BaseMenu.CheckboxItemIndicator className="text-foreground-primary">
+        <Check size={14} strokeWidth={2.5} />
+      </BaseMenu.CheckboxItemIndicator>
+    </BaseMenu.CheckboxItem>
+  );
+}
+
+export function FilterMenu({ state, onChange }: { state: SongListState; onChange: (patch: Partial<SongListState>) => void }) {
+  const count = state.flags.length + (state.hideDisliked ? 1 : 0) + (state.hideStems ? 1 : 0);
+  const toggle = (flag: SongFlag) => (checked: boolean) => onChange({ flags: checked ? [...state.flags.filter((f) => f !== flag), flag] : state.flags.filter((f) => f !== flag) });
+  return (
+    <BaseMenu.Root>
+      <BaseMenu.Trigger
+        render={
+          <Button variant={count > 0 ? "primary" : "standard"} size="md" className="whitespace-nowrap">
+            <SlidersHorizontal size={16} strokeWidth={1.75} />
+            {count > 0 ? `Filters (${count})` : "Filters"}
+            <ChevronDown size={14} strokeWidth={2} className="-mr-1" />
+          </Button>
+        }
+      />
+      <BaseMenu.Portal>
+        <BaseMenu.Positioner align="start" side="bottom" sideOffset={6} className="z-50 outline-none">
+          <BaseMenu.Popup className={cn("popup min-w-52 p-1")}>
+            {flagItems.map((f) => (
+              <Row key={f.value} checked={state.flags.includes(f.value)} label={f.label} onChange={toggle(f.value)} />
+            ))}
+            <BaseMenu.Separator className="my-1 h-px bg-border-primary" />
+            <Row checked={state.hideDisliked} label="Hide disliked" onChange={(hideDisliked) => onChange({ hideDisliked })} />
+            <Row checked={state.hideStems} label="Hide stems" onChange={(hideStems) => onChange({ hideStems })} />
+            {count > 0 && (
+              <>
+                <BaseMenu.Separator className="my-1 h-px bg-border-primary" />
+                <BaseMenu.Item onClick={() => onChange({ flags: [], hideDisliked: false, hideStems: false })} className={cn(itemClass, "text-foreground-tertiary")}>
+                  Clear filters
+                </BaseMenu.Item>
+              </>
+            )}
+          </BaseMenu.Popup>
+        </BaseMenu.Positioner>
+      </BaseMenu.Portal>
+    </BaseMenu.Root>
+  );
+}

@@ -1,4 +1,4 @@
-import { Song, type SongQuery, type SongPage, type SongStatus } from "@opensuno/shared";
+import { Song, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@opensuno/shared";
 import { bool, nowIso, num, str, type Db, type Row } from "../database";
 
 const columns = [
@@ -92,6 +92,32 @@ const sortSql: Record<SongQuery["sort"], string> = {
   liked: "liked DESC, created_at DESC",
 };
 
+const kindFlags: Partial<Record<SongFlag, string[]>> = {
+  uploads: ["upload"],
+  songs: ["song"],
+  covers: ["cover"],
+  remasters: ["remaster"],
+  extensions: ["extend", "replace"],
+  stems: ["stem", "layer"],
+};
+
+function flagClauses(query: SongQuery, params: Record<string, string | number>) {
+  const where: string[] = [];
+  const flags = new Set(query.flags);
+  const kinds = query.flags.flatMap((f) => kindFlags[f] ?? []);
+  if (kinds.length) {
+    kinds.forEach((k, i) => (params[`kind${i}`] = k));
+    where.push(`kind IN (${kinds.map((_, i) => `$kind${i}`).join(", ")})`);
+  }
+  if (flags.has("liked")) where.push("liked = 1");
+  if (flags.has("disliked")) where.push("disliked = 1");
+  if (flags.has("instrumental")) where.push("instrumental = 1");
+  if (flags.has("vocals")) where.push("instrumental = 0");
+  if (query.hideDisliked && !flags.has("disliked")) where.push("disliked = 0");
+  if (query.hideStems && !flags.has("stems")) where.push("kind NOT IN ('stem', 'layer')");
+  return where;
+}
+
 export class SongsRepo {
   constructor(private db: Db) {}
 
@@ -130,7 +156,7 @@ export class SongsRepo {
       where.push("workspace_id = $workspaceId");
       params.workspaceId = query.workspaceId;
     }
-    if (query.hideDisliked) where.push("disliked = 0");
+    where.push(...flagClauses(query, params));
     if (query.search.trim()) {
       where.push("(title LIKE $search OR caption LIKE $search OR lyrics LIKE $search)");
       params.search = `%${query.search.trim()}%`;

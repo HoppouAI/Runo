@@ -1,15 +1,18 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, LayoutList, Search, SlidersHorizontal } from "lucide-react";
-import type { SongFilter, SongSort } from "@opensuno/shared";
+import { ChevronLeft, ChevronRight, LayoutList, Search } from "lucide-react";
+import type { SongFilter, SongFlag, SongSort } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { FilterMenu } from "./filter-menu";
 
 export type SongListState = {
   search: string;
   sort: SongSort;
   filter: SongFilter;
+  flags: SongFlag[];
   hideDisliked: boolean;
+  hideStems: boolean;
   page: number;
 };
 
@@ -21,15 +24,19 @@ const sortOptions: { value: SongSort; label: string }[] = [
   { value: "liked", label: "Liked first" },
 ];
 
-export const defaultQuickFilters: { value: SongFilter; label: string }[] = [
+export const defaultQuickFilters: { value: SongFlag; label: string }[] = [
   { value: "liked", label: "Liked" },
   { value: "uploads", label: "Uploads" },
   { value: "covers", label: "Covers" },
   { value: "extensions", label: "Edits" },
 ];
 
+export function toggleFlag(flags: SongFlag[], flag: SongFlag) {
+  return flags.includes(flag) ? flags.filter((f) => f !== flag) : [...flags, flag];
+}
+
 export function useSongListState(initial: Partial<SongListState> = {}) {
-  const [state, setState] = useState<SongListState>({ search: "", sort: "newest", filter: "all", hideDisliked: true, page: 1, ...initial });
+  const [state, setState] = useState<SongListState>({ search: "", sort: "newest", filter: "all", flags: [], hideDisliked: true, hideStems: false, page: 1, ...initial });
   const update = useCallback((patch: Partial<SongListState>) => setState((s) => ({ ...s, page: 1, ...patch })), []);
   const setPage = useCallback((page: number) => setState((s) => ({ ...s, page: Math.max(1, page) })), []);
   return { state, update, setPage };
@@ -39,7 +46,7 @@ type Props = {
   state: SongListState;
   onChange: (patch: Partial<SongListState>) => void;
   onPage: (page: number) => void;
-  quickFilters?: { value: SongFilter; label: string }[];
+  quickFilters?: { value: SongFlag; label: string }[];
   placeholder?: string;
   className?: string;
   children?: ReactNode;
@@ -58,23 +65,16 @@ export function SongToolbar({ state, onChange, onPage, quickFilters = defaultQui
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-foreground-inactive"
         />
       </label>
-      <Button variant={state.hideDisliked ? "primary" : "standard"} size="md" onClick={() => onChange({ hideDisliked: !state.hideDisliked })} className="whitespace-nowrap">
-        <SlidersHorizontal size={16} strokeWidth={1.75} />
-        {state.hideDisliked ? "Filters (1)" : "Filters"}
-      </Button>
+      <FilterMenu state={state} onChange={onChange} />
       <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} />
-      {quickFilters.map((f) => (
-        <Button
-          key={f.value}
-          variant={state.filter === f.value ? "primary" : "secondary"}
-          size="md"
-          className="h-10 p-2.5 text-xs"
-          aria-pressed={state.filter === f.value}
-          onClick={() => onChange({ filter: state.filter === f.value ? "all" : f.value })}
-        >
-          {f.label}
-        </Button>
-      ))}
+      {quickFilters.map((f) => {
+        const on = state.flags.includes(f.value);
+        return (
+          <Button key={f.value} variant={on ? "primary" : "secondary"} size="md" className="h-10 p-2.5 text-xs" aria-pressed={on} onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}>
+            {f.label}
+          </Button>
+        );
+      })}
       {children}
       <div className="ml-auto flex items-center gap-2 text-xs">
         <Button variant="standard" size="icon" aria-label="Previous page" disabled={state.page <= 1} onClick={() => onPage(state.page - 1)} className="p-2.5">

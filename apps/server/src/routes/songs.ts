@@ -52,6 +52,8 @@ export function songRoutes(ctx: AppContext) {
     const patch = await parseBody(c, SongPatch);
     if (patch.liked) patch.disliked = false;
     if (patch.disliked) patch.liked = false;
+    if (patch.lyrics !== undefined && patch.instrumental === undefined) patch.instrumental = /^\s*\[instrumental\]\s*$/i.test(patch.lyrics);
+    if (patch.vocalLanguage !== undefined) patch.vocalLanguage = patch.vocalLanguage.trim().toLowerCase();
     const song = ctx.songs.update(id, patch);
     if (song) ctx.events.emit({ type: "song", song });
     return c.json(song);
