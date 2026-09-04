@@ -1,4 +1,4 @@
-import { coverRanges, lmFile, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type TaskType, type TierInfo } from "@opensuno/shared";
+import { coverRanges, lmFile, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
 
 const genderTag: Record<CreateRequest["vocalGender"], string> = {
   any: "",
@@ -17,7 +17,10 @@ export type Plan = {
   caption: string;
   lyrics: string;
   instrumental: boolean;
+  tracks?: StemTrack[];
 };
+
+export class PlanError extends Error {}
 
 export function captionFor(req: CreateRequest) {
   const main = (req.mode === "simple" ? req.description : req.styles).trim();
@@ -151,9 +154,27 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.duration = source.duration;
       keepSourceText();
       return { ...plan, kind: "replace", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Edit)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    case "stems": {
+      const tracks = [...new Set(audio.tracks)];
+      if (tracks.length === 0) throw new PlanError("Pick at least one stem");
+      if (!tierInfo[plan.tier].stems) throw new PlanError("Stems need a Studio model, pick one in the dialog or download it under Settings");
+      base.task_type = "extract";
+      base.duration = source.duration;
+      base.caption = source.caption || "full mix";
+      base.lyrics = source.instrumental ? "[Instrumental]" : source.lyrics;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = source.vocalLanguage;
+      return { ...plan, kind: "stem", taskType: "extract", needsLm: false, clips: tracks.length, tracks, title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: source.instrumental };
+    }
     default:
       return plan;
   }
+}
+
+export function stemTitle(source: string, track: StemTrack) {
+  return `${source} (${stemLabels[track]})`;
 }
 
 export function titleFrom(lyrics: string, caption: string, fallback: string) {
