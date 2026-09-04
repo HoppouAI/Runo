@@ -50,6 +50,8 @@ const modelBytes: Record<string, number> = {
   "acestep-v15-base-Q8_0": 2549527936,
   "acestep-v15-xl-turbo-Q8_0": 5305828736,
   "acestep-v15-xl-sft-Q8_0": 5305828704,
+  "acestep-v15-xl-sftturbo50-Q8_0": 5305828768,
+  "acestep-v15-xl-base-Q8_0": 5305828704,
   "vae-BF16": 337420928,
 };
 

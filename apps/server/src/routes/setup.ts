@@ -54,6 +54,6 @@ export function setupRoutes(ctx: AppContext) {
 }
 
 function pickDefaultTier(tiers: ModelTier[]): ModelTier {
-  const order: ModelTier[] = ["fast", "xl-fast", "quality", "xl-quality", "studio"];
+  const order: ModelTier[] = ["fast", "xl-fast", "xl-blend", "quality", "xl-quality", "studio", "xl-studio"];
   return order.find((t) => tiers.includes(t)) ?? "fast";
 }

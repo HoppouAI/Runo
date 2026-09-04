@@ -40,7 +40,7 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - `lyrics: ""` means the LM writes lyrics, `"[Instrumental]"` means no vocals.
 - Repaint outpaints when `repainting_end` exceeds the source duration (Extend) and regenerates a range otherwise (Replace Section).
 - Latents are raw f32 little endian `[T, 64]` at 25 Hz, saved as `data/songs/<id>.vae`.
-- Model tiers in `packages/shared/src/engine.ts`: fast (turbo), quality (sft), xl-fast, xl-quality, studio (base, needed for stems).
+- Model tiers in `packages/shared/src/engine.ts`: fast (turbo), quality (sft), xl-fast, xl-blend (xl-sftturbo50 merge, flagged turbo in its GGUF), xl-quality, studio (base, needed for stems), xl-studio (xl-base).
 
 ## Suno to ACE mapping
 - Simple mode: caption = description, lyrics empty (or `[Instrumental]`), `lm_batch_size` = clips.
