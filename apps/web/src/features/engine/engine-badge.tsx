@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
 import { cn } from "@/lib/cn";
 import { useJobs } from "@/features/songs/use-songs";
-import { ProgressCard } from "./progress-card";
+import { ProgressPill } from "./progress-pill";
 import { useProgress } from "./progress-store";
 import { useEngineStatus } from "./use-engine";
 
@@ -31,7 +31,7 @@ export function EngineBadge({ collapsed }: { collapsed: boolean }) {
   const progress = synced ? live : (jobs.data?.progress ?? null);
   if (progress) {
     const queued = Math.max(0, (jobs.data?.active.length ?? 1) - 1);
-    return <ProgressCard progress={progress} collapsed={collapsed} queued={queued} />;
+    return <ProgressPill progress={progress} collapsed={collapsed} queued={queued} />;
   }
   const state = isError ? "error" : (data?.state ?? "stopped");
   const to = state === "missing" ? "/setup" : "/settings";

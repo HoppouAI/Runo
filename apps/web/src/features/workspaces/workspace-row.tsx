@@ -1,6 +1,7 @@
 import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { Workspace } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
+import { CountUp } from "@/components/ui/count-up";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
@@ -12,7 +13,6 @@ type Props = { workspace: Workspace; current: boolean; onOpen: () => void; onRen
 export function WorkspaceRow({ workspace, current, onOpen, onRename }: Props) {
   const { patch, remove } = useWorkspaceMutations();
   const isDefault = workspace.id === "default";
-  const count = workspace.songCount === 1 ? "1 song" : `${workspace.songCount} songs`;
 
   return (
     <div className={cn("group flex w-full items-center gap-4 rounded-2xl p-2 transition-colors hover:bg-background-fog-thin", current && "bg-background-fog-thin")}>
@@ -24,7 +24,7 @@ export function WorkspaceRow({ workspace, current, onOpen, onRename }: Props) {
             {isDefault && <span className="rounded-[0.5em] bg-background-fog-thin px-1 text-xs font-normal text-foreground-tertiary ring-1 ring-current/40 ring-inset">Default</span>}
           </span>
           <span className="truncate text-xs text-foreground-secondary">
-            {count}
+            <CountUp to={workspace.songCount} from={0} duration={0.8} /> {workspace.songCount === 1 ? "song" : "songs"}
             {workspace.lastActivityAt ? ` · ${formatRelative(workspace.lastActivityAt)}` : ""}
           </span>
         </span>

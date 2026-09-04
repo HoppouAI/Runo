@@ -108,7 +108,16 @@
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-pop-in: pop-in 160ms ease-out;
+  --animate-shine: shine 2s linear infinite;
 
+  @keyframes shine {
+    from {
+      background-position: 100% center;
+    }
+    to {
+      background-position: -100% center;
+    }
+  }
   @keyframes shimmer {
     0%,
     100% {

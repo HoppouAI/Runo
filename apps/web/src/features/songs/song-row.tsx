@@ -4,6 +4,7 @@ import type { Song } from "@opensuno/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
+import { ShinyText } from "@/components/ui/shiny-text";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
@@ -129,8 +130,8 @@ export function SongRow({ song, queue }: Props) {
               <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onKey} className="h-6 w-64 rounded-md bg-background-fog-thick px-1.5 text-sm font-medium outline-none" />
             ) : (
               <div className="group/title flex min-w-0 items-center gap-1 rounded-md transition-colors hover:bg-background-fog-thin">
-                <Link to={`/song/${song.id}`} className="truncate text-sm leading-4 font-medium hover:underline" onDoubleClick={(e) => e.stopPropagation()}>
-                  {song.title}
+                <Link to={`/song/${song.id}`} className="flex min-w-0 text-sm leading-4 font-medium hover:underline" onDoubleClick={(e) => e.stopPropagation()}>
+                  {busy ? <ShinyText text={song.title} /> : <span className="truncate">{song.title}</span>}
                 </Link>
                 <button type="button" aria-label="Edit title" onClick={() => setEditing(true)} className="w-0 overflow-hidden text-foreground-tertiary opacity-0 transition-[width,opacity] group-hover/title:w-5 group-hover/title:opacity-100">
                   <Pencil size={12} strokeWidth={2} />
