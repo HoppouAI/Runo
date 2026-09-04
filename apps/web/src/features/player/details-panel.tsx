@@ -11,6 +11,7 @@ import { useCreateStore } from "@/features/create/create-store";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
+import { StemsCard } from "@/features/stems/stems-list";
 
 const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio" };
 
@@ -92,6 +93,7 @@ function Details({ song }: { song: Song }) {
         )}
       </div>
       <SourceCard song={song} />
+      <StemsCard song={song} />
       <div className="relative">
         <div className="pr-6 text-sm leading-normal whitespace-pre-wrap">{lyrics || "No lyrics were written for this one."}</div>
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}

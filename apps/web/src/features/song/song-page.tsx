@@ -11,9 +11,10 @@ import { useCreateStore } from "@/features/create/create-store";
 import { SongMenu } from "@/features/songs/song-menu";
 import { SongRow } from "@/features/songs/song-row";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
+import { StemsList, stemsOf } from "@/features/stems/stems-list";
 import { SongMeta } from "./song-meta";
 
-const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of" };
+const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of", stem: "Stem of", layer: "Layered on" };
 
 export function SongPage() {
   const { id = "" } = useParams<{ id: string }>();
@@ -32,6 +33,8 @@ export function SongPage() {
   if (detail.isPending) return <div className="h-full rounded-xl bg-background-secondary" />;
   if (detail.isError || !detail.data) return <EmptyState title="Song not found" body="It may have been deleted." action={<Link to="/library">Back to library</Link>} />;
   const { song, parent, children } = detail.data;
+  const stems = stemsOf(children);
+  const others = children.filter((c) => c.kind !== "stem");
   const ready = song.status === "done";
   const isPlaying = current && playing;
 
@@ -144,11 +147,12 @@ export function SongPage() {
         ) : (
           <SongMeta song={song} detailed />
         )}
-        {children.length > 0 && (
+        {stems.length > 0 && <StemsList parent={song} stems={stems} className="mt-4" />}
+        {others.length > 0 && (
           <div className="flex flex-col gap-2 pt-4">
             <p className="px-3 text-xs font-medium tracking-wide text-foreground-tertiary uppercase">Made from this song</p>
-            {children.map((c) => (
-              <SongRow key={c.id} song={c} queue={children} />
+            {others.map((c) => (
+              <SongRow key={c.id} song={c} queue={others} />
             ))}
           </div>
         )}
