@@ -1,0 +1,111 @@
+import { Bullets, GuideSection, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
+
+export function CreateSection() {
+  return (
+    <>
+      <GuideSection title="Simple and Advanced" body="The two tabs at the top of the Create form decide how much you write yourself.">
+        <Terms
+          rows={[
+            {
+              term: <Ui>Simple</Ui>,
+              body: "One box, Song Description. Describe the vibe, story, genre and mood in plain words. The composer turns it into a full style prompt, structure and lyrics. Best when you have an idea but not the words.",
+            },
+            {
+              term: <Ui>Advanced</Ui>,
+              body: "Two boxes. Styles is the sound (genre, instruments, vocal type, mood, era, production). Lyrics is exactly what gets sung, with section tags. Best when you already know what you want.",
+            },
+          ]}
+        />
+        <P>
+          In Simple mode a <Ui>+ Lyrics</Ui> button lets you paste your own lyrics while still describing the song loosely. The <Ui>Instrumental</Ui> toggle on either card removes vocals entirely and greys out the lyrics box.
+        </P>
+      </GuideSection>
+
+      <GuideSection title="Writing a good style prompt" body="Styles is the single biggest lever. Specific beats vague, every time.">
+        <Bullets
+          items={[
+            <>
+              Combine dimensions: genre, mood, instruments, vocal character, era, production. <Strong>sad piano ballad, breathy female vocal, sparse strings, intimate, lo-fi warmth</Strong> lands far closer than <Strong>a sad song</Strong>.
+            </>,
+            <>Texture words work: warm, crisp, airy, punchy, raw, polished, muddy, bright.</>,
+            <>References work too: 80s synthwave, 90s grunge, modern trap, bedroom pop.</>,
+            <>
+              Do not put tempo, key or BPM in Styles. The composer picks them, and you can edit them afterwards in <Path parts={["Song menu", "Manage", "Song Details"]} />.
+            </>,
+            <>
+              Avoid contradictions like classical strings plus hardcore metal in one line. If you want both, describe an evolution: <Strong>starts as soft strings, turns into heavy metal halfway, ends as hip hop</Strong>.
+            </>,
+            <>The chips under the Styles box add a genre with one click, the refresh button rolls new suggestions.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Writing lyrics" body="Lyrics are a script for time, not just words.">
+        <P>Section tags in square brackets tell the model what each part is and how to perform it. Leave a blank line between sections.</P>
+        <Table
+          head={["Tag", "What it does"]}
+          rows={[
+            ["[Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Outro]", "Song structure. [Verse 1], [Verse 2] work too."],
+            ["[Chorus - anthemic], [Bridge - whispered]", "A dash after the tag adds a performance hint."],
+            ["[Guitar Solo], [Piano Interlude], [Drum Break]", "Instrumental sections inside a vocal song."],
+            ["[Build], [Drop], [Breakdown], [Fade Out]", "Energy changes and endings."],
+            ["[Instrumental]", "No vocals at all. The Instrumental toggle writes this for you."],
+            ["(backing words)", "Text in parentheses is sung as background vocals or harmonies."],
+            ["WORDS IN CAPS", "Sung louder, shouted."],
+          ]}
+        />
+        <Bullets
+          items={[
+            <>Keep lines short enough to sing in one breath, and keep line lengths similar within a section.</>,
+            <>Stick to one image per song. Water, then fire, then flying in three verses reads as random.</>,
+            <>Leave the box empty and the composer writes lyrics that fit your Styles. Set the language under <Path parts={["Settings", "General", "Lyrics language"]} />.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="More Options" body="The sliders under the text cards. Hover the label for a hint, the small text on the right names the current zone.">
+        <Table
+          head={["Control", "What it changes", "Zones"]}
+          rows={[
+            ["Vocal Gender", "Adds male vocals or female vocals to the style prompt. Click again to clear.", "Male, Female"],
+            ["Weirdness", "How adventurous the composer gets with structure, melody and lyrics. Low is safe and predictable, high is chaotic.", "Very predictable, Safe, Expected results, Experimental, Chaotic"],
+            ["Style Influence", "How strictly the result follows your Styles text. On Quality and Studio models it also drives the diffusion guidance.", "Loose, Light, Moderate, Strong, Strict"],
+            ["Audio Influence", "Only with a Cover source. How much of the original survives. See the Covers section.", "Reimagined, Loose cover, Balanced, Faithful, Close to the original"],
+            ["Duration", "Target length in seconds, 30 to 480. Auto lets the composer decide. Hidden when a source song sets the length.", "Auto or a number"],
+          ]}
+        />
+        <Note kind="info" title="Defaults are the sweet spot">
+          Weirdness 50 and Style Influence 50 match the engine authors' defaults. The reset arrow on the card puts everything back. Songs remember what you used, open the details panel and hit Show More to see it.
+        </Note>
+      </GuideSection>
+
+      <GuideSection title="Everything else on the form">
+        <Terms
+          rows={[
+            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. Details in the Models section." },
+            { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Once attached, the card switches to Cover mode with a waveform." },
+            { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
+            { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
+            { term: "Save to", body: "The workspace the songs go into. Only shows a picker when you have more than one workspace." },
+            { term: "Clear All", body: "Trash icon next to Create. Wipes text, audio, voice and sliders back to defaults." },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="What happens after Create">
+        <Steps
+          items={[
+            <>The engine starts if it was stopped. The sidebar badge shows the phases: compose, render, decode, save.</>,
+            <>
+              Rows appear in the Library right away with a shimmer while they render. For text prompts the composer runs once per song, so each version gets its own lyrics and structure.
+            </>,
+            <>When a song finishes it gets a duration, art, a seed and the full request saved with it, so you can reproduce or tweak it later.</>,
+            <>
+              Failed songs stay in the list with the error. Use <Path parts={["Remix", "Reuse Prompt"]} /> on any song to load its text back into the form.
+            </>,
+          ]}
+        />
+      </GuideSection>
+    </>
+  );
+}

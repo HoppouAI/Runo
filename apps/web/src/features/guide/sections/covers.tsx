@@ -1,0 +1,146 @@
+import { coverRanges } from "@opensuno/shared";
+import { Bullets, GuideSection, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const ctxLow = pct(coverRanges.context.min);
+const ctxHigh = pct(coverRanges.context.min + coverRanges.context.span);
+const noiseLow = pct(coverRanges.noise.min);
+const noiseHigh = pct(coverRanges.noise.min + coverRanges.noise.span);
+
+export function CoversSection() {
+  return (
+    <>
+      <GuideSection title="Adding a source" body="Every cover, remaster, extend and edit starts from a song that has saved engine audio. Generated songs always do, uploads get it during import.">
+        <Terms
+          rows={[
+            { term: <Ui>Browse</Ui>, body: "Pick any finished song from your library. Only songs with saved audio show up." },
+            { term: <Ui>Upload</Ui>, body: "MP3, WAV, FLAC, OGG, M4A, AAC or WebM. The file is converted, encoded for the engine and analysed for style, tempo, key and lyrics before it can be used." },
+            { term: <Ui>Record</Ui>, body: "Capture from your microphone. Good for humming a melody or singing a hook you want built out." },
+            { term: "From a song", body: "Any song menu has Remix and Edit entries that attach that song and jump to Create with the right mode picked." },
+          ]}
+        />
+        <P>
+          The attached card shows the waveform, a play button and a mode picker. While an upload is still importing the card says what it is doing (Converting the audio, Encoding for the engine, Listening for style and lyrics) and Create waits.
+        </P>
+        <Note kind="info" title="Uploads and lyrics">
+          Without a Gemini key the engine guesses the lyrics of an upload and it is usually wrong. Add a key under <Path parts={["Settings", "Integrations"]} /> and uploads get properly transcribed, recognised songs even get their real title. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
+        </Note>
+      </GuideSection>
+
+      <GuideSection title="The four modes">
+        <Table
+          head={["Mode", "What it does", "Length", "Uses"]}
+          rows={[
+            ["Cover", "Keeps the song's structure, melody and rhythm, rebuilds everything else from your Styles and Lyrics.", "Same as source", "Genre swaps, new lyrics on a known tune, reinterpretations."],
+            ["Remaster", "Same song, cleaner render. Feeds the untouched source detail to the model and uses the source as its own timbre reference.", "Same as source", "Fixing a rough take, upgrading an old generation to a better model."],
+            ["Extend", "Continues the song after its end. Drag the marker on the waveform to choose how much to add, 10 seconds to 5 minutes.", "Source plus the extension", "Songs that stopped early, adding an outro or another verse."],
+            ["Replace Section", "Regenerates only the range between the two handles and keeps the rest untouched.", "Same as source", "A weak intro, a flubbed line, a section that needs different lyrics."],
+          ]}
+        />
+        <P>
+          Remaster, Extend and Replace reuse the source's Styles and Lyrics when you leave the boxes empty. Cover reuses the lyrics but expects a new Styles prompt, that is the whole point. To sing new words in an extended or replaced part, paste the full lyrics with the new section added, the engine reads the whole text and lines it up with the audio.
+        </P>
+      </GuideSection>
+
+      <GuideSection title="How Audio Influence works" body="One slider in More Options drives two engine controls at once.">
+        <Terms
+          rows={[
+            {
+              term: "Structure context",
+              body: `How many rendering steps look at the source. Runs from ${ctxLow} at the left to ${ctxHigh} at the right, so even Reimagined keeps the song form.`,
+            },
+            {
+              term: "Melody retention",
+              body: `The source is blended into the starting noise so the tune survives. Runs from ${noiseLow} to ${noiseHigh}, the range the engine authors recommend. Zero on the slider turns it off completely for a pure restyle.`,
+            },
+          ]}
+        />
+        <Table
+          head={["Slider", "Zone", "Expect"]}
+          rows={[
+            ["0 to 19", "Reimagined", "Song form and rough chord movement survive, melody and arrangement are new. Big genre jumps like country to metal."],
+            ["20 to 39", "Loose cover", "Recognisable hooks, everything else reinterpreted. Pop to jazz, rock to electronic."],
+            ["40 to 59", "Balanced", "The default. Melody and phrasing follow the original, sound and instruments follow your Styles."],
+            ["60 to 79", "Faithful", "Close melody, close arrangement, new timbre. Rock to indie rock, changing the singer."],
+            ["80 to 100", "Close to the original", "Nearly a remaster with a style tint. Use Remaster instead if you want it identical."],
+          ]}
+        />
+        <Note kind="tip" title="Rule of thumb">
+          The further apart source and target genres are, the lower the slider. If the result still sounds like the original genre, lower it. If you cannot recognise the song any more, raise it.
+        </Note>
+      </GuideSection>
+
+      <GuideSection title="Which model for covers" body="Every model can cover. They differ in what you can tune and how faithfully they follow.">
+        <Table
+          head={["Model", "Behaviour on covers", "Pick it when"]}
+          rows={[
+            [
+              "Fast, XL Fast, XL Blend",
+              "8 real steps, no guidance control. Style Influence does nothing to the render here. OpenSuno automatically asks for extra steps so melody retention does not eat into the 8.",
+              "You want to roll many variations quickly. XL Fast sounds cleanest.",
+            ],
+            [
+              "Quality, XL Quality",
+              "50 steps with guidance. Style Influence maps to guidance 5 to 10, so a high value forces the new genre through even at high Audio Influence. Best detail and lyric accuracy.",
+              "The cover drifts from your Styles, or the vocals miss lines on Fast models.",
+            ],
+            [
+              "Studio, XL Studio",
+              "The untuned base model. Follows melody and chord progression most literally, sounds a little rawer. The only models that can also do stems and layering.",
+              "The tune must stay recognisable, or the result feeds a remaster or stems later.",
+            ],
+          ]}
+        />
+        <Note kind="warning" title="Turn Steps back to Auto">
+          If <Path parts={["Settings", "Advanced", "Diffusion steps"]} /> is set to a number, Quality and Studio covers run that many steps instead of 50. Leave it on Auto unless you are deliberately trading quality for time.
+        </Note>
+      </GuideSection>
+
+      <GuideSection title="The best cover recipe">
+        <Steps
+          items={[
+            <>
+              Attach the source and switch the form to <Ui>Advanced</Ui>. Write Styles for the <Strong>target</Strong> sound, not the source. Genre, instruments, vocal style, energy. <Strong>heavy metal, heavily distorted guitars, double bass drums, powerful screaming male vocals, fast, dark</Strong>.
+            </>,
+            <>Leave Lyrics empty to keep the original words, or paste new ones with the same section layout to change what is sung over the same melody.</>,
+            <>
+              Start with <Ui>Audio Influence</Ui> at 50 and <Ui>Style Influence</Ui> at 50. Set <Ui>Songs per Create</Ui> to 2 or more in General settings.
+            </>,
+            <>Run it on XL Fast first. It takes seconds and tells you whether the prompt and slider are in the right zone.</>,
+            <>Too much of the old genre left: lower Audio Influence by 15. Cannot hear the song any more: raise it by 15. Target genre too weak: switch to XL Quality and raise Style Influence to 80.</>,
+            <>
+              Happy with the structure but not the sound? Send the cover itself through <Ui>Remaster</Ui> on Quality or Studio for a cleaner final render, or cover the cover for a second push in the same direction.
+            </>,
+            <>
+              Add a <Ui>Voice</Ui> if you want a specific singer on it. Voices work with every mode except Remaster.
+            </>,
+          ]}
+        />
+        <Bullets
+          items={[
+            <>
+              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
+            </>,
+            <>
+              Reuse a seed you liked by setting it under <Path parts={["Settings", "Advanced", "Seed"]} />, then change one thing at a time. Remember to put it back on random afterwards.
+            </>,
+            <>Covers of covers work, and are the way to make big jumps in two smaller hops when a single hop loses the song.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Extend and Replace tips">
+        <Bullets
+          items={[
+            <>
+              Extend shows the whole possible reach on the waveform. The lit part is the existing song, the marker is the new end. Default is your <Path parts={["Settings", "General", "Extend length"]} />.
+            </>,
+            <>Extensions carry the source's tempo, key and style, so a strong Styles change on Extend is a bad idea. Use Cover for that, then Extend the cover.</>,
+            <>Replace Section works on 3 seconds to 90 seconds. Give the handles a little slack on both sides so the join has room to blend.</>,
+            <>Both are also the way to fix a single bad line: replace just that section, with the corrected full lyrics in the Lyrics box.</>,
+          ]}
+        />
+      </GuideSection>
+    </>
+  );
+}
