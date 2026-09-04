@@ -57,8 +57,13 @@ export const SongPatch = z
     liked: z.boolean(),
     disliked: z.boolean(),
     workspaceId: z.string(),
-    caption: z.string(),
-    lyrics: z.string(),
+    caption: z.string().max(2000),
+    lyrics: z.string().max(7500),
+    instrumental: z.boolean(),
+    bpm: z.number().int().min(0).max(400),
+    keyscale: z.string().max(32),
+    timesignature: z.string().max(8),
+    vocalLanguage: z.string().max(8),
   })
   .partial();
 export type SongPatch = z.infer<typeof SongPatch>;
@@ -79,13 +84,22 @@ export type SongSort = z.infer<typeof SongSort>;
 export const SongFilter = z.enum(["all", "liked", "uploads", "covers", "extensions", "stems", "trash"]);
 export type SongFilter = z.infer<typeof SongFilter>;
 
+export const songFlags = ["liked", "disliked", "uploads", "songs", "covers", "remasters", "extensions", "stems", "instrumental", "vocals"] as const;
+export const SongFlag = z.enum(songFlags);
+export type SongFlag = z.infer<typeof SongFlag>;
+
+const queryBool = z.preprocess((v) => v === true || v === "true" || v === "1", z.boolean());
+const flagList = z.preprocess((v) => (typeof v === "string" ? v.split(",").filter(Boolean) : v), z.array(SongFlag));
+
 export const SongQuery = z.object({
   workspaceId: z.string().optional(),
   playlistId: z.string().optional(),
   search: z.string().default(""),
   sort: SongSort.default("newest"),
   filter: SongFilter.default("all"),
-  hideDisliked: z.coerce.boolean().default(false),
+  flags: flagList.default([]),
+  hideDisliked: queryBool.default(false),
+  hideStems: queryBool.default(false),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });
