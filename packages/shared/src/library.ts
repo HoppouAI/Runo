@@ -15,7 +15,7 @@ export const Playlist = z.object({
   name: z.string(),
   description: z.string().default(""),
   songCount: z.number().int().default(0),
-  coverSongIds: z.array(z.string()).default([]),
+  coverSeeds: z.array(z.string()).default([]),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
