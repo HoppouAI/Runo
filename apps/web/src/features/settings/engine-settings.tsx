@@ -1,4 +1,4 @@
-import { tierInfo, type Settings } from "@opensuno/shared";
+import { tierInfo, type LmSize, type ModelTier, type Settings } from "@opensuno/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -21,6 +21,10 @@ export function EngineSettings({ settings, update }: Props) {
   const busy = start.isPending || stop.isPending || restart.isPending || state === "starting";
   const installedTiers = setup.data?.installedTiers ?? [];
   const installedLm = setup.data?.installedLm ?? [];
+  const qualityOptions = setup.data?.qualityOptions;
+  const installedQualities = setup.data?.installedQualities ?? {};
+  const ditOptions = (tier: ModelTier) => qualityOptions?.dit[tier] ?? [];
+  const lmOptionsFor = (size: LmSize) => qualityOptions?.lm[size] ?? [];
 
   return (
     <>
@@ -37,10 +41,22 @@ export function EngineSettings({ settings, update }: Props) {
             }))}
           />
         </SettingsRow>
-        {!installedTiers.includes(settings.modelTier) && (
+        <SettingsRow title="Sound model quality" body="Bigger files and more video memory for the last bit of fidelity.">
+          <Select
+            ariaLabel="Sound model quality"
+            value={settings.modelQuality}
+            onChange={(v) => update({ modelQuality: v })}
+            options={ditOptions(settings.modelTier).map((o) => ({
+              value: o.quality,
+              label: o.quality,
+              description: (installedQualities[settings.modelTier] ?? []).includes(o.quality) ? "Installed" : `${o.sizeGb} GB`,
+            }))}
+          />
+        </SettingsRow>
+        {!(installedQualities[settings.modelTier] ?? []).includes(settings.modelQuality) && (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-accent-warning/10 px-4 py-3 text-sm text-foreground-secondary">
-            <span>The {tierInfo[settings.modelTier].label} model is not downloaded yet.</span>
-            <Button size="sm" variant="primary" disabled={download.isPending} onClick={() => download.mutate({ tiers: [settings.modelTier] })}>
+            <span>The {tierInfo[settings.modelTier].label} model at {settings.modelQuality} is not downloaded yet.</span>
+            <Button size="sm" variant="primary" disabled={download.isPending} onClick={() => download.mutate({ tiers: [settings.modelTier], modelQuality: settings.modelQuality })}>
               Download
             </Button>
           </div>
@@ -57,10 +73,22 @@ export function EngineSettings({ settings, update }: Props) {
             }))}
           />
         </SettingsRow>
-        {!installedLm.includes(settings.lmSize) && (
+        <SettingsRow title="Composer quality" body="Same tradeoff as the sound model, applied to the composer.">
+          <Select
+            ariaLabel="Composer quality"
+            value={settings.lmQuality}
+            onChange={(v) => update({ lmQuality: v })}
+            options={lmOptionsFor(settings.lmSize).map((o) => ({
+              value: o.quality,
+              label: o.quality,
+              description: (installedQualities[settings.lmSize] ?? []).includes(o.quality) ? "Installed" : `${o.sizeGb} GB`,
+            }))}
+          />
+        </SettingsRow>
+        {!(installedQualities[settings.lmSize] ?? []).includes(settings.lmQuality) && (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-accent-warning/10 px-4 py-3 text-sm text-foreground-secondary">
-            <span>This composer is not downloaded yet.</span>
-            <Button size="sm" variant="primary" disabled={download.isPending} onClick={() => download.mutate({ lm: settings.lmSize })}>
+            <span>This composer quality is not downloaded yet.</span>
+            <Button size="sm" variant="primary" disabled={download.isPending} onClick={() => download.mutate({ lm: settings.lmSize, lmQuality: settings.lmQuality })}>
               Download
             </Button>
           </div>

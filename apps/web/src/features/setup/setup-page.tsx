@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { tierInfo, type GpuBackend, type LmSize, type ModelTier } from "@opensuno/shared";
+import { modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier } from "@opensuno/shared";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { toast } from "@/components/ui/toaster";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { backendOptions, ChoiceCard, lmOptions, TierCards } from "./choices";
+import { backendOptions, ChoiceCard, lmOptions, QualityChips, TierCards } from "./choices";
 import { DownloadList } from "./download-list";
-import { useCancelDownloads, useFinishSetup, useSetupState, useStartPlan } from "./use-setup";
+import { useCancelDownloads, useFinishSetup, useSetupState, useSettings, useStartPlan } from "./use-setup";
 
 type Step = "backend" | "models" | "download" | "done";
 
@@ -22,6 +22,7 @@ const copy: Record<Step, { title: string; body: string }> = {
 export function SetupPage() {
   const navigate = useNavigate();
   const setup = useSetupState();
+  const settings = useSettings();
   const engine = useEngineStatus();
   const startPlan = useStartPlan();
   const cancel = useCancelDownloads();
@@ -30,6 +31,12 @@ export function SetupPage() {
   const [backend, setBackend] = useState<GpuBackend>("auto");
   const [tiers, setTiers] = useState<ModelTier[]>(["fast"]);
   const [lm, setLm] = useState<LmSize>("1.7B");
+  const [ditQualityPick, setDitQualityPick] = useState<ModelQuality | null>(null);
+  const [lmQualityPick, setLmQualityPick] = useState<ModelQuality | null>(null);
+  const ditQuality = ditQualityPick ?? settings.data?.modelQuality ?? "Q8_0";
+  const lmQuality = lmQualityPick ?? settings.data?.lmQuality ?? "Q8_0";
+  const qualityOptions = setup.data?.qualityOptions;
+  const installedQualities = setup.data?.installedQualities ?? {};
 
   const downloads = setup.data?.downloads ?? [];
   const pending = downloads.filter((d) => d.state === "pending" || d.state === "downloading");
@@ -44,11 +51,18 @@ export function SetupPage() {
     if (step === "download" && allDone) setStep("done");
   }, [allDone, step]);
 
-  const lmGb = lmOptions.find((o) => o.value === lm)?.sizeGb ?? 0;
-  const totalGb = (tiers.reduce((n, t) => n + tierInfo[t].sizeGb, 0) + lmGb + 1.1).toFixed(1);
+  const ditGb = (tier: ModelTier) => qualityOptions?.dit[tier]?.find((o) => o.quality === ditQuality)?.sizeGb ?? tierInfo[tier].sizeGb;
+  const composerGb = qualityOptions?.lm[lm]?.find((o) => o.quality === lmQuality)?.sizeGb ?? lmOptions.find((o) => o.value === lm)?.sizeGb ?? 0;
+  const totalGb = (tiers.reduce((n, t) => n + ditGb(t), 0) + composerGb + 1.1).toFixed(1);
+  const ditChipOptions = () => {
+    const wanted = tiers.length > 0 ? tiers : (Object.keys(tierInfo) as ModelTier[]);
+    const available = new Set<ModelQuality>();
+    for (const tier of wanted) for (const o of qualityOptions?.dit[tier] ?? []) available.add(o.quality);
+    return modelQualities.filter((quality) => available.has(quality));
+  };
 
   const begin = () =>
-    startPlan.mutate({ backend, tiers, lm }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
+    startPlan.mutate({ backend, tiers, lm, modelQuality: ditQuality, lmQuality }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
 
   const complete = () => finish.mutate(undefined, { onSuccess: () => navigate("/create"), onError: (e) => toast.error(e.message) });
 
@@ -73,21 +87,33 @@ export function SetupPage() {
           <div className="flex flex-col gap-6">
             <section className="flex flex-col gap-2">
               <h2 className="text-sm font-medium text-foreground-secondary">Sound models</h2>
-              <TierCards value={tiers} onChange={setTiers} installed={setup.data?.installedTiers} />
+              <TierCards value={tiers} onChange={setTiers} quality={ditQuality} options={qualityOptions?.dit ?? {}} installedQualities={installedQualities} />
+              <div className="flex flex-col gap-1.5">
+                <h2 className="text-sm font-medium text-foreground-secondary">Sound model quality</h2>
+                <QualityChips value={ditQuality} onChange={setDitQualityPick} options={ditChipOptions()} />
+              </div>
             </section>
             <section className="flex flex-col gap-2">
               <h2 className="text-sm font-medium text-foreground-secondary">Composer (writes lyrics and plans the song)</h2>
               <div className="grid gap-2">
-                {lmOptions.map((o) => (
-                  <ChoiceCard
-                    key={o.value}
-                    selected={lm === o.value}
-                    onClick={() => setLm(o.value)}
-                    title={o.label}
-                    body={o.body}
-                    meta={setup.data?.installedLm.includes(o.value) ? "Installed" : `${o.sizeGb} GB`}
-                  />
-                ))}
+                {lmOptions.map((o) => {
+                  const installed = installedQualities[o.value] ?? [];
+                  const sizeGb = qualityOptions?.lm[o.value]?.find((q) => q.quality === lmQuality)?.sizeGb ?? o.sizeGb;
+                  return (
+                    <ChoiceCard
+                      key={o.value}
+                      selected={lm === o.value}
+                      onClick={() => setLm(o.value)}
+                      title={o.label}
+                      body={o.body}
+                      meta={installed.length > 0 ? `Installed · ${installed.join(", ")}` : `${sizeGb} GB`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <h2 className="text-sm font-medium text-foreground-secondary">Composer quality</h2>
+                <QualityChips value={lmQuality} onChange={setLmQualityPick} options={(qualityOptions?.lm[lm] ?? []).map((o) => o.quality)} />
               </div>
             </section>
           </div>

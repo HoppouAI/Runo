@@ -78,7 +78,7 @@ export function useEngineAction(action: "start" | "stop" | "restart") {
 export function useDownloadModels() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { tiers?: SetupPlan["tiers"]; lm?: SetupPlan["lm"] }) => api.post<{ items: DownloadItem[] }>("/setup/models", body),
+    mutationFn: (body: { tiers?: SetupPlan["tiers"]; lm?: SetupPlan["lm"]; modelQuality?: SetupPlan["modelQuality"]; lmQuality?: SetupPlan["lmQuality"] }) => api.post<{ items: DownloadItem[] }>("/setup/models", body),
     onSuccess: () => void client.invalidateQueries({ queryKey: setupKeys.state }),
   });
 }

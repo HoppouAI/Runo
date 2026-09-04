@@ -8,6 +8,10 @@ export const lmSizes = ["0.6B", "1.7B", "4B"] as const;
 export const LmSize = z.enum(lmSizes);
 export type LmSize = z.infer<typeof LmSize>;
 
+export const modelQualities = ["Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0", "BF16"] as const;
+export const ModelQuality = z.enum(modelQualities);
+export type ModelQuality = z.infer<typeof ModelQuality>;
+
 export const gpuBackends = ["auto", "cuda", "vulkan", "cpu"] as const;
 export const GpuBackend = z.enum(gpuBackends);
 export type GpuBackend = z.infer<typeof GpuBackend>;
@@ -28,7 +32,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     tier: "fast",
     label: "Fast",
     blurb: "8 step turbo model, a full song in seconds",
-    dit: "acestep-v15-turbo-Q8_0",
+    dit: "acestep-v15-turbo",
     steps: 8,
     turbo: true,
     stems: false,
@@ -38,7 +42,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     tier: "quality",
     label: "Quality",
     blurb: "50 step model, cleaner mixes and vocals",
-    dit: "acestep-v15-sft-Q8_0",
+    dit: "acestep-v15-sft",
     steps: 50,
     turbo: false,
     stems: false,
@@ -48,7 +52,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     tier: "xl-fast",
     label: "XL Fast",
     blurb: "4B turbo model, richer sound, needs more VRAM",
-    dit: "acestep-v15-xl-turbo-Q8_0",
+    dit: "acestep-v15-xl-turbo",
     steps: 8,
     turbo: true,
     stems: false,
@@ -58,7 +62,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     tier: "xl-quality",
     label: "XL Quality",
     blurb: "4B 50 step model, best audio quality",
-    dit: "acestep-v15-xl-sft-Q8_0",
+    dit: "acestep-v15-xl-sft",
     steps: 50,
     turbo: false,
     stems: false,
@@ -68,7 +72,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     tier: "studio",
     label: "Studio",
     blurb: "Base model that powers stems and layering",
-    dit: "acestep-v15-base-Q8_0",
+    dit: "acestep-v15-base",
     steps: 50,
     turbo: false,
     stems: true,
@@ -76,13 +80,45 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
   },
 };
 
-export const lmFile: Record<LmSize, string> = {
-  "0.6B": "acestep-5Hz-lm-0.6B-Q8_0",
-  "1.7B": "acestep-5Hz-lm-1.7B-Q8_0",
-  "4B": "acestep-5Hz-lm-4B-Q8_0",
+export const ditQualities: Record<ModelTier, ModelQuality[]> = {
+  fast: [...modelQualities],
+  quality: [...modelQualities],
+  "xl-fast": [...modelQualities],
+  "xl-quality": [...modelQualities],
+  studio: [...modelQualities],
 };
 
-export const embeddingFile = "Qwen3-Embedding-0.6B-Q8_0";
+export const lmQualities: Record<LmSize, ModelQuality[]> = {
+  "0.6B": ["Q8_0", "BF16"],
+  "1.7B": ["Q8_0", "BF16"],
+  "4B": ["Q5_K_M", "Q6_K", "Q8_0", "BF16"],
+};
+
+export const embeddingQualities: ModelQuality[] = ["Q8_0", "BF16"];
+
+function qualityRank(quality: ModelQuality) {
+  return modelQualities.indexOf(quality);
+}
+
+export function resolveQuality(available: readonly ModelQuality[], wanted: ModelQuality): ModelQuality {
+  if (available.includes(wanted)) return wanted;
+  const sorted = available.slice().sort((a, b) => qualityRank(a) - qualityRank(b));
+  const lower = sorted.filter((q) => qualityRank(q) <= qualityRank(wanted));
+  return (lower.length > 0 ? lower[lower.length - 1] : sorted[0]) ?? wanted;
+}
+
+export function ditFile(tier: ModelTier, quality: ModelQuality) {
+  return `${tierInfo[tier].dit}-${resolveQuality(ditQualities[tier], quality)}`;
+}
+
+export function lmFileFor(size: LmSize, quality: ModelQuality) {
+  return `acestep-5Hz-lm-${size}-${resolveQuality(lmQualities[size], quality)}`;
+}
+
+export function embeddingFileFor(quality: ModelQuality) {
+  return `Qwen3-Embedding-0.6B-${resolveQuality(embeddingQualities, quality)}`;
+}
+
 export const vaeFile = "vae-BF16";
 
 export const EngineState = z.enum(["missing", "stopped", "starting", "ready", "busy", "error"]);
@@ -117,10 +153,18 @@ export const DownloadItem = z.object({
 });
 export type DownloadItem = z.infer<typeof DownloadItem>;
 
+export const QualityOption = z.object({
+  quality: ModelQuality,
+  sizeGb: z.number(),
+});
+export type QualityOption = z.infer<typeof QualityOption>;
+
 export const SetupPlan = z.object({
   backend: GpuBackend,
   tiers: z.array(ModelTier).min(1),
   lm: LmSize,
+  modelQuality: ModelQuality.default("Q8_0"),
+  lmQuality: ModelQuality.default("Q8_0"),
 });
 export type SetupPlan = z.infer<typeof SetupPlan>;
 
@@ -133,5 +177,10 @@ export const SetupState = z.object({
   vaeInstalled: z.boolean(),
   downloads: z.array(DownloadItem),
   downloading: z.boolean(),
+  qualityOptions: z.object({
+    dit: z.record(z.string(), z.array(QualityOption)),
+    lm: z.record(z.string(), z.array(QualityOption)),
+  }),
+  installedQualities: z.record(z.string(), z.array(ModelQuality)),
 });
 export type SetupState = z.infer<typeof SetupState>;
