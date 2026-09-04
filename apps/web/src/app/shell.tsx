@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 import { Sidebar } from "./sidebar";
 import { PlayerBar } from "@/features/player/player-bar";
 import { QueuePanel } from "@/features/player/queue-panel";
+import { DetailsPanel } from "@/features/player/details-panel";
 import { useKeyboardShortcuts } from "@/features/player/use-keyboard-shortcuts";
 import { Toaster } from "@/components/ui/toaster";
 import { useServerEvents } from "@/lib/use-server-events";
@@ -17,6 +18,7 @@ export function Shell() {
           <Outlet />
         </main>
         <QueuePanel />
+        <DetailsPanel />
       </div>
       <PlayerBar />
       <Toaster />
