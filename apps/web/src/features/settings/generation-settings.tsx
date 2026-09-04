@@ -1,8 +1,8 @@
 import type { Settings } from "@opensuno/shared";
 import { Select } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { SwitchRow } from "@/components/ui/switch";
 import { SettingsSection, SettingsRow } from "./settings-section";
+import { NumberSetting, TextSetting } from "./setting-input";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
@@ -28,10 +28,10 @@ export function GenerationSettings({ settings, update }: Props) {
           />
         </SettingsRow>
         <SettingsRow title="Lyrics language" body="Used when the composer writes the lyrics for you. Two letter code like en, es, ja. Leave empty to let the composer pick.">
-          <Input className="w-24 text-right" maxLength={8} value={settings.vocalLanguage} onChange={(e) => update({ vocalLanguage: e.target.value.trim().toLowerCase() })} />
+          <TextSetting ariaLabel="Lyrics language" maxLength={8} placeholder="auto" value={settings.vocalLanguage} normalize={(v) => v.trim().toLowerCase()} onCommit={(vocalLanguage) => update({ vocalLanguage })} />
         </SettingsRow>
-        <SettingsRow title="Extend length" body="Seconds added when you extend a song.">
-          <Input type="number" min={5} max={300} className="w-24 text-right" value={settings.extendSeconds} onChange={(e) => update({ extendSeconds: Number(e.target.value) || 60 })} />
+        <SettingsRow title="Extend length" body="Seconds added when you extend a song, 5 to 300.">
+          <NumberSetting ariaLabel="Extend length in seconds" min={5} max={300} value={settings.extendSeconds} onCommit={(extendSeconds) => update({ extendSeconds })} />
         </SettingsRow>
         <SettingsRow title="MP3 quality" body="Bitrate for the playback files. Downloads can also be WAV.">
           <Select
@@ -45,25 +45,25 @@ export function GenerationSettings({ settings, update }: Props) {
 
       <SettingsSection title="Advanced" body="Raw engine controls. Zero means let the model decide. These override the sliders on the Create page.">
         <SettingsRow title="Diffusion steps" body="8 for Fast models, 50 for Quality. More is slower.">
-          <Input type="number" min={0} max={200} className="w-24 text-right" value={adv.steps} onChange={(e) => setAdv({ steps: Number(e.target.value) || 0 })} />
+          <NumberSetting ariaLabel="Diffusion steps" min={0} max={200} value={adv.steps} onCommit={(steps) => setAdv({ steps })} />
         </SettingsRow>
         <SettingsRow title="Guidance" body="Prompt adherence for Quality models. Ignored by Fast models.">
-          <Input type="number" min={0} max={15} step={0.5} className="w-24 text-right" value={adv.guidance} onChange={(e) => setAdv({ guidance: Number(e.target.value) || 0 })} />
+          <NumberSetting ariaLabel="Guidance" min={0} max={15} step={0.5} value={adv.guidance} onCommit={(guidance) => setAdv({ guidance })} />
         </SettingsRow>
         <SettingsRow title="Shift" body="Timestep schedule shift. 3 for Fast, 1 for Quality.">
-          <Input type="number" min={0} max={10} step={0.5} className="w-24 text-right" value={adv.shift} onChange={(e) => setAdv({ shift: Number(e.target.value) || 0 })} />
+          <NumberSetting ariaLabel="Shift" min={0} max={10} step={0.5} value={adv.shift} onCommit={(shift) => setAdv({ shift })} />
         </SettingsRow>
         <SettingsRow title="Solver">
           <Select ariaLabel="Solver" value={adv.solver} onChange={(v) => setAdv({ solver: v })} options={solverOptions} />
         </SettingsRow>
         <SettingsRow title="Seed" body="Minus one picks a random seed for every song.">
-          <Input type="number" className="w-32 text-right" value={adv.seed} onChange={(e) => setAdv({ seed: Number(e.target.value) || -1 })} />
+          <NumberSetting ariaLabel="Seed" min={-1} max={2147483647} className="w-32" value={adv.seed} onCommit={(seed) => setAdv({ seed: Math.round(seed) })} />
         </SettingsRow>
         <SettingsRow title="Composer temperature" body="Overrides the Weirdness slider when not zero.">
-          <Input type="number" min={0} max={2} step={0.05} className="w-24 text-right" value={adv.lmTemperature} onChange={(e) => setAdv({ lmTemperature: Number(e.target.value) || 0 })} />
+          <NumberSetting ariaLabel="Composer temperature" min={0} max={2} step={0.05} value={adv.lmTemperature} onCommit={(lmTemperature) => setAdv({ lmTemperature })} />
         </SettingsRow>
         <SettingsRow title="Composer guidance" body="Overrides the Style Influence slider when not zero.">
-          <Input type="number" min={0} max={10} step={0.5} className="w-24 text-right" value={adv.lmCfg} onChange={(e) => setAdv({ lmCfg: Number(e.target.value) || 0 })} />
+          <NumberSetting ariaLabel="Composer guidance" min={0} max={10} step={0.5} value={adv.lmCfg} onCommit={(lmCfg) => setAdv({ lmCfg })} />
         </SettingsRow>
         <SwitchRow
           title="Let the composer rewrite the style prompt"

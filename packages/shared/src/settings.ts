@@ -29,4 +29,29 @@ export const Settings = z.object({
 export type Settings = z.infer<typeof Settings>;
 export type SettingsInput = z.input<typeof Settings>;
 
+export const SettingsPatch = z.object({
+  modelTier: ModelTier,
+  lmSize: LmSize,
+  backend: GpuBackend,
+  clipsPerCreate: z.number().int().min(1).max(4),
+  mp3Bitrate: z.number().int().min(96).max(320),
+  keepLoaded: z.boolean(),
+  extendSeconds: z.number().int().min(5).max(300),
+  vocalLanguage: z.string().max(8),
+  autoStartEngine: z.boolean(),
+  advanced: z
+    .object({
+      steps: z.number().int().min(0).max(200),
+      guidance: z.number().min(0).max(15),
+      shift: z.number().min(0).max(10),
+      solver: Solver,
+      seed: z.number().int(),
+      lmTemperature: z.number().min(0).max(2),
+      lmCfg: z.number().min(0).max(10),
+      useCotCaption: z.boolean(),
+    })
+    .partial(),
+}).partial();
+export type SettingsPatch = z.infer<typeof SettingsPatch>;
+
 export const defaultSettings: Settings = Settings.parse({});
