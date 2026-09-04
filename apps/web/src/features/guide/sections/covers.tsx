@@ -1,4 +1,4 @@
-import { coverRanges } from "@opensuno/shared";
+import { coverRanges, stemLabels, stemTracks } from "@opensuno/shared";
 import { Bullets, GuideSection, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -138,6 +138,31 @@ export function CoversSection() {
             <>Extensions carry the source's tempo, key and style, so a strong Styles change on Extend is a bad idea. Use Cover for that, then Extend the cover.</>,
             <>Replace Section works on 3 seconds to 90 seconds. Give the handles a little slack on both sides so the join has room to blend.</>,
             <>Both are also the way to fix a single bad line: replace just that section, with the corrected full lyrics in the Lyrics box.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Get Stems" body="Pull the vocals, drums, bass or any of twelve tracks out of a finished song as separate files.">
+        <Steps
+          items={[
+            <>
+              Open the song menu, <Path parts={["Edit", "Get Stems"]} />. Works on anything with saved engine audio, including uploads and covers.
+            </>,
+            <>
+              Pick stems. <Ui>Quick picks</Ui> give you Vocals only, Band (vocals, drums, bass, guitar, keyboard) or Everything, or tick exactly the ones you want in the grid: {stemTracks.map((t) => stemLabels[t]).join(", ")}.
+            </>,
+            <>Choose the model. Only <Ui>Studio</Ui> and <Ui>XL Studio</Ui> can do this, the button is greyed out with a download link until one of them is installed.</>,
+            <>
+              Hit <Ui>Get stems</Ui>. Each stem is a full 50 step render of the whole song, so budget a minute or two per stem on a mid range card. The sidebar card shows which stem it is on.
+            </>,
+          ]}
+        />
+        <Bullets
+          items={[
+            <>Stems land in the Library as their own rows titled after the source, like <Strong>My Song (Vocals)</Strong>, with a Stem badge. The Hide stems filter tucks them away.</>,
+            <>The source song gets a <Ui>Stems</Ui> block on its page and in the details panel: one row per stem with play, download and its own menu, plus <Ui>Download all</Ui> which zips every finished stem.</>,
+            <>There is no combined instrumental stem, the model only knows the twelve named tracks. For a backing track pull the parts you need and mix them, or extract Vocals and use it as a reference.</>,
+            <>Stems are generated, not subtracted. Timing follows the source exactly, but the waveform is a fresh render, so a stem will not phase cancel against the original.</>,
           ]}
         />
       </GuideSection>
