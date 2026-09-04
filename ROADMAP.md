@@ -44,6 +44,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 ## Phase 4: audio conditioning
 - [x] add audio: Browse (library picker), Upload (file input with progress), Record (MediaRecorder with level meter and preview), plus the + Audio button in the library
 - [x] upload pipeline: uploads become songs of kind upload, ffmpeg-static transcodes to mp3 for playback and 48k wav for the engine, /vae encode saves the latent, /understand fills caption, lyrics, bpm, key and language
+- [x] gemini lyric transcription for uploads: optional API key in Settings, sectioned JSON schema output, recognizes known songs, falls back from 3.5 Flash-Lite to 3.1 Flash-Lite to 3.8 Flash when busy, engine lyrics stay when no key is set
 - [x] audio condition card: real waveform from the peaks endpoint (ffmpeg decode, 400 buckets, cached), mode select, drag handles for Replace Section and an extend marker for Extend
 - [x] cover with audio influence, remaster, extend, replace section, reuse prompt (all reachable from the song menu too)
 - Verified live: mp3 upload imported with metadata, cover of the upload rendered end to end
