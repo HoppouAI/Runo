@@ -21,6 +21,7 @@ export const paths = {
   songs: resolve(config.dataDir, "songs"),
   uploads: resolve(config.dataDir, "uploads"),
   wavCache: resolve(config.dataDir, "cache", "wav"),
+  peaksCache: resolve(config.dataDir, "cache", "peaks"),
   tmp: resolve(config.dataDir, "tmp"),
   engine: resolve(config.binDir, "acestep"),
 };
