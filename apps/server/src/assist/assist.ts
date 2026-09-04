@@ -41,7 +41,8 @@ export class Assist {
       if (!lyrics) throw new AssistError("Gemini did not return any lyrics");
       return { lyrics, title: data.title.trim(), styles: tidyCaption(data.styles), provider: "gemini", model };
     }
-    const query = input.styles.trim() ? `${input.prompt.trim()}. Style: ${input.styles.trim()}` : input.prompt.trim();
+    const hint = styleHint(input.styles);
+    const query = hint ? `${input.prompt.trim()}. Style: ${hint}` : input.prompt.trim();
     const filled = await this.runLm({ lm_mode: "inspire", caption: query, lyrics: "", vocal_language: language }, settings, signal);
     const lyrics = filled.lyrics.trim();
     if (!lyrics) throw new AssistError("The composer did not write any lyrics, try a different request");
@@ -69,4 +70,9 @@ export class Assist {
 
 function tidyCaption(text: string) {
   return text.replace(/\s+/g, " ").replace(/^["'\s]+|["'\s]+$/g, "").trim();
+}
+
+function styleHint(styles: string) {
+  const first = tidyCaption(styles).split(/(?<=\.)\s/)[0] ?? "";
+  return first.length > 160 ? `${first.slice(0, 157).trimEnd()}...` : first;
 }

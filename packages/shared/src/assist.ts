@@ -9,6 +9,7 @@ export const EnhanceRequest = z.object({
   instrumental: z.boolean().default(false),
 });
 export type EnhanceRequest = z.infer<typeof EnhanceRequest>;
+export type EnhanceRequestInput = z.input<typeof EnhanceRequest>;
 
 export type EnhanceResult = { styles: string; provider: AssistProvider; model: string };
 
@@ -18,5 +19,6 @@ export const LyricsRequest = z.object({
   language: z.string().max(8).default(""),
 });
 export type LyricsRequest = z.infer<typeof LyricsRequest>;
+export type LyricsRequestInput = z.input<typeof LyricsRequest>;
 
 export type LyricsResult = { lyrics: string; title: string; styles: string; provider: AssistProvider; model: string };
