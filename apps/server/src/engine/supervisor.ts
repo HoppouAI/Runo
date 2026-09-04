@@ -5,7 +5,7 @@ import type { EngineState, EngineStatus, GpuBackend, Settings } from "@opensuno/
 import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
-import { coreModelsInstalled, engineInstalled, installedLmSizes, installedTiers } from "../setup/manifest";
+import { coreModelsInstalled, engineBinary, engineInstalled, installedLmSizes, installedTiers } from "../setup/manifest";
 import { AceClient } from "./client";
 import type { ProgressTracker } from "./progress";
 
@@ -89,7 +89,7 @@ export class EngineSupervisor {
     else delete env.GGML_BACKEND;
     this.openLogFile();
     this.pushLog(`[OpenSuno] ${new Date().toISOString()} starting ace-server ${args.join(" ")}${forced ? ` (GGML_BACKEND=${forced})` : ""}`);
-    const child = spawn(resolve(paths.engine, "ace-server.exe"), args, { cwd: paths.engine, env, windowsHide: true });
+    const child = spawn(engineBinary(), args, { cwd: paths.engine, env, windowsHide: true });
     this.child = child;
     child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
     child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));

@@ -14,6 +14,7 @@ Status: early development. See [ROADMAP.md](ROADMAP.md) for what is done and wha
 
 ## Requirements
 - Windows 10 or 11 with an NVIDIA (CUDA), AMD or Intel (Vulkan) GPU. CPU works but is slow.
+- Linux works through the Nix flake below, the engine builds from source with CPU and Vulkan backends.
 - About 6 GB of disk for the default models, more if you add the XL or Studio tiers.
 - Node.js 22.12 or newer and pnpm 10.
 
@@ -23,6 +24,14 @@ pnpm install
 pnpm dev
 ```
 Open http://localhost:5173. The first launch walks you through downloading the engine and models.
+
+On Linux with Nix the dev shell provides Node, pnpm and a native engine build, so only the models download:
+```
+nix develop
+pnpm install
+pnpm dev
+```
+The shell exports `OPENSUNO_ENGINE` pointing at the built engine. Outside of Nix, set `OPENSUNO_ENGINE` to a folder containing `ace-server` and the `libggml` shared libraries, or build them into `bin/acestep` yourself.
 
 ## Development
 - `pnpm dev` runs the API server and the Vite dev server together
