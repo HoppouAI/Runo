@@ -1,4 +1,4 @@
-import { Settings, type SettingsInput } from "@opensuno/shared";
+import { Settings, type SettingsPatch } from "@opensuno/shared";
 import type { Db, Row } from "../database";
 
 const key = "settings";
@@ -16,8 +16,9 @@ export class SettingsRepo {
     }
   }
 
-  update(patch: SettingsInput): Settings {
-    const merged = Settings.parse({ ...this.get(), ...patch, advanced: { ...this.get().advanced, ...(patch.advanced ?? {}) } });
+  update(patch: SettingsPatch): Settings {
+    const current = this.get();
+    const merged = Settings.parse({ ...current, ...patch, advanced: { ...current.advanced, ...(patch.advanced ?? {}) } });
     this.db
       .prepare("INSERT INTO settings (key, value) VALUES ($key, $value) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .run({ key, value: JSON.stringify(merged) });

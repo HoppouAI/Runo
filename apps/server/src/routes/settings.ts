@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { Settings } from "@opensuno/shared";
+import { SettingsPatch } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { parseBody } from "./validate";
 
@@ -9,7 +9,7 @@ export function settingsRoutes(ctx: AppContext) {
   app.get("/", (c) => c.json(ctx.settings.get()));
 
   app.put("/", async (c) => {
-    const patch = await parseBody(c, Settings.partial());
+    const patch = await parseBody(c, SettingsPatch);
     const before = ctx.settings.get();
     const after = ctx.settings.update(patch);
     const engineChanged = before.backend !== after.backend || before.keepLoaded !== after.keepLoaded;
