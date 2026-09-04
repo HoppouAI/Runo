@@ -40,7 +40,10 @@ export function useServerEvents() {
         retry = 1000;
         opened += 1;
         lastSeen = Date.now();
-        if (opened > 1) refreshAll();
+        if (opened > 1) {
+          useProgress.getState().reset();
+          refreshAll();
+        }
       };
       source.onmessage = () => undefined;
       for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));

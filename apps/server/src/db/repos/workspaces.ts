@@ -2,7 +2,8 @@ import { Workspace } from "@opensuno/shared";
 import { bool, newId, nowIso, num, str, type Db, type Row } from "../database";
 
 const select = `
-  SELECT w.*, COUNT(s.id) AS song_count, MAX(s.created_at) AS last_activity_at
+  SELECT w.*, COUNT(s.id) AS song_count, MAX(s.created_at) AS last_activity_at,
+    (SELECT art_seed FROM songs c WHERE c.workspace_id = w.id AND c.deleted_at IS NULL ORDER BY c.created_at DESC LIMIT 1) AS cover_seed
   FROM workspaces w
   LEFT JOIN songs s ON s.workspace_id = w.id AND s.deleted_at IS NULL
 `;
@@ -13,6 +14,7 @@ function toWorkspace(row: Row): Workspace {
     name: str(row.name),
     songCount: num(row.song_count),
     lastActivityAt: row.last_activity_at == null ? null : str(row.last_activity_at),
+    coverSeed: row.cover_seed == null ? null : str(row.cover_seed),
     createdAt: str(row.created_at),
     archived: bool(row.archived),
   });

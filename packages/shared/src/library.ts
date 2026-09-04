@@ -5,6 +5,7 @@ export const Workspace = z.object({
   name: z.string(),
   songCount: z.number().int().default(0),
   lastActivityAt: z.string().nullable().default(null),
+  coverSeed: z.string().nullable().default(null),
   createdAt: z.string(),
   archived: z.boolean().default(false),
 });

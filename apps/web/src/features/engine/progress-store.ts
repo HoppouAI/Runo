@@ -5,12 +5,14 @@ type ProgressState = {
   progress: Progress | null;
   synced: boolean;
   set: (progress: Progress | null) => void;
+  reset: () => void;
 };
 
 export const useProgress = create<ProgressState>((set) => ({
   progress: null,
   synced: false,
   set: (progress) => set({ progress, synced: true }),
+  reset: () => set({ progress: null, synced: false }),
 }));
 
 export const phaseLabel: Record<Progress["phase"], string> = {
