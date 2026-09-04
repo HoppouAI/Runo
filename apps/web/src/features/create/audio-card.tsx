@@ -1,10 +1,14 @@
-import { X } from "lucide-react";
-import type { AudioMode } from "@opensuno/shared";
+import { Loader2, Pause, Play, X } from "lucide-react";
+import type { AudioMode, Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
+import { usePlayer } from "@/features/player/player-store";
 import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
+import { useSongPeaks } from "./use-audio-source";
+import { Waveform, type WaveformMode } from "./waveform";
 
 type Mode = Extract<AudioMode, "cover" | "remaster" | "extend" | "replace">;
 
@@ -15,57 +19,88 @@ const modeOptions: { value: Mode; label: string; description: string }[] = [
   { value: "replace", label: "Replace Section", description: "Regenerate a time range" },
 ];
 
-function TimeInput({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (v: number) => void }) {
-  return (
-    <label className="flex flex-1 flex-col gap-1 text-xs">
-      <span className="text-foreground-tertiary">{label}</span>
-      <input
-        type="number"
-        min={0}
-        max={max}
-        step={0.5}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value) || 0)}
-        className="h-9 rounded-lg bg-background-primary px-3 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-border-focus/40"
-      />
-    </label>
-  );
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", remaster: "plain", extend: "extend", replace: "range" };
+
+const hint: Record<Mode, string> = {
+  cover: "Audio Influence in More Options decides how close it stays to the original.",
+  remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
+  extend: "Drag the marker to pick how much to add after the end.",
+  replace: "Drag the handles around the part you want regenerated.",
+};
+
+const preparing: Partial<Record<Song["status"], string>> = {
+  queued: "Waiting to import",
+  planning: "Converting the audio",
+  generating: "Encoding for the engine",
+  finishing: "Listening for style and lyrics",
+};
+
+export function sourceReady(song: Song | undefined) {
+  return !!song && song.status === "done" && song.hasLatent;
 }
 
 export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const detail = useSong(audio?.songId ?? null);
+  const song = detail.data?.song;
+  const ready = sourceReady(song);
+  const peaks = useSongPeaks(audio?.songId ?? null, !!song && song.status === "done");
+  const current = usePlayer((s) => s.queue[s.index]?.id === audio?.songId);
+  const playing = usePlayer((s) => s.playing);
+  const play = usePlayer((s) => s.play);
+  const toggle = usePlayer((s) => s.toggle);
   if (!audio) return null;
   const mode = (modeOptions.some((m) => m.value === audio.mode) ? audio.mode : "cover") as Mode;
-  const artSeed = detail.data?.song.artSeed ?? audio.songId;
-  const setRange = (patch: Partial<{ rangeStart: number; rangeEnd: number }>) => set({ audio: { ...audio, ...patch } });
+  const duration = song?.duration || audio.duration;
+  const update = (patch: Partial<NonNullable<typeof audio>>) => set({ audio: { ...audio, ...patch } });
+  const failed = song?.status === "failed";
+  const status = song ? preparing[song.status] : "";
+
+  const onPlay = () => {
+    if (!song || song.status !== "done") return;
+    if (current) toggle();
+    else play(song);
+  };
+
   return (
     <section className="flex flex-col gap-3 overflow-hidden rounded-2xl bg-background-fog-thin p-4 text-sm animate-fade-in">
       <div className="flex items-center gap-3">
-        <img src={songArtUrl(artSeed)} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+        <button type="button" onClick={onPlay} disabled={!song || song.status !== "done"} aria-label={current && playing ? "Pause" : "Play"} className="group relative size-12 shrink-0 overflow-hidden rounded-lg">
+          <img src={songArtUrl(song?.artSeed ?? audio.songId)} alt="" className={cn("size-full object-cover", status && "animate-shimmer")} />
+          {song?.status === "done" && (
+            <span className={cn("absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity", current && playing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+              {current && playing ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
+            </span>
+          )}
+        </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{audio.title}</p>
-          <p className="text-xs text-foreground-tertiary tabular-nums">
-            {formatDuration(mode === "replace" ? audio.rangeStart : 0)} / {formatDuration(audio.duration)}
+          <p className="truncate font-medium">{song?.title ?? audio.title}</p>
+          <p className={cn("flex items-center gap-1 text-xs tabular-nums", failed ? "text-accent-error" : "text-foreground-tertiary")}>
+            {status && <Loader2 size={12} className="animate-spin" />}
+            {failed ? song?.error || "Import failed" : status || formatDuration(duration)}
           </p>
         </div>
+        <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={(v) => update({ mode: v })} options={modeOptions} />
         <Button variant="tertiary" size="icon-sm" aria-label="Remove audio" onClick={() => set({ audio: null })}>
           <X size={16} strokeWidth={1.75} />
         </Button>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-foreground-tertiary">What to do with it</span>
-        <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={(v) => set({ audio: { ...audio, mode: v } })} options={modeOptions} />
-      </div>
-      {mode === "replace" && (
-        <div className="flex gap-2">
-          <TimeInput label="From (seconds)" value={audio.rangeStart} max={audio.duration} onChange={(v) => setRange({ rangeStart: Math.min(v, audio.rangeEnd) })} />
-          <TimeInput label="To (seconds)" value={audio.rangeEnd} max={audio.duration} onChange={(v) => setRange({ rangeEnd: Math.min(audio.duration, Math.max(v, audio.rangeStart)) })} />
-        </div>
+      {peaks.data ? (
+        <Waveform
+          peaks={peaks.data.peaks}
+          duration={duration}
+          mode={waveformMode[mode]}
+          rangeStart={Math.min(audio.rangeStart, duration)}
+          rangeEnd={Math.min(audio.rangeEnd || duration, duration)}
+          extendBy={audio.extendBy}
+          onRange={(rangeStart, rangeEnd) => update({ rangeStart, rangeEnd })}
+          onExtend={(extendBy) => update({ extendBy })}
+        />
+      ) : (
+        <div className="h-16 w-full rounded-lg bg-background-primary" />
       )}
-      {mode === "extend" && <p className="text-xs text-foreground-tertiary">Continues from {formatDuration(audio.duration)} using the extend length in Settings.</p>}
-      {mode === "remaster" && <p className="text-xs text-foreground-tertiary">Keeps the same song and re-renders it with the source as a timbre reference.</p>}
+      <p className="text-xs text-foreground-tertiary">{ready ? hint[mode] : failed ? "Remove this audio and try another file." : "The source is still being prepared, Create unlocks when it is done."}</p>
     </section>
   );
 }

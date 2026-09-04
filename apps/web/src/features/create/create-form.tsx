@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { Folder, Mic2, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
+import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
 import { tierInfo, type CreateMode, type CreateRequestInput, type ModelTier } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -8,9 +8,10 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
-import { useCreate, useWorkspaces } from "@/features/songs/use-songs";
+import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { isDirty, useCreateStore } from "./create-store";
-import { AudioCard } from "./audio-card";
+import { AddAudioRow } from "./add-audio";
+import { AudioCard, sourceReady } from "./audio-card";
 import { MoreOptionsCard } from "./more-options";
 import { DescriptionCard, LyricsCard, StylesCard } from "./text-cards";
 
@@ -18,22 +19,6 @@ const modeTabs: { value: CreateMode; label: string }[] = [
   { value: "simple", label: "Simple" },
   { value: "advanced", label: "Advanced" },
 ];
-
-function AddRow({ onAudio }: { onAudio: () => void }) {
-  const segment = "flex h-full w-full items-center justify-center gap-1 bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick disabled:text-foreground-inactive disabled:hover:bg-background-fog-thin";
-  return (
-    <div className="grid h-14 w-full grid-cols-2 gap-px overflow-hidden rounded-full">
-      <button type="button" onClick={onAudio} className={segment} aria-label="Add audio from your library">
-        <Plus size={16} strokeWidth={2} />
-        Audio
-      </button>
-      <button type="button" disabled className={segment} title="Voices arrive in a later update">
-        <Mic2 size={16} strokeWidth={2} />
-        Voice
-      </button>
-    </div>
-  );
-}
 
 export function CreateForm() {
   const s = useCreateStore();
@@ -43,6 +28,7 @@ export function CreateForm() {
   const engine = useEngineStatus();
   const workspaces = useWorkspaces();
   const create = useCreate();
+  const source = useSong(s.audio?.songId ?? null);
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
@@ -56,7 +42,9 @@ export function CreateForm() {
   const workspaceOptions = wsList.map((w) => ({ value: w.id, label: w.name }));
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
-  const canCreate = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
+  const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
+  const audioBlocked = !!s.audio && !sourceReady(source.data?.song);
+  const canCreate = hasText && !audioBlocked;
   const engineMissing = engine.data?.state === "missing";
   const dirty = isDirty(s);
 
@@ -78,7 +66,7 @@ export function CreateForm() {
       styleInfluence: s.styleInfluence,
       audioInfluence: s.audioInfluence,
       audio: s.audio
-        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd }
+        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy }
         : null,
     };
     create.mutate(body, {
@@ -96,7 +84,7 @@ export function CreateForm() {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
-          {s.audio ? <AudioCard /> : <AddRow onAudio={() => void navigate("/library")} />}
+          {s.audio ? <AudioCard /> : <AddAudioRow />}
           {s.mode === "simple" ? (
             <DescriptionCard />
           ) : (
@@ -146,7 +134,7 @@ export function CreateForm() {
           </Button>
           <Button variant={canCreate ? "aura" : "standard"} size="lg" className={cn("flex-1 p-3", !canCreate && "text-foreground-inactive")} disabled={!canCreate || create.isPending} onClick={submit}>
             <Sparkles size={18} strokeWidth={2} />
-            {engineMissing ? "Finish setup" : create.isPending ? "Sending..." : "Create"}
+            {engineMissing ? "Finish setup" : create.isPending ? "Sending..." : audioBlocked ? "Preparing audio..." : "Create"}
           </Button>
         </div>
       </div>

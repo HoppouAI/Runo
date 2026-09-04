@@ -1,0 +1,71 @@
+import { useRef, useState } from "react";
+import { Mic, Mic2, Plus, Search, Upload } from "lucide-react";
+import type { Song } from "@opensuno/shared";
+import { Menu } from "@/components/ui/menu";
+import { toast } from "@/components/ui/toaster";
+import { useCreateStore } from "./create-store";
+import { LibraryPicker } from "./library-picker";
+import { RecordDialog } from "./record-dialog";
+import { useUploadAudio } from "./use-audio-source";
+
+const segment = "flex h-full w-full items-center justify-center gap-1 bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick disabled:text-foreground-inactive disabled:hover:bg-background-fog-thin";
+
+export function AddAudioRow() {
+  const attachAudio = useCreateStore((s) => s.attachAudio);
+  const workspaceId = useCreateStore((s) => s.workspaceId);
+  const upload = useUploadAudio();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [browse, setBrowse] = useState(false);
+  const [record, setRecord] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+
+  const send = (file: Blob, name: string) => {
+    setProgress(0);
+    upload.mutate(
+      { file, name, workspaceId, onProgress: setProgress },
+      {
+        onSuccess: ({ song }) => attachAudio(song, "cover"),
+        onError: (err) => toast.error(err.message),
+        onSettled: () => setProgress(null),
+      },
+    );
+  };
+
+  const onFile = (list: FileList | null) => {
+    const file = list?.[0];
+    if (file) send(file, file.name);
+    if (fileInput.current) fileInput.current.value = "";
+  };
+
+  const pick = (song: Song) => attachAudio(song, "cover");
+
+  return (
+    <>
+      <div className="grid h-14 w-full grid-cols-2 gap-px overflow-hidden rounded-full">
+        <Menu
+          align="start"
+          popupClassName="min-w-0 rounded-[10px] border-0 bg-background-tertiary p-0 shadow-[0_3px_5px_rgba(0,0,0,0.3)]"
+          itemClassName="h-10 gap-2 rounded-none px-4 py-2 text-[15px] font-medium first:rounded-t-[10px] last:rounded-b-[10px]"
+          items={[
+            { label: "Browse", icon: <Search />, onClick: () => setBrowse(true) },
+            { label: "Upload", icon: <Upload />, onClick: () => fileInput.current?.click() },
+            { label: "Record", icon: <Mic />, onClick: () => setRecord(true) },
+          ]}
+          trigger={
+            <button type="button" className={segment} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>
+              <Plus size={16} strokeWidth={2} />
+              {progress === null ? "Audio" : `Uploading ${Math.round(progress * 100)}%`}
+            </button>
+          }
+        />
+        <button type="button" disabled className={segment} title="Voices arrive in a later update">
+          <Mic2 size={16} strokeWidth={2} />
+          Voice
+        </button>
+      </div>
+      <input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" className="hidden" onChange={(e) => onFile(e.target.files)} />
+      <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} />
+      <RecordDialog open={record} onOpenChange={setRecord} onDone={send} />
+    </>
+  );
+}

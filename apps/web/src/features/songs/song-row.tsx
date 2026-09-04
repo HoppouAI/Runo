@@ -23,6 +23,16 @@ const statusLabel: Record<Song["status"], string> = {
   cancelled: "Cancelled",
 };
 
+const uploadStatusLabel: Record<Song["status"], string> = {
+  queued: "Waiting to import",
+  planning: "Converting the audio",
+  generating: "Encoding for the engine",
+  finishing: "Listening for style and lyrics",
+  done: "",
+  failed: "Import failed",
+  cancelled: "Cancelled",
+};
+
 const kindLabel: Partial<Record<Song["kind"], string>> = {
   cover: "Cover",
   remaster: "Remaster",
@@ -128,7 +138,7 @@ export function SongRow({ song, queue }: Props) {
             {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{kindLabel[song.kind]}</span>}
           </div>
           <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
-            {ready ? song.caption : song.status === "failed" && song.error ? song.error : statusLabel[song.status]}
+            {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status]}
           </p>
           <div className="mt-1 flex items-center gap-2">
             <Button variant="standard" size="icon-xs" aria-label="Like" onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
