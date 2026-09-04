@@ -1,0 +1,88 @@
+import { z } from "zod";
+import { ModelTier } from "./engine";
+import { StemTrack } from "./ace";
+
+export const CreateMode = z.enum(["simple", "advanced"]);
+export type CreateMode = z.infer<typeof CreateMode>;
+
+export const VocalGender = z.enum(["any", "male", "female"]);
+export type VocalGender = z.infer<typeof VocalGender>;
+
+export const audioModes = [
+  "cover",
+  "remaster",
+  "extend",
+  "replace",
+  "crop",
+  "remove",
+  "reverse",
+  "speed",
+  "fade-in",
+  "fade-out",
+  "stems",
+  "add-stem",
+  "edit-vocals",
+  "edit-instruments",
+] as const;
+export const AudioMode = z.enum(audioModes);
+export type AudioMode = z.infer<typeof AudioMode>;
+
+export const AudioSource = z.object({
+  songId: z.string().nullable().default(null),
+  uploadId: z.string().nullable().default(null),
+});
+export type AudioSource = z.infer<typeof AudioSource>;
+
+export const AudioCondition = z.object({
+  source: AudioSource,
+  mode: AudioMode,
+  rangeStart: z.number().min(0).default(0),
+  rangeEnd: z.number().min(0).default(0),
+  extendBy: z.number().min(1).max(600).default(60),
+  speed: z.number().min(0.25).max(4).default(1),
+  fadeSeconds: z.number().min(0.1).max(60).default(3),
+  tracks: z.array(StemTrack).default([]),
+});
+export type AudioCondition = z.infer<typeof AudioCondition>;
+
+export const CreateRequest = z.object({
+  mode: CreateMode.default("advanced"),
+  description: z.string().max(2000).default(""),
+  styles: z.string().max(1000).default(""),
+  lyrics: z.string().max(5000).default(""),
+  instrumental: z.boolean().default(false),
+  title: z.string().max(120).default(""),
+  workspaceId: z.string().default("default"),
+  voiceId: z.string().nullable().default(null),
+  vocalGender: VocalGender.default("any"),
+  weirdness: z.number().min(0).max(100).default(50),
+  styleInfluence: z.number().min(0).max(100).default(50),
+  audioInfluence: z.number().min(0).max(100).default(25),
+  modelTier: ModelTier.optional(),
+  clips: z.number().int().min(1).max(4).optional(),
+  audio: AudioCondition.nullable().default(null),
+});
+export type CreateRequest = z.infer<typeof CreateRequest>;
+export type CreateRequestInput = z.input<typeof CreateRequest>;
+
+export const LyricsHelpRequest = z.object({
+  prompt: z.string().min(1).max(1000),
+  currentLyrics: z.string().max(5000).default(""),
+  styles: z.string().max(1000).default(""),
+});
+export type LyricsHelpRequest = z.infer<typeof LyricsHelpRequest>;
+
+export const StyleHelpRequest = z.object({
+  styles: z.string().max(1000),
+  lyrics: z.string().max(5000).default(""),
+});
+export type StyleHelpRequest = z.infer<typeof StyleHelpRequest>;
+
+export const HelperResult = z.object({
+  caption: z.string(),
+  lyrics: z.string(),
+  bpm: z.number().int(),
+  keyscale: z.string(),
+  duration: z.number(),
+});
+export type HelperResult = z.infer<typeof HelperResult>;

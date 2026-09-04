@@ -1,0 +1,47 @@
+# OpenSuno
+
+Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono + node:sqlite server, acestep.cpp (`ace-server.exe`) as the music engine. pnpm workspace, Node 24.
+
+## Hard rules
+- No code comments of any kind (line, block, JSDoc, JSX comments, SQL `--`). `pnpm style` fails on them.
+- No file over 400 lines. Split by concern before you hit it.
+- No em dashes or en dashes anywhere (code, strings, docs, commits). Use commas, periods or parens.
+- No dev-style dotted config paths in user-facing text. Describe what the user sees.
+- Commit after every medium change with a single casual lowercase subject line, no prefixes like `feat:` or `fix:`, no body. Never push without the user saying so. Stage only the files that belong to the change.
+- `pnpm check` (typecheck + style) must be green before a commit.
+- Keep [ROADMAP.md](../ROADMAP.md) ticked and current at the end of every phase.
+
+## Layout
+- `apps/web`: React app. `src/app` shell/router/stores, `src/components/ui` Base UI wrappers, `src/features/<area>` pages and feature code, `src/lib` api client and hooks, `src/styles/theme.css` Suno tokens.
+- `apps/server`: Hono API. `src/routes` (one file per resource, factory `fooRoutes(ctx)`), `src/db` (schema.sql, database.ts, `repos/*` one class per table), `src/engine` (supervisor, client, pipeline, mapping), `src/audio` (ffmpeg, peaks, art), `src/setup` (manifest, downloads). `AppContext` in `src/context.ts` is the DI root.
+- `packages/shared`: zod schemas and types imported by both apps. Source is exported directly, no build step.
+- `scripts/check-style.ts`: style gate.
+- Runtime dirs, all gitignored: `data/` (sqlite, songs/<id>.mp3 and .vae, uploads, cache), `bin/acestep` (engine binaries), `models/` (GGUFs), `adapters/`.
+
+## Ports and paths
+- Server `http://127.0.0.1:8787`, Vite dev `5173` proxies `/api` and `/media`. Engine `ace-server.exe` on `8085`.
+- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `ACE_PORT`.
+
+## Conventions
+- Validation at the HTTP boundary only, via `parseBody`/`parseQuery` in `routes/validate.ts` with shared zod schemas.
+- Server pushes `ServerEvent`s over `GET /api/events` (SSE). Web listens in `lib/use-server-events.ts` and invalidates TanStack Query keys (`["songs"]`, `["jobs"]`, engine status).
+- Client state: TanStack Query for server data, Zustand for UI/player state, `persist` only for UI prefs.
+- Styling: Tailwind utilities with semantic tokens (`bg-background-secondary`, `text-foreground-tertiary`, `border-border-primary`, `text-accent-brand`). Radii default `rounded-xl`. Panels are `bg-background-secondary rounded-xl` on the `#101012` page. Active Create button uses the `aura` utility (orange to pink gradient).
+- Fonts: sans Hanken Grotesk, serif Instrument Serif (big titles, empty states), mono JetBrains Mono.
+- Icons: lucide-react, `size={16}` or `18`, `strokeWidth={1.75}`.
+- Names: files kebab-case, React components PascalCase, hooks `useX`, repos `XRepo`, routes `xRoutes`.
+- zod 4: use `.prefault({})` for nested object defaults, `z.coerce.*` for query strings.
+
+## Engine facts (acestep.cpp)
+- Async jobs: `POST /lm | /synth | /understand | /vae` return `{"id"}`, poll `GET /job?id=N`, fetch `GET /job?id=N&result=1` (synth result is multipart/mixed, audio part + latent part per track), cancel `POST /job?id=N&cancel=1`. `GET /props` lists models. `GET /logs` SSE.
+- text2music = `/lm` (fills lyrics, metadata, audio_codes) then `/synth`. cover, cover-nofsq, repaint, extract, lego, complete skip the LM and take `src_latents` or `audio` multipart parts, optional `ref_latents` for timbre.
+- `lyrics: ""` means the LM writes lyrics, `"[Instrumental]"` means no vocals.
+- Repaint outpaints when `repainting_end` exceeds the source duration (Extend) and regenerates a range otherwise (Replace Section).
+- Latents are raw f32 little endian `[T, 64]` at 25 Hz, saved as `data/songs/<id>.vae`.
+- Model tiers in `packages/shared/src/engine.ts`: fast (turbo), quality (sft), xl-fast, xl-quality, studio (base, needed for stems).
+
+## Suno to ACE mapping
+- Simple mode: caption = description, lyrics empty (or `[Instrumental]`), `lm_batch_size` = clips.
+- Advanced: caption = styles, lyrics = lyrics, `synth_batch_size` = clips when lyrics are given.
+- Weirdness 0..100 -> `lm_temperature` 0.5..1.2. Style Influence -> `lm_cfg_scale` 1..4 and `guidance_scale` 1..3 on non-turbo. Audio Influence -> `audio_cover_strength`. Vocal Gender appends `male vocals` / `female vocals` to the caption.
+- Remaster = `cover-nofsq`, strength 0.35, `ref_latents` = source.

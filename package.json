@@ -1,0 +1,23 @@
+{
+  "name": "opensuno",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm --filter @opensuno/web build",
+    "start": "pnpm --filter @opensuno/server start",
+    "typecheck": "pnpm -r typecheck",
+    "style": "tsx scripts/check-style.ts",
+    "check": "pnpm typecheck && pnpm style"
+  },
+  "devDependencies": {
+    "@types/node": "^24.5.2",
+    "tsx": "^4.23.13",
+    "typescript": "5.9.3"
+  }
+}
