@@ -11,20 +11,21 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] ROADMAP.md and .github/copilot-instructions.md
 
 ## Phase 1: engine and setup
-- [ ] download manifest (ace-server binaries, GGUFs per tier, ffmpeg)
-- [ ] resumable downloader with SSE progress
-- [ ] engine supervisor: spawn ace-server, health poll, restart, logs, backend env
-- [ ] engine client: /lm /synth /understand /vae /job /props typed wrapper, multipart parsing
-- [ ] /api/engine status, start, stop, models
-- [ ] setup wizard page (backend, tiers, LM size, progress, first start)
-- [ ] settings page (tier, LM size, clips, bitrate, keep loaded, advanced overrides)
+- [x] download manifest (ace-server binaries, GGUFs per tier)
+- [x] resumable downloader with SSE progress
+- [x] engine supervisor: spawn ace-server, health poll, restart, logs, backend env
+- [x] engine client: /lm /synth /understand /vae /job /props typed wrapper, multipart parsing
+- [x] /api/engine status, start, stop, restart, logs and /api/setup state, plan, models, finish
+- [x] setup wizard page (backend, tiers, LM size, progress, first start)
+- [x] settings page (tier, LM size, clips, bitrate, keep loaded, advanced overrides)
+- ffmpeg moved to Phase 4, it ships as the ffmpeg-static npm package instead of a download
 
 ## Phase 2: create, pipeline, song list, player
 - [ ] songs, jobs, workspaces repos
 - [ ] mapping.ts: Suno form to AceRequest
 - [ ] pipeline: placeholders, /lm, /synth, save mp3 + vae, peaks, art, status events
 - [ ] /api/songs list, patch, delete, restore, media streaming with range
-- [ ] ui kit: button, slider, tabs, menu, dialog, popover, tooltip, chip, textarea
+- [ ] ui kit: menu, dialog, popover, tooltip, chip (button, slider, tabs, select, switch, input landed in Phase 1)
 - [ ] create page: Simple and Advanced tabs, lyrics editor, styles, more options, title, workspace, Create button
 - [ ] song rows with chips, inline title edit, like/dislike, more menu
 - [ ] player bar, queue, shuffle, repeat, keyboard shortcuts
