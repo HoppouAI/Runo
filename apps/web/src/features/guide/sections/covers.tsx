@@ -183,6 +183,20 @@ export function CoversSection() {
           A new row titled <Strong>Song (+ Guitar)</Strong> with a Layer badge. It is the whole song re rendered with the new part on top, not the part on its own. Want the part alone? Run Get Stems on the layered version and pull that track out.
         </Note>
       </GuideSection>
+
+      <GuideSection title="Reverse, Adjust Speed, Fade In, Fade Out" body="Plain audio edits, no model involved. Each one makes a copy of the song with an Edit badge and leaves the original alone.">
+        <Terms
+          rows={[
+            { term: "Reverse", body: "Plays the whole song backwards. Runs straight from the menu, no dialog." },
+            { term: "Adjust Speed", body: "0.5x to 2x with presets at 0.75, 1.25 and 1.5. Keep pitch on (the default) changes only the tempo. Off gives the tape effect where faster is higher. The copy's tempo is updated to match, and its key is cleared when the pitch moved." },
+            { term: "Fade In", body: "Fades up from silence over the first 0.5 to 30 seconds." },
+            { term: "Fade Out", body: "Fades down to silence over the last 0.5 to 30 seconds." },
+          ]}
+        />
+        <P>
+          Edits take a few seconds. The copy is re encoded for the engine when it finishes, so you can cover, extend or split a reversed or sped up version like any other song. If the engine is off the copy still plays but cannot be a source until you import it again.
+        </P>
+      </GuideSection>
     </>
   );
 }
