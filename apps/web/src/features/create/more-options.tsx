@@ -50,11 +50,11 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
   );
 }
 
-function SliderRow({ label, hint, value, onChange, thresholdLabel }: { label: string; hint: string; value: number; onChange: (v: number) => void; thresholdLabel: (v: number) => string }) {
+function SliderRow({ label, hint, value, onChange, thresholdLabel, defaultValue = 50 }: { label: string; hint: string; value: number; onChange: (v: number) => void; thresholdLabel: (v: number) => string; defaultValue?: number }) {
   return (
     <Row label={label} hint={hint}>
       <TickSlider label={label} value={value} onChange={onChange} thresholdLabel={thresholdLabel} />
-      <button type="button" onClick={() => onChange(50)} title="Reset to 50%" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
+      <button type="button" onClick={() => onChange(defaultValue)} title={`Reset to ${defaultValue}%`} className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
         {value}%
       </button>
     </Row>
@@ -98,7 +98,7 @@ export function MoreOptionsCard() {
         </Row>
         <SliderRow label="Weirdness" hint="How adventurous the composer gets with structure and lyrics" value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
         <SliderRow label="Style Influence" hint="How strictly the sound follows your style prompt" value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
-        {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} />}
+        {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps only the rough structure, high keeps the melody and feel, top end starts from the original mix" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
       </div>
     </ResizableCard>
   );
