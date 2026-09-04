@@ -1,11 +1,14 @@
 import { Outlet } from "react-router";
 import { Sidebar } from "./sidebar";
 import { PlayerBar } from "@/features/player/player-bar";
+import { QueuePanel } from "@/features/player/queue-panel";
+import { useKeyboardShortcuts } from "@/features/player/use-keyboard-shortcuts";
 import { Toaster } from "@/components/ui/toaster";
 import { useServerEvents } from "@/lib/use-server-events";
 
 export function Shell() {
   useServerEvents();
+  useKeyboardShortcuts();
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary text-foreground-primary">
       <div className="flex min-h-0 flex-1">
@@ -13,6 +16,7 @@ export function Shell() {
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Outlet />
         </main>
+        <QueuePanel />
       </div>
       <PlayerBar />
       <Toaster />
