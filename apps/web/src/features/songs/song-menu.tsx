@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { Download, FileAudio, FileText, ListEnd, ListPlus, ListMusic, Mic2, MoreHorizontal, Pencil, RotateCcw, Scissors, Sparkles, StepForward, Trash2, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, Download, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Sparkles, StepForward, TextCursorInput, Trash2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Menu, type MenuItemSpec } from "@/components/ui/menu";
+import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { songAudioUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useCreateStore } from "@/features/create/create-store";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
+import { useBulkSongs } from "@/features/library/use-playlists";
 import { VoiceDialog } from "@/features/voices/voice-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
-import { useSongAction } from "./use-songs";
+import { useSongAction, useWorkspaces } from "./use-songs";
 
 function download(href: string, name: string) {
   const a = document.createElement("a");
@@ -20,9 +21,11 @@ function download(href: string, name: string) {
   a.click();
 }
 
-export function SongMenu({ song, onRename }: { song: Song; onRename: () => void }) {
+export function useSongMenu(song: Song, onRename: () => void): { items: MenuItemSpec[]; dialogs: ReactNode } {
   const navigate = useNavigate();
   const action = useSongAction();
+  const bulk = useBulkSongs();
+  const workspaces = useWorkspaces();
   const { playNext, enqueue } = usePlayer.getState();
   const prefill = useCreateStore((s) => s.prefill);
   const attachAudio = useCreateStore((s) => s.attachAudio);
@@ -37,45 +40,86 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
     void navigate("/create");
   };
 
+  const otherWorkspaces = (workspaces.data ?? []).filter((w) => !w.archived && w.id !== song.workspaceId);
+  const moveItems: MenuItemSpec[] = otherWorkspaces.length
+    ? otherWorkspaces.map((w) => ({
+        label: w.name,
+        onClick: () => {
+          bulk.mutate({ ids: [song.id], action: "move", workspaceId: w.id }, { onSuccess: () => toast.success(`Moved to ${w.name}`), onError: (err) => toast.error(err.message) });
+        },
+      }))
+    : [{ label: "No other workspaces", disabled: true, onClick: () => undefined }];
+
   const items: MenuItemSpec[] = trashed
     ? [
         { label: "Restore", icon: <RotateCcw />, onClick: () => action.mutate({ id: song.id, action: "restore" }) },
         { label: "Delete forever", icon: <XCircle />, danger: true, onClick: () => action.mutate({ id: song.id, action: "delete" }) },
       ]
     : [
-        { label: "Play next", icon: <ListEnd />, disabled: !ready, onClick: () => playNext(song) },
-        { label: "Add to queue", icon: <ListPlus />, disabled: !ready, onClick: () => enqueue(song) },
-        { label: "Add to playlist", icon: <ListMusic />, disabled: !ready, onClick: () => setPlaylistOpen(true) },
-        { type: "separator" },
         {
-          label: "Reuse prompt",
-          icon: <Sparkles />,
-          onClick: () => {
-            prefill(song);
-            void navigate("/create");
-          },
+          type: "submenu",
+          label: "Remix",
+          icon: <WandSparkles />,
+          items: [
+            { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
+            {
+              label: "Reuse Prompt",
+              icon: <Sparkles />,
+              onClick: () => {
+                prefill(song);
+                void navigate("/create");
+              },
+            },
+            { label: "Voice", icon: <Mic2 />, disabled: !canRemix || song.instrumental, onClick: () => setVoiceOpen(true) },
+          ],
         },
-        { label: "Cover this song", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
-        { label: "Remaster", icon: <WandSparkles />, disabled: !canRemix, onClick: remix("remaster") },
-        { label: "Extend", icon: <StepForward />, disabled: !canRemix, onClick: remix("extend") },
-        { label: "Replace a section", icon: <Scissors />, disabled: !canRemix, onClick: remix("replace") },
-        { label: "Make a voice", icon: <Mic2 />, disabled: !canRemix || song.instrumental, onClick: () => setVoiceOpen(true) },
-        { type: "separator" },
-        { label: "Rename", icon: <Pencil />, onClick: onRename },
-        { label: "Edit details", icon: <FileText />, disabled: !ready, onClick: () => setDetailsOpen(true) },
-        { label: "Download MP3", icon: <Download />, disabled: !ready, onClick: () => download(`${songAudioUrl(song.id)}?download`, `${song.title}.mp3`) },
         {
-          label: "Download WAV",
-          icon: <FileAudio />,
-          disabled: !ready || !song.hasLatent,
-          onClick: () => {
-            toast.info("Decoding the WAV, the download starts when it is ready");
-            download(`/media/songs/${song.id}.wav`, `${song.title}.wav`);
-          },
+          type: "submenu",
+          label: "Edit",
+          icon: <Pencil />,
+          disabled: !canRemix,
+          items: [
+            { label: "Extend", icon: <StepForward />, onClick: remix("extend") },
+            { label: "Replace Section", icon: <Scissors />, onClick: remix("replace") },
+            { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
+          ],
         },
         { type: "separator" },
         {
-          label: "Move to trash",
+          type: "submenu",
+          label: "Download",
+          icon: <Download />,
+          disabled: !ready,
+          items: [
+            { label: "MP3", icon: <FileAudio />, onClick: () => download(`${songAudioUrl(song.id)}?download`, `${song.title}.mp3`) },
+            {
+              label: "WAV",
+              icon: <FileAudio2 />,
+              disabled: !song.hasLatent,
+              onClick: () => {
+                toast.info("Decoding the WAV, the download starts when it is ready");
+                download(`/media/songs/${song.id}.wav`, `${song.title}.wav`);
+              },
+            },
+          ],
+        },
+        {
+          type: "submenu",
+          label: "Manage",
+          icon: <FolderOpen />,
+          items: [
+            { label: "Song Details", icon: <FileText />, disabled: !ready, onClick: () => setDetailsOpen(true) },
+            { label: "Rename", icon: <TextCursorInput />, onClick: onRename },
+            { type: "submenu", label: "Move to Workspace", icon: <FolderInput />, items: moveItems },
+          ],
+        },
+        { type: "separator" },
+        { label: "Play Next", icon: <ListEnd />, disabled: !ready, onClick: () => playNext(song) },
+        { label: "Add to Queue", icon: <ListPlus />, disabled: !ready, onClick: () => enqueue(song) },
+        { label: "Add to Playlist", icon: <Plus />, disabled: !ready, onClick: () => setPlaylistOpen(true) },
+        { type: "separator" },
+        {
+          label: "Move to Trash",
           icon: <Trash2 />,
           danger: true,
           onClick: () => {
@@ -85,6 +129,19 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
         },
       ];
 
+  const dialogs = (
+    <>
+      <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
+      <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
+      <VoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
+    </>
+  );
+
+  return { items, dialogs };
+}
+
+export function SongMenu({ song, onRename, contextMenu }: { song: Song; onRename: () => void; contextMenu?: boolean }) {
+  const { items, dialogs } = useSongMenu(song, onRename);
   return (
     <>
       <Menu
@@ -95,9 +152,8 @@ export function SongMenu({ song, onRename }: { song: Song; onRename: () => void 
           </Button>
         }
       />
-      <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
-      <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
-      <VoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
+      {contextMenu && <ContextMenuPopup items={items} />}
+      {dialogs}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ContextMenu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
@@ -91,12 +92,13 @@ export function SongRow({ song, queue }: Props) {
   };
 
   return (
-    <div
-      role="group"
-      aria-label={song.title}
-      className={cn("group flex h-27.5 items-center justify-between gap-4 rounded-[1.25rem] p-3 transition-colors hover:bg-background-fog-thin animate-fade-in", current && "bg-background-fog-thin", song.disliked && "opacity-60")}
-      onDoubleClick={onPlay}
-    >
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        role="group"
+        aria-label={song.title}
+        className={cn("group flex h-27.5 items-center justify-between gap-4 rounded-[1.25rem] p-3 transition-colors hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", current && "bg-background-fog-thin", song.disliked && "opacity-60")}
+        onDoubleClick={onPlay}
+      >
       <div className="flex min-w-0 items-center gap-4">
         <label className={cn("-mr-3 -ml-2 flex size-4 shrink-0 items-center justify-center transition-opacity", anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
           <input type="checkbox" checked={selected} onChange={() => toggleSelected(song.id)} aria-label={`Select ${song.title}`} className="size-4 cursor-pointer accent-accent-brand" />
@@ -163,8 +165,9 @@ export function SongRow({ song, queue }: Props) {
           <Wand2 size={16} strokeWidth={1.75} />
           Remix
         </Button>
-        <SongMenu song={song} onRename={() => setEditing(true)} />
+        <SongMenu song={song} onRename={() => setEditing(true)} contextMenu />
       </div>
-    </div>
+      </ContextMenu.Trigger>
+    </ContextMenu.Root>
   );
 }

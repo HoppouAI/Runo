@@ -67,6 +67,7 @@ export function CreateForm() {
       weirdness: s.weirdness,
       styleInfluence: s.styleInfluence,
       audioInfluence: s.audioInfluence,
+      duration: s.duration,
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy }
         : null,

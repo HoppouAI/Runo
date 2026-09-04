@@ -58,6 +58,7 @@ export const CreateRequest = z.object({
   weirdness: z.number().min(0).max(100).default(50),
   styleInfluence: z.number().min(0).max(100).default(50),
   audioInfluence: z.number().min(0).max(100).default(25),
+  duration: z.number().int().min(0).max(600).default(0),
   modelTier: ModelTier.optional(),
   clips: z.number().int().min(1).max(4).optional(),
   audio: AudioCondition.nullable().default(null),

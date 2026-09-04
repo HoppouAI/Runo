@@ -68,6 +68,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     mp3_bitrate: settings.mp3Bitrate,
     task_type: "text2music",
   };
+  if (req.duration > 0) base.duration = req.duration;
   applyAdvanced(base, settings);
   const plan: Plan = {
     tier,

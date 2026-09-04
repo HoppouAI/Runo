@@ -19,6 +19,7 @@ type Fields = {
   weirdness: number;
   styleInfluence: number;
   audioInfluence: number;
+  duration: number;
   audio: AudioSelection;
 };
 
@@ -51,6 +52,7 @@ const blankFields: Fields = {
   weirdness: 50,
   styleInfluence: 50,
   audioInfluence: 25,
+  duration: 0,
   audio: null,
 };
 
@@ -84,7 +86,7 @@ export const useCreateStore = create<CreateState>()(
           lyrics: song.instrumental ? "" : song.lyrics,
           instrumental: song.instrumental,
         }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25 }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0 }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -105,5 +107,5 @@ export function isDirty(s: Fields) {
 }
 
 export function optionsDirty(s: Fields) {
-  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25;
+  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25 || s.duration !== 0;
 }

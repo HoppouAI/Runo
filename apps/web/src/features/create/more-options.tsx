@@ -4,6 +4,7 @@ import type { VocalGender } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
+import { formatDuration } from "@/lib/format";
 import { optionsDirty, useCreateStore } from "./create-store";
 import { ResizableCard } from "./resizable-card";
 
@@ -36,6 +37,24 @@ function audioLabel(v: number) {
   return "Almost a remaster";
 }
 
+const minDuration = 30;
+const maxDuration = 480;
+
+function durationLabel(v: number) {
+  return v === 0 ? "Auto" : formatDuration(v);
+}
+
+function DurationRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics">
+      <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={9} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
+      <button type="button" onClick={() => onChange(0)} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
+        {durationLabel(value)}
+      </button>
+    </Row>
+  );
+}
+
 function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
     <div className="flex min-h-13 items-center gap-2 rounded-xl bg-background-primary px-4 py-2 text-xs text-foreground-primary">
@@ -66,6 +85,7 @@ export function MoreOptionsCard() {
   const collapsed = s.collapsed.more;
   const dirty = optionsDirty(s);
   const showAudio = s.audio?.mode === "cover";
+  const showDuration = !s.audio;
   return (
     <ResizableCard
       title="More Options"
@@ -99,6 +119,7 @@ export function MoreOptionsCard() {
         <SliderRow label="Weirdness" hint="How adventurous the composer gets with structure and lyrics" value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
         <SliderRow label="Style Influence" hint="How strictly the sound follows your style prompt" value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
         {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps only the rough structure, high keeps the melody and feel, top end starts from the original mix" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
+        {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
       </div>
     </ResizableCard>
   );
