@@ -1,0 +1,67 @@
+import { Hono } from "hono";
+import { SongEditRequest, editSuffix, type Song } from "@opensuno/shared";
+import type { AppContext } from "../context";
+import { badRequest, parseBody } from "./validate";
+import { newId, nowIso } from "../db/database";
+import { hasSongAudio, songMp3Path } from "../audio/files";
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export function editFilter(edit: SongEditRequest, duration: number) {
+  switch (edit.kind) {
+    case "reverse":
+      return "areverse";
+    case "speed": {
+      const speed = round2(edit.speed);
+      return edit.keepPitch ? `atempo=${speed}` : `aresample=48000,asetrate=${Math.round(48000 * speed)},aresample=48000`;
+    }
+    case "fade-in":
+      return `afade=t=in:st=0:d=${edit.fadeSeconds}`;
+    case "fade-out":
+      return `afade=t=out:st=${Math.max(0, round2(duration - edit.fadeSeconds))}:d=${edit.fadeSeconds}`;
+  }
+}
+
+export function editRoutes(ctx: AppContext) {
+  const app = new Hono();
+
+  app.post("/", async (c) => {
+    const edit = await parseBody(c, SongEditRequest);
+    const source = ctx.songs.get(edit.songId);
+    if (!source || source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The source song is not ready");
+    if (edit.kind !== "reverse" && edit.kind !== "speed" && edit.fadeSeconds >= source.duration) return badRequest("The fade is longer than the song");
+    const id = newId();
+    const speed = edit.kind === "speed" ? edit.speed : 1;
+    const song: Song = {
+      ...source,
+      id,
+      title: `${source.title} (${editSuffix(edit)})`,
+      kind: "edit",
+      status: "queued",
+      error: "",
+      parentId: source.id,
+      track: "",
+      duration: round2(source.duration / speed),
+      bpm: Math.round(source.bpm * speed),
+      keyscale: edit.kind === "speed" && !edit.keepPitch ? "" : source.keyscale,
+      seed: -1,
+      liked: false,
+      disliked: false,
+      playCount: 0,
+      hasLatent: false,
+      artSeed: id,
+      createdAt: nowIso(),
+      deletedAt: null,
+      requestJson: JSON.stringify(edit),
+    };
+    const job = ctx.jobs.insert(newId(), song.title, edit);
+    ctx.songs.insert(song, job.id);
+    ctx.events.emit({ type: "song", song });
+    const fullJob = ctx.jobs.get(job.id) ?? job;
+    ctx.events.emit({ type: "job", job: fullJob });
+    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songMp3Path(source.id), edit: { filter: editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate } });
+    return c.json({ song, job: fullJob }, 201);
+  });
+
+  return app;
+}

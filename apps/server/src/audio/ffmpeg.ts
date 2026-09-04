@@ -27,12 +27,14 @@ function run(args: string[], input?: Buffer): Promise<Buffer> {
   });
 }
 
-export function toWav48k(input: string) {
-  return run(["-i", input, "-vn", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
+const af = (filter?: string) => (filter ? ["-af", filter] : []);
+
+export function toWav48k(input: string, filter?: string) {
+  return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
-export function toMp3(input: string, bitrate = 192) {
-  return run(["-i", input, "-vn", "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
+export function toMp3(input: string, bitrate = 192, filter?: string) {
+  return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
 }
 
 export function toMonoMp3(input: string, bitrate = 64) {
