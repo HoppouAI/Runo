@@ -1,0 +1,119 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { ChevronDown, Copy, Download, Music2, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import type { Song } from "@opensuno/shared";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toaster";
+import { cn } from "@/lib/cn";
+import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
+import { useUi } from "@/app/ui-store";
+import { useCreateStore } from "@/features/create/create-store";
+import { usePatchSong } from "@/features/songs/use-songs";
+import { usePlayer } from "./player-store";
+
+const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-quality": "XL Quality", studio: "Studio" };
+
+function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
+  const copy = () => {
+    void navigator.clipboard.writeText(text).then(() => toast.success(`${label} copied`));
+  };
+  return (
+    <button type="button" onClick={copy} title={`Copy ${label.toLowerCase()}`} aria-label={`Copy ${label.toLowerCase()}`} className={cn("flex size-5 shrink-0 items-center justify-center p-0.5 text-foreground-tertiary transition-colors hover:text-foreground-primary", className)}>
+      <Copy size={16} strokeWidth={1.75} />
+    </button>
+  );
+}
+
+function StatPill({ icon, value, label, active, onClick, filled }: { icon: typeof Play; value: string; label: string; active?: boolean; onClick?: () => void; filled?: boolean }) {
+  const Icon = icon;
+  return (
+    <button type="button" onClick={onClick} aria-label={label} aria-pressed={active} disabled={!onClick} className={cn("flex h-7 items-center justify-center gap-1 rounded-full px-3 text-sm font-medium transition-colors", filled ? "bg-background-tertiary hover:bg-dumbo-200" : "bg-background-fog-thin hover:bg-background-fog-thick", active && "text-accent-brand")}>
+      <Icon size={16} strokeWidth={1.75} fill={active ? "currentColor" : "none"} />
+      <span className="px-0.5">{value}</span>
+    </button>
+  );
+}
+
+function Details({ song }: { song: Song }) {
+  const navigate = useNavigate();
+  const patch = usePatchSong();
+  const attachAudio = useCreateStore((s) => s.attachAudio);
+  const [stylesOpen, setStylesOpen] = useState(false);
+  const ready = song.status === "done";
+  const lyrics = song.instrumental ? "[Instrumental]" : song.lyrics;
+  const longStyles = song.caption.length > 90;
+
+  const remix = () => {
+    attachAudio(song, "cover");
+    void navigate("/create");
+  };
+
+  return (
+    <div className="relative z-1 flex flex-1 flex-col items-stretch gap-4 p-4">
+      <div className="mx-auto size-31.5 overflow-hidden rounded-2xl">
+        <img src={songArtUrl(song.artSeed)} alt="" className="size-full object-cover" />
+      </div>
+      <div className="grid grid-cols-[60px_60px_60px_28px] gap-1">
+        <StatPill icon={Play} value={String(song.playCount)} label="Plays" />
+        <StatPill icon={ThumbsUp} value={song.liked ? "1" : "0"} label="Like" active={song.liked} onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} />
+        <StatPill icon={ThumbsDown} value={song.disliked ? "1" : "0"} label="Dislike" active={song.disliked} filled onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} />
+        <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className={cn("flex size-7 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200", !ready && "pointer-events-none opacity-40")}>
+          <Download size={16} strokeWidth={1.75} />
+        </a>
+      </div>
+      <h3 className="text-lg leading-normal font-normal">
+        <Link to={`/song/${song.id}`} className="hover:underline">
+          {song.title}
+        </Link>
+      </h3>
+      <p className="-mt-4 text-sm text-foreground-secondary">
+        {formatDuration(song.duration)}
+        {song.modelTier ? `, ${tierLabel[song.modelTier] ?? song.modelTier}` : ""}
+      </p>
+      <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !song.hasLatent} className="h-12.5 w-full rounded-2xl px-2 py-3.25 text-xs">
+        <Music2 size={16} strokeWidth={1.75} />
+        Remix/Edit
+      </Button>
+      <div className="rounded-2xl bg-background-fog-thin p-4">
+        <div className="mb-1 text-xs leading-4 text-foreground-tertiary">Styles</div>
+        <div className="flex items-start gap-2">
+          <p className={cn("min-w-0 flex-1 text-xs leading-[1.3] text-foreground-tertiary", !stylesOpen && "line-clamp-2")}>{song.caption || "No style yet"}</p>
+          <CopyButton text={song.caption} label="Styles" />
+        </div>
+        {longStyles && (
+          <button type="button" onClick={() => setStylesOpen((v) => !v)} className="mt-3 -mb-2 flex w-full items-center justify-center gap-1 border-t border-border-primary py-2 text-xs font-medium transition-colors hover:rounded-lg hover:border-transparent hover:bg-background-glass-thick">
+            {stylesOpen ? "Show Less" : "Show More"}
+            <ChevronDown size={14} strokeWidth={2} className={cn("transition-transform", stylesOpen && "rotate-180")} />
+          </button>
+        )}
+      </div>
+      <div className="relative">
+        <div className="pr-6 text-sm leading-normal whitespace-pre-wrap">{lyrics || "No lyrics were written for this one."}</div>
+        {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
+      </div>
+      <div className="text-center text-xs text-foreground-tertiary">{formatRelative(song.createdAt)}</div>
+    </div>
+  );
+}
+
+export function DetailsPanel() {
+  const open = useUi((s) => s.detailsOpen);
+  const queueOpen = useUi((s) => s.queueOpen);
+  const setOpen = useUi((s) => s.setDetailsOpen);
+  const song = usePlayer((s) => s.queue[s.index] ?? null);
+  if (!open || queueOpen || !song) return null;
+  return (
+    <aside className="relative isolate h-full w-75 shrink-0 overflow-hidden bg-background-primary">
+      <div className="absolute inset-y-0 left-0 w-full overflow-y-scroll py-4 pr-4 scrollbar-hide">
+        <div className="relative min-h-full">
+          <Button variant="secondary" size="icon-sm" aria-label="Close song details" onClick={() => setOpen(false)} className="absolute top-3 right-3 z-10">
+            <X size={20} strokeWidth={1.75} />
+          </Button>
+          <div className="relative flex min-h-full flex-col rounded-2xl border border-border-primary bg-background-primary shadow-[0_0_20px_10px_rgba(0,0,0,0.16)]">
+            <Details song={song} />
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}

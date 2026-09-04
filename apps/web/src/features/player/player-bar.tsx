@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ListMusic, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Info, ListMusic, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
@@ -23,6 +23,8 @@ export function PlayerBar() {
   const patch = usePatchSong();
   const queueOpen = useUi((s) => s.queueOpen);
   const toggleQueue = useUi((s) => s.toggleQueue);
+  const detailsOpen = useUi((s) => s.detailsOpen);
+  const toggleDetails = useUi((s) => s.toggleDetails);
 
   const ready = !!song && song.status === "done";
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
@@ -103,6 +105,9 @@ export function PlayerBar() {
               className="h-1 w-0 cursor-pointer appearance-none rounded-full bg-background-glass-dense opacity-0 transition-[width,opacity] duration-200 accent-foreground-primary group-hover/vol:w-24 group-hover/vol:opacity-100 focus-visible:w-24 focus-visible:opacity-100"
             />
           </div>
+          <Button variant="inherit" size="icon-xs" aria-label="Toggle song details panel" aria-pressed={detailsOpen} onClick={toggleDetails} disabled={!song} className={cn("h-7 w-7", !detailsOpen && "text-foreground-secondary")}>
+            <Info size={20} strokeWidth={1.75} />
+          </Button>
         </div>
       </div>
     </footer>
