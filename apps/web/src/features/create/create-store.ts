@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AudioMode, CreateMode, Song, VocalGender } from "@opensuno/shared";
 
-export type AudioSelection = { songId: string; mode: AudioMode; title: string; duration: number; rangeStart: number; rangeEnd: number } | null;
+export type AudioSelection = { songId: string; mode: AudioMode; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
 
 export type CardKey = "lyrics" | "styles" | "description" | "more";
 
@@ -76,7 +76,7 @@ export const useCreateStore = create<CreateState>()(
         }),
       attachAudio: (song, mode) =>
         set({
-          audio: { songId: song.id, mode, title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration },
+          audio: { songId: song.id, mode, title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60 },
           mode: "advanced",
           styles: song.caption,
           lyrics: song.instrumental ? "" : song.lyrics,
