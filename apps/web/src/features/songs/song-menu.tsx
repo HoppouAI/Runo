@@ -1,0 +1,81 @@
+import { useNavigate } from "react-router";
+import type { Song } from "@opensuno/shared";
+import { Download, ListEnd, ListPlus, MoreHorizontal, Pencil, RotateCcw, Sparkles, Trash2, Wand2, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Menu, type MenuItemSpec } from "@/components/ui/menu";
+import { toast } from "@/components/ui/toaster";
+import { songAudioUrl } from "@/lib/format";
+import { usePlayer } from "@/features/player/player-store";
+import { useCreateStore } from "@/features/create/create-store";
+import { useSongAction } from "./use-songs";
+
+export function SongMenu({ song, onRename }: { song: Song; onRename: () => void }) {
+  const navigate = useNavigate();
+  const action = useSongAction();
+  const { playNext, enqueue } = usePlayer.getState();
+  const prefill = useCreateStore((s) => s.prefill);
+  const attachAudio = useCreateStore((s) => s.attachAudio);
+  const ready = song.status === "done";
+  const trashed = !!song.deletedAt;
+
+  const items: MenuItemSpec[] = trashed
+    ? [
+        { label: "Restore", icon: <RotateCcw />, onClick: () => action.mutate({ id: song.id, action: "restore" }) },
+        { label: "Delete forever", icon: <XCircle />, danger: true, onClick: () => action.mutate({ id: song.id, action: "delete" }) },
+      ]
+    : [
+        { label: "Play next", icon: <ListEnd />, disabled: !ready, onClick: () => playNext(song) },
+        { label: "Add to queue", icon: <ListPlus />, disabled: !ready, onClick: () => enqueue(song) },
+        { type: "separator" },
+        {
+          label: "Reuse prompt",
+          icon: <Sparkles />,
+          onClick: () => {
+            prefill(song);
+            void navigate("/create");
+          },
+        },
+        {
+          label: "Cover this song",
+          icon: <Wand2 />,
+          disabled: !ready || !song.hasLatent,
+          onClick: () => {
+            attachAudio(song, "cover");
+            void navigate("/create");
+          },
+        },
+        { label: "Rename", icon: <Pencil />, onClick: onRename },
+        {
+          label: "Download MP3",
+          icon: <Download />,
+          disabled: !ready,
+          onClick: () => {
+            const a = document.createElement("a");
+            a.href = `${songAudioUrl(song.id)}?download`;
+            a.download = `${song.title}.mp3`;
+            a.click();
+          },
+        },
+        { type: "separator" },
+        {
+          label: "Move to trash",
+          icon: <Trash2 />,
+          danger: true,
+          onClick: () => {
+            action.mutate({ id: song.id, action: "trash" });
+            toast.info("Moved to trash");
+          },
+        },
+      ];
+
+  return (
+    <Menu
+      items={items}
+      trigger={
+        <Button variant="standard" size="icon" aria-label="More options">
+          <MoreHorizontal size={16} strokeWidth={1.75} />
+        </Button>
+      }
+    />
+  );
+}

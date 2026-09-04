@@ -1,0 +1,138 @@
+import { lmFile, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type TaskType } from "@opensuno/shared";
+
+const genderTag: Record<CreateRequest["vocalGender"], string> = {
+  any: "",
+  male: "male vocals",
+  female: "female vocals",
+};
+
+export type Plan = {
+  tier: ModelTier;
+  kind: SongKind;
+  taskType: TaskType;
+  needsLm: boolean;
+  clips: number;
+  base: AceRequestInput;
+  title: string;
+  caption: string;
+  lyrics: string;
+  instrumental: boolean;
+};
+
+export function captionFor(req: CreateRequest) {
+  const main = (req.mode === "simple" ? req.description : req.styles).trim();
+  const tag = genderTag[req.vocalGender];
+  if (!tag) return main;
+  return main ? `${main}, ${tag}` : tag;
+}
+
+export function lyricsFor(req: CreateRequest) {
+  if (req.instrumental) return "[Instrumental]";
+  return req.lyrics.trim();
+}
+
+function applyAdvanced(base: AceRequestInput, settings: Settings) {
+  const a = settings.advanced;
+  if (a.steps > 0) base.inference_steps = a.steps;
+  if (a.guidance > 0) base.guidance_scale = a.guidance;
+  if (a.shift > 0) base.shift = a.shift;
+  if (a.solver !== "euler") base.solver = a.solver;
+  if (a.seed >= 0) base.seed = a.seed;
+  if (a.lmTemperature > 0) base.lm_temperature = a.lmTemperature;
+  if (a.lmCfg > 0) base.lm_cfg_scale = a.lmCfg;
+  base.use_cot_caption = a.useCotCaption;
+}
+
+export function planCreate(req: CreateRequest, settings: Settings, source: Song | null): Plan {
+  const tier = req.modelTier ?? settings.modelTier;
+  const info = tierInfo[tier];
+  const clips = Math.min(4, Math.max(1, req.clips ?? settings.clipsPerCreate));
+  const weird = req.weirdness / 100;
+  const style = req.styleInfluence / 100;
+  const caption = captionFor(req);
+  const lyrics = lyricsFor(req);
+  const base: AceRequestInput = {
+    caption,
+    lyrics,
+    vocal_language: lyrics && lyrics !== "[Instrumental]" ? "" : settings.vocalLanguage,
+    lm_temperature: Math.round((0.5 + 0.7 * weird) * 100) / 100,
+    lm_cfg_scale: Math.round((1 + 3 * style) * 100) / 100,
+    guidance_scale: info.turbo ? 0 : Math.round((1 + 2 * style) * 100) / 100,
+    synth_model: `${info.dit}.gguf`,
+    lm_model: `${lmFile[settings.lmSize]}.gguf`,
+    output_format: "mp3",
+    mp3_bitrate: settings.mp3Bitrate,
+    task_type: "text2music",
+  };
+  applyAdvanced(base, settings);
+  const plan: Plan = {
+    tier,
+    kind: "song",
+    taskType: "text2music",
+    needsLm: true,
+    clips,
+    base,
+    title: req.title.trim(),
+    caption,
+    lyrics,
+    instrumental: req.instrumental,
+  };
+  if (!req.audio || !source) return plan;
+  return applyAudioMode(plan, req, source, settings);
+}
+
+function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings): Plan {
+  const audio = req.audio as NonNullable<CreateRequest["audio"]>;
+  const base = plan.base;
+  const keepSourceText = () => {
+    if (!base.caption) base.caption = source.caption;
+    if (!base.lyrics) base.lyrics = source.lyrics;
+    base.bpm = source.bpm;
+    base.keyscale = source.keyscale;
+    base.timesignature = source.timesignature;
+    base.vocal_language = source.vocalLanguage;
+  };
+  switch (audio.mode) {
+    case "cover":
+      base.task_type = "cover";
+      base.audio_cover_strength = Math.round((req.audioInfluence / 100) * 100) / 100;
+      base.duration = source.duration;
+      if (!base.lyrics && !req.instrumental) base.lyrics = source.lyrics;
+      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || `${source.title} (Cover)` };
+    case "remaster":
+      base.task_type = "cover-nofsq";
+      base.audio_cover_strength = 0.35;
+      base.duration = source.duration;
+      keepSourceText();
+      return { ...plan, kind: "remaster", taskType: "cover-nofsq", needsLm: false, title: plan.title || `${source.title} (Remaster)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    case "extend": {
+      const extendBy = audio.extendBy || settings.extendSeconds;
+      base.task_type = "repaint";
+      base.repainting_start = source.duration;
+      base.repainting_end = source.duration + extendBy;
+      base.duration = source.duration + extendBy;
+      keepSourceText();
+      return { ...plan, kind: "extend", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Extended)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
+    case "replace":
+      base.task_type = "repaint";
+      base.repainting_start = audio.rangeStart;
+      base.repainting_end = audio.rangeEnd;
+      base.duration = source.duration;
+      keepSourceText();
+      return { ...plan, kind: "replace", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Edit)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    default:
+      return plan;
+  }
+}
+
+export function titleFrom(lyrics: string, caption: string, fallback: string) {
+  const line = lyrics
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith("[") && l.length <= 48);
+  if (line) return line.replace(/[.,;:!?]+$/, "");
+  const words = caption.split(/[,\s]+/).filter(Boolean).slice(0, 4);
+  if (words.length) return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return fallback;
+}

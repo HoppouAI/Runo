@@ -7,6 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";
+import { mediaRoutes } from "./routes/media";
 
 const ctx = createContext();
 const app = new Hono();
@@ -18,6 +19,7 @@ app.onError((err, c) => {
 });
 
 app.route("/api", apiRoutes(ctx));
+app.route("/media", mediaRoutes(ctx));
 
 if (existsSync(config.webDist)) {
   const index = readFileSync(resolve(config.webDist, "index.html"), "utf8");

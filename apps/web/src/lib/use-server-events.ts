@@ -27,7 +27,7 @@ export function useServerEvents() {
         retry = 1000;
       };
       source.onmessage = () => undefined;
-      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "toast"]) {
+      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "toast"]) {
         source.addEventListener(type, (raw) => {
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
           dispatch(event);

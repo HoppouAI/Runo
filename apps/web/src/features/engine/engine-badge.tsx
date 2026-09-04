@@ -29,11 +29,13 @@ export function EngineBadge({ collapsed }: { collapsed: boolean }) {
       to={to}
       title={labels[state]}
       className={cn(
-        "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
+        "flex h-12 w-full items-center gap-3 rounded-full px-4 text-sm font-medium text-foreground-tertiary transition-colors hover:bg-background-glass-thin hover:text-foreground-primary",
         collapsed && "justify-center px-0",
       )}
     >
-      <span className={cn("h-2 w-2 shrink-0 rounded-full", colors[state])} />
+      <span className="flex size-4.5 shrink-0 items-center justify-center">
+        <span className={cn("size-2 rounded-full", colors[state])} />
+      </span>
       {!collapsed && <span className="truncate">{labels[state]}</span>}
     </NavLink>
   );

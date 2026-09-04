@@ -1,0 +1,43 @@
+import { existsSync, statSync } from "node:fs";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { paths } from "../config";
+
+export const latentFrameBytes = 64 * 4;
+export const latentHz = 25;
+
+export function songMp3Path(id: string) {
+  return resolve(paths.songs, `${id}.mp3`);
+}
+
+export function songVaePath(id: string) {
+  return resolve(paths.songs, `${id}.vae`);
+}
+
+export function hasSongAudio(id: string) {
+  return existsSync(songMp3Path(id));
+}
+
+export function songAudioSize(id: string) {
+  return statSync(songMp3Path(id)).size;
+}
+
+export function latentDuration(bytes: number) {
+  return Math.round((bytes / latentFrameBytes / latentHz) * 100) / 100;
+}
+
+export async function writeSongFiles(id: string, audio: Buffer, latent: Buffer | null) {
+  await writeFile(songMp3Path(id), audio);
+  if (latent) await writeFile(songVaePath(id), latent);
+}
+
+export async function readLatent(id: string) {
+  const file = songVaePath(id);
+  if (!existsSync(file)) return null;
+  return readFile(file);
+}
+
+export async function removeSongFiles(id: string) {
+  await rm(songMp3Path(id), { force: true });
+  await rm(songVaePath(id), { force: true });
+}

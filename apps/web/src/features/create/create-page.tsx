@@ -1,14 +1,12 @@
-import { Panel, EmptyState } from "@/components/ui/panel";
+import { SplitPane } from "@/components/ui/split-pane";
+import { useUi } from "@/app/ui-store";
+import { CreateForm } from "./create-form";
+import { useCreateStore } from "./create-store";
+import { SongsPanel } from "./songs-panel";
 
 export function CreatePage() {
-  return (
-    <div className="flex h-full gap-2">
-      <Panel className="w-[300px] shrink-0">
-        <EmptyState title="Create" body="The create form lands in the next phase." />
-      </Panel>
-      <Panel className="flex-1">
-        <EmptyState title="No songs yet" body="Generated songs will show up here." />
-      </Panel>
-    </div>
-  );
+  const workspaceId = useCreateStore((s) => s.workspaceId);
+  const width = useUi((s) => s.createFormWidth);
+  const setWidth = useUi((s) => s.setCreateFormWidth);
+  return <SplitPane width={width} minWidth={368} maxWidth={720} onWidthChange={setWidth} left={<CreateForm />} right={<SongsPanel workspaceId={workspaceId} />} />;
 }

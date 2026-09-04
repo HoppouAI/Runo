@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
-import { Library, Settings, Sparkles, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Library, PanelLeftClose, PanelLeftOpen, Settings, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { useUiStore } from "@/app/ui-store";
+import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
 
 const nav = [
@@ -9,57 +9,50 @@ const nav = [
   { to: "/library", label: "Library", icon: Library },
 ];
 
+const linkClass = (collapsed: boolean, active: boolean) =>
+  cn(
+    "relative flex h-12 w-full items-center gap-3 overflow-hidden rounded-full px-4 text-left text-sm leading-8 font-medium text-foreground-tertiary transition-colors hover:text-foreground-primary",
+    "before:absolute before:inset-0 before:rounded-full before:bg-background-glass-dense before:opacity-0 before:transition-opacity hover:before:opacity-30",
+    active && "text-foreground-primary before:opacity-50 hover:before:opacity-80",
+    collapsed && "justify-center px-0",
+  );
+
 export function Sidebar() {
-  const collapsed = useUiStore((s) => s.sidebarCollapsed);
-  const toggle = useUiStore((s) => s.toggleSidebar);
+  const collapsed = useUi((s) => s.sidebarCollapsed);
+  const toggle = useUi((s) => s.toggleSidebar);
   return (
-    <aside className={cn("flex h-full shrink-0 flex-col gap-2 px-3 py-4 transition-[width] duration-200", collapsed ? "w-16" : "w-40")}>
-      <div className={cn("flex items-center gap-2 px-2", collapsed && "justify-center px-0")}>
-        <NavLink to="/create" className="flex items-center gap-2 text-foreground-primary">
+    <aside className={cn("relative flex h-full shrink-0 flex-col gap-1 overflow-x-hidden border-r border-border-secondary bg-background-primary transition-[width] duration-200", collapsed ? "w-18" : "w-62")}>
+      <div className={cn("flex h-18 items-center p-4 pl-6", collapsed && "justify-center pl-4")}>
+        <NavLink to="/create" className={cn("flex items-center gap-2 text-foreground-primary transition-opacity", collapsed && "invisible w-0 opacity-0")}>
           <Logo />
-          {!collapsed && <span className="font-serif text-xl leading-none tracking-tight">OpenSuno</span>}
+          <span className="font-serif text-2xl leading-none tracking-tight">OpenSuno</span>
         </NavLink>
       </div>
       <button
         type="button"
         onClick={toggle}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="mt-1 flex h-8 w-8 items-center justify-center rounded-lg text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary"
+        className={cn("absolute top-4 z-10 flex size-10 items-center justify-center rounded-full text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary", collapsed ? "left-1/2 -translate-x-1/2" : "right-3")}
       >
-        {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+        {collapsed ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
       </button>
-      <nav className="mt-2 flex flex-col gap-1">
+      <nav className="flex flex-col gap-px px-3">
         {nav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-background-glass-thin hover:text-foreground-primary",
-                isActive && "bg-background-glass-thin text-foreground-primary",
-                collapsed && "justify-center px-0",
-              )
-            }
-          >
-            <item.icon size={18} strokeWidth={1.75} />
-            {!collapsed && <span>{item.label}</span>}
+          <NavLink key={item.to} to={item.to} className={({ isActive }) => linkClass(collapsed, isActive)}>
+            <span className="relative z-1 flex items-center gap-3">
+              <item.icon size={18} strokeWidth={1.75} className="shrink-0" />
+              {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
+            </span>
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-1">
+      <div className="mt-auto flex flex-col gap-px px-3 pb-4">
         <EngineBadge collapsed={collapsed} />
-        <NavLink
-          to="/settings"
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-background-glass-thin hover:text-foreground-primary",
-              isActive && "bg-background-glass-thin text-foreground-primary",
-              collapsed && "justify-center px-0",
-            )
-          }
-        >
-          <Settings size={18} strokeWidth={1.75} />
-          {!collapsed && <span>Settings</span>}
+        <NavLink to="/settings" className={({ isActive }) => linkClass(collapsed, isActive)}>
+          <span className="relative z-1 flex items-center gap-3">
+            <Settings size={18} strokeWidth={1.75} className="shrink-0" />
+            {!collapsed && <span className="whitespace-nowrap">Settings</span>}
+          </span>
         </NavLink>
       </div>
     </aside>
@@ -68,7 +61,7 @@ export function Sidebar() {
 
 function Logo() {
   return (
-    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
       <rect width="32" height="32" rx="8" fill="#1c1c1f" />
       <path d="M11 23V9l13 7z" fill="#fd429c" />
     </svg>

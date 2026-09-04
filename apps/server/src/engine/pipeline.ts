@@ -1,0 +1,166 @@
+import { AceRequest, type AceRequestInput, type CreateRequest, type Job, type Song } from "@opensuno/shared";
+import type { EventBus } from "../events";
+import type { SongsRepo } from "../db/repos/songs";
+import type { JobsRepo } from "../db/repos/jobs";
+import type { EngineSupervisor } from "./supervisor";
+import type { AudioParts } from "./client";
+import { latentDuration, writeSongFiles } from "../audio/files";
+import { titleFrom, type Plan } from "./mapping";
+
+export type QueuedJob = {
+  job: Job;
+  plan: Plan;
+  request: CreateRequest;
+  songIds: string[];
+  parts: AudioParts | null;
+};
+
+export class Pipeline {
+  private queue: QueuedJob[] = [];
+  private running: { id: string; abort: AbortController } | null = null;
+
+  constructor(
+    private engine: EngineSupervisor,
+    private events: EventBus,
+    private songs: SongsRepo,
+    private jobs: JobsRepo,
+  ) {}
+
+  enqueue(item: QueuedJob) {
+    this.queue.push(item);
+    void this.pump();
+  }
+
+  cancel(jobId: string) {
+    const queued = this.queue.findIndex((q) => q.job.id === jobId);
+    if (queued >= 0) {
+      const [item] = this.queue.splice(queued, 1);
+      this.finish(item as QueuedJob, "cancelled", "Cancelled before it started");
+      return true;
+    }
+    if (this.running?.id === jobId) {
+      this.running.abort.abort();
+      return true;
+    }
+    return false;
+  }
+
+  isBusy() {
+    return this.running !== null || this.queue.length > 0;
+  }
+
+  private async pump() {
+    if (this.running) return;
+    const item = this.queue.shift();
+    if (!item) return;
+    const abort = new AbortController();
+    this.running = { id: item.job.id, abort };
+    this.engine.setBusy(true);
+    try {
+      await this.run(item, abort.signal);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
+    } finally {
+      this.engine.setBusy(false);
+      this.running = null;
+      void this.pump();
+    }
+  }
+
+  private async run(item: QueuedJob, signal: AbortSignal) {
+    if (!this.engine.isReady()) {
+      await this.engine.start();
+      if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
+    }
+    const client = this.engine.client;
+    const { plan, songIds } = item;
+    let requests: AceRequestInput[] = [];
+    if (plan.needsLm) {
+      this.stage(item, "lm");
+      let first: AceRequest | null = null;
+      for (const [i, songId] of songIds.entries()) {
+        this.setSongStatus(songId, "planning");
+        const req: AceRequestInput = first
+          ? { ...plan.base, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed: -1 }
+          : { ...plan.base, seed: -1 };
+        const id = await client.submitLm(req);
+        const status = await client.wait(id, { signal });
+        if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
+        const [filled] = await client.resultJson<unknown[]>(id);
+        const parsed = AceRequest.parse(filled);
+        if (i === 0) first = parsed;
+        requests.push(parsed);
+        this.applyMetadata(songId, parsed, plan);
+      }
+    } else {
+      requests = [{ ...plan.base, synth_batch_size: songIds.length }];
+    }
+    this.stage(item, "synth");
+    for (const songId of songIds) this.setSongStatus(songId, "generating");
+    const synthId = item.parts ? await client.submitSynth(requests[0] as AceRequestInput, item.parts) : await client.submitSynth(requests);
+    const synthStatus = await client.wait(synthId, { signal });
+    if (synthStatus !== "done") throw new Error(synthStatus === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
+    this.stage(item, "post");
+    const tracks = await client.resultTracks(synthId);
+    for (const [i, songId] of songIds.entries()) {
+      const track = tracks[i];
+      if (!track) {
+        this.setSongStatus(songId, "failed", "The engine returned fewer tracks than expected");
+        continue;
+      }
+      this.setSongStatus(songId, "finishing");
+      await writeSongFiles(songId, track.audio, track.latent);
+      const request = requests[plan.needsLm ? i : 0] as AceRequestInput;
+      const duration = track.latent ? latentDuration(track.latent.length) : Number(request.duration ?? 0);
+      const song = this.songs.update(songId, {
+        status: "done",
+        error: "",
+        duration,
+        hasLatent: !!track.latent,
+        seed: Number(request.seed ?? -1) + (plan.needsLm ? 0 : i),
+        requestJson: JSON.stringify(request),
+      });
+      if (song) this.events.emit({ type: "song", song });
+    }
+    const job = this.jobs.setStage(item.job.id, "done");
+    if (job) this.events.emit({ type: "job", job });
+  }
+
+  private applyMetadata(songId: string, filled: AceRequest, plan: Plan) {
+    const current = this.songs.get(songId);
+    const title = current && current.title !== "Untitled" ? current.title : titleFrom(filled.lyrics, filled.caption, "Untitled");
+    const song = this.songs.update(songId, {
+      title,
+      caption: filled.caption || plan.caption,
+      lyrics: filled.lyrics,
+      bpm: filled.bpm,
+      keyscale: filled.keyscale,
+      timesignature: filled.timesignature,
+      vocalLanguage: filled.vocal_language,
+      duration: filled.duration,
+      seed: filled.seed,
+    });
+    if (song) this.events.emit({ type: "song", song });
+  }
+
+  private setSongStatus(songId: string, status: Song["status"], error = "") {
+    const song = this.songs.setStatus(songId, status, error);
+    if (song) this.events.emit({ type: "song", song });
+  }
+
+  private stage(item: QueuedJob, stage: Job["stage"]) {
+    const job = this.jobs.setStage(item.job.id, stage);
+    if (job) this.events.emit({ type: "job", job });
+  }
+
+  private finish(item: QueuedJob, stage: "failed" | "cancelled", message: string) {
+    for (const songId of item.songIds) {
+      const song = this.songs.get(songId);
+      if (song && song.status !== "done") this.setSongStatus(songId, stage, stage === "failed" ? message : "");
+    }
+    const job = this.jobs.setStage(item.job.id, stage, stage === "failed" ? message : "");
+    if (job) this.events.emit({ type: "job", job });
+    if (stage === "failed") this.events.toast("error", message);
+  }
+}

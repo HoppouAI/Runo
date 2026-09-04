@@ -18,8 +18,8 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, ariaLab
       <BaseTabs.List
         aria-label={ariaLabel}
         className={cn(
-          "relative flex items-center gap-1",
-          variant === "pill" ? "rounded-full bg-background-glass-thin p-1" : "border-b border-border-primary",
+          "relative isolate flex items-center",
+          variant === "pill" ? "h-10 rounded-full p-0.75 glass-border" : "gap-1 border-b border-border-primary",
         )}
       >
         {tabs.map((tab) => (
@@ -28,8 +28,8 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, ariaLab
             value={tab.value}
             disabled={tab.disabled}
             className={cn(
-              "relative z-10 select-none px-3 text-sm font-medium text-foreground-tertiary outline-none transition-colors hover:text-foreground-primary data-selected:text-foreground-primary data-disabled:opacity-40",
-              variant === "pill" ? "h-8 rounded-full" : "h-10",
+              "relative z-10 flex flex-1 items-center justify-center gap-2 whitespace-nowrap px-3 text-sm font-medium text-foreground-primary outline-none transition-colors select-none data-disabled:opacity-40",
+              variant === "pill" ? "h-8.5 rounded-[1.25rem]" : "h-10 text-foreground-tertiary hover:text-foreground-primary data-selected:text-foreground-primary",
             )}
           >
             {tab.label}
@@ -39,7 +39,7 @@ export function SegmentedTabs<T extends string>({ value, onChange, tabs, ariaLab
           className={cn(
             "absolute transition-[left,width] duration-200 ease-out",
             variant === "pill"
-              ? "top-1/2 left-0 h-8 w-(--active-tab-width) -translate-y-1/2 translate-x-(--active-tab-left) rounded-full bg-background-glass-thick"
+              ? "top-1/2 left-0 h-8.5 w-(--active-tab-width) -translate-y-1/2 translate-x-(--active-tab-left) rounded-[1.25rem] bg-background-glass-thick"
               : "bottom-0 left-0 h-0.5 w-(--active-tab-width) translate-x-(--active-tab-left) bg-foreground-primary",
           )}
         />
