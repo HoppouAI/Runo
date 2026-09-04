@@ -108,7 +108,7 @@ export class Pipeline {
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
-    const labels = plan.tracks?.map((t) => `Extracting ${stemLabels[t].toLowerCase()}`);
+    const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
     const tracks = await this.synth(requests, item.parts, jobId, signal, labels);
     const seeds = this.progress.takeSeeds();
     const seedFor = (i: number, request: AceRequestInput) => {

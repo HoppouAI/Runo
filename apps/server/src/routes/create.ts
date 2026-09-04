@@ -14,7 +14,7 @@ function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index:
   const track = plan.tracks?.[index];
   return {
     id,
-    title: track ? stemTitle(plan.title, track) : plan.title || (plan.needsLm ? "Untitled" : `Untitled ${index + 1}`),
+    title: track ? stemTitle(plan.title, track, plan.kind === "layer") : plan.title || (plan.needsLm ? "Untitled" : `Untitled ${index + 1}`),
     caption: plan.caption,
     lyrics: track && !vocalTracks.has(track) ? "" : plan.lyrics,
     instrumental: track ? !vocalTracks.has(track) : plan.instrumental,
@@ -78,7 +78,7 @@ export function createRoutes(ctx: AppContext) {
     if (!String(plan.base.caption ?? "").trim()) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
-    const label = plan.tracks ? `${plan.title} stems` : plan.title || String(plan.base.caption).slice(0, 60);
+    const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     const jobId = newId();
     const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i));
     const job = ctx.jobs.insert(jobId, label, req);

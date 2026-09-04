@@ -168,13 +168,33 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.vocal_language = source.vocalLanguage;
       return { ...plan, kind: "stem", taskType: "extract", needsLm: false, clips: tracks.length, tracks, title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: source.instrumental };
     }
+    case "add-stem": {
+      const track = audio.tracks[0];
+      if (!track) throw new PlanError("Pick which part to add");
+      if (!tierInfo[plan.tier].stems) throw new PlanError("Adding a part needs a Studio model, pick one in the dialog or download it under Settings");
+      const vocal = track === "vocals" || track === "backing_vocals";
+      if (!req.styles.trim()) throw new PlanError("Describe the part you want to add");
+      if (vocal && !req.lyrics.trim()) throw new PlanError("Write the lyrics the new vocal should sing");
+      base.task_type = "lego";
+      base.track = track;
+      base.caption = req.styles.trim();
+      base.lyrics = vocal ? req.lyrics.trim() : "[Instrumental]";
+      base.duration = source.duration;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = vocal ? settings.vocalLanguage || source.vocalLanguage : "";
+      if (settings.advanced.shift <= 0) base.shift = 1;
+      if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
+      return { ...plan, kind: "layer", taskType: "lego", needsLm: false, clips: 1, tracks: [track], title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: !vocal };
+    }
     default:
       return plan;
   }
 }
 
-export function stemTitle(source: string, track: StemTrack) {
-  return `${source} (${stemLabels[track]})`;
+export function stemTitle(source: string, track: StemTrack, layer = false) {
+  return layer ? `${source} (+ ${stemLabels[track]})` : `${source} (${stemLabels[track]})`;
 }
 
 export function titleFrom(lyrics: string, caption: string, fallback: string) {
