@@ -8,7 +8,8 @@ import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import { toMonoMp3, toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { latentDuration, songMp3Path, songVaePath } from "../audio/files";
-import { formatLyrics, geminiModels, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { geminiModels } from "../gemini/client";
 
 export type IngestItem = { job: Job; songId: string; sourcePath: string };
 
