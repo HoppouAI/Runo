@@ -11,6 +11,7 @@ import { workspaceRoutes } from "./workspaces";
 import { playlistRoutes } from "./playlists";
 import { uploadRoutes } from "./uploads";
 import { voiceRoutes } from "./voices";
+import { storageRoutes } from "./storage";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -26,5 +27,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/playlists", playlistRoutes(ctx));
   api.route("/uploads", uploadRoutes(ctx));
   api.route("/voices", voiceRoutes(ctx));
+  api.route("/storage", storageRoutes(ctx));
   return api;
 }
