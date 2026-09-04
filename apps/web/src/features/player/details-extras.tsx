@@ -1,0 +1,106 @@
+import { Link, useNavigate } from "react-router";
+import { Pause, Play } from "lucide-react";
+import type { Song } from "@opensuno/shared";
+import { cn } from "@/lib/cn";
+import { formatDuration, songArtUrl } from "@/lib/format";
+import { useSong } from "@/features/songs/use-songs";
+import { SongMenu } from "@/features/songs/song-menu";
+import { usePlayer } from "./player-store";
+
+type Knob = { label: string; value: string };
+
+const sourceLabel: Partial<Record<Song["kind"], string>> = {
+  cover: "Cover of",
+  remaster: "Remaster of",
+  extend: "Extended from",
+  replace: "Edited from",
+  edit: "Edited from",
+  stem: "Stem of",
+  layer: "Layered on",
+};
+
+function pct(v: number) {
+  return `${Math.round(Math.min(100, Math.max(0, v * 100)))}%`;
+}
+
+export function songKnobs(song: Song): Knob[] {
+  const knobs: Knob[] = [];
+  let request: Record<string, unknown> = {};
+  try {
+    request = JSON.parse(song.requestJson) as Record<string, unknown>;
+  } catch {
+    request = {};
+  }
+  const num = (key: string) => (typeof request[key] === "number" ? (request[key] as number) : null);
+  const temp = num("lm_temperature");
+  const cfg = num("lm_cfg_scale");
+  const cover = num("audio_cover_strength");
+  if (temp !== null && Math.abs(temp - 0.85) > 0.001) knobs.push({ label: "Weirdness", value: pct((temp - 0.5) / 0.7) });
+  if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
+  if (song.kind === "cover" && cover !== null) knobs.push({ label: "Audio Influence", value: pct(cover) });
+  if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
+  return knobs;
+}
+
+export function KnobRows({ knobs }: { knobs: Knob[] }) {
+  if (knobs.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-col gap-1 border-t border-border-primary pt-3">
+      {knobs.map((k) => (
+        <div key={k.label} className="flex items-baseline gap-1.5 text-xs leading-4">
+          <span className="font-medium text-foreground-primary">{k.label}</span>
+          <span className="text-foreground-tertiary tabular-nums">{k.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SourceCard({ song }: { song: Song }) {
+  const navigate = useNavigate();
+  const detail = useSong(song.parentId);
+  const parent = detail.data?.song ?? null;
+  const current = usePlayer((s) => (parent ? s.queue[s.index]?.id === parent.id : false));
+  const playing = usePlayer((s) => s.playing);
+  const play = usePlayer((s) => s.play);
+  const toggle = usePlayer((s) => s.toggle);
+  if (!song.parentId || !parent) return null;
+  const label = sourceLabel[song.kind] ?? "Based on";
+  const active = current && playing;
+  const onPlay = () => {
+    if (current) toggle();
+    else play(parent);
+  };
+
+  return (
+    <div className="rounded-2xl bg-background-fog-thin p-4">
+      <div className="mb-1 text-xs leading-4 text-foreground-tertiary">{label}</div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onPlay}
+          aria-label={active ? `Pause ${parent.title}` : `Play ${parent.title}`}
+          disabled={parent.status !== "done"}
+          className="group/art relative size-10 shrink-0 overflow-hidden rounded-lg disabled:opacity-50"
+        >
+          <img src={songArtUrl(parent.artSeed)} alt="" className="size-full object-cover" />
+          <span className={cn("absolute inset-0 flex items-center justify-center bg-background-primary/50 text-foreground-primary transition-opacity", active ? "opacity-100" : "opacity-0 group-hover/art:opacity-100")}>
+            {active ? <Pause size={16} strokeWidth={2} fill="currentColor" /> : <Play size={16} strokeWidth={2} fill="currentColor" />}
+          </span>
+        </button>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs leading-4">
+          <Link to={`/song/${parent.id}`} className="truncate font-medium text-foreground-primary hover:underline">
+            {parent.title}
+          </Link>
+          <span className="truncate text-foreground-tertiary">
+            {formatDuration(parent.duration)}
+            {parent.kind === "upload" ? ", Upload" : ""}
+          </span>
+        </div>
+        <div className="-mr-2 shrink-0">
+          <SongMenu song={parent} onRename={() => void navigate(`/song/${parent.id}`)} />
+        </div>
+      </div>
+    </div>
+  );
+}

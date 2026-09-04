@@ -107,6 +107,14 @@ export class Pipeline {
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
     const tracks = await this.synth(requests, item.parts, jobId, signal);
+    const seeds = this.progress.takeSeeds();
+    const seedFor = (i: number, request: AceRequestInput) => {
+      const requested = Number(request.seed ?? -1);
+      if (requested >= 0) return requested + (plan.needsLm ? 0 : i);
+      if (seeds.length === songIds.length) return seeds[i] ?? -1;
+      if (seeds.length > 0) return (seeds[0] ?? -1) + i;
+      return -1;
+    };
     this.stage(item, "post");
     this.progress.phase(jobId, "save", "Saving the songs");
     for (const [i, songId] of songIds.entries()) {
@@ -124,7 +132,7 @@ export class Pipeline {
         error: "",
         duration,
         hasLatent: !!track.latent,
-        seed: Number(request.seed ?? -1) + (plan.needsLm ? 0 : i),
+        seed: seedFor(i, request),
         requestJson: JSON.stringify(request),
       });
       if (song) this.events.emit({ type: "song", song });

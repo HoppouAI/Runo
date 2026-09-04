@@ -10,6 +10,7 @@ import { useUi } from "@/app/ui-store";
 import { useCreateStore } from "@/features/create/create-store";
 import { usePatchSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
+import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 
 const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-quality": "XL Quality", studio: "Studio" };
 
@@ -42,6 +43,8 @@ function Details({ song }: { song: Song }) {
   const ready = song.status === "done";
   const lyrics = song.instrumental ? "[Instrumental]" : song.lyrics;
   const longStyles = song.caption.length > 90;
+  const knobs = songKnobs(song);
+  const expandable = longStyles || knobs.length > 0;
 
   const remix = () => {
     attachAudio(song, "cover");
@@ -80,13 +83,15 @@ function Details({ song }: { song: Song }) {
           <p className={cn("min-w-0 flex-1 text-xs leading-[1.3] text-foreground-tertiary", !stylesOpen && "line-clamp-2")}>{song.caption || "No style yet"}</p>
           <CopyButton text={song.caption} label="Styles" />
         </div>
-        {longStyles && (
+        {stylesOpen && <KnobRows knobs={knobs} />}
+        {expandable && (
           <button type="button" onClick={() => setStylesOpen((v) => !v)} className="mt-3 -mb-2 flex w-full items-center justify-center gap-1 border-t border-border-primary py-2 text-xs font-medium transition-colors hover:rounded-lg hover:border-transparent hover:bg-background-glass-thick">
             {stylesOpen ? "Show Less" : "Show More"}
             <ChevronDown size={14} strokeWidth={2} className={cn("transition-transform", stylesOpen && "rotate-180")} />
           </button>
         )}
       </div>
+      <SourceCard song={song} />
       <div className="relative">
         <div className="pr-6 text-sm leading-normal whitespace-pre-wrap">{lyrics || "No lyrics were written for this one."}</div>
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
