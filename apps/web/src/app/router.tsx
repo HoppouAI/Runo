@@ -19,6 +19,7 @@ export const router = createBrowserRouter([
       { path: "song/:id", Component: SongPage },
       { path: "playlist/:id", Component: PlaylistPage },
       { path: "settings", Component: SettingsPage },
+      { path: "settings/:tab", Component: SettingsPage },
       { path: "setup", Component: SetupPage },
       { path: "*", element: <Navigate to="/create" replace /> },
     ],

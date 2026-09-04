@@ -51,7 +51,7 @@ export function ProgressPill({ progress, collapsed, queued }: { progress: Progre
 
   if (collapsed) {
     return (
-      <NavLink to="/settings" title={`${title}, ${sub}`} className="flex h-12 items-center justify-center">
+      <NavLink to="/settings/engine" title={`${title}, ${sub}`} className="flex h-12 items-center justify-center">
         <Ring fraction={fraction} percent={percent} />
       </NavLink>
     );
@@ -59,7 +59,7 @@ export function ProgressPill({ progress, collapsed, queued }: { progress: Progre
 
   return (
     <div className="group relative">
-      <NavLink to="/settings" aria-live="polite" className="flex h-12 w-full items-center gap-3 rounded-full pr-10 pl-1.5 transition-colors hover:bg-background-glass-thin">
+      <NavLink to="/settings/engine" aria-live="polite" className="flex h-12 w-full items-center gap-3 rounded-full pr-10 pl-1.5 transition-colors hover:bg-background-glass-thin">
         <Ring fraction={fraction} percent={percent} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-sm leading-4 font-medium text-foreground-primary">{title}</span>
