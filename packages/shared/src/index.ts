@@ -6,3 +6,4 @@ export * from "./create";
 export * from "./library";
 export * from "./events";
 export * from "./storage";
+export * from "./transcribe";
