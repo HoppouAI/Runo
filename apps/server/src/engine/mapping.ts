@@ -31,6 +31,10 @@ export function lyricsFor(req: CreateRequest) {
   return req.lyrics.trim();
 }
 
+function round2(n: number) {
+  return Math.round(n * 100) / 100;
+}
+
 function applyAdvanced(base: AceRequestInput, settings: Settings) {
   const a = settings.advanced;
   if (a.steps > 0) base.inference_steps = a.steps;
@@ -93,12 +97,21 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
     base.vocal_language = source.vocalLanguage;
   };
   switch (audio.mode) {
-    case "cover":
+    case "cover": {
+      const influence = req.audioInfluence / 100;
       base.task_type = "cover";
-      base.audio_cover_strength = Math.round((req.audioInfluence / 100) * 100) / 100;
+      base.audio_cover_strength = round2(influence);
+      base.cover_noise_strength = influence > 0.6 ? round2(((influence - 0.6) / 0.4) * 0.3) : 0;
       base.duration = source.duration;
-      if (!base.lyrics && !req.instrumental) base.lyrics = source.lyrics;
-      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || `${source.title} (Cover)` };
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      if (!base.caption) base.caption = source.caption;
+      const reuseLyrics = !base.lyrics && !req.instrumental;
+      if (reuseLyrics) base.lyrics = source.lyrics;
+      base.vocal_language = req.instrumental ? "" : reuseLyrics ? source.vocalLanguage : settings.vocalLanguage || source.vocalLanguage;
+      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
     case "remaster":
       base.task_type = "cover-nofsq";
       base.audio_cover_strength = 0.35;
