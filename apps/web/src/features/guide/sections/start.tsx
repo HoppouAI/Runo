@@ -33,7 +33,7 @@ export function StartSection() {
             <>
               Hit <Ui>Create</Ui>. The first run starts the engine and loads the model, later runs are faster. Two versions appear in the Library while they render.
             </>,
-            <>Click a row to listen. Like the one you prefer, then use its menu to cover, extend or make a voice from it.</>,
+            <>Click the art to listen, or click the row to read its details on the right. New songs carry a small pink dot until you have played them. Like the one you prefer, then use its menu to cover, extend or make a voice from it.</>,
           ]}
         />
         <Note kind="tip" title="Generate more than one">
@@ -64,7 +64,7 @@ export function StartSection() {
               The sidebar collapses with the panel button in its top corner. Collapsed, it shows icons only.
             </>,
             <>
-              The song details panel on the right opens from the info button in the player bar. Drag its left edge to resize, double click the edge to reset.
+              The song details panel on the right opens from the info button in the player bar, or by clicking a song row. Drag its left edge to resize, double click the edge to reset.
             </>,
             <>
               Press <Kbd>Q</Kbd> anywhere (outside a text box) to show the queue, <Kbd>Space</Kbd> to pause. The full list is in <Link to="/guide/player" className="text-foreground-primary underline">Player</Link>.

@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { useCreateStore } from "@/features/create/create-store";
-import { usePatchSong } from "@/features/songs/use-songs";
+import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 
@@ -164,7 +164,17 @@ export function DetailsPanel() {
   const setOpen = useUi((s) => s.setDetailsOpen);
   const width = useUi((s) => s.detailsWidth);
   const setWidth = useUi((s) => s.setDetailsWidth);
-  const song = usePlayer((s) => s.queue[s.index] ?? null);
+  const selected = useUi((s) => s.detailsSong);
+  const clearSelected = useUi((s) => s.clearDetailsSong);
+  const playing = usePlayer((s) => s.queue[s.index] ?? null);
+  const fresh = useSong(selected?.id ?? null);
+  const lastPlayingId = useRef(playing?.id ?? null);
+  useEffect(() => {
+    if (playing?.id === lastPlayingId.current) return;
+    lastPlayingId.current = playing?.id ?? null;
+    clearSelected();
+  }, [playing?.id, clearSelected]);
+  const song = selected ? (fresh.data?.song ?? selected) : playing;
   if (!open || queueOpen || !song) return null;
   return (
     <aside className="relative isolate h-full shrink-0 overflow-hidden bg-background-primary" style={{ width }}>
