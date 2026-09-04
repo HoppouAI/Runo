@@ -21,14 +21,15 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - ffmpeg moved to Phase 4, it ships as the ffmpeg-static npm package instead of a download
 
 ## Phase 2: create, pipeline, song list, player
-- [ ] songs, jobs, workspaces repos
-- [ ] mapping.ts: Suno form to AceRequest
-- [ ] pipeline: placeholders, /lm, /synth, save mp3 + vae, peaks, art, status events
-- [ ] /api/songs list, patch, delete, restore, media streaming with range
-- [ ] ui kit: menu, dialog, popover, tooltip, chip (button, slider, tabs, select, switch, input landed in Phase 1)
-- [ ] create page: Simple and Advanced tabs, lyrics editor, styles, more options, title, workspace, Create button
-- [ ] song rows with chips, inline title edit, like/dislike, more menu
-- [ ] player bar, queue, shuffle, repeat, keyboard shortcuts
+- [x] songs, jobs, workspaces repos
+- [x] mapping.ts: Suno form to AceRequest
+- [x] pipeline: placeholders, /lm, /synth, save mp3 + vae, art, status events (peaks deferred to Phase 4 with the waveform card)
+- [x] /api/songs list, patch, delete, restore, media streaming with range
+- [x] ui kit: menu, tick slider, split pane, resizable card (dialog, popover, tooltip still to come)
+- [x] create page: Simple and Advanced tabs, resizable lyrics and styles cards, more options, title, workspace, Create button, draggable form width
+- [x] song rows with chips, inline title edit, like/dislike, more menu
+- [x] player bar, queue store, shuffle, repeat (queue panel and keyboard shortcuts still to come)
+- Layout matches suno.com/create measured at 1920x1080, see repo memory suno-ui-reference.md for the numbers
 
 ## Phase 3: library
 - [ ] library tabs: Songs, Playlists, Workspaces, Voices, Lyrics, Styles, History
