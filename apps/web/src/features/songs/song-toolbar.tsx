@@ -23,6 +23,7 @@ const sortOptions: { value: SongSort; label: string }[] = [
 
 export const defaultQuickFilters: { value: SongFilter; label: string }[] = [
   { value: "liked", label: "Liked" },
+  { value: "uploads", label: "Uploads" },
   { value: "covers", label: "Covers" },
   { value: "extensions", label: "Edits" },
 ];
