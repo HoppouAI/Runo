@@ -1,4 +1,4 @@
-import { lmFile, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type TaskType } from "@opensuno/shared";
+import { coverRanges, lmFile, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type TaskType, type TierInfo } from "@opensuno/shared";
 
 const genderTag: Record<CreateRequest["vocalGender"], string> = {
   any: "",
@@ -33,6 +33,24 @@ export function lyricsFor(req: CreateRequest) {
 
 function round2(n: number) {
   return Math.round(n * 100) / 100;
+}
+
+function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequest, settings: Settings) {
+  const influence = req.audioInfluence / 100;
+  const style = req.styleInfluence / 100;
+  const adv = settings.advanced;
+  base.audio_cover_strength = round2(coverRanges.context.min + coverRanges.context.span * influence);
+  base.cover_noise_strength = influence === 0 ? 0 : round2(coverRanges.noise.min + coverRanges.noise.span * influence);
+  if (info.turbo) {
+    if (base.cover_noise_strength === 0) return;
+    const wanted = adv.steps > 0 ? adv.steps : info.steps;
+    const shift = adv.shift > 0 ? adv.shift : 3;
+    const level = 1 - base.cover_noise_strength;
+    const kept = level / (shift - (shift - 1) * level);
+    base.inference_steps = Math.min(20, Math.ceil(wanted / kept));
+    return;
+  }
+  if (adv.guidance <= 0) base.guidance_scale = round2(5 + 5 * style);
 }
 
 function applyAdvanced(base: AceRequestInput, settings: Settings) {
@@ -99,10 +117,8 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
   };
   switch (audio.mode) {
     case "cover": {
-      const influence = req.audioInfluence / 100;
       base.task_type = "cover";
-      base.audio_cover_strength = round2(influence);
-      base.cover_noise_strength = influence > 0.6 ? round2(((influence - 0.6) / 0.4) * 0.3) : 0;
+      applyCoverTuning(base, tierInfo[plan.tier], req, settings);
       base.duration = source.duration;
       base.bpm = source.bpm;
       base.keyscale = source.keyscale;
