@@ -45,7 +45,7 @@ export function createContext(): AppContext {
   const engine = new EngineSupervisor(events, settings, progress);
   const pipeline = new Pipeline(engine, events, songs, jobs, progress);
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
-  const downloader = new Downloader(events);
+  const downloader = new Downloader(events, () => engine.modelsChanged());
   console.log(`data dir ${config.dataDir}`);
   return { db, events, settings, songs, jobs, workspaces, playlists, voices, engine, progress, pipeline, ingest, downloader };
 }
