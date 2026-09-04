@@ -64,6 +64,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] get stems, add stem, edit vocals, edit instruments
 
 ## Phase 8: polish
+- [x] settings page: tabs (General, Models, Engine, Integrations, Storage, Advanced), model cards with install state and downloads, engine status card + live log viewer, storage overview with cache clearing, Auto switches on the advanced overrides, per tab reset, deep links per tab
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory
