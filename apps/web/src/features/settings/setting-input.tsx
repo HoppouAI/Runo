@@ -44,11 +44,12 @@ type TextProps = {
   maxLength?: number;
   placeholder?: string;
   className?: string;
+  type?: "text" | "password";
   normalize?: (value: string) => string;
   onCommit: (value: string) => void;
 };
 
-export function TextSetting({ value, ariaLabel, maxLength, placeholder, className, normalize = (v) => v.trim(), onCommit }: TextProps) {
+export function TextSetting({ value, ariaLabel, maxLength, placeholder, className, type = "text", normalize = (v) => v.trim(), onCommit }: TextProps) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
 
@@ -66,5 +67,5 @@ export function TextSetting({ value, ariaLabel, maxLength, placeholder, classNam
     }
   };
 
-  return <Input aria-label={ariaLabel} maxLength={maxLength} placeholder={placeholder} className={cn("w-24 text-right", className)} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKey} />;
+  return <Input type={type} aria-label={ariaLabel} maxLength={maxLength} placeholder={placeholder} className={cn("w-24 text-right", className)} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKey} />;
 }

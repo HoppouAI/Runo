@@ -3,10 +3,12 @@ import { AceRequest, type Job, type Song } from "@opensuno/shared";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
+import type { SettingsRepo } from "../db/repos/settings";
 import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
-import { toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
+import { toMonoMp3, toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { latentDuration, songMp3Path, songVaePath } from "../audio/files";
+import { formatLyrics, geminiModels, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 
 export type IngestItem = { job: Job; songId: string; sourcePath: string };
 
@@ -20,6 +22,7 @@ export class Ingest {
     private songs: SongsRepo,
     private jobs: JobsRepo,
     private progress: ProgressTracker,
+    private settings: SettingsRepo,
   ) {}
 
   enqueue(item: IngestItem) {
@@ -58,9 +61,11 @@ export class Ingest {
     if (duration < 1) throw new Error("The file is shorter than a second");
     if (duration > 600) throw new Error("Audio longer than 10 minutes cannot be used as a source");
     this.setSong(songId, { duration, status: "generating" });
+    const transcript = this.startTranscription(item, duration);
 
     if (!this.engine.isReady()) await this.engine.start();
     if (!this.engine.isReady()) {
+      await this.applyTranscript(item, transcript);
       this.setSong(songId, { status: "done", error: "" });
       this.stage(item, "done");
       this.events.toast("info", "Audio imported without latents because the engine is not running, start it and import again to use it as a source");
@@ -81,9 +86,38 @@ export class Ingest {
     } finally {
       this.engine.setBusy(false);
     }
+    await this.applyTranscript(item, transcript);
     this.progress.phase(item.job.id, "save", "Saving the song");
     this.setSong(songId, { status: "done", error: "" });
     this.stage(item, "done");
+  }
+
+  private startTranscription(item: IngestItem, duration: number): Promise<TranscribeResult> | null {
+    const apiKey = this.settings.get().geminiApiKey.trim();
+    if (!apiKey) return null;
+    const song = this.songs.get(item.songId);
+    const pending = toMonoMp3(item.sourcePath).then((audio) => transcribeLyrics({ apiKey, audio, hints: { title: song?.title, duration } }));
+    pending.catch(() => undefined);
+    return pending;
+  }
+
+  private async applyTranscript(item: IngestItem, pending: Promise<TranscribeResult> | null) {
+    if (!pending) return;
+    this.progress.phase(item.job.id, "analyze", "Transcribing the lyrics with Gemini");
+    try {
+      const transcript = await pending;
+      if (!transcript.instrumental && !hasWords(transcript)) throw new Error("Gemini could not hear any lyrics");
+      const patch: Partial<Song> = { lyrics: formatLyrics(transcript), instrumental: transcript.instrumental };
+      if (transcript.language) patch.vocalLanguage = transcript.language.slice(0, 8).toLowerCase();
+      const known = transcript.song.recognized && transcript.song.title.trim();
+      if (known && transcript.confidence !== "low") patch.title = transcript.song.title.trim().slice(0, 120);
+      this.setSong(item.songId, patch);
+      if (transcript.model !== geminiModels[0]) this.events.toast("info", `Gemini was busy, transcribed the lyrics with ${transcript.model} instead`);
+      if (transcript.confidence === "low") this.events.toast("info", "Gemini was not sure about some of the lyrics, give them a look");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.events.toast("error", `Kept the engine lyrics, Gemini transcription failed: ${message}`);
+    }
   }
 
   private async understand(songId: string, latent: Buffer) {

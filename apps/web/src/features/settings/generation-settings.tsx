@@ -43,6 +43,12 @@ export function GenerationSettings({ settings, update }: Props) {
         </SettingsRow>
       </SettingsSection>
 
+      <SettingsSection title="Uploads" body="What happens when you add your own audio.">
+        <SettingsRow title="Gemini API key" body="Transcribes the lyrics of uploaded songs with Gemini instead of the built in engine, which is a lot more accurate. Leave empty to keep using the engine. The key stays on this computer.">
+          <TextSetting ariaLabel="Gemini API key" type="password" maxLength={200} placeholder="Not set" className="w-56 text-left" value={settings.geminiApiKey} onCommit={(geminiApiKey) => update({ geminiApiKey })} />
+        </SettingsRow>
+      </SettingsSection>
+
       <SettingsSection title="Advanced" body="Raw engine controls. Zero means let the model decide. These override the sliders on the Create page.">
         <SettingsRow title="Diffusion steps" body="8 for Fast models, 50 for Quality. More is slower.">
           <NumberSetting ariaLabel="Diffusion steps" min={0} max={200} value={adv.steps} onCommit={(steps) => setAdv({ steps })} />

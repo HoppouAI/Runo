@@ -35,6 +35,10 @@ export function toMp3(input: string, bitrate = 192) {
   return run(["-i", input, "-vn", "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
 }
 
+export function toMonoMp3(input: string, bitrate = 64) {
+  return run(["-i", input, "-vn", "-ac", "1", "-ar", "32000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
+}
+
 export function toMonoPcm(input: string, sampleRate = 4000) {
   return run(["-i", input, "-vn", "-ac", "1", "-ar", String(sampleRate), "-f", "s16le", "-acodec", "pcm_s16le", "pipe:1"]);
 }
