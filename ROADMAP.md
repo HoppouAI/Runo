@@ -28,7 +28,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] ui kit: menu, tick slider, split pane, resizable card, dialog (popover, tooltip still to come)
 - [x] create page: Simple and Advanced tabs, resizable lyrics and styles cards, more options, title, workspace, Create button, draggable form width
 - [x] song rows with chips, inline title edit, like/dislike, more menu
-- [x] player bar, queue store, shuffle, repeat, queue side panel, keyboard shortcuts (space, arrows, shift+arrows, M, Q)
+- [x] player bar, queue store, shuffle, repeat, queue side panel, song details side panel (info button), keyboard shortcuts (space, arrows, shift+arrows, M, Q)
 - Layout matches suno.com/create measured at 1920x1080, see repo memory suno-ui-reference.md for the numbers
 
 ## Phase 3: library
@@ -42,10 +42,11 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - List view only for now, the grid toggle Suno has is skipped until someone asks
 
 ## Phase 4: audio conditioning
-- [ ] add audio: browse library, upload, record
-- [ ] upload pipeline: ffmpeg to wav, vae encode, understand for metadata
-- [ ] audio condition card with waveform and mode menu
-- [ ] cover with audio influence, remaster, extend, replace section, reuse prompt
+- [x] add audio: Browse (library picker), Upload (file input with progress), Record (MediaRecorder with level meter and preview), plus the + Audio button in the library
+- [x] upload pipeline: uploads become songs of kind upload, ffmpeg-static transcodes to mp3 for playback and 48k wav for the engine, /vae encode saves the latent, /understand fills caption, lyrics, bpm, key and language
+- [x] audio condition card: real waveform from the peaks endpoint (ffmpeg decode, 400 buckets, cached), mode select, drag handles for Replace Section and an extend marker for Extend
+- [x] cover with audio influence, remaster, extend, replace section, reuse prompt (all reachable from the song menu too)
+- Verified live: mp3 upload imported with metadata, cover of the upload rendered end to end
 
 ## Phase 5: DSP edits
 - [ ] crop, remove section, reverse, speed, fade in, fade out
