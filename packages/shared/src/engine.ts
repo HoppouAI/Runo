@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const modelTiers = ["fast", "quality", "xl-fast", "xl-quality", "studio"] as const;
+export const modelTiers = ["fast", "quality", "xl-fast", "xl-blend", "xl-quality", "studio", "xl-studio"] as const;
 export const ModelTier = z.enum(modelTiers);
 export type ModelTier = z.infer<typeof ModelTier>;
 
@@ -54,6 +54,16 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     stems: false,
     sizeGb: 4.9,
   },
+  "xl-blend": {
+    tier: "xl-blend",
+    label: "XL Blend",
+    blurb: "Community merge of XL Fast and XL Quality, 8 steps with more detail",
+    dit: "acestep-v15-xl-sftturbo50-Q8_0",
+    steps: 8,
+    turbo: true,
+    stems: false,
+    sizeGb: 4.9,
+  },
   "xl-quality": {
     tier: "xl-quality",
     label: "XL Quality",
@@ -73,6 +83,16 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     turbo: false,
     stems: true,
     sizeGb: 2.4,
+  },
+  "xl-studio": {
+    tier: "xl-studio",
+    label: "XL Studio",
+    blurb: "4B base model, follows covers closest and powers stems, slowest",
+    dit: "acestep-v15-xl-base-Q8_0",
+    steps: 50,
+    turbo: false,
+    stems: true,
+    sizeGb: 4.9,
   },
 };
 

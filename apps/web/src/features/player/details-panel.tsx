@@ -12,7 +12,7 @@ import { usePatchSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 
-const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-quality": "XL Quality", studio: "Studio" };
+const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio" };
 
 function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
   const copy = () => {
