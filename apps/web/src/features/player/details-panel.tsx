@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronDown, Copy, Download, Music2, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import type { Song } from "@opensuno/shared";
@@ -96,14 +96,74 @@ function Details({ song }: { song: Song }) {
   );
 }
 
+const minDetailsWidth = 260;
+const maxDetailsWidth = 560;
+
+function ResizeHandle({ width, onWidthChange }: { width: number; onWidthChange: (width: number) => void }) {
+  const startRef = useRef<{ x: number; w: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    startRef.current = { x: e.clientX, w: width };
+    setDragging(true);
+  };
+
+  const onMove = useCallback(
+    (e: globalThis.PointerEvent) => {
+      const start = startRef.current;
+      if (!start) return;
+      onWidthChange(Math.round(Math.min(maxDetailsWidth, Math.max(minDetailsWidth, start.w + (start.x - e.clientX)))));
+    },
+    [onWidthChange],
+  );
+
+  useEffect(() => {
+    if (!dragging) return;
+    const up = () => {
+      startRef.current = null;
+      setDragging(false);
+    };
+    document.body.style.cursor = "ew-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", up, { once: true });
+    return () => {
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", up);
+    };
+  }, [dragging, onMove]);
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize song details"
+      aria-valuenow={width}
+      aria-valuemin={minDetailsWidth}
+      aria-valuemax={maxDetailsWidth}
+      onPointerDown={onDown}
+      onDoubleClick={() => onWidthChange(300)}
+      className="group/handle absolute inset-y-4 left-0 z-20 w-3 cursor-ew-resize"
+    >
+      <div className={cn("absolute inset-y-0 left-0 w-px rounded-full transition-colors group-hover/handle:bg-border-primary", dragging && "bg-accent-brand/60")} />
+    </div>
+  );
+}
+
 export function DetailsPanel() {
   const open = useUi((s) => s.detailsOpen);
   const queueOpen = useUi((s) => s.queueOpen);
   const setOpen = useUi((s) => s.setDetailsOpen);
+  const width = useUi((s) => s.detailsWidth);
+  const setWidth = useUi((s) => s.setDetailsWidth);
   const song = usePlayer((s) => s.queue[s.index] ?? null);
   if (!open || queueOpen || !song) return null;
   return (
-    <aside className="relative isolate h-full w-75 shrink-0 overflow-hidden bg-background-primary">
+    <aside className="relative isolate h-full shrink-0 overflow-hidden bg-background-primary" style={{ width }}>
+      <ResizeHandle width={width} onWidthChange={setWidth} />
       <div className="absolute inset-y-0 left-0 w-full overflow-y-scroll py-4 pr-4 scrollbar-hide">
         <div className="relative min-h-full">
           <Button variant="secondary" size="icon-sm" aria-label="Close song details" onClick={() => setOpen(false)} className="absolute top-3 right-3 z-10">
