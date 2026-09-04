@@ -69,7 +69,7 @@ export function ResizableCard({ title, actions, children, footer, height, minHei
       </header>
       {!collapsed && (
         <>
-          <div className={cn("relative flex min-h-0 flex-col", bodyClassName)} style={resizable ? { height } : undefined}>
+          <div className={cn("relative flex min-h-0 shrink-0 flex-col overflow-hidden", bodyClassName)} style={resizable ? { height } : undefined}>
             {children}
           </div>
           {footer}
@@ -106,4 +106,4 @@ export function CardCounter({ count, max, visible }: { count: number; max: numbe
 }
 
 export const cardTextarea =
-  "w-full flex-1 resize-none bg-transparent px-4 pb-15 text-sm leading-5 text-foreground-primary outline-none placeholder:text-background-fog-dense";
+  "min-h-0 w-full flex-1 resize-none bg-transparent px-4 pb-12 text-sm leading-5 text-foreground-primary outline-none placeholder:text-background-fog-dense";
