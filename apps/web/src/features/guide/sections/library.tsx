@@ -1,4 +1,4 @@
-import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide-ui";
+import { Bullets, GuideSection, Kbd, Note, P, Path, Table, Terms, Ui } from "../guide-ui";
 
 export function LibrarySection() {
   return (
@@ -43,7 +43,7 @@ export function LibrarySection() {
             <>Click the title to open the song page. Hover it for the pencil to rename inline, Enter saves, Escape cancels.</>,
             <>After the title you see the model tier in small caps, a kind badge (Upload, Cover, Remaster, Extend, Edit) and a voice chip when one was used. The line under it is the style prompt, or the error when a song failed.</>,
             <>Like and dislike thumbs, a download button for the MP3, a Remix button that attaches the song as a cover source, and the three dot menu.</>,
-            <>Right click anywhere on the row for the same menu. A checkbox appears on hover for multi select.</>,
+            <>Right click anywhere on the row for the same menu. A checkbox appears on hover for multi select, shift click picks a whole run of rows.</>,
           ]}
         />
       </GuideSection>
@@ -76,6 +76,9 @@ export function LibrarySection() {
       <GuideSection title="Selecting many songs">
         <P>
           Tick the checkbox on a row (it appears on hover) and a bar floats up at the bottom: <Ui>Like</Ui>, <Ui>Add to playlist</Ui>, <Ui>Move to</Ui> a workspace and <Ui>Trash</Ui>. In the Trash view it offers <Ui>Restore</Ui> and <Ui>Delete forever</Ui>. The x clears the selection, and switching tabs clears it too.
+        </P>
+        <P>
+          To grab a run of songs, tick one, then hold <Kbd>Shift</Kbd> and click another checkbox (or anywhere on its row) above or below. Everything in between gets ticked too. Untick a song and shift click again to clear a run the same way.
         </P>
       </GuideSection>
 
