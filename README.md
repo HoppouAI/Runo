@@ -31,7 +31,26 @@ nix develop
 pnpm install
 pnpm dev
 ```
-The shell exports `OPENSUNO_ENGINE` pointing at the built engine. On x86 hardware the engine includes CUDA, built for RTX 20xx through 40xx cards, newer cards need the `cudaArchitectures` list in `flake.nix` extended with `120a-real;121a-real`. A Vulkan only build is available as `nix build .#acestep`. Outside of Nix, set `OPENSUNO_ENGINE` to a folder containing `ace-server` and the `libggml` shared libraries, or build them into `bin/acestep` yourself.
+The shell exports `OPENSUNO_ENGINE` pointing at the built engine, see The engine below for details.
+
+## The engine
+
+Music generation is acestep.cpp, a C++ server the app spawns on port 8085. On Windows the setup wizard downloads a ready made build. On Linux you build it, and the app only needs one folder holding `ace-server`, `neural-codec` and `mp3-codec` next to the `libggml` shared libraries, backends are loaded at runtime from that folder. Point `OPENSUNO_ENGINE` at it or drop it in `bin/acestep`.
+
+With Nix, what the dev shell uses:
+```
+nix build .#acestep-cuda   # CUDA + Vulkan + CPU, x86 only, needs the unfree CUDA packages
+nix build .#acestep        # Vulkan + CPU
+```
+Both land in `result/libexec/acestep` and pin one upstream snapshot, bump `acestepRev` in `flake.nix` to move to a newer engine. CUDA targets RTX 20xx through 40xx cards, the `cudaArchitectures` list in `flake.nix` sets the targets.
+
+From source, without Nix:
+```
+git clone --recurse-submodules https://github.com/ServeurpersoCom/acestep.cpp
+cd acestep.cpp
+./buildcuda.sh             # or buildvulkan.sh, buildcpu.sh, buildall.sh
+```
+Everything lands in `build/`, point `OPENSUNO_ENGINE` at it. Upstream has more build scripts and options, see their README.
 
 ## Development
 - `pnpm dev` runs the API server and the Vite dev server together
