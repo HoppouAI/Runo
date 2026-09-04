@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GpuBackend, LmSize, ModelTier } from "./engine";
+import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
 import { Solver } from "./ace";
 
 export const AdvancedOverrides = z.object({
@@ -17,6 +17,8 @@ export type AdvancedOverrides = z.infer<typeof AdvancedOverrides>;
 export const Settings = z.object({
   modelTier: ModelTier.default("fast"),
   lmSize: LmSize.default("1.7B"),
+  modelQuality: ModelQuality.default("Q8_0"),
+  lmQuality: ModelQuality.default("Q8_0"),
   backend: GpuBackend.default("auto"),
   clipsPerCreate: z.number().int().min(1).max(4).default(2),
   mp3Bitrate: z.number().int().min(96).max(320).default(192),
@@ -33,6 +35,8 @@ export type SettingsInput = z.input<typeof Settings>;
 export const SettingsPatch = z.object({
   modelTier: ModelTier,
   lmSize: LmSize,
+  modelQuality: ModelQuality,
+  lmQuality: ModelQuality,
   backend: GpuBackend,
   clipsPerCreate: z.number().int().min(1).max(4),
   mp3Bitrate: z.number().int().min(96).max(320),

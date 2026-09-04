@@ -67,3 +67,10 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory
+
+## Phase 10: model quality selection
+- [x] per family quality (Q4_K_M to BF16) in Settings and in the setup wizard, sound model and composer pick independently, defaults Q8_0 so existing installs stay valid
+- [x] setup/availability.ts: exact sizes straight from the HuggingFace file tree, fetched once per server start in the background, static snapshot fallback when offline, only the exposed families are accepted
+- [x] install detection per family with installed quality labels on the model cards, download warnings and buttons follow the selected quality
+- [x] generation falls back to the nearest coarser installed quality with a toast when the selected file is missing
+- [x] verified on the 4090: xl-quality BF16 renders in about 31 s at 14.6 GB peak (Q8_0 was 20 s at 11.2 GB), fallback confirmed with a missing composer quality
