@@ -30,6 +30,7 @@ export const Song = z.object({
   status: SongStatus,
   error: z.string().default(""),
   parentId: z.string().nullable(),
+  track: z.string().default(""),
   workspaceId: z.string(),
   voiceId: z.string().nullable(),
   modelTier: ModelTier.nullable(),

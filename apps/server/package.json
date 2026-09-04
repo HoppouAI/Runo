@@ -11,6 +11,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.1",
     "@opensuno/shared": "workspace:*",
+    "fflate": "^0.8.3",
     "ffmpeg-static": "^5.3.0",
     "hono": "^4.13.5",
     "zod": "^4.5.4"

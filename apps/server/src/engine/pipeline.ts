@@ -1,4 +1,4 @@
-import { AceRequest, type AceRequestInput, type CreateRequest, type Job, type Song } from "@opensuno/shared";
+import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type Song } from "@opensuno/shared";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
@@ -100,13 +100,16 @@ export class Pipeline {
         requests.push(parsed);
         this.applyMetadata(songId, parsed, plan);
       }
+    } else if (plan.tracks) {
+      requests = plan.tracks.map((track) => ({ ...plan.base, track }));
     } else {
       requests = [{ ...plan.base, synth_batch_size: songIds.length }];
     }
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
-    const tracks = await this.synth(requests, item.parts, jobId, signal);
+    const labels = plan.tracks?.map((t) => `Extracting ${stemLabels[t].toLowerCase()}`);
+    const tracks = await this.synth(requests, item.parts, jobId, signal, labels);
     const seeds = this.progress.takeSeeds();
     const seedFor = (i: number, request: AceRequestInput) => {
       const requested = Number(request.seed ?? -1);
@@ -125,7 +128,7 @@ export class Pipeline {
       }
       this.setSongStatus(songId, "finishing");
       await writeSongFiles(songId, track.audio, track.latent);
-      const request = requests[plan.needsLm ? i : 0] as AceRequestInput;
+      const request = requests[plan.needsLm || plan.tracks ? i : 0] as AceRequestInput;
       const duration = track.latent ? latentDuration(track.latent.length) : Number(request.duration ?? 0);
       const song = this.songs.update(songId, {
         status: "done",
@@ -141,7 +144,7 @@ export class Pipeline {
     if (job) this.events.emit({ type: "job", job });
   }
 
-  private async synth(requests: AceRequestInput[], parts: AudioParts | null, jobId: string, signal: AbortSignal): Promise<TrackResult[]> {
+  private async synth(requests: AceRequestInput[], parts: AudioParts | null, jobId: string, signal: AbortSignal, labels?: string[]): Promise<TrackResult[]> {
     const client = this.engine.client;
     const runOne = async (request: AceRequestInput | AceRequestInput[]) => {
       const id = parts ? await client.submitSynth(request, parts) : await client.submitSynth(request);
@@ -152,8 +155,9 @@ export class Pipeline {
     if (!parts || requests.length === 1) return runOne(parts ? (requests[0] as AceRequestInput) : requests);
     const tracks: TrackResult[] = [];
     for (const [i, request] of requests.entries()) {
-      this.progress.phase(jobId, "render", `Rendering clip ${i + 1} of ${requests.length}`);
-      this.progress.clip(jobId, i + 1, `Rendering clip ${i + 1} of ${requests.length}`);
+      const label = labels?.[i] ? `${labels[i]} (${i + 1} of ${requests.length})` : `Rendering clip ${i + 1} of ${requests.length}`;
+      this.progress.phase(jobId, "render", label);
+      this.progress.clip(jobId, i + 1, label);
       tracks.push(...(await runOne(request)));
     }
     return tracks;
