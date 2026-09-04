@@ -65,6 +65,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 
 ## Phase 8: polish
 - [x] settings page: tabs (General, Models, Engine, Integrations, Storage, Advanced), model cards with install state and downloads, engine status card + live log viewer, storage overview with cache clearing, Auto switches on the advanced overrides, per tab reset, deep links per tab
+- [x] in app Guide page (sidebar tab): start here, create, covers and edits, library, player, voices, models, settings, kept in sync with UI changes
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory

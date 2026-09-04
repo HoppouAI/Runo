@@ -10,6 +10,7 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - Commit after every medium change with a single casual lowercase subject line, no prefixes like `feat:` or `fix:`, no body. Never push without the user saying so. Stage only the files that belong to the change.
 - `pnpm check` (typecheck + style) must be green before a commit.
 - Keep [ROADMAP.md](../ROADMAP.md) ticked and current at the end of every phase.
+- The in app Guide (`apps/web/src/features/guide`, one file per tab under `sections/`) is the user manual. Any user facing change (labels, controls, slider mappings, menu entries, settings, tiers, shortcuts) must be reflected in the matching guide section in the same commit. Grep the guide for the old wording before finishing.
 
 ## Layout
 - `apps/web`: React app. `src/app` shell/router/stores, `src/components/ui` Base UI wrappers, `src/features/<area>` pages and feature code, `src/lib` api client and hooks, `src/styles/theme.css` Suno tokens.
