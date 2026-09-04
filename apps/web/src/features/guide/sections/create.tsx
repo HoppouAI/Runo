@@ -1,4 +1,4 @@
-import { Bullets, GuideSection, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
+import { Bullets, GuideSection, Kbd, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
 
 export function CreateSection() {
   return (
@@ -38,6 +38,13 @@ export function CreateSection() {
             <>The chips under the Styles box add a genre with one click, the refresh button rolls new suggestions.</>,
           ]}
         />
+        <P>
+          Two shortcuts live on the Styles card. The glowing <Ui>Enhance</Ui> sparkle under the box takes whatever you typed, even three words, and rewrites it into a full paragraph like the ones above. It keeps every element you asked for (genre, instruments, vocal gender, language) and adds
+          the missing dimensions. When lyrics are in the box it reads them for mood and delivery too. An undo arrow appears next to it until you edit the text again. Who does the rewriting is chosen under <Path parts={["Settings", "General", "Writing helpers"]} />.
+        </P>
+        <P>
+          The library icon in the card header opens <Ui>Saved styles</Ui>. Press <Ui>+</Ui> to keep what is in the box under a name, click a row to load it into the box, hover a row to rename or delete it, and search when the list gets long. The same list lives under the <Ui>Styles</Ui> tab in the Library.
+        </P>
       </GuideSection>
 
       <GuideSection title="Writing lyrics" body="Lyrics are a script for time, not just words.">
@@ -59,6 +66,9 @@ export function CreateSection() {
             <>Keep lines short enough to sing in one breath, and keep line lengths similar within a section.</>,
             <>Stick to one image per song. Water, then fire, then flying in three verses reads as random.</>,
             <>Leave the box empty and the composer writes lyrics that fit your Styles. Set the language under <Path parts={["Settings", "General", "Lyrics language"]} />.</>,
+            <>
+              Or ask for them: the glowing wand in the bottom right of the Lyrics box (and the <Ui>Help me write lyrics</Ui> button) opens a prompt. Type something like <Strong>a country song about my truck breaking down in the rain</Strong>, or pick a suggestion chip, and press <Kbd>Enter</Kbd>. The lyrics land in the box with section tags, and if Styles or Song Title were empty they get filled in too. An undo arrow in the card header brings your old text back. Who writes is chosen under <Path parts={["Settings", "General", "Writing helpers"]} />, the built in composer follows the request loosely, Gemini follows it closely.
+            </>,
           ]}
         />
       </GuideSection>

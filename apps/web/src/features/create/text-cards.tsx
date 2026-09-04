@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Dices, Eraser, Maximize2, Music2, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { Dices, Music2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "./create-store";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 
-const styleSuggestions = ["synthwave", "lo-fi hip hop", "indie folk", "drum and bass", "acoustic ballad", "k-pop", "cinematic orchestral", "80s pop", "trap", "bossa nova", "shoegaze", "gospel choir", "hyper techno", "piano solo", "japanese pop"];
+export const styleSuggestions = ["synthwave", "lo-fi hip hop", "indie folk", "drum and bass", "acoustic ballad", "k-pop", "cinematic orchestral", "80s pop", "trap", "bossa nova", "shoegaze", "gospel choir", "hyper techno", "piano solo", "japanese pop"];
 
 const descriptionIdeas = [
   "A dreamy synthpop song about driving through the city at night",
@@ -24,7 +24,7 @@ function Chip({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-function ChipRow({ items, onPick, className }: { items: string[]; onPick: (v: string) => void; className?: string }) {
+export function ChipRow({ items, onPick, className }: { items: string[]; onPick: (v: string) => void; className?: string }) {
   return (
     <div className={cn("relative min-w-0 flex-1 overflow-hidden after:pointer-events-none after:absolute after:inset-y-0 after:right-0 after:w-8 after:bg-linear-to-r after:from-transparent after:to-background-secondary", className)}>
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
@@ -36,7 +36,7 @@ function ChipRow({ items, onPick, className }: { items: string[]; onPick: (v: st
   );
 }
 
-function appendStyle(current: string, chip: string) {
+export function appendStyle(current: string, chip: string) {
   const parts = current
     .split(",")
     .map((s) => s.trim())
@@ -45,7 +45,7 @@ function appendStyle(current: string, chip: string) {
   return [...parts, chip].join(", ");
 }
 
-function InstrumentalToggle({ compact }: { compact?: boolean }) {
+export function InstrumentalToggle({ compact }: { compact?: boolean }) {
   const instrumental = useCreateStore((s) => s.instrumental);
   const set = useCreateStore((s) => s.set);
   return (
@@ -59,107 +59,6 @@ function InstrumentalToggle({ compact }: { compact?: boolean }) {
       <Music2 size={16} strokeWidth={2} />
       Instrumental
     </Button>
-  );
-}
-
-export function LyricsCard() {
-  const lyrics = useCreateStore((s) => s.lyrics);
-  const instrumental = useCreateStore((s) => s.instrumental);
-  const set = useCreateStore((s) => s.set);
-  const height = useCreateStore((s) => s.heights.lyrics);
-  const collapsed = useCreateStore((s) => s.collapsed.lyrics);
-  const setHeight = useCreateStore((s) => s.setHeight);
-  const toggleCard = useCreateStore((s) => s.toggleCard);
-  const [focused, setFocused] = useState(false);
-
-  return (
-    <ResizableCard
-      title="Lyrics"
-      collapsed={collapsed}
-      onToggle={() => toggleCard("lyrics")}
-      height={height}
-      minHeight={100}
-      onHeightChange={(h) => setHeight("lyrics", h)}
-      actions={
-        <>
-          <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics} onClick={() => set({ lyrics: "" })}>
-            <Eraser size={18} strokeWidth={1.75} />
-          </Button>
-          <Button variant="tertiary" size="icon-sm" aria-label="Open full screen lyrics editor" disabled>
-            <Maximize2 size={18} strokeWidth={1.75} />
-          </Button>
-        </>
-      }
-      footer={
-        <div className="flex items-center justify-between gap-2 px-4 pb-4">
-          <Button variant="standard" size="md" className="h-10 gap-1.5 pr-3 pl-2 text-xs" disabled>
-            <Sparkles size={16} strokeWidth={2} />
-            Help me write lyrics
-          </Button>
-          <InstrumentalToggle />
-        </div>
-      }
-    >
-      <textarea
-        value={lyrics}
-        onChange={(e) => set({ lyrics: e.target.value.slice(0, 5000) })}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder={instrumental ? "Instrumental, no lyrics will be sung" : "Write some lyrics or leave blank and the composer writes them"}
-        disabled={instrumental}
-        spellCheck={false}
-        className={cn(cardTextarea, "pt-1 disabled:opacity-60")}
-      />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background-secondary/90" />
-      <CardCounter count={lyrics.length} max={5000} visible={focused} />
-    </ResizableCard>
-  );
-}
-
-export function StylesCard() {
-  const styles = useCreateStore((s) => s.styles);
-  const set = useCreateStore((s) => s.set);
-  const height = useCreateStore((s) => s.heights.styles);
-  const collapsed = useCreateStore((s) => s.collapsed.styles);
-  const setHeight = useCreateStore((s) => s.setHeight);
-  const toggleCard = useCreateStore((s) => s.toggleCard);
-  const [focused, setFocused] = useState(false);
-  const [seed, setSeed] = useState(0);
-  const chips = [...styleSuggestions.slice(seed % styleSuggestions.length), ...styleSuggestions.slice(0, seed % styleSuggestions.length)];
-
-  return (
-    <ResizableCard
-      title="Styles"
-      collapsed={collapsed}
-      onToggle={() => toggleCard("styles")}
-      height={height}
-      minHeight={60}
-      onHeightChange={(h) => setHeight("styles", h)}
-      footer={
-        <div className="flex items-center pr-4 pb-4">
-          <div className="flex shrink-0 items-center gap-2 pl-4">
-            <Button variant="aura" size="icon-sm" aria-label="Enhance style prompt" disabled className="rounded-full">
-              <Sparkles size={16} strokeWidth={2} />
-            </Button>
-            <Button variant="standard" size="icon" aria-label="Refresh recommended styles" onClick={() => setSeed((n) => n + 5)}>
-              <RefreshCw size={16} strokeWidth={1.75} />
-            </Button>
-          </div>
-          <ChipRow items={chips} onPick={(chip) => set({ styles: appendStyle(styles, chip) })} className="ml-2" />
-        </div>
-      }
-    >
-      <textarea
-        value={styles}
-        onChange={(e) => set({ styles: e.target.value.slice(0, 1000) })}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder="dreamy synthpop, warm analog bass, breathy female vocals"
-        spellCheck={false}
-        className={cardTextarea}
-      />
-      <CardCounter count={styles.length} max={1000} visible={focused} />
-    </ResizableCard>
   );
 }
 
