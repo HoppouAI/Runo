@@ -24,6 +24,7 @@ export const Settings = z.object({
   extendSeconds: z.number().int().min(5).max(300).default(60),
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
+  geminiApiKey: z.string().max(200).default(""),
   advanced: AdvancedOverrides.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
@@ -39,6 +40,7 @@ export const SettingsPatch = z.object({
   extendSeconds: z.number().int().min(5).max(300),
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),
+  geminiApiKey: z.string().max(200),
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),
