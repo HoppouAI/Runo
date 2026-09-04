@@ -1,4 +1,4 @@
-import { Settings } from "@opensuno/shared";
+import { Settings, type AssistProvider } from "@opensuno/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
@@ -7,7 +7,13 @@ import { ResetButton } from "./reset-button";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
+const providerOptions = (hasKey: boolean) => [
+  { value: "engine" as AssistProvider, label: "Built in composer", description: "Runs on your GPU with the ACE-Step composer, no account needed." },
+  { value: "gemini" as AssistProvider, label: "Gemini", description: hasKey ? "Follows your request much more closely." : "Needs a Gemini API key on the Integrations tab.", disabled: !hasKey },
+];
+
 export function GeneralTab({ settings, update, pending }: Props) {
+  const hasKey = settings.geminiApiKey.trim().length > 0;
   const reset = () => {
     const d = Settings.parse({});
     update({
@@ -15,6 +21,8 @@ export function GeneralTab({ settings, update, pending }: Props) {
       vocalLanguage: d.vocalLanguage,
       extendSeconds: d.extendSeconds,
       mp3Bitrate: d.mp3Bitrate,
+      enhanceProvider: d.enhanceProvider,
+      lyricsProvider: d.lyricsProvider,
     });
     toast.success("Reset general settings");
   };
@@ -62,9 +70,18 @@ export function GeneralTab({ settings, update, pending }: Props) {
         </SettingsRow>
       </SettingsSection>
 
+      <SettingsSection title="Writing helpers" body="Who writes for you when you press Enhance on the Styles box or Write lyrics on the Lyrics box. The built in composer runs locally and takes a few seconds. Gemini is faster, sticks to what you asked for, and needs a key on the Integrations tab.">
+        <SettingsRow title="Enhance style prompt" body="Turns a few words of style into a full description of the sound.">
+          <Select ariaLabel="Enhance style prompt provider" value={settings.enhanceProvider} onChange={(enhanceProvider) => update({ enhanceProvider })} options={providerOptions(hasKey)} />
+        </SettingsRow>
+        <SettingsRow title="Write lyrics" body="Writes full lyrics from a short request.">
+          <Select ariaLabel="Write lyrics provider" value={settings.lyricsProvider} onChange={(lyricsProvider) => update({ lyricsProvider })} options={providerOptions(hasKey)} />
+        </SettingsRow>
+      </SettingsSection>
+
       <ResetButton
         title="Reset general settings?"
-        description="This resets songs per create, lyrics language, extend length and MP3 quality back to default values."
+        description="This resets songs per create, lyrics language, extend length, MP3 quality and the writing helpers back to default values."
         onReset={reset}
         disabled={pending}
       />
