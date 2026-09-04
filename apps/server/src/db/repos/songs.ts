@@ -1,0 +1,185 @@
+import { Song, type SongQuery, type SongPage, type SongStatus } from "@opensuno/shared";
+import { bool, nowIso, num, str, type Db, type Row } from "../database";
+
+const columns = [
+  "id",
+  "title",
+  "caption",
+  "lyrics",
+  "instrumental",
+  "kind",
+  "task_type",
+  "status",
+  "error",
+  "parent_id",
+  "workspace_id",
+  "voice_id",
+  "model_tier",
+  "model_name",
+  "duration",
+  "bpm",
+  "keyscale",
+  "timesignature",
+  "vocal_language",
+  "seed",
+  "liked",
+  "disliked",
+  "play_count",
+  "has_latent",
+  "art_seed",
+  "request_json",
+  "job_id",
+  "created_at",
+  "deleted_at",
+] as const;
+
+const snake = (key: string) => key.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
+
+function rowToSong(row: Row): Song {
+  return Song.parse({
+    id: str(row.id),
+    title: str(row.title),
+    caption: str(row.caption),
+    lyrics: str(row.lyrics),
+    instrumental: bool(row.instrumental),
+    kind: str(row.kind),
+    taskType: str(row.task_type),
+    status: str(row.status),
+    error: str(row.error),
+    parentId: row.parent_id == null ? null : str(row.parent_id),
+    workspaceId: str(row.workspace_id),
+    voiceId: row.voice_id == null ? null : str(row.voice_id),
+    modelTier: row.model_tier == null ? null : str(row.model_tier),
+    modelName: str(row.model_name),
+    duration: num(row.duration),
+    bpm: num(row.bpm),
+    keyscale: str(row.keyscale),
+    timesignature: str(row.timesignature),
+    vocalLanguage: str(row.vocal_language),
+    seed: num(row.seed),
+    liked: bool(row.liked),
+    disliked: bool(row.disliked),
+    playCount: num(row.play_count),
+    hasLatent: bool(row.has_latent),
+    artSeed: str(row.art_seed),
+    createdAt: str(row.created_at),
+    deletedAt: row.deleted_at == null ? null : str(row.deleted_at),
+    requestJson: str(row.request_json),
+  });
+}
+
+function toParam(value: unknown) {
+  if (typeof value === "boolean") return value ? 1 : 0;
+  if (value === undefined) return null;
+  return value as string | number | null;
+}
+
+const filterSql: Record<SongQuery["filter"], string> = {
+  all: "deleted_at IS NULL",
+  liked: "deleted_at IS NULL AND liked = 1",
+  uploads: "deleted_at IS NULL AND kind = 'upload'",
+  covers: "deleted_at IS NULL AND kind IN ('cover', 'remaster')",
+  extensions: "deleted_at IS NULL AND kind IN ('extend', 'replace')",
+  stems: "deleted_at IS NULL AND kind IN ('stem', 'layer')",
+  trash: "deleted_at IS NOT NULL",
+};
+
+const sortSql: Record<SongQuery["sort"], string> = {
+  newest: "created_at DESC",
+  oldest: "created_at ASC",
+  title: "title COLLATE NOCASE ASC, created_at DESC",
+  duration: "duration DESC, created_at DESC",
+  liked: "liked DESC, created_at DESC",
+};
+
+export class SongsRepo {
+  constructor(private db: Db) {}
+
+  insert(song: Song, jobId: string | null) {
+    const values: Record<string, string | number | null> = { job_id: jobId };
+    for (const [key, value] of Object.entries(song)) values[snake(key)] = toParam(value);
+    const names = columns.join(", ");
+    const params = columns.map((c) => `$${c}`).join(", ");
+    this.db.prepare(`INSERT INTO songs (${names}) VALUES (${params})`).run(values);
+    return song;
+  }
+
+  get(id: string): Song | null {
+    const row = this.db.prepare("SELECT * FROM songs WHERE id = $id").get({ id }) as Row | undefined;
+    return row ? rowToSong(row) : null;
+  }
+
+  update(id: string, patch: Partial<Omit<Song, "id">>): Song | null {
+    const entries = Object.entries(patch).filter(([, v]) => v !== undefined);
+    if (entries.length === 0) return this.get(id);
+    const sets = entries.map(([k]) => `${snake(k)} = $${k}`).join(", ");
+    const params: Record<string, string | number | null> = { id };
+    for (const [k, v] of entries) params[k] = toParam(v);
+    this.db.prepare(`UPDATE songs SET ${sets} WHERE id = $id`).run(params);
+    return this.get(id);
+  }
+
+  setStatus(id: string, status: SongStatus, error = "") {
+    return this.update(id, { status, error });
+  }
+
+  list(query: SongQuery): SongPage {
+    const where = [filterSql[query.filter]];
+    const params: Record<string, string | number> = {};
+    if (query.workspaceId) {
+      where.push("workspace_id = $workspaceId");
+      params.workspaceId = query.workspaceId;
+    }
+    if (query.hideDisliked) where.push("disliked = 0");
+    if (query.search.trim()) {
+      where.push("(title LIKE $search OR caption LIKE $search OR lyrics LIKE $search)");
+      params.search = `%${query.search.trim()}%`;
+    }
+    let from = "songs";
+    if (query.playlistId) {
+      from = "songs JOIN playlist_songs ps ON ps.song_id = songs.id";
+      where.push("ps.playlist_id = $playlistId");
+      params.playlistId = query.playlistId;
+    }
+    const order = query.playlistId ? "ps.position ASC" : sortSql[query.sort];
+    const clause = where.join(" AND ");
+    const total = num((this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${clause}`).get(params) as Row).n);
+    const rows = this.db
+      .prepare(`SELECT songs.* FROM ${from} WHERE ${clause} ORDER BY ${order} LIMIT $limit OFFSET $offset`)
+      .all({ ...params, limit: query.pageSize, offset: (query.page - 1) * query.pageSize }) as Row[];
+    return { items: rows.map(rowToSong), total, page: query.page, pageSize: query.pageSize };
+  }
+
+  byJob(jobId: string): Song[] {
+    const rows = this.db.prepare("SELECT * FROM songs WHERE job_id = $jobId ORDER BY created_at ASC").all({ jobId }) as Row[];
+    return rows.map(rowToSong);
+  }
+
+  children(parentId: string): Song[] {
+    const rows = this.db.prepare("SELECT * FROM songs WHERE parent_id = $parentId AND deleted_at IS NULL ORDER BY created_at DESC").all({ parentId }) as Row[];
+    return rows.map(rowToSong);
+  }
+
+  softDelete(id: string) {
+    return this.update(id, { deletedAt: nowIso() });
+  }
+
+  restore(id: string) {
+    return this.update(id, { deletedAt: null });
+  }
+
+  hardDelete(id: string) {
+    this.db.prepare("DELETE FROM playlist_songs WHERE song_id = $id").run({ id });
+    this.db.prepare("DELETE FROM songs WHERE id = $id").run({ id });
+  }
+
+  incrementPlay(id: string) {
+    this.db.prepare("UPDATE songs SET play_count = play_count + 1 WHERE id = $id").run({ id });
+  }
+
+  markStaleAsFailed() {
+    this.db
+      .prepare("UPDATE songs SET status = 'failed', error = 'OpenSuno was restarted while this song was generating' WHERE status IN ('queued', 'planning', 'generating', 'finishing')")
+      .run();
+  }
+}

@@ -1,0 +1,80 @@
+import { Hono } from "hono";
+import { CreateRequest, type Song } from "@opensuno/shared";
+import type { AppContext } from "../context";
+import { badRequest, parseBody } from "./validate";
+import { newId, nowIso } from "../db/database";
+import { planCreate, type Plan } from "../engine/mapping";
+import { readLatent } from "../audio/files";
+import type { AudioParts } from "../engine/client";
+
+function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index: number): Song {
+  const id = newId();
+  return {
+    id,
+    title: plan.title || (plan.needsLm ? "Untitled" : `Untitled ${index + 1}`),
+    caption: plan.caption,
+    lyrics: plan.lyrics,
+    instrumental: plan.instrumental,
+    kind: plan.kind,
+    taskType: plan.taskType,
+    status: "queued",
+    error: "",
+    parentId: source?.id ?? null,
+    workspaceId: req.workspaceId,
+    voiceId: req.voiceId,
+    modelTier: plan.tier,
+    modelName: String(plan.base.synth_model ?? ""),
+    duration: Number(plan.base.duration ?? 0),
+    bpm: Number(plan.base.bpm ?? 0),
+    keyscale: String(plan.base.keyscale ?? ""),
+    timesignature: String(plan.base.timesignature ?? ""),
+    vocalLanguage: String(plan.base.vocal_language ?? ""),
+    seed: -1,
+    liked: false,
+    disliked: false,
+    playCount: 0,
+    hasLatent: false,
+    artSeed: id,
+    createdAt: nowIso(),
+    deletedAt: null,
+    requestJson: JSON.stringify(plan.base),
+  };
+}
+
+export function createRoutes(ctx: AppContext) {
+  const app = new Hono();
+
+  app.post("/", async (c) => {
+    const req = await parseBody(c, CreateRequest);
+    const settings = ctx.settings.get();
+    if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
+    if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
+    let source: Song | null = null;
+    let parts: AudioParts | null = null;
+    if (req.audio?.source.songId) {
+      source = ctx.songs.get(req.audio.source.songId);
+      if (!source || source.status !== "done") return badRequest("The source song is not ready");
+      const latent = await readLatent(source.id);
+      if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
+      parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
+    }
+    const plan = planCreate(req, settings, source);
+    if (!String(plan.base.caption ?? "").trim()) {
+      return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
+    }
+    const label = plan.title || String(plan.base.caption).slice(0, 60);
+    const jobId = newId();
+    const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i));
+    const job = ctx.jobs.insert(jobId, label, req);
+    for (const song of songs) {
+      ctx.songs.insert(song, jobId);
+      ctx.events.emit({ type: "song", song });
+    }
+    const fullJob = ctx.jobs.get(jobId) ?? job;
+    ctx.events.emit({ type: "job", job: fullJob });
+    ctx.pipeline.enqueue({ job: fullJob, plan, request: req, songIds: songs.map((s) => s.id), parts });
+    return c.json({ job: fullJob, songs }, 201);
+  });
+
+  return app;
+}

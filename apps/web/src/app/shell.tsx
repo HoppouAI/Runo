@@ -10,7 +10,7 @@ export function Shell() {
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary text-foreground-primary">
       <div className="flex min-h-0 flex-1">
         <Sidebar />
-        <main className="min-h-0 min-w-0 flex-1 py-2 pr-2">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Outlet />
         </main>
       </div>

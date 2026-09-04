@@ -1,0 +1,106 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { AudioMode, CreateMode, Song, VocalGender } from "@opensuno/shared";
+
+export type AudioSelection = { songId: string; mode: AudioMode; title: string; duration: number; rangeStart: number; rangeEnd: number } | null;
+
+export type CardKey = "lyrics" | "styles" | "description" | "more";
+
+type Fields = {
+  mode: CreateMode;
+  description: string;
+  styles: string;
+  lyrics: string;
+  instrumental: boolean;
+  title: string;
+  workspaceId: string;
+  vocalGender: VocalGender;
+  weirdness: number;
+  styleInfluence: number;
+  audioInfluence: number;
+  audio: AudioSelection;
+};
+
+type Layout = {
+  heights: Record<CardKey, number>;
+  collapsed: Record<CardKey, boolean>;
+};
+
+type CreateState = Fields &
+  Layout & {
+    set: (patch: Partial<Fields>) => void;
+    setHeight: (key: CardKey, height: number) => void;
+    toggleCard: (key: CardKey) => void;
+    prefill: (song: Song) => void;
+    attachAudio: (song: Song, mode: AudioMode) => void;
+    resetOptions: () => void;
+    reset: () => void;
+  };
+
+const blankFields: Fields = {
+  mode: "advanced",
+  description: "",
+  styles: "",
+  lyrics: "",
+  instrumental: false,
+  title: "",
+  workspaceId: "default",
+  vocalGender: "any",
+  weirdness: 50,
+  styleInfluence: 50,
+  audioInfluence: 25,
+  audio: null,
+};
+
+const defaultLayout: Layout = {
+  heights: { lyrics: 360, styles: 100, description: 100, more: 0 },
+  collapsed: { lyrics: false, styles: false, description: false, more: true },
+};
+
+export const useCreateStore = create<CreateState>()(
+  persist(
+    (set) => ({
+      ...blankFields,
+      ...defaultLayout,
+      set: (patch) => set(patch),
+      setHeight: (key, height) => set((s) => ({ heights: { ...s.heights, [key]: height } })),
+      toggleCard: (key) => set((s) => ({ collapsed: { ...s.collapsed, [key]: !s.collapsed[key] } })),
+      prefill: (song) =>
+        set({
+          mode: "advanced",
+          styles: song.caption,
+          lyrics: song.instrumental ? "" : song.lyrics,
+          instrumental: song.instrumental,
+          title: "",
+          workspaceId: song.workspaceId,
+        }),
+      attachAudio: (song, mode) =>
+        set({
+          audio: { songId: song.id, mode, title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration },
+          mode: "advanced",
+          styles: song.caption,
+          lyrics: song.instrumental ? "" : song.lyrics,
+          instrumental: song.instrumental,
+        }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25 }),
+      reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
+    }),
+    { name: "opensuno-create" },
+  ),
+);
+
+export function isDirty(s: Fields) {
+  return (
+    s.description !== "" ||
+    s.styles !== "" ||
+    s.lyrics !== "" ||
+    s.instrumental ||
+    s.title !== "" ||
+    s.audio !== null ||
+    optionsDirty(s)
+  );
+}
+
+export function optionsDirty(s: Fields) {
+  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25;
+}

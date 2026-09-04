@@ -22,6 +22,7 @@ export const Settings = z.object({
   mp3Bitrate: z.number().int().min(96).max(320).default(192),
   keepLoaded: z.boolean().default(false),
   extendSeconds: z.number().int().min(5).max(300).default(60),
+  vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
   advanced: AdvancedOverrides.prefault({}),
 });

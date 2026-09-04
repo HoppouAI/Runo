@@ -1,0 +1,25 @@
+import { Hono } from "hono";
+import type { AppContext } from "../context";
+import { notFound } from "./validate";
+
+export function jobRoutes(ctx: AppContext) {
+  const app = new Hono();
+
+  app.get("/", (c) => c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20) }));
+
+  app.get("/:id", (c) => {
+    const job = ctx.jobs.get(c.req.param("id"));
+    if (!job) return notFound("job");
+    return c.json(job);
+  });
+
+  app.post("/:id/cancel", (c) => {
+    const id = c.req.param("id");
+    const job = ctx.jobs.get(id);
+    if (!job) return notFound("job");
+    const cancelled = ctx.pipeline.cancel(id);
+    return c.json({ ok: cancelled, job: ctx.jobs.get(id) });
+  });
+
+  return app;
+}

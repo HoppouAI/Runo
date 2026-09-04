@@ -1,0 +1,151 @@
+import { useState, type KeyboardEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import type { Song } from "@opensuno/shared";
+import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { formatDuration, songArtUrl } from "@/lib/format";
+import { usePlayer } from "@/features/player/player-store";
+import { useCreateStore } from "@/features/create/create-store";
+import { usePatchSong } from "./use-songs";
+import { SongMenu } from "./song-menu";
+
+type Props = { song: Song; queue: Song[] };
+
+const statusLabel: Record<Song["status"], string> = {
+  queued: "Waiting in line",
+  planning: "Writing the song",
+  generating: "Making the sound",
+  finishing: "Finishing up",
+  done: "",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
+
+const kindLabel: Partial<Record<Song["kind"], string>> = {
+  cover: "Cover",
+  remaster: "Remaster",
+  extend: "Extend",
+  replace: "Edit",
+  edit: "Edit",
+  stem: "Stem",
+  layer: "Layer",
+  upload: "Upload",
+};
+
+const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-quality": "xl hq", studio: "studio" };
+
+export function SongRow({ song, queue }: Props) {
+  const navigate = useNavigate();
+  const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
+  const playing = usePlayer((s) => s.playing);
+  const play = usePlayer((s) => s.play);
+  const toggle = usePlayer((s) => s.toggle);
+  const attachAudio = useCreateStore((s) => s.attachAudio);
+  const patch = usePatchSong();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(song.title);
+  const ready = song.status === "done";
+  const busy = !ready && song.status !== "failed" && song.status !== "cancelled";
+  const isPlaying = current && playing;
+
+  const onPlay = () => {
+    if (!ready) return;
+    if (current) toggle();
+    else play(song, queue.filter((s) => s.status === "done"));
+  };
+
+  const commitTitle = () => {
+    setEditing(false);
+    const title = draft.trim();
+    if (title && title !== song.title) patch.mutate({ id: song.id, patch: { title } });
+    else setDraft(song.title);
+  };
+
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") commitTitle();
+    if (e.key === "Escape") {
+      setDraft(song.title);
+      setEditing(false);
+    }
+  };
+
+  const remix = () => {
+    attachAudio(song, "cover");
+    void navigate("/create");
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={song.title}
+      className={cn("group flex h-27.5 items-center justify-between gap-4 rounded-[1.25rem] p-3 transition-colors hover:bg-background-fog-thin animate-fade-in", current && "bg-background-fog-thin", song.disliked && "opacity-60")}
+      onDoubleClick={onPlay}
+    >
+      <div className="flex min-w-0 items-center gap-4">
+        <button
+          type="button"
+          onClick={onPlay}
+          disabled={!ready}
+          aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
+          className="relative size-21.5 shrink-0 overflow-hidden rounded-xl outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
+        >
+          <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && "animate-shimmer")} />
+          {ready && (
+            <span className={cn("absolute inset-0 z-2 flex items-center justify-center bg-black/50 transition-opacity", isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+              {isPlaying ? <Pause size={28} fill="currentColor" strokeWidth={0} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
+            </span>
+          )}
+          {ready && (
+            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/15 px-1.5 font-mono text-[10px] tracking-tight text-dumbo-950 backdrop-blur-xl [text-shadow:0_2px_5px_rgba(0,0,0,0.35)]">
+              {formatDuration(song.duration)}
+            </span>
+          )}
+        </button>
+
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 items-center gap-2">
+            {editing ? (
+              <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onKey} className="h-6 w-64 rounded-md bg-background-fog-thick px-1.5 text-sm font-medium outline-none" />
+            ) : (
+              <div className="group/title flex min-w-0 items-center gap-1 rounded-md transition-colors hover:bg-background-fog-thin">
+                <Link to={`/song/${song.id}`} className="truncate text-sm leading-4 font-medium hover:underline" onDoubleClick={(e) => e.stopPropagation()}>
+                  {song.title}
+                </Link>
+                <button type="button" aria-label="Edit title" onClick={() => setEditing(true)} className="w-0 overflow-hidden text-foreground-tertiary opacity-0 transition-[width,opacity] group-hover/title:w-5 group-hover/title:opacity-100">
+                  <Pencil size={12} strokeWidth={2} />
+                </button>
+              </div>
+            )}
+            {song.modelTier && <span className="shrink-0 font-mono text-[10px] uppercase text-foreground-primary">{tierLabel[song.modelTier] ?? song.modelTier}</span>}
+            {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{kindLabel[song.kind]}</span>}
+          </div>
+          <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
+            {ready ? song.caption : song.status === "failed" && song.error ? song.error : statusLabel[song.status]}
+          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <Button variant="standard" size="icon-xs" aria-label="Like" onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
+              <ThumbsUp size={14} strokeWidth={1.75} fill={song.liked ? "currentColor" : "none"} />
+            </Button>
+            <Button variant="standard" size="icon-xs" aria-label="Dislike" onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} className={cn(song.disliked && "text-accent-brand")}>
+              <ThumbsDown size={14} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
+            </Button>
+            {ready && (
+              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-8 items-center justify-center rounded-full bg-background-tertiary text-foreground-primary hover:bg-dumbo-200">
+                <Download size={14} strokeWidth={1.75} />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !song.hasLatent} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100">
+          <Wand2 size={16} strokeWidth={1.75} />
+          Remix
+        </Button>
+        <SongMenu song={song} onRename={() => setEditing(true)} />
+      </div>
+    </div>
+  );
+}

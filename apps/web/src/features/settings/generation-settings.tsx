@@ -27,6 +27,9 @@ export function GenerationSettings({ settings, update }: Props) {
             options={["1", "2", "3", "4"].map((n) => ({ value: n as "1" | "2" | "3" | "4", label: n }))}
           />
         </SettingsRow>
+        <SettingsRow title="Lyrics language" body="Used when the composer writes the lyrics for you. Two letter code like en, es, ja. Leave empty to let the composer pick.">
+          <Input className="w-24 text-right" maxLength={8} value={settings.vocalLanguage} onChange={(e) => update({ vocalLanguage: e.target.value.trim().toLowerCase() })} />
+        </SettingsRow>
         <SettingsRow title="Extend length" body="Seconds added when you extend a song.">
           <Input type="number" min={5} max={300} className="w-24 text-right" value={settings.extendSeconds} onChange={(e) => update({ extendSeconds: Number(e.target.value) || 60 })} />
         </SettingsRow>

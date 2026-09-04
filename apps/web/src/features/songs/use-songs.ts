@@ -1,0 +1,83 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CreateRequestInput, Job, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
+import { api, qs } from "@/lib/api";
+
+export const songKeys = {
+  all: ["songs"] as const,
+  list: (query: Partial<SongQuery>) => ["songs", "list", query] as const,
+  detail: (id: string) => ["songs", "detail", id] as const,
+};
+
+export const jobKeys = { all: ["jobs"] as const };
+export const workspaceKeys = { all: ["workspaces"] as const };
+
+export type SongDetail = { song: Song; parent: Song | null; children: Song[] };
+
+export function useSongs(query: Partial<SongQuery>) {
+  return useQuery({
+    queryKey: songKeys.list(query),
+    queryFn: () => api.get<SongPage>(`/songs${qs(query as Record<string, string | number | boolean | undefined>)}`),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useSong(id: string | null) {
+  return useQuery({
+    queryKey: songKeys.detail(id ?? ""),
+    queryFn: () => api.get<SongDetail>(`/songs/${id}`),
+    enabled: !!id,
+  });
+}
+
+export function useJobs() {
+  return useQuery({
+    queryKey: jobKeys.all,
+    queryFn: () => api.get<{ active: Job[]; recent: Job[] }>("/jobs"),
+  });
+}
+
+export function useWorkspaces() {
+  return useQuery({
+    queryKey: workspaceKeys.all,
+    queryFn: () => api.get<Workspace[]>("/workspaces"),
+  });
+}
+
+export function useCreate() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateRequestInput) => api.post<{ job: Job; songs: Song[] }>("/create", body),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: songKeys.all });
+      void client.invalidateQueries({ queryKey: jobKeys.all });
+    },
+  });
+}
+
+export function usePatchSong() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: SongPatch }) => api.patch<Song>(`/songs/${id}`, patch),
+    onSuccess: () => void client.invalidateQueries({ queryKey: songKeys.all }),
+  });
+}
+
+export function useSongAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: "trash" | "restore" | "delete" }) => {
+      if (action === "trash") return api.del(`/songs/${id}`);
+      if (action === "restore") return api.post(`/songs/${id}/restore`);
+      return api.del(`/songs/${id}/permanent`);
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: songKeys.all }),
+  });
+}
+
+export function useCancelJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/jobs/${id}/cancel`),
+    onSuccess: () => void client.invalidateQueries({ queryKey: jobKeys.all }),
+  });
+}

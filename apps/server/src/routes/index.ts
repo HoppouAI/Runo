@@ -4,6 +4,10 @@ import { settingsRoutes } from "./settings";
 import { eventRoutes } from "./events";
 import { engineRoutes } from "./engine";
 import { setupRoutes } from "./setup";
+import { songRoutes } from "./songs";
+import { createRoutes } from "./create";
+import { jobRoutes } from "./jobs";
+import { workspaceRoutes } from "./workspaces";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -12,5 +16,9 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/events", eventRoutes(ctx));
   api.route("/engine", engineRoutes(ctx));
   api.route("/setup", setupRoutes(ctx));
+  api.route("/songs", songRoutes(ctx));
+  api.route("/create", createRoutes(ctx));
+  api.route("/jobs", jobRoutes(ctx));
+  api.route("/workspaces", workspaceRoutes(ctx));
   return api;
 }
