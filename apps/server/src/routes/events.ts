@@ -14,7 +14,7 @@ export function eventRoutes(ctx: AppContext) {
       stream.onAbort(unsubscribe);
       await stream.writeSSE({ event: "hello", data: "{}" });
       while (!stream.aborted) {
-        await stream.sleep(15000);
+        await stream.sleep(5000);
         await stream.writeSSE({ event: "ping", data: "{}" });
       }
     }),

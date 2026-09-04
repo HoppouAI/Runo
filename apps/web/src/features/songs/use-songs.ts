@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateRequestInput, Job, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
+import type { CreateRequestInput, Job, Progress, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
 import { api, qs } from "@/lib/api";
 
 export const songKeys = {
@@ -13,11 +13,14 @@ export const workspaceKeys = { all: ["workspaces"] as const };
 
 export type SongDetail = { song: Song; parent: Song | null; children: Song[] };
 
+const settled = new Set<Song["status"]>(["done", "failed", "cancelled"]);
+
 export function useSongs(query: Partial<SongQuery>) {
   return useQuery({
     queryKey: songKeys.list(query),
     queryFn: () => api.get<SongPage>(`/songs${qs(query as Record<string, string | number | boolean | undefined>)}`),
     placeholderData: (prev) => prev,
+    refetchInterval: (q) => (q.state.data?.items.some((s) => !settled.has(s.status)) ? 3000 : false),
   });
 }
 
@@ -32,7 +35,7 @@ export function useSong(id: string | null) {
 export function useJobs() {
   return useQuery({
     queryKey: jobKeys.all,
-    queryFn: () => api.get<{ active: Job[]; recent: Job[] }>("/jobs"),
+    queryFn: () => api.get<{ active: Job[]; recent: Job[]; progress: Progress | null }>("/jobs"),
   });
 }
 

@@ -3,9 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ServerEvent } from "@opensuno/shared";
 import { toast } from "@/components/ui/toaster";
 import { engineKeys } from "@/features/engine/use-engine";
+import { useProgress } from "@/features/engine/progress-store";
 
 type Handler = (event: ServerEvent) => void;
 const handlers = new Set<Handler>();
+const staleAfterMs = 12000;
 
 export function onServerEvent(handler: Handler) {
   handlers.add(handler);
@@ -20,15 +22,31 @@ export function useServerEvents() {
     let source: EventSource | null = null;
     let retry = 1000;
     let closed = false;
+    let opened = 0;
+    let lastSeen = Date.now();
+
+    const refreshAll = () => {
+      void client.invalidateQueries({ queryKey: ["songs"] });
+      void client.invalidateQueries({ queryKey: ["jobs"] });
+      void client.invalidateQueries({ queryKey: ["playlists"] });
+      void client.invalidateQueries({ queryKey: engineKeys.status });
+    };
 
     const connect = () => {
+      source?.close();
       source = new EventSource("/api/events");
+      lastSeen = Date.now();
       source.onopen = () => {
         retry = 1000;
+        opened += 1;
+        lastSeen = Date.now();
+        if (opened > 1) refreshAll();
       };
       source.onmessage = () => undefined;
+      for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));
       for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "toast"]) {
         source.addEventListener(type, (raw) => {
+          lastSeen = Date.now();
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
           dispatch(event);
         });
@@ -37,24 +55,34 @@ export function useServerEvents() {
         source?.close();
         if (closed) return;
         setTimeout(connect, retry);
-        retry = Math.min(retry * 2, 10000);
+        retry = Math.min(retry * 2, 3000);
       };
     };
+
+    const watchdog = setInterval(() => {
+      if (closed || Date.now() - lastSeen < staleAfterMs) return;
+      connect();
+    }, 3000);
 
     const dispatch = (event: ServerEvent) => {
       if (event.type === "toast") toast[event.level](event.message);
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
+      if (event.type === "progress") useProgress.getState().set(event.progress);
       if (event.type === "song" || event.type === "songRemoved") {
         void client.invalidateQueries({ queryKey: ["songs"] });
         void client.invalidateQueries({ queryKey: ["playlists"] });
       }
-      if (event.type === "job") void client.invalidateQueries({ queryKey: ["jobs"] });
+      if (event.type === "job") {
+        void client.invalidateQueries({ queryKey: ["jobs"] });
+        if (event.job.stage === "done" || event.job.stage === "failed" || event.job.stage === "cancelled") void client.invalidateQueries({ queryKey: ["songs"] });
+      }
       handlers.forEach((h) => h(event));
     };
 
     connect();
     return () => {
       closed = true;
+      clearInterval(watchdog);
       source?.close();
     };
   }, [client]);

@@ -5,7 +5,7 @@ import { notFound } from "./validate";
 export function jobRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/", (c) => c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20) }));
+  app.get("/", (c) => c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20), progress: ctx.progress.snapshot() }));
 
   app.get("/:id", (c) => {
     const job = ctx.jobs.get(c.req.param("id"));
