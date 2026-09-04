@@ -34,7 +34,7 @@ export function EngineBadge({ collapsed }: { collapsed: boolean }) {
     return <ProgressPill progress={progress} collapsed={collapsed} queued={queued} />;
   }
   const state = isError ? "error" : (data?.state ?? "stopped");
-  const to = state === "missing" ? "/setup" : "/settings";
+  const to = state === "missing" ? "/setup" : "/settings/engine";
   return (
     <NavLink
       to={to}
