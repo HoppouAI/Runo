@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { createWriteStream, existsSync, renameSync, statSync, type WriteStream } from "node:fs";
 import { resolve } from "node:path";
 import type { EngineState, EngineStatus, GpuBackend, Settings } from "@opensuno/shared";
 import { config, paths } from "../config";
@@ -15,6 +16,8 @@ const backendEnv: Record<GpuBackend, string | undefined> = {
 };
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
+const logFile = () => resolve(paths.logs, "engine.log");
+const maxLogBytes = 5 * 1024 * 1024;
 
 export class EngineSupervisor {
   readonly client: AceClient;
@@ -24,6 +27,7 @@ export class EngineSupervisor {
   private models: EngineStatus["models"] = emptyModels();
   private adapters: string[] = [];
   private logs: string[] = [];
+  private logStream: WriteStream | null = null;
   private crashes = 0;
   private stopping = false;
   private busyCount = 0;
@@ -81,6 +85,8 @@ export class EngineSupervisor {
     const forced = backendEnv[settings.backend];
     if (forced) env.GGML_BACKEND = forced;
     else delete env.GGML_BACKEND;
+    this.openLogFile();
+    this.pushLog(`[OpenSuno] ${new Date().toISOString()} starting ace-server ${args.join(" ")}${forced ? ` (GGML_BACKEND=${forced})` : ""}`);
     const child = spawn(resolve(paths.engine, "ace-server.exe"), args, { cwd: paths.engine, env, windowsHide: true });
     this.child = child;
     child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
@@ -167,7 +173,22 @@ export class EngineSupervisor {
   private pushLog(line: string) {
     this.logs.push(line);
     if (this.logs.length > 500) this.logs.splice(0, this.logs.length - 500);
+    this.logStream?.write(`${line}\n`);
     this.events.emit({ type: "log", line });
+  }
+
+  private openLogFile() {
+    if (this.logStream) return;
+    const file = logFile();
+    try {
+      if (existsSync(file) && statSync(file).size > maxLogBytes) renameSync(file, `${file}.1`);
+      this.logStream = createWriteStream(file, { flags: "a" });
+      this.logStream.on("error", () => {
+        this.logStream = null;
+      });
+    } catch {
+      this.logStream = null;
+    }
   }
 
   private onExit(child: ChildProcess, code: number | null) {
@@ -180,9 +201,9 @@ export class EngineSupervisor {
     }
     this.crashes += 1;
     const reason = `The engine stopped unexpectedly (exit code ${code ?? "unknown"})`;
-    this.pushLog(`[OpenSuno] ${reason}`);
+    this.pushLog(`[OpenSuno] ${new Date().toISOString()} ${reason}`);
     this.setState("error", reason);
-    this.events.toast("error", reason);
+    this.events.toast("error", `${reason}. The full log is in data/logs/engine.log`);
     if (this.crashes <= 2 && this.settings.get().autoStartEngine) {
       setTimeout(() => void this.start(), 2000 * this.crashes);
     }
