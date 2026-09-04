@@ -1,0 +1,24 @@
+import { createBrowserRouter, Navigate } from "react-router";
+import { Shell } from "./shell";
+import { CreatePage } from "@/features/create/create-page";
+import { LibraryPage } from "@/features/library/library-page";
+import { SongPage } from "@/features/song/song-page";
+import { SettingsPage } from "@/features/settings/settings-page";
+import { SetupPage } from "@/features/setup/setup-page";
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    Component: Shell,
+    children: [
+      { index: true, element: <Navigate to="/create" replace /> },
+      { path: "create", Component: CreatePage },
+      { path: "library", Component: LibraryPage },
+      { path: "library/:tab", Component: LibraryPage },
+      { path: "song/:id", Component: SongPage },
+      { path: "settings", Component: SettingsPage },
+      { path: "setup", Component: SetupPage },
+      { path: "*", element: <Navigate to="/create" replace /> },
+    ],
+  },
+]);

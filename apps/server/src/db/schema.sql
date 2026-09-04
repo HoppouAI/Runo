@@ -1,0 +1,107 @@
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS workspaces (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS songs (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  caption TEXT NOT NULL DEFAULT '',
+  lyrics TEXT NOT NULL DEFAULT '',
+  instrumental INTEGER NOT NULL DEFAULT 0,
+  kind TEXT NOT NULL,
+  task_type TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT NOT NULL DEFAULT '',
+  parent_id TEXT,
+  workspace_id TEXT NOT NULL,
+  voice_id TEXT,
+  model_tier TEXT,
+  model_name TEXT NOT NULL DEFAULT '',
+  duration REAL NOT NULL DEFAULT 0,
+  bpm INTEGER NOT NULL DEFAULT 0,
+  keyscale TEXT NOT NULL DEFAULT '',
+  timesignature TEXT NOT NULL DEFAULT '',
+  vocal_language TEXT NOT NULL DEFAULT '',
+  seed INTEGER NOT NULL DEFAULT -1,
+  liked INTEGER NOT NULL DEFAULT 0,
+  disliked INTEGER NOT NULL DEFAULT 0,
+  play_count INTEGER NOT NULL DEFAULT 0,
+  has_latent INTEGER NOT NULL DEFAULT 0,
+  art_seed TEXT NOT NULL,
+  request_json TEXT NOT NULL DEFAULT '{}',
+  job_id TEXT,
+  created_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS songs_workspace_idx ON songs(workspace_id, created_at);
+CREATE INDEX IF NOT EXISTS songs_parent_idx ON songs(parent_id);
+CREATE INDEX IF NOT EXISTS songs_job_idx ON songs(job_id);
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  stage TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  error TEXT NOT NULL DEFAULT '',
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  started_at TEXT,
+  finished_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS playlists (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS playlist_songs (
+  playlist_id TEXT NOT NULL,
+  song_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (playlist_id, song_id)
+);
+CREATE INDEX IF NOT EXISTS playlist_songs_pos_idx ON playlist_songs(playlist_id, position);
+
+CREATE TABLE IF NOT EXISTS voices (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  source_song_id TEXT,
+  upload_id TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS saved_lyrics (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS saved_styles (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS uploads (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  duration REAL NOT NULL DEFAULT 0,
+  has_latent INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO workspaces (id, name, archived, created_at)
+VALUES ('default', 'My Workspace', 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));

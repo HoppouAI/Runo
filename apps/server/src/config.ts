@@ -1,0 +1,33 @@
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "../../..");
+const env = process.env;
+
+export const config = {
+  root,
+  port: Number(env.OPENSUNO_PORT ?? 8787),
+  host: env.OPENSUNO_HOST ?? "127.0.0.1",
+  enginePort: Number(env.ACE_PORT ?? 8085),
+  dataDir: resolve(env.OPENSUNO_DATA ?? resolve(root, "data")),
+  binDir: resolve(env.OPENSUNO_BIN ?? resolve(root, "bin")),
+  modelsDir: resolve(env.OPENSUNO_MODELS ?? resolve(root, "models")),
+  adaptersDir: resolve(env.OPENSUNO_ADAPTERS ?? resolve(root, "adapters")),
+  webDist: resolve(root, "apps/web/dist"),
+};
+
+export const paths = {
+  db: resolve(config.dataDir, "opensuno.sqlite"),
+  songs: resolve(config.dataDir, "songs"),
+  uploads: resolve(config.dataDir, "uploads"),
+  wavCache: resolve(config.dataDir, "cache", "wav"),
+  tmp: resolve(config.dataDir, "tmp"),
+  engine: resolve(config.binDir, "acestep"),
+};
+
+export function ensureDirs() {
+  for (const dir of [config.dataDir, config.modelsDir, config.adaptersDir, ...Object.values(paths)]) {
+    if (dir === paths.db) continue;
+    mkdirSync(dir, { recursive: true });
+  }
+}

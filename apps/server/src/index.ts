@@ -1,0 +1,30 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { Hono } from "hono";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { HTTPException } from "hono/http-exception";
+import { config } from "./config";
+import { createContext } from "./context";
+import { apiRoutes } from "./routes";
+
+const ctx = createContext();
+const app = new Hono();
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+  console.error(err);
+  return c.json({ error: err.message || "internal error" }, 500);
+});
+
+app.route("/api", apiRoutes(ctx));
+
+if (existsSync(config.webDist)) {
+  const index = readFileSync(resolve(config.webDist, "index.html"), "utf8");
+  app.use("/*", serveStatic({ root: config.webDist }));
+  app.get("/*", (c) => c.html(index));
+}
+
+serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
+  console.log(`opensuno server on http://${config.host}:${info.port}`);
+});

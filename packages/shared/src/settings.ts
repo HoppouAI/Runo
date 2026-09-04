@@ -1,0 +1,31 @@
+import { z } from "zod";
+import { GpuBackend, LmSize, ModelTier } from "./engine";
+import { Solver } from "./ace";
+
+export const AdvancedOverrides = z.object({
+  steps: z.number().int().min(0).max(200).default(0),
+  guidance: z.number().min(0).max(15).default(0),
+  shift: z.number().min(0).max(10).default(0),
+  solver: Solver.default("euler"),
+  seed: z.number().int().default(-1),
+  lmTemperature: z.number().min(0).max(2).default(0),
+  lmCfg: z.number().min(0).max(10).default(0),
+  useCotCaption: z.boolean().default(true),
+});
+export type AdvancedOverrides = z.infer<typeof AdvancedOverrides>;
+
+export const Settings = z.object({
+  modelTier: ModelTier.default("fast"),
+  lmSize: LmSize.default("1.7B"),
+  backend: GpuBackend.default("auto"),
+  clipsPerCreate: z.number().int().min(1).max(4).default(2),
+  mp3Bitrate: z.number().int().min(96).max(320).default(192),
+  keepLoaded: z.boolean().default(false),
+  extendSeconds: z.number().int().min(5).max(300).default(60),
+  autoStartEngine: z.boolean().default(true),
+  advanced: AdvancedOverrides.prefault({}),
+});
+export type Settings = z.infer<typeof Settings>;
+export type SettingsInput = z.input<typeof Settings>;
+
+export const defaultSettings: Settings = Settings.parse({});

@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export const Workspace = z.object({
+  id: z.string(),
+  name: z.string(),
+  songCount: z.number().int().default(0),
+  lastActivityAt: z.string().nullable().default(null),
+  createdAt: z.string(),
+  archived: z.boolean().default(false),
+});
+export type Workspace = z.infer<typeof Workspace>;
+
+export const Playlist = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().default(""),
+  songCount: z.number().int().default(0),
+  coverSongIds: z.array(z.string()).default([]),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type Playlist = z.infer<typeof Playlist>;
+
+export const Voice = z.object({
+  id: z.string(),
+  name: z.string(),
+  sourceSongId: z.string().nullable(),
+  uploadId: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Voice = z.infer<typeof Voice>;
+
+export const SavedLyrics = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type SavedLyrics = z.infer<typeof SavedLyrics>;
+
+export const SavedStyle = z.object({
+  id: z.string(),
+  name: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+});
+export type SavedStyle = z.infer<typeof SavedStyle>;
+
+export const Upload = z.object({
+  id: z.string(),
+  name: z.string(),
+  duration: z.number(),
+  hasLatent: z.boolean(),
+  createdAt: z.string(),
+});
+export type Upload = z.infer<typeof Upload>;
+
+export const NameBody = z.object({ name: z.string().min(1).max(120) });
+export const TitleBodyText = z.object({ title: z.string().min(1).max(120), body: z.string().max(5000) });
+export const NameBodyText = z.object({ name: z.string().min(1).max(120), body: z.string().max(1000) });
+export const IdList = z.object({ ids: z.array(z.string()).min(1) });
