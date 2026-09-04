@@ -1,17 +1,24 @@
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { existsSync, statSync } from "node:fs";
 import {
-  embeddingFile,
-  lmFile,
+  ditFile,
+  ditQualities,
+  embeddingFileFor,
+  embeddingQualities,
+  lmFileFor,
+  lmQualities,
+  modelQualities,
   tierInfo,
   vaeFile,
   type DownloadItem,
   type GpuBackend,
   type LmSize,
+  type ModelQuality,
   type ModelTier,
   type SetupPlan,
 } from "@opensuno/shared";
 import { config, paths } from "../config";
+import { fileBytes } from "./availability";
 
 const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
 const modelBase = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/";
@@ -40,26 +47,13 @@ const backendDlls: Record<GpuBackend, string[]> = {
   cpu: [],
 };
 
-const modelBytes: Record<string, number> = {
-  "Qwen3-Embedding-0.6B-Q8_0": 784144960,
-  "acestep-5Hz-lm-0.6B-Q8_0": 709846656,
-  "acestep-5Hz-lm-1.7B-Q8_0": 1975837568,
-  "acestep-5Hz-lm-4B-Q8_0": 4457323648,
-  "acestep-v15-turbo-Q8_0": 2549528000,
-  "acestep-v15-sft-Q8_0": 2549527936,
-  "acestep-v15-base-Q8_0": 2549527936,
-  "acestep-v15-xl-turbo-Q8_0": 5305828736,
-  "acestep-v15-xl-sft-Q8_0": 5305828704,
-  "vae-BF16": 337420928,
-};
-
 function item(id: string, label: string, url: string, dest: string, bytes = 0): DownloadItem {
   return { id, label, url, dest, bytes, received: 0, state: "pending", error: "" };
 }
 
 function modelItem(name: string, label: string): DownloadItem {
   const file = `${name}.gguf`;
-  return item(`model:${name}`, label, `${modelBase}${file}`, resolve(config.modelsDir, file), modelBytes[name] ?? 0);
+  return item(`model:${name}`, label, `${modelBase}${file}`, resolve(config.modelsDir, file), fileBytes(name));
 }
 
 export function binaryItems(backend: GpuBackend): DownloadItem[] {
@@ -67,39 +61,72 @@ export function binaryItems(backend: GpuBackend): DownloadItem[] {
   return files.map((file) => item(`bin:${file}`, file, `${binaryBase}${file}`, resolve(paths.engine, file)));
 }
 
-export function modelItems(tiers: ModelTier[], lm: LmSize): DownloadItem[] {
+export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQuality, lmQuality: ModelQuality): DownloadItem[] {
   const items = [
-    modelItem(embeddingFile, "Text encoder"),
+    modelItem(embeddingFileFor(modelQuality), "Text encoder"),
     modelItem(vaeFile, "Audio codec"),
-    modelItem(lmFile[lm], `Composer ${lm}`),
+    modelItem(lmFileFor(lm, lmQuality), `Composer ${lm}`),
   ];
-  for (const tier of tiers) items.push(modelItem(tierInfo[tier].dit, `${tierInfo[tier].label} model`));
+  for (const tier of tiers) items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
   return items;
 }
 
 export function planItems(plan: SetupPlan): DownloadItem[] {
-  return [...binaryItems(plan.backend), ...modelItems(plan.tiers, plan.lm)];
+  return [...binaryItems(plan.backend), ...modelItems(plan.tiers, plan.lm, plan.modelQuality, plan.lmQuality)];
 }
 
 export function modelInstalled(name: string) {
   const file = resolve(config.modelsDir, `${name}.gguf`);
   if (!existsSync(file)) return false;
-  const expected = modelBytes[name];
-  return expected ? statSync(file).size === expected : statSync(file).size > 0;
+  const expected = fileBytes(name);
+  return expected > 0 ? statSync(file).size === expected : statSync(file).size > 0;
 }
 
 export function installedTiers(): ModelTier[] {
-  return (Object.keys(tierInfo) as ModelTier[]).filter((tier) => modelInstalled(tierInfo[tier].dit));
+  return (Object.keys(tierInfo) as ModelTier[]).filter((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
 }
 
 export function installedLmSizes(): LmSize[] {
-  return (Object.keys(lmFile) as LmSize[]).filter((size) => modelInstalled(lmFile[size]));
+  return (Object.keys(lmQualities) as LmSize[]).filter((size) => lmQualities[size].some((quality) => modelInstalled(lmFileFor(size, quality))));
+}
+
+export function installedQualities(): Record<string, ModelQuality[]> {
+  const installed: Record<string, ModelQuality[]> = {};
+  for (const tier of Object.keys(tierInfo) as ModelTier[]) {
+    installed[tier] = ditQualities[tier].filter((quality) => modelInstalled(ditFile(tier, quality)));
+  }
+  for (const size of Object.keys(lmQualities) as LmSize[]) {
+    installed[size] = lmQualities[size].filter((quality) => modelInstalled(lmFileFor(size, quality)));
+  }
+  return installed;
+}
+
+export function embeddingInstalled() {
+  return embeddingQualities.some((quality) => modelInstalled(embeddingFileFor(quality)));
+}
+
+export function coreModelsInstalled() {
+  return embeddingInstalled() && modelInstalled(vaeFile);
 }
 
 export function engineInstalled() {
   return existsSync(resolve(paths.engine, "ace-server.exe")) && existsSync(resolve(paths.engine, "ggml.dll"));
 }
 
-export function coreModelsInstalled() {
-  return modelInstalled(embeddingFile) && modelInstalled(vaeFile);
+export function resolveInstalledModel(file: string) {
+  if (existsSync(resolve(config.modelsDir, file))) return file;
+  const name = file.replace(/\.gguf$/, "");
+  const match = name.match(/^(.+)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)$/);
+  if (!match) return file;
+  const family = match[1];
+  const wanted = match[2] as ModelQuality;
+  const rank = (quality: ModelQuality) => modelQualities.indexOf(quality);
+  const installed = readdirSync(config.modelsDir)
+    .map((f) => f.match(/^(.+)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)\.gguf$/))
+    .filter((m): m is RegExpMatchArray => m !== null && m[1] === family)
+    .map((m) => m[2] as ModelQuality)
+    .sort((a, b) => rank(a) - rank(b));
+  if (installed.length === 0) return file;
+  const lower = installed.filter((quality) => rank(quality) <= rank(wanted));
+  return `${family}-${lower.length > 0 ? lower[lower.length - 1] : installed[0]}.gguf`;
 }
