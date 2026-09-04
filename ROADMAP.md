@@ -54,11 +54,12 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] re-encode edited audio to latent so results stay editable
 
 ## Phase 6: LM helpers, voices, saved items
-- [ ] help me write lyrics (lm inspire)
-- [ ] enhance style (lm format)
-- [ ] style suggestion chips
+- [x] help me write lyrics (wand button on the Lyrics box opens a prompt popover, engine lm inspire or Gemini, fills empty styles and title too, undo)
+- [x] enhance style (glowing sparkle under the Styles box, engine lm format/inspire or Gemini, undo, provider per helper under Settings General Writing helpers)
+- [x] style suggestion chips
 - [x] voices from song or upload as timbre reference (Make a voice from the song menu, Create Voice dialog with record, upload or library pick, picker with favorites, search and sort, the saved 30 s reference rides along as ref_latents on every clip)
-- [ ] saved lyrics and saved styles
+- [x] saved styles (library icon on the Styles card opens the Suno style popover with save, search, rename, delete, Library Styles tab shows the same list)
+- [ ] saved lyrics
 
 ## Phase 7: stems (experimental, base model)
 - [ ] get stems, add stem, edit vocals, edit instruments
@@ -66,6 +67,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 ## Phase 8: polish
 - [x] settings page: tabs (General, Models, Engine, Integrations, Storage, Advanced), model cards with install state and downloads, engine status card + live log viewer, storage overview with cache clearing, Auto switches on the advanced overrides, per tab reset, deep links per tab
 - [x] in app Guide page (sidebar tab): start here, create, covers and edits, library, player, voices, models, settings, kept in sync with UI changes
+- [x] song rows: click opens the song in the details panel without changing playback, double click plays, pink dot on songs never played
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory
