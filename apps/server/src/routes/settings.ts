@@ -10,7 +10,11 @@ export function settingsRoutes(ctx: AppContext) {
 
   app.put("/", async (c) => {
     const patch = await parseBody(c, Settings.partial());
-    return c.json(ctx.settings.update(patch));
+    const before = ctx.settings.get();
+    const after = ctx.settings.update(patch);
+    const engineChanged = before.backend !== after.backend || before.keepLoaded !== after.keepLoaded;
+    if (engineChanged && ctx.engine.isReady()) void ctx.engine.restart();
+    return c.json(after);
   });
 
   return app;

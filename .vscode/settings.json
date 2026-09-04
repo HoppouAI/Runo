@@ -1,0 +1,6 @@
+{
+  "tailwindCSS.lint.cssConflict": "ignore",
+  "tailwindCSS.experimental.classRegex": [["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*)[\"'`]"]],
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "editor.formatOnSave": false
+}

@@ -123,3 +123,15 @@ export const SetupPlan = z.object({
   lm: LmSize,
 });
 export type SetupPlan = z.infer<typeof SetupPlan>;
+
+export const SetupState = z.object({
+  engineInstalled: z.boolean(),
+  coreModelsInstalled: z.boolean(),
+  installedTiers: z.array(ModelTier),
+  installedLm: z.array(LmSize),
+  embeddingInstalled: z.boolean(),
+  vaeInstalled: z.boolean(),
+  downloads: z.array(DownloadItem),
+  downloading: z.boolean(),
+});
+export type SetupState = z.infer<typeof SetupState>;

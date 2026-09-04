@@ -1,0 +1,39 @@
+import { Switch as BaseSwitch } from "@base-ui/react/switch";
+import { cn } from "@/lib/cn";
+
+type Props = {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  disabled?: boolean;
+  className?: string;
+};
+
+export function Switch({ checked, onChange, label, disabled, className }: Props) {
+  return (
+    <BaseSwitch.Root
+      checked={checked}
+      onCheckedChange={onChange}
+      disabled={disabled}
+      aria-label={label}
+      className={cn(
+        "relative inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-background-glass-thick p-0.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 data-checked:bg-accent-brand data-disabled:opacity-40",
+        className,
+      )}
+    >
+      <BaseSwitch.Thumb className="h-5 w-5 rounded-full bg-foreground-primary shadow-card transition-transform data-checked:translate-x-4" />
+    </BaseSwitch.Root>
+  );
+}
+
+export function SwitchRow({ title, body, ...rest }: Props & { title: string; body?: string }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-6 py-3">
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm font-medium text-foreground-primary">{title}</span>
+        {body && <span className="text-xs text-foreground-tertiary">{body}</span>}
+      </span>
+      <Switch {...rest} />
+    </label>
+  );
+}
