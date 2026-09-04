@@ -27,4 +27,11 @@ if (existsSync(config.webDist)) {
 
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
   console.log(`opensuno server on http://${config.host}:${info.port}`);
+  if (ctx.settings.get().autoStartEngine && ctx.engine.status().state === "stopped") void ctx.engine.start();
 });
+
+const shutdown = () => {
+  void ctx.engine.stop().finally(() => process.exit(0));
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

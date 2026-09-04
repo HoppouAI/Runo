@@ -1,0 +1,139 @@
+import { AceProps, type AceJobStatus, type AceRequestInput } from "@opensuno/shared";
+import { boundaryFrom, pairTracks, parseMultipart, type MultipartPart, type TrackResult } from "./multipart";
+
+export class EngineError extends Error {
+  constructor(
+    message: string,
+    public status = 0,
+  ) {
+    super(message);
+  }
+}
+
+export type AudioParts = {
+  audio?: Buffer;
+  srcLatents?: Buffer;
+  refAudio?: Buffer;
+  refLatents?: Buffer;
+};
+
+export type WaitOptions = {
+  signal?: AbortSignal;
+  intervalMs?: number;
+};
+
+export class AceClient {
+  constructor(private baseUrl: string) {}
+
+  async health(signal?: AbortSignal) {
+    const res = await fetch(`${this.baseUrl}/health`, { signal });
+    return res.ok;
+  }
+
+  async props(signal?: AbortSignal) {
+    const res = await fetch(`${this.baseUrl}/props`, { signal });
+    if (!res.ok) throw new EngineError(`props failed: ${res.status}`, res.status);
+    return AceProps.parse(await res.json());
+  }
+
+  submitLm(request: AceRequestInput | AceRequestInput[]) {
+    return this.submitJson("/lm", request);
+  }
+
+  submitSynth(request: AceRequestInput | AceRequestInput[], parts?: AudioParts) {
+    if (!parts || Object.values(parts).every((v) => !v)) return this.submitJson("/synth", request);
+    if (Array.isArray(request)) throw new EngineError("multipart synth takes a single request");
+    return this.submitForm("/synth", request, parts);
+  }
+
+  submitUnderstand(parts: AudioParts, request: AceRequestInput = {}) {
+    return this.submitForm("/understand", request, parts);
+  }
+
+  submitVae(parts: AudioParts, request: AceRequestInput = {}) {
+    return this.submitForm("/vae", request, parts);
+  }
+
+  async status(id: string, signal?: AbortSignal): Promise<AceJobStatus> {
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}`, { signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    const data = (await res.json()) as { status: AceJobStatus };
+    return data.status;
+  }
+
+  async cancel(id: string) {
+    try {
+      await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" });
+    } catch {
+      return;
+    }
+  }
+
+  async wait(id: string, opts: WaitOptions = {}): Promise<AceJobStatus> {
+    const interval = opts.intervalMs ?? 500;
+    for (;;) {
+      if (opts.signal?.aborted) {
+        await this.cancel(id);
+        return "cancelled";
+      }
+      const status = await this.status(id, opts.signal);
+      if (status !== "running") return status;
+      await new Promise((r) => setTimeout(r, interval));
+    }
+  }
+
+  async resultRaw(id: string): Promise<{ body: Buffer; contentType: string }> {
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&result=1`);
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return { body: Buffer.from(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "" };
+  }
+
+  async resultJson<T>(id: string): Promise<T> {
+    const { body } = await this.resultRaw(id);
+    return JSON.parse(body.toString("utf8")) as T;
+  }
+
+  async resultParts(id: string): Promise<MultipartPart[]> {
+    const { body, contentType } = await this.resultRaw(id);
+    return parseMultipart(body, boundaryFrom(contentType));
+  }
+
+  async resultTracks(id: string): Promise<TrackResult[]> {
+    return pairTracks(await this.resultParts(id));
+  }
+
+  private async submitJson(path: string, request: unknown) {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    return this.readJobId(res);
+  }
+
+  private async submitForm(path: string, request: AceRequestInput, parts: AudioParts) {
+    const form = new FormData();
+    form.append("request", JSON.stringify(request));
+    if (parts.srcLatents) form.append("src_latents", new Blob([new Uint8Array(parts.srcLatents)]), "src.vae");
+    else if (parts.audio) form.append("audio", new Blob([new Uint8Array(parts.audio)]), "src.wav");
+    if (parts.refLatents) form.append("ref_latents", new Blob([new Uint8Array(parts.refLatents)]), "ref.vae");
+    else if (parts.refAudio) form.append("ref_audio", new Blob([new Uint8Array(parts.refAudio)]), "ref.wav");
+    const res = await fetch(`${this.baseUrl}${path}`, { method: "POST", body: form });
+    return this.readJobId(res);
+  }
+
+  private async readJobId(res: Response) {
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    const data = (await res.json()) as { id: string };
+    return data.id;
+  }
+
+  private async errorText(res: Response) {
+    try {
+      const data = (await res.json()) as { error?: string };
+      return data.error ?? `engine ${res.status}`;
+    } catch {
+      return `engine ${res.status}`;
+    }
+  }
+}

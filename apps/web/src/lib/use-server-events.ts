@@ -9,7 +9,9 @@ const handlers = new Set<Handler>();
 
 export function onServerEvent(handler: Handler) {
   handlers.add(handler);
-  return () => handlers.delete(handler);
+  return () => {
+    handlers.delete(handler);
+  };
 }
 
 export function useServerEvents() {

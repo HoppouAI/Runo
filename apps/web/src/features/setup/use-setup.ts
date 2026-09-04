@@ -1,0 +1,84 @@
+import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { DownloadItem, EngineStatus, SetupPlan, SetupState, Settings } from "@opensuno/shared";
+import { api } from "@/lib/api";
+import { onServerEvent } from "@/lib/use-server-events";
+import { engineKeys } from "@/features/engine/use-engine";
+
+export const setupKeys = { state: ["setup", "state"] as const };
+export const settingsKeys = { all: ["settings"] as const };
+
+export function useSetupState() {
+  const client = useQueryClient();
+  useEffect(
+    () =>
+      onServerEvent((event) => {
+        if (event.type !== "download") return;
+        client.setQueryData<SetupState>(setupKeys.state, (prev) => {
+          if (!prev) return prev;
+          const downloads = prev.downloads.some((d) => d.id === event.item.id)
+            ? prev.downloads.map((d) => (d.id === event.item.id ? event.item : d))
+            : [...prev.downloads, event.item];
+          return { ...prev, downloads, downloading: downloads.some((d) => d.state === "downloading" || d.state === "pending") };
+        });
+        if (event.item.state === "done" || event.item.state === "error") void client.invalidateQueries({ queryKey: setupKeys.state });
+      }),
+    [client],
+  );
+  return useQuery({ queryKey: setupKeys.state, queryFn: () => api.get<SetupState>("/setup/state") });
+}
+
+export function useSettings() {
+  return useQuery({ queryKey: settingsKeys.all, queryFn: () => api.get<Settings>("/settings") });
+}
+
+export function useUpdateSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: Partial<Settings>) => api.put<Settings>("/settings", patch),
+    onSuccess: (data) => client.setQueryData(settingsKeys.all, data),
+  });
+}
+
+export function useStartPlan() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: SetupPlan) => api.post<{ items: DownloadItem[] }>("/setup/plan", plan),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: setupKeys.state });
+      void client.invalidateQueries({ queryKey: settingsKeys.all });
+    },
+  });
+}
+
+export function useCancelDownloads() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ items: DownloadItem[] }>("/setup/cancel"),
+    onSuccess: () => void client.invalidateQueries({ queryKey: setupKeys.state }),
+  });
+}
+
+export function useFinishSetup() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<EngineStatus>("/setup/finish"),
+    onSuccess: (status) => client.setQueryData(engineKeys.status, status),
+  });
+}
+
+export function useEngineAction(action: "start" | "stop" | "restart") {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<EngineStatus>(`/engine/${action}`),
+    onSuccess: (status) => client.setQueryData(engineKeys.status, status),
+  });
+}
+
+export function useDownloadModels() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { tiers?: SetupPlan["tiers"]; lm?: SetupPlan["lm"] }) => api.post<{ items: DownloadItem[] }>("/setup/models", body),
+    onSuccess: () => void client.invalidateQueries({ queryKey: setupKeys.state }),
+  });
+}
