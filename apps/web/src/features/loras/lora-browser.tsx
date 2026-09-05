@@ -21,6 +21,7 @@ type Props = {
 };
 
 function mismatch(lora: Lora, family?: LoraFamily) {
+  if (lora.family === "v1") return "Made for ACE-Step 1.0, the engine only runs 1.5 models";
   if (!family || lora.family === "unknown" || lora.family === family) return undefined;
   return `Made for the ${loraFamilyLabels[lora.family]} models, the picked sound model is ${loraFamilyLabels[family]}`;
 }

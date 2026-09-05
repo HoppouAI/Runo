@@ -16,6 +16,7 @@ type Props = { lora: Lora; selected?: boolean; disabledReason?: string; onSelect
 const familyClass: Record<Lora["family"], string> = {
   "2b": "bg-accent-blue/15 text-accent-blue",
   xl: "bg-accent-purple/15 text-accent-purple",
+  v1: "bg-accent-warning/15 text-accent-warning",
   unknown: "bg-background-glass-thick text-foreground-tertiary",
 };
 
