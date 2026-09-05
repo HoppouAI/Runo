@@ -14,6 +14,7 @@ Status: early development. See [ROADMAP.md](ROADMAP.md) for what is done and wha
 
 ## Requirements
 - Windows 10 or 11 with an NVIDIA (CUDA), AMD or Intel (Vulkan) GPU. CPU works but is slow.
+- Linux works through the Nix flake below, the engine builds from source with CPU, Vulkan and CUDA (NVIDIA) backends.
 - About 6 GB of disk for the default models, more if you add the XL or Studio tiers.
 - Node.js 22.12 or newer and pnpm 10.
 
@@ -23,6 +24,33 @@ pnpm install
 pnpm dev
 ```
 Open http://localhost:5173. The first launch walks you through downloading the engine and models.
+
+On Linux with Nix the dev shell provides Node, pnpm and a native engine build, so only the models download:
+```
+nix develop
+pnpm install
+pnpm dev
+```
+The shell exports `OPENSUNO_ENGINE` pointing at the built engine, see The engine below for details.
+
+## The engine
+
+Music generation is acestep.cpp, a C++ server the app spawns on port 8085. On Windows the setup wizard downloads a ready made build. On Linux you build it, and the app only needs one folder holding `ace-server`, `neural-codec` and `mp3-codec` next to the `libggml` shared libraries, backends are loaded at runtime from that folder. Point `OPENSUNO_ENGINE` at it or drop it in `bin/acestep`.
+
+With Nix, what the dev shell uses:
+```
+nix build .#acestep-cuda   # CUDA + Vulkan + CPU, x86 only, needs the unfree CUDA packages
+nix build .#acestep        # Vulkan + CPU
+```
+Both land in `result/libexec/acestep` and pin one upstream snapshot, bump `acestepRev` in `flake.nix` to move to a newer engine. CUDA targets RTX 20xx through 40xx cards, the `cudaArchitectures` list in `flake.nix` sets the targets.
+
+From source, without Nix:
+```
+git clone --recurse-submodules https://github.com/ServeurpersoCom/acestep.cpp
+cd acestep.cpp
+./buildcuda.sh             # or buildvulkan.sh, buildcpu.sh, buildall.sh
+```
+Everything lands in `build/`, point `OPENSUNO_ENGINE` at it. Upstream has more build scripts and options, see their README.
 
 ## Development
 - `pnpm dev` runs the API server and the Vite dev server together
