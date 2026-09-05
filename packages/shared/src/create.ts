@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
+import { LoraPick } from "./loras";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
 export type CreateMode = z.infer<typeof CreateMode>;
@@ -62,6 +63,7 @@ export const CreateRequest = z.object({
   modelTier: ModelTier.optional(),
   clips: z.number().int().min(1).max(4).optional(),
   audio: AudioCondition.nullable().default(null),
+  lora: LoraPick.nullable().default(null),
 });
 export type CreateRequest = z.infer<typeof CreateRequest>;
 export type CreateRequestInput = z.input<typeof CreateRequest>;

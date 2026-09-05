@@ -60,6 +60,7 @@ export function SettingsSection() {
             ["Logs", "Engine output for bug reports.", "Yes"],
             ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
             ["Models", "Downloaded sound models and composers.", "No, delete files from the folder"],
+            ["LoRAs", "Style add-ons for the sound models.", "No, delete them in the Library LoRAs tab"],
             ["Engine", "The music engine binaries.", "No"],
           ]}
         />

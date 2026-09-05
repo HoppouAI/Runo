@@ -1,7 +1,8 @@
 import { useState } from "react";
-import type { Song } from "@opensuno/shared";
+import { loraDisplayName, type Song } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, styleChips } from "@/lib/format";
+import { loraFromSong } from "@/features/create/create-store";
 
 const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio" };
 
@@ -28,10 +29,12 @@ export function SongMeta({ song, detailed = false }: { song: Song; detailed?: bo
       </div>
     );
   }
+  const lora = loraFromSong(song);
   const rows: [string, string][] = [
     ["Style", song.caption || ""],
     ["Duration", formatDuration(song.duration)],
     ["Model", song.modelName || (song.modelTier ? (tierLabel[song.modelTier] ?? song.modelTier) : "")],
+    ["LoRA", lora ? `${loraDisplayName(lora.id)} at ${lora.scale}%` : ""],
     ["Tempo", song.bpm ? `${song.bpm} bpm` : ""],
     ["Key", song.keyscale],
     ["Time signature", song.timesignature],

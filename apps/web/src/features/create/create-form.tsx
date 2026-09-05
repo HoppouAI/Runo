@@ -70,6 +70,7 @@ export function CreateForm() {
       styleInfluence: s.styleInfluence,
       audioInfluence: s.audioInfluence,
       duration: s.duration,
+      lora: s.lora,
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy }
         : null,

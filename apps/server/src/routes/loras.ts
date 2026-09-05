@@ -1,0 +1,72 @@
+import { createWriteStream, existsSync, unlinkSync } from "node:fs";
+import { extname, resolve } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { LoraFetchRequest, LoraPatch, type LoraList } from "@opensuno/shared";
+import type { AppContext } from "../context";
+import { paths } from "../config";
+import { newId } from "../db/database";
+import { LoraImportError } from "../loras/import";
+import { badRequest, notFound, parseBody } from "./validate";
+
+const maxBytes = 4 * 1024 * 1024 * 1024;
+
+export function loraRoutes(ctx: AppContext) {
+  const app = new Hono();
+
+  const listing = (): LoraList => ({ loras: ctx.loras.list(), folder: ctx.loras.folder() });
+
+  app.get("/", (c) => c.json(listing()));
+
+  app.post("/rescan", (c) => {
+    ctx.loras.rescan();
+    return c.json(listing());
+  });
+
+  app.post("/upload", bodyLimit({ maxSize: maxBytes, onError: (c) => c.json({ error: "That file is over 4 GB" }, 413) }), async (c) => {
+    const name = String(c.req.query("name") ?? "").trim();
+    const ext = extname(name).toLowerCase();
+    if (![".safetensors", ".zip"].includes(ext)) return badRequest("Pick a .safetensors file or a zip of a LoRA folder");
+    const body = c.req.raw.body;
+    if (!body) return badRequest("The upload was empty");
+    const tmp = resolve(paths.tmp, `${newId()}${ext}`);
+    try {
+      await pipeline(Readable.fromWeb(body as never), createWriteStream(tmp));
+      const ids = ctx.loras.importUpload(tmp, name);
+      return c.json({ ids, ...listing() }, 201);
+    } catch (err) {
+      if (existsSync(tmp)) unlinkSync(tmp);
+      if (err instanceof LoraImportError) return badRequest(err.message);
+      throw err;
+    }
+  });
+
+  app.post("/fetch", async (c) => {
+    const body = await parseBody(c, LoraFetchRequest);
+    try {
+      const items = await ctx.loras.fetch(body.source);
+      return c.json({ items }, 202);
+    } catch (err) {
+      if (err instanceof LoraImportError) return badRequest(err.message);
+      throw err;
+    }
+  });
+
+  app.patch("/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!ctx.loras.find(id)) return notFound("LoRA");
+    const patch = await parseBody(c, LoraPatch);
+    return c.json(ctx.loras.update(id, { name: patch.name?.trim(), notes: patch.notes?.trim(), favorite: patch.favorite }));
+  });
+
+  app.delete("/:id", (c) => {
+    const id = c.req.param("id");
+    if (!ctx.loras.find(id)) return notFound("LoRA");
+    ctx.loras.remove(id);
+    return c.json({ ok: true });
+  });
+
+  return app;
+}

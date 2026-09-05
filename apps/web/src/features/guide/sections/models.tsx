@@ -82,6 +82,25 @@ export function ModelsSection() {
         />
       </GuideSection>
 
+      <GuideSection title="LoRAs" body="Small add-ons trained on top of a sound model that pull every render toward what they learned, a genre, an instrument, a language, a voice. Managed under Library, LoRAs, picked on Create under More Options.">
+        <Terms
+          rows={[
+            { term: "Getting them in", body: "Add LoRA in the Library tab takes a .safetensors file, a zip of a LoRA folder, or a HuggingFace repo name or link. Files you copy into the LoRAs folder yourself show up after Rescan. The folder path is in the Add dialog and under Settings, Storage." },
+            { term: "Formats", body: "A single .safetensors file (ComfyUI or LyCORIS style) or a folder holding adapter_model.safetensors and adapter_config.json (the trainer default). Both LoRA and LoKr weights load." },
+            { term: "2B or XL", body: "A LoRA only fits the model family it was trained on. The badge on each card says 2B (Fast, Quality, Studio) or XL. Cards for the other family are greyed in the picker, and Create refuses the mismatch with a message instead of rendering noise." },
+            { term: "Strength", body: "The LoRA Strength slider under More Options. 100 percent is how it was trained. Go lower when it takes over the whole song, higher when you barely hear it. Above about 130 expect artifacts." },
+            { term: "Loading", body: "The engine reads the LoRAs folder when it starts, so after adding or deleting one it restarts on its own once nothing is rendering. A card saying Not loaded yet means that restart has not happened, hit Rescan if it seems stuck." },
+          ]}
+        />
+        <Bullets
+          items={[
+            <>LoRAs work on every kind of render: text prompts, covers, remasters, extends, stems. The LoRA is merged into the sound model when it loads, so the first song after switching LoRAs takes a few extra seconds.</>,
+            <>Songs remember the LoRA and strength. Open the details panel or the song page to see it, and Reuse Prompt puts it back on the Create form.</>,
+            <>Keep notes on each card: trigger words the trainer mentioned, the strength that worked, what it is good at. Notes show in the picker.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Downloading and switching">
         <Bullets
           items={[

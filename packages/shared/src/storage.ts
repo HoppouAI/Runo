@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const StorageFolderKey = z.enum(["songs", "uploads", "voices", "wav", "peaks", "logs", "tmp", "models", "engine"]);
+export const StorageFolderKey = z.enum(["songs", "uploads", "voices", "wav", "peaks", "logs", "tmp", "models", "adapters", "engine"]);
 export type StorageFolderKey = z.infer<typeof StorageFolderKey>;
 
 export type StorageFolder = {
