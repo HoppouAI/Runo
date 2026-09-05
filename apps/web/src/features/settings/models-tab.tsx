@@ -1,9 +1,9 @@
-import { lmFile, modelTiers, Settings, tierInfo, type LmSize, type ModelTier } from "@opensuno/shared";
+import { ditQualities, lmQualities, modelTiers, resolveQuality, Settings, tierInfo, type LmSize, type ModelTier } from "@opensuno/shared";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes } from "@/lib/format";
-import { lmOptions } from "@/features/setup/choices";
+import { lmOptions, QualityChips } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
@@ -15,17 +15,21 @@ export function ModelsTab({ settings, update, pending }: Props) {
   const downloadModels = useDownloadModels();
   const cancelDownloads = useCancelDownloads();
 
-  const installedTiers = setup.data?.installedTiers ?? [];
-  const installedLm = setup.data?.installedLm ?? [];
+  const installedQualities = setup.data?.installedQualities ?? {};
+  const qualityOptions = setup.data?.qualityOptions;
   const downloads = setup.data?.downloads ?? [];
   const activeDownloads = downloads.filter((d) => d.state === "downloading" || d.state === "pending");
   const hasDownloads = setup.data?.downloading || activeDownloads.length > 0;
+  const ditQuality = resolveQuality(ditQualities[settings.modelTier], settings.modelQuality);
+  const lmQuality = resolveQuality(lmQualities[settings.lmSize], settings.lmQuality);
+  const ditGb = (tier: ModelTier) => qualityOptions?.dit[tier]?.find((o) => o.quality === resolveQuality(ditQualities[tier], settings.modelQuality))?.sizeGb ?? tierInfo[tier].sizeGb;
+  const lmGb = (size: LmSize) => qualityOptions?.lm[size]?.find((o) => o.quality === resolveQuality(lmQualities[size], settings.lmQuality))?.sizeGb;
 
   const handleDownloadTier = (tier: ModelTier) => {
     downloadModels.mutate(
-      { tiers: [tier] },
+      { tiers: [tier], modelQuality: settings.modelQuality },
       {
-        onSuccess: () => toast.success(`Started downloading ${tierInfo[tier].label}`),
+        onSuccess: () => toast.success(`Started downloading ${tierInfo[tier].label} at ${resolveQuality(ditQualities[tier], settings.modelQuality)}`),
         onError: (err) => toast.error(err instanceof Error ? err.message : String(err)),
       },
     );
@@ -33,9 +37,9 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
   const handleDownloadLm = (lm: LmSize) => {
     downloadModels.mutate(
-      { lm },
+      { lm, lmQuality: settings.lmQuality },
       {
-        onSuccess: () => toast.success(`Started downloading ${lm} composer`),
+        onSuccess: () => toast.success(`Started downloading ${lm} composer at ${resolveQuality(lmQualities[lm], settings.lmQuality)}`),
         onError: (err) => toast.error(err instanceof Error ? err.message : String(err)),
       },
     );
@@ -43,7 +47,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ modelTier: d.modelTier, lmSize: d.lmSize });
+    update({ modelTier: d.modelTier, lmSize: d.lmSize, modelQuality: d.modelQuality, lmQuality: d.lmQuality });
     toast.success("Reset models to default");
   };
 
@@ -60,13 +64,10 @@ export function ModelsTab({ settings, update, pending }: Props) {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {modelTiers.map((t) => {
             const info = tierInfo[t];
-            const installed = installedTiers.includes(t);
-            const download = downloads.find(
-              (d) =>
-                (d.dest.includes(info.dit) || d.label.toLowerCase().includes(t)) &&
-                (d.state === "downloading" || d.state === "pending"),
-            );
-            const meta = `${info.sizeGb} GB, ${info.steps} steps${info.stems ? ", stems" : ""}`;
+            const quality = resolveQuality(ditQualities[t], settings.modelQuality);
+            const have = installedQualities[t] ?? [];
+            const download = downloads.find((d) => d.dest.includes(`${info.dit}-`) && (d.state === "downloading" || d.state === "pending"));
+            const meta = `${ditGb(t)} GB at ${quality}, ${info.steps} steps${info.stems ? ", stems" : ""}`;
 
             return (
               <ModelCard
@@ -75,13 +76,22 @@ export function ModelsTab({ settings, update, pending }: Props) {
                 blurb={info.blurb}
                 meta={meta}
                 selected={settings.modelTier === t}
-                installed={installed}
+                installed={have.includes(quality)}
+                otherInstalled={have.filter((q) => q !== quality)}
                 onClick={() => update({ modelTier: t })}
                 onDownload={() => handleDownloadTier(t)}
                 download={download}
               />
             );
           })}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
+            <p className="text-xs text-foreground-tertiary">Smaller files use less video memory, BF16 is the original weights. Q8_0 is the default and sounds almost the same.</p>
+          </div>
+          <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[settings.modelTier]} />
         </div>
       </section>
 
@@ -95,27 +105,33 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {lmOptions.map((lm) => {
-            const installed = installedLm.includes(lm.value);
-            const download = downloads.find(
-              (d) =>
-                (d.dest.includes(lmFile[lm.value]) || d.label.includes(lm.value)) &&
-                (d.state === "downloading" || d.state === "pending"),
-            );
+            const quality = resolveQuality(lmQualities[lm.value], settings.lmQuality);
+            const have = installedQualities[lm.value] ?? [];
+            const download = downloads.find((d) => d.label.includes(lm.value) && (d.state === "downloading" || d.state === "pending"));
 
             return (
               <ModelCard
                 key={lm.value}
                 title={lm.label}
                 blurb={lm.body}
-                meta={`${lm.sizeGb} GB`}
+                meta={`${lmGb(lm.value) ?? lm.sizeGb} GB at ${quality}`}
                 selected={settings.lmSize === lm.value}
-                installed={installed}
+                installed={have.includes(quality)}
+                otherInstalled={have.filter((q) => q !== quality)}
                 onClick={() => update({ lmSize: lm.value })}
                 onDownload={() => handleDownloadLm(lm.value)}
                 download={download}
               />
             );
           })}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
+            <p className="text-xs text-foreground-tertiary">Same idea as the sound model. The small composers only come in Q8_0 and BF16.</p>
+          </div>
+          <QualityChips value={lmQuality} onChange={(v) => update({ lmQuality: v })} options={lmQualities[settings.lmSize]} />
         </div>
       </section>
 
@@ -162,7 +178,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
       <ResetButton
         title="Reset model selections?"
-        description="This resets the sound model and composer size back to default values."
+        description="This resets the sound model, composer size and both qualities back to default values."
         onReset={reset}
         disabled={pending}
       />

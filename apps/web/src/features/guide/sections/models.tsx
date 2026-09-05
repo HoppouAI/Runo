@@ -29,7 +29,7 @@ export function ModelsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Sound models" body="Pick one on the Create page (top right) or under Settings, Models. Download the ones you want from the same tab.">
+      <GuideSection title="Sound models" body="Pick one on the Create page (top right) or under Settings, Models. Download the ones you want from the same tab. Sizes below are for the default Q8_0 quality.">
         <Table
           head={["Model", "Steps", "Size", "What it is", "Use it for"]}
           rows={modelTiers.map((t) => {
@@ -65,11 +65,28 @@ export function ModelsSection() {
         <Note kind="info">The composer size changes nothing for covers, remasters, extends or edits. Those never run the composer.</Note>
       </GuideSection>
 
+      <GuideSection title="Quality" body="Every model comes in several file sizes. The Quality chips under the sound model cards and under the composer cards pick one for each, Q8_0 is the default.">
+        <Terms
+          rows={[
+            { term: "Q4_K_M, Q5_K_M, Q6_K", body: "Smaller files, less video memory, a little less detail. Q4_K_M is about 60 percent of the Q8_0 size. Good when a model does not fit otherwise." },
+            { term: "Q8_0", body: "The default. Almost indistinguishable from the original weights at roughly half the size." },
+            { term: "BF16", body: "The original weights, twice the size of Q8_0 and slower. For the keeper render when memory is no issue." },
+          ]}
+        />
+        <Bullets
+          items={[
+            <>Each card shows its size at the picked quality and whether that exact file is installed. A card that says Installed at Q8_0 has the model, just not the quality you picked, and the download button fetches the missing one.</>,
+            <>Small composers only come in Q8_0 and BF16, the 4B composer adds Q5_K_M and Q6_K. Picking a quality a model does not have falls back to the nearest one below it.</>,
+            <>Nothing breaks if you switch quality before downloading. Songs use the closest installed quality and a toast tells you so, download the file when you want the exact one.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Downloading and switching">
         <Bullets
           items={[
             <>
-              Every model card in <Path parts={["Settings", "Models"]} /> has a download button. Downloads run in parallel chunks and resume if you close the app, progress shows on the card.
+              Every model card in <Path parts={["Settings", "Models"]} /> has a download button that fetches the picked quality. Downloads run in parallel chunks and resume if you close the app, progress shows on the card.
             </>,
             <>When a download finishes the engine restarts on its own so it can see the new file. A song you start during the restart just waits for it.</>,
             <>Switching the sound model in the Create picker is instant, the engine loads the new model on the first song that uses it. Only one sound model is in memory at a time unless Keep models loaded is on.</>,

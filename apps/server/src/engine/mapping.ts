@@ -1,4 +1,4 @@
-import { coverRanges, lmFile, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
+import { coverRanges, ditFile, lmFileFor, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
 
 const genderTag: Record<CreateRequest["vocalGender"], string> = {
   any: "",
@@ -83,8 +83,8 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     lm_temperature: Math.round((0.5 + 0.7 * weird) * 100) / 100,
     lm_cfg_scale: Math.round((1 + 3 * style) * 100) / 100,
     guidance_scale: info.turbo ? 0 : Math.round((1 + 2 * style) * 100) / 100,
-    synth_model: `${info.dit}.gguf`,
-    lm_model: `${lmFile[settings.lmSize]}.gguf`,
+    synth_model: `${ditFile(tier, settings.modelQuality)}.gguf`,
+    lm_model: `${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`,
     output_format: "mp3",
     mp3_bitrate: settings.mp3Bitrate,
     task_type: "text2music",

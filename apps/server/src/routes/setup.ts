@@ -1,8 +1,9 @@
 import { Hono } from "hono";
-import { SetupPlan, embeddingFile, vaeFile, type ModelTier, type SetupState } from "@opensuno/shared";
+import { SetupPlan, vaeFile, type ModelTier, type SetupState } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { parseBody } from "./validate";
-import { coreModelsInstalled, engineInstalled, installedLmSizes, installedTiers, modelInstalled, planItems } from "../setup/manifest";
+import { coreModelsInstalled, embeddingInstalled, engineInstalled, installedLmSizes, installedQualities, installedTiers, modelInstalled, planItems } from "../setup/manifest";
+import { qualityOptions } from "../setup/availability";
 
 export function setupRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -13,10 +14,12 @@ export function setupRoutes(ctx: AppContext) {
       coreModelsInstalled: coreModelsInstalled(),
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
-      embeddingInstalled: modelInstalled(embeddingFile),
+      embeddingInstalled: embeddingInstalled(),
       vaeInstalled: modelInstalled(vaeFile),
       downloads: ctx.downloader.items(),
       downloading: ctx.downloader.active(),
+      qualityOptions: qualityOptions(),
+      installedQualities: installedQualities(),
     };
     return c.json(state);
   });
@@ -26,7 +29,13 @@ export function setupRoutes(ctx: AppContext) {
     const items = planItems(plan);
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(items);
-    ctx.settings.update({ backend: plan.backend, lmSize: plan.lm, modelTier: pickDefaultTier(plan.tiers) });
+    ctx.settings.update({
+      backend: plan.backend,
+      lmSize: plan.lm,
+      modelTier: pickDefaultTier(plan.tiers),
+      modelQuality: plan.modelQuality,
+      lmQuality: plan.lmQuality,
+    });
     return c.json({ items: ctx.downloader.items() });
   });
 
@@ -36,8 +45,24 @@ export function setupRoutes(ctx: AppContext) {
   });
 
   app.post("/models", async (c) => {
-    const body = await parseBody(c, SetupPlan.pick({ tiers: true }).partial().extend({ lm: SetupPlan.shape.lm.optional() }));
-    const plan = { backend: ctx.settings.get().backend, tiers: body.tiers ?? [], lm: body.lm ?? ctx.settings.get().lmSize };
+    const body = await parseBody(
+      c,
+      SetupPlan.pick({ tiers: true })
+        .partial()
+        .extend({
+          lm: SetupPlan.shape.lm.optional(),
+          modelQuality: SetupPlan.shape.modelQuality.optional(),
+          lmQuality: SetupPlan.shape.lmQuality.optional(),
+        }),
+    );
+    const settings = ctx.settings.get();
+    const plan = {
+      backend: settings.backend,
+      tiers: body.tiers ?? [],
+      lm: body.lm ?? settings.lmSize,
+      modelQuality: body.modelQuality ?? settings.modelQuality,
+      lmQuality: body.lmQuality ?? settings.lmQuality,
+    };
     const wanted = planItems(plan).filter((i) => i.id.startsWith("model:"));
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(wanted);
