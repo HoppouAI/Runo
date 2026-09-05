@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { EnhanceSource } from "@opensuno/shared";
 
 export const enhanceSchema = {
   type: "object",
@@ -25,19 +26,29 @@ What a great caption contains, in roughly this order
 Rules
 - Keep every element the user asked for. Genre, instruments, vocal gender, language, tempo feel and mood words they typed must survive, reworded is fine, removed is not. If they wrote a language like "japanese vocals" or "sung in spanish", keep it.
 - Do not contradict the user. If they said instrumental, or the lyrics are exactly [Instrumental], describe an instrumental piece and never invent a singer. If they mention a vocal, keep that gender and type.
+- When there are lyrics, the vocal sings them. Describe a lead vocal that carries words. Never describe the vocals as wordless, humming, vocalise, chanting syllables, or a choir singing harmonies on its own, unless the user typed that.
 - Use the lyrics, when given, only to infer theme, mood, energy and how the vocal should be delivered. Never quote or paraphrase lyric lines in the caption and never summarise the story.
 - Write concrete, audible detail. Prefer "a warm upright bass walks under brushed drums" over "a beautiful soulful vibe". Avoid empty adjectives (amazing, epic, beautiful, perfect) and avoid marketing language.
 - No artist names, band names, song titles or "in the style of X". Translate any reference into the sonic traits it implies (for example a reference to a famous 90s grunge band becomes "distorted power chords, loud quiet loud dynamics, raw slacker vocal").
 - No numeric BPM, no musical key, no duration, no time signature. Describe tempo with words (slow, mid tempo, driving, breakneck) if at all. Those numbers are handled elsewhere.
 - Plain prose only. No bullet points, no section headers, no square brackets, no hashtags, no line breaks, no quotation marks. Two to four sentences, 50 to 110 words total.
 - Stay in the spirit of the input. A short prompt like "sad piano" becomes an intimate solo piano piece, not a full orchestra. Do not pile on instruments the user did not imply unless the genre demands them.
-- Write in English even if the prompt is in another language, but keep the requested vocal language inside the description.`;
+- Write in English even if the prompt is in another language, but keep the requested vocal language inside the description.
 
-export function enhanceUser(styles: string, lyrics: string, instrumental: boolean) {
+Covers
+Sometimes the user is remaking an existing recording and you get its original description. The singer stays: lift the vocal gender, type, timbre and delivery from the original description word for word where possible, and describe the new arrangement, instruments, production and mood the user asked for around that same voice. Do not add a second vocal type, a choir or wordless vocals. Write the caption as if describing a brand new recording that has always sounded this way: never mention the original, the genre it used to be, or that anything was transformed, reimagined or remade, and never use the words remix, cover, version, reimagining, transforms or original. Only the original's instruments that the user kept in the style prompt survive, the rest are replaced. If the original was instrumental and the user did not ask for a singer, keep it instrumental.`;
+
+export function enhanceUser(styles: string, lyrics: string, instrumental: boolean, source: EnhanceSource | null = null) {
   const lines = [`Style prompt to expand:\n${styles.trim()}`];
-  if (instrumental || lyrics.trim() === "[Instrumental]") lines.push("This track is instrumental. Do not describe any vocals.");
-  else if (lyrics.trim()) lines.push(`Lyrics the user will sing (for mood and delivery only, do not quote them):\n${lyrics.trim().slice(0, 4000)}`);
-  else lines.push("No lyrics were written yet. Assume the track has vocals unless the prompt says otherwise.");
+  const sung = lyrics.trim() || source?.lyrics.trim() || "";
+  const noVocals = instrumental || lyrics.trim() === "[Instrumental]" || (!lyrics.trim() && !!source?.instrumental);
+  if (source) {
+    lines.push(`The user is remaking an existing recording (${source.mode}). The original recording is described as:\n${source.caption.trim() || "(no description saved)"}`);
+    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : "Keep the same singer as the original description. Only the arrangement, instruments, production and mood change to match the style prompt. Describe only the new recording, as if it were a brand new song: do not name the original genre and do not say anything was transformed or reworked.");
+  }
+  if (noVocals) lines.push("This track is instrumental. Do not describe any vocals.");
+  else if (sung && sung !== "[Instrumental]") lines.push(`Lyrics the vocal sings (for mood and delivery only, do not quote them):\n${sung.slice(0, 4000)}`);
+  else lines.push("No lyrics were written yet. Assume the track has a lead vocal singing words unless the prompt says otherwise.");
   return lines.join("\n\n");
 }
 
