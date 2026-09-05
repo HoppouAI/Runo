@@ -8,9 +8,10 @@ import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import { toMonoMp3, toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { latentDuration, songMp3Path, songVaePath } from "../audio/files";
-import { formatLyrics, geminiModels, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { geminiModels } from "../gemini/client";
 
-export type IngestItem = { job: Job; songId: string; sourcePath: string };
+export type IngestItem = { job: Job; songId: string; sourcePath: string; edit?: { filter: string; bitrate: number } };
 
 export class Ingest {
   private queue: IngestItem[] = [];
@@ -41,9 +42,9 @@ export class Ingest {
       const message = err instanceof Error ? err.message : String(err);
       this.setSong(item.songId, { status: "failed", error: message });
       this.stage(item, "failed", message);
-      this.events.toast("error", `Could not import the audio: ${message}`);
+      this.events.toast("error", `${item.edit ? "Could not edit the audio" : "Could not import the audio"}: ${message}`);
     } finally {
-      await rm(item.sourcePath, { force: true });
+      if (!item.edit) await rm(item.sourcePath, { force: true });
       this.progress.end(item.job.id);
       this.running = false;
       void this.pump();
@@ -51,24 +52,24 @@ export class Ingest {
   }
 
   private async run(item: IngestItem) {
-    const { songId, sourcePath } = item;
+    const { songId, sourcePath, edit } = item;
     this.stage(item, "encode");
-    this.progress.begin(item.job, ["encode", "analyze", "save"], 1, "Converting the audio");
+    this.progress.begin(item.job, edit ? ["encode", "save"] : ["encode", "analyze", "save"], 1, edit ? "Processing the audio" : "Converting the audio");
     this.setSong(songId, { status: "planning" });
-    const [mp3, wav] = await Promise.all([toMp3(sourcePath), toWav48k(sourcePath)]);
+    const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, edit?.filter), toWav48k(sourcePath, edit?.filter)]);
     await writeFile(songMp3Path(songId), mp3);
     const duration = wavDuration(wav);
     if (duration < 1) throw new Error("The file is shorter than a second");
     if (duration > 600) throw new Error("Audio longer than 10 minutes cannot be used as a source");
     this.setSong(songId, { duration, status: "generating" });
-    const transcript = this.startTranscription(item, duration);
+    const transcript = edit ? null : this.startTranscription(item, duration);
 
     if (!this.engine.isReady()) await this.engine.start();
     if (!this.engine.isReady()) {
       await this.applyTranscript(item, transcript);
       this.setSong(songId, { status: "done", error: "" });
       this.stage(item, "done");
-      this.events.toast("info", "Audio imported without latents because the engine is not running, start it and import again to use it as a source");
+      this.events.toast("info", edit ? "Edited without latents because the engine is not running, so this version cannot be a source yet" : "Audio imported without latents because the engine is not running, start it and import again to use it as a source");
       return;
     }
     this.engine.setBusy(true);
@@ -81,8 +82,10 @@ export class Ingest {
       const { body: latent } = await client.resultRaw(encodeId);
       await writeFile(songVaePath(songId), latent);
       this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
-      this.progress.phase(item.job.id, "analyze", "Listening for lyrics, tempo and key");
-      await this.understand(songId, latent);
+      if (!edit) {
+        this.progress.phase(item.job.id, "analyze", "Listening for lyrics, tempo and key");
+        await this.understand(songId, latent);
+      }
     } finally {
       this.engine.setBusy(false);
     }

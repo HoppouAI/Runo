@@ -8,10 +8,12 @@ import { cn } from "@/lib/cn";
 import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { useCreateStore } from "@/features/create/create-store";
-import { usePatchSong } from "@/features/songs/use-songs";
+import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
+import { KnobRows, SourceCard, songKnobs } from "./details-extras";
+import { StemsCard } from "@/features/stems/stems-list";
 
-const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-quality": "XL Quality", studio: "Studio" };
+const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio" };
 
 function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
   const copy = () => {
@@ -42,6 +44,8 @@ function Details({ song }: { song: Song }) {
   const ready = song.status === "done";
   const lyrics = song.instrumental ? "[Instrumental]" : song.lyrics;
   const longStyles = song.caption.length > 90;
+  const knobs = songKnobs(song);
+  const expandable = longStyles || knobs.length > 0;
 
   const remix = () => {
     attachAudio(song, "cover");
@@ -80,13 +84,16 @@ function Details({ song }: { song: Song }) {
           <p className={cn("min-w-0 flex-1 text-xs leading-[1.3] text-foreground-tertiary", !stylesOpen && "line-clamp-2")}>{song.caption || "No style yet"}</p>
           <CopyButton text={song.caption} label="Styles" />
         </div>
-        {longStyles && (
+        {stylesOpen && <KnobRows knobs={knobs} />}
+        {expandable && (
           <button type="button" onClick={() => setStylesOpen((v) => !v)} className="mt-3 -mb-2 flex w-full items-center justify-center gap-1 border-t border-border-primary py-2 text-xs font-medium transition-colors hover:rounded-lg hover:border-transparent hover:bg-background-glass-thick">
             {stylesOpen ? "Show Less" : "Show More"}
             <ChevronDown size={14} strokeWidth={2} className={cn("transition-transform", stylesOpen && "rotate-180")} />
           </button>
         )}
       </div>
+      <SourceCard song={song} />
+      <StemsCard song={song} />
       <div className="relative">
         <div className="pr-6 text-sm leading-normal whitespace-pre-wrap">{lyrics || "No lyrics were written for this one."}</div>
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
@@ -159,7 +166,17 @@ export function DetailsPanel() {
   const setOpen = useUi((s) => s.setDetailsOpen);
   const width = useUi((s) => s.detailsWidth);
   const setWidth = useUi((s) => s.setDetailsWidth);
-  const song = usePlayer((s) => s.queue[s.index] ?? null);
+  const selected = useUi((s) => s.detailsSong);
+  const clearSelected = useUi((s) => s.clearDetailsSong);
+  const playing = usePlayer((s) => s.queue[s.index] ?? null);
+  const fresh = useSong(selected?.id ?? null);
+  const lastPlayingId = useRef(playing?.id ?? null);
+  useEffect(() => {
+    if (playing?.id === lastPlayingId.current) return;
+    lastPlayingId.current = playing?.id ?? null;
+    clearSelected();
+  }, [playing?.id, clearSelected]);
+  const song = selected ? (fresh.data?.song ?? selected) : playing;
   if (!open || queueOpen || !song) return null;
   return (
     <aside className="relative isolate h-full shrink-0 overflow-hidden bg-background-primary" style={{ width }}>

@@ -1,6 +1,6 @@
 # OpenSuno
 
-Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono + node:sqlite server, acestep.cpp (`ace-server.exe`) as the music engine. pnpm workspace, Node 24.
+Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono + node:sqlite server, acestep.cpp (`ace-server`) as the music engine, Windows binaries on win32, a nix build on Linux. pnpm workspace, Node 24.
 
 ## Hard rules
 - No code comments of any kind (line, block, JSDoc, JSX comments, SQL `--`). `pnpm style` fails on them.
@@ -10,6 +10,7 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - Commit after every medium change with a single casual lowercase subject line, no prefixes like `feat:` or `fix:`, no body. Never push without the user saying so. Stage only the files that belong to the change.
 - `pnpm check` (typecheck + style) must be green before a commit.
 - Keep [ROADMAP.md](../ROADMAP.md) ticked and current at the end of every phase.
+- The in app Guide (`apps/web/src/features/guide`, one file per tab under `sections/`) is the user manual. Any user facing change (labels, controls, slider mappings, menu entries, settings, tiers, shortcuts) must be reflected in the matching guide section in the same commit. Grep the guide for the old wording before finishing.
 
 ## Layout
 - `apps/web`: React app. `src/app` shell/router/stores, `src/components/ui` Base UI wrappers, `src/features/<area>` pages and feature code, `src/lib` api client and hooks, `src/styles/theme.css` Suno tokens.
@@ -20,7 +21,8 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 
 ## Ports and paths
 - Server `http://127.0.0.1:8787`, Vite dev `5173` proxies `/api` and `/media`. Engine `ace-server.exe` on `8085`.
-- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `ACE_PORT`.
+- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `OPENSUNO_ADAPTERS`, `ACE_PORT`. `OPENSUNO_ENGINE` replaces the engine folder (`bin/acestep` by default), the nix dev shell points it at the built `ace-server` with the `libggml` libs next to it.
+- flake.nix: pnpm and node for every platform, `packages.acestep` (CPU variants + Vulkan) and `packages.acestep-cuda` (adds CUDA, x86_64 only) build the engine from source with runtime backend loading, the dev shell uses the CUDA build and exports `OPENSUNO_ENGINE`.
 
 ## Conventions
 - Validation at the HTTP boundary only, via `parseBody`/`parseQuery` in `routes/validate.ts` with shared zod schemas.
@@ -40,10 +42,11 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - `lyrics: ""` means the LM writes lyrics, `"[Instrumental]"` means no vocals.
 - Repaint outpaints when `repainting_end` exceeds the source duration (Extend) and regenerates a range otherwise (Replace Section).
 - Latents are raw f32 little endian `[T, 64]` at 25 Hz, saved as `data/songs/<id>.vae`.
-- Model tiers in `packages/shared/src/engine.ts`: fast (turbo), quality (sft), xl-fast, xl-quality, studio (base, needed for stems). Quality (Q4_K_M to BF16) is picked per family in Settings, defaults Q8_0, file sizes come from `setup/availability.ts` (HuggingFace tree, once per start, static fallback), generation falls back to the nearest coarser installed quality when the selected file is missing.
+- Model tiers in `packages/shared/src/engine.ts`: fast (turbo), quality (sft), xl-fast, xl-blend (xl-sftturbo50 merge, flagged turbo in its GGUF), xl-quality, studio (base, needed for stems), xl-studio (xl-base). `tierInfo[tier].dit` is the family name without a quant suffix, `ditFile(tier, quality)` / `lmFileFor(size, quality)` / `embeddingFileFor(quality)` build the file name. Quality (Q4_K_M to BF16) is picked per family in Settings, defaults Q8_0, file sizes come from `setup/availability.ts` (HuggingFace tree, once per start, static fallback), generation falls back to the nearest coarser installed quality when the selected file is missing.
 
 ## Suno to ACE mapping
 - Simple mode: caption = description, lyrics empty (or `[Instrumental]`), `lm_batch_size` = clips.
 - Advanced: caption = styles, lyrics = lyrics, `synth_batch_size` = clips when lyrics are given.
-- Weirdness 0..100 -> `lm_temperature` 0.5..1.2. Style Influence -> `lm_cfg_scale` 1..4 and `guidance_scale` 1..3 on non-turbo. Audio Influence -> `audio_cover_strength`. Vocal Gender appends `male vocals` / `female vocals` to the caption.
+- Weirdness 0..100 -> `lm_temperature` 0.5..1.2. Style Influence -> `lm_cfg_scale` 1..4 and `guidance_scale` 1..3 on non-turbo. Vocal Gender appends `male vocals` / `female vocals` to the caption.
+- Cover (`applyCoverTuning` in mapping.ts, ranges in `coverRanges` shared): Audio Influence -> `audio_cover_strength` 0.35..0.9 and `cover_noise_strength` 0.1..0.25 (0 at 0%). Turbo tiers raise `inference_steps` so ~8 steps survive the noise blend truncation (cap 20). Non-turbo tiers map Style Influence -> `guidance_scale` 5..10. Advanced overrides win.
 - Remaster = `cover-nofsq`, strength 0.35, `ref_latents` = source.

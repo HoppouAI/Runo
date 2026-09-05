@@ -1,9 +1,11 @@
 import { Hono } from "hono";
-import { BulkSongBody, SongPatch, SongQuery } from "@opensuno/shared";
+import { BulkSongBody, SongPatch, SongQuery, type LyricsTranscript } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
-import { hasSongAudio, removeSongFiles } from "../audio/files";
+import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
+import { toMonoMp3 } from "../audio/ffmpeg";
+import { formatLyrics, hasWords, transcribeLyrics } from "../transcribe/gemini";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -44,6 +46,27 @@ export function songRoutes(ctx: AppContext) {
     if (!ctx.songs.get(id) || !hasSongAudio(id)) return notFound("audio");
     c.header("cache-control", "private, max-age=31536000, immutable");
     return c.json(await songPeaks(id));
+  });
+
+  app.post("/:id/transcribe", async (c) => {
+    const id = c.req.param("id");
+    const song = ctx.songs.get(id);
+    if (!song) return notFound("song");
+    if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
+    const apiKey = ctx.settings.get().geminiApiKey.trim();
+    if (!apiKey) badRequest("Add a Gemini API key in Settings under Integrations first");
+    const audio = await toMonoMp3(songMp3Path(id));
+    const t = await transcribeLyrics({ apiKey, audio, hints: { title: song.title, duration: song.duration, caption: song.caption } });
+    if (!t.instrumental && !hasWords(t)) badRequest("Gemini could not hear any lyrics in this song");
+    const result: LyricsTranscript = {
+      lyrics: formatLyrics(t),
+      instrumental: t.instrumental,
+      language: t.language.slice(0, 8).toLowerCase(),
+      title: t.song.recognized && t.confidence !== "low" ? t.song.title.trim().slice(0, 120) : "",
+      confidence: t.confidence,
+      model: t.model,
+    };
+    return c.json(result);
   });
 
   app.patch("/:id", async (c) => {

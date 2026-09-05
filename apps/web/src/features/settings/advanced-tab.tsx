@@ -1,0 +1,175 @@
+import { Settings, type Solver } from "@opensuno/shared";
+import { AlertTriangle } from "lucide-react";
+import { Select } from "@/components/ui/select";
+import { Switch, SwitchRow } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toaster";
+import { NumberSetting } from "./setting-input";
+import { SettingsRow, SettingsSection } from "./settings-section";
+import { ResetButton } from "./reset-button";
+
+type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
+
+const solverOptions: { value: Solver; label: string; description: string }[] = [
+  { value: "euler", label: "Euler", description: "Default, deterministic" },
+  { value: "sde", label: "SDE", description: "Adds a little randomness per step" },
+  { value: "dpm3m", label: "DPM++ 3M", description: "Higher order, can be cleaner at low steps" },
+  { value: "stork4", label: "STORK 4", description: "Experimental fourth order solver" },
+];
+
+function OverrideRow({
+  title,
+  body,
+  value,
+  autoVal = 0,
+  defaultVal,
+  min,
+  max,
+  step,
+  onChange,
+  className,
+}: {
+  title: string;
+  body: string;
+  value: number;
+  autoVal?: number;
+  defaultVal: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (val: number) => void;
+  className?: string;
+}) {
+  const isAuto = value === autoVal;
+
+  const onToggleAuto = (auto: boolean) => {
+    if (auto) onChange(autoVal);
+    else onChange(defaultVal);
+  };
+
+  return (
+    <SettingsRow title={title} body={body}>
+      <div className="flex items-center gap-3">
+        {!isAuto && (
+          <NumberSetting
+            ariaLabel={title}
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onCommit={onChange}
+            className={className}
+          />
+        )}
+        <label className="flex cursor-pointer items-center gap-2 select-none">
+          <span className="text-xs font-medium text-foreground-tertiary">Auto</span>
+          <Switch checked={isAuto} onChange={onToggleAuto} label={`Auto ${title}`} />
+        </label>
+      </div>
+    </SettingsRow>
+  );
+}
+
+export function AdvancedTab({ settings, update, pending }: Props) {
+  const adv = settings.advanced;
+  const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
+
+  const reset = () => {
+    const d = Settings.parse({});
+    update({ advanced: d.advanced });
+    toast.success("Reset advanced overrides");
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start gap-3 rounded-xl border border-accent-warning/20 bg-accent-warning/10 p-3.5 text-xs text-foreground-secondary">
+        <AlertTriangle size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-accent-warning" />
+        <span>These override the sliders on the Create page for every new song. Leave a row on Auto unless you know what you want.</span>
+      </div>
+
+      <SettingsSection title="Overrides" body="Fixed values applied to every generation.">
+        <OverrideRow
+          title="Diffusion steps"
+          body="8 for Fast models, 50 for Quality. More is slower."
+          value={adv.steps}
+          autoVal={0}
+          defaultVal={8}
+          min={1}
+          max={200}
+          onChange={(steps) => setAdv({ steps })}
+        />
+        <OverrideRow
+          title="Guidance"
+          body="Prompt adherence for Quality models. Ignored by Fast models."
+          value={adv.guidance}
+          autoVal={0}
+          defaultVal={2}
+          min={0.5}
+          max={15}
+          step={0.5}
+          onChange={(guidance) => setAdv({ guidance })}
+        />
+        <OverrideRow
+          title="Shift"
+          body="Timestep schedule shift. 3 for Fast, 1 for Quality."
+          value={adv.shift}
+          autoVal={0}
+          defaultVal={3}
+          min={0.5}
+          max={10}
+          step={0.5}
+          onChange={(shift) => setAdv({ shift })}
+        />
+        <OverrideRow
+          title="Seed"
+          body="A specific number reproduces the exact generation with the same prompt and model."
+          value={adv.seed}
+          autoVal={-1}
+          defaultVal={42}
+          min={0}
+          max={2147483647}
+          className="w-32"
+          onChange={(seed) => setAdv({ seed: Math.round(seed) })}
+        />
+        <OverrideRow
+          title="Composer temperature"
+          body="Higher values make the composer more adventurous with lyrics and structure."
+          value={adv.lmTemperature}
+          autoVal={0}
+          defaultVal={0.85}
+          min={0.1}
+          max={2}
+          step={0.05}
+          onChange={(lmTemperature) => setAdv({ lmTemperature })}
+        />
+        <OverrideRow
+          title="Composer guidance"
+          body="How strictly the composer follows your style tags."
+          value={adv.lmCfg}
+          autoVal={0}
+          defaultVal={2.5}
+          min={0.5}
+          max={10}
+          step={0.5}
+          onChange={(lmCfg) => setAdv({ lmCfg })}
+        />
+        <SettingsRow title="Solver" body="Algorithm used to step through the diffusion process.">
+          <Select ariaLabel="Solver" value={adv.solver} onChange={(solver) => setAdv({ solver })} options={solverOptions} />
+        </SettingsRow>
+        <SwitchRow
+          title="Let the composer rewrite the style prompt"
+          body="Expands short prompts into a richer description before generating."
+          label="Rewrite style prompt"
+          checked={adv.useCotCaption}
+          onChange={(useCotCaption) => setAdv({ useCotCaption })}
+        />
+      </SettingsSection>
+
+      <ResetButton
+        title="Reset advanced overrides?"
+        description="This resets all engine overrides and custom sliders back to auto."
+        onReset={reset}
+        disabled={pending}
+      />
+    </div>
+  );
+}

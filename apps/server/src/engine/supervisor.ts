@@ -5,7 +5,7 @@ import type { EngineState, EngineStatus, GpuBackend, Settings } from "@opensuno/
 import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
-import { coreModelsInstalled, engineInstalled, installedLmSizes, installedTiers } from "../setup/manifest";
+import { coreModelsInstalled, engineBinary, engineInstalled, installedLmSizes, installedTiers } from "../setup/manifest";
 import { AceClient } from "./client";
 import type { ProgressTracker } from "./progress";
 
@@ -32,6 +32,8 @@ export class EngineSupervisor {
   private crashes = 0;
   private stopping = false;
   private busyCount = 0;
+  private pending: Promise<EngineStatus> | null = null;
+  private restartWanted = false;
 
   constructor(
     private events: EventBus,
@@ -67,6 +69,30 @@ export class EngineSupervisor {
     this.busyCount = Math.max(0, this.busyCount + (busy ? 1 : -1));
     if (this.state === "ready" && this.busyCount > 0) this.setState("busy");
     else if (this.state === "busy" && this.busyCount === 0) this.setState("ready");
+    if (!busy && this.busyCount === 0 && this.restartWanted) void this.applyRestart();
+  }
+
+  modelsChanged() {
+    this.restartWanted = true;
+    void this.applyRestart();
+  }
+
+  private async applyRestart(): Promise<void> {
+    if (!this.restartWanted) return;
+    if (this.pending) {
+      await this.pending.catch(() => undefined);
+      return this.applyRestart();
+    }
+    if (!this.child) {
+      this.restartWanted = false;
+      this.refreshInstallState();
+      if (this.state === "stopped" && this.settings.get().autoStartEngine) await this.start();
+      return;
+    }
+    if (this.busyCount > 0) return;
+    this.restartWanted = false;
+    this.pushLog("[OpenSuno] new model files found, restarting the engine so it can see them");
+    await this.restart();
   }
 
   refreshInstallState() {
@@ -75,8 +101,27 @@ export class EngineSupervisor {
     this.setState(installed ? "stopped" : "missing", installed ? "" : "Engine or models are not installed yet");
   }
 
-  async start(): Promise<EngineStatus> {
-    if (this.child) return this.status();
+  start(): Promise<EngineStatus> {
+    if (this.pending) return this.pending;
+    if (this.child) return Promise.resolve(this.status());
+    this.pending = this.launch().finally(() => {
+      this.pending = null;
+    });
+    return this.pending;
+  }
+
+  restart(): Promise<EngineStatus> {
+    if (this.pending) return this.pending;
+    this.setState("starting", "Restarting the engine");
+    this.pending = this.stop()
+      .then(() => this.launch())
+      .finally(() => {
+        this.pending = null;
+      });
+    return this.pending;
+  }
+
+  private async launch(): Promise<EngineStatus> {
     this.refreshInstallState();
     if (this.state === "missing") return this.status();
     const settings = this.settings.get();
@@ -89,7 +134,7 @@ export class EngineSupervisor {
     else delete env.GGML_BACKEND;
     this.openLogFile();
     this.pushLog(`[OpenSuno] ${new Date().toISOString()} starting ace-server ${args.join(" ")}${forced ? ` (GGML_BACKEND=${forced})` : ""}`);
-    const child = spawn(resolve(paths.engine, "ace-server.exe"), args, { cwd: paths.engine, env, windowsHide: true });
+    const child = spawn(engineBinary(), args, { cwd: paths.engine, env, windowsHide: true });
     this.child = child;
     child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
     child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));
@@ -116,13 +161,7 @@ export class EngineSupervisor {
         done();
       });
     });
-    this.busyCount = 0;
     this.refreshInstallState();
-  }
-
-  async restart() {
-    await this.stop();
-    return this.start();
   }
 
   private buildArgs(settings: Settings) {
@@ -141,7 +180,7 @@ export class EngineSupervisor {
           this.models = props.models;
           this.adapters = props.adapters;
           this.crashes = 0;
-          this.setState("ready", "");
+          this.setState(this.busyCount > 0 ? "busy" : "ready", "");
           return;
         }
       } catch {
@@ -167,8 +206,17 @@ export class EngineSupervisor {
   private pushLog(line: string) {
     this.logs.push(line);
     if (this.logs.length > 500) this.logs.splice(0, this.logs.length - 500);
+    if (!this.logStream) this.openLogFile();
     this.logStream?.write(`${line}\n`);
     this.events.emit({ type: "log", line });
+  }
+
+  closeLogFile(): Promise<void> {
+    const stream = this.logStream;
+    this.logStream = null;
+    this.logs = [];
+    if (!stream) return Promise.resolve();
+    return new Promise((resolve) => stream.end(() => resolve()));
   }
 
   private openLogFile() {
@@ -188,7 +236,6 @@ export class EngineSupervisor {
   private onExit(child: ChildProcess, code: number | null) {
     if (this.child !== child) return;
     this.child = null;
-    this.busyCount = 0;
     if (this.stopping) {
       this.refreshInstallState();
       return;

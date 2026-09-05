@@ -21,6 +21,27 @@ export const stemTracks = [
 export const StemTrack = z.enum(stemTracks);
 export type StemTrack = z.infer<typeof StemTrack>;
 
+export const stemLabels: Record<StemTrack, string> = {
+  vocals: "Vocals",
+  backing_vocals: "Backing Vocals",
+  drums: "Drums",
+  bass: "Bass",
+  guitar: "Guitar",
+  keyboard: "Keyboard",
+  percussion: "Percussion",
+  strings: "Strings",
+  synth: "Synth",
+  fx: "FX",
+  brass: "Brass",
+  woodwinds: "Woodwinds",
+};
+
+export const stemPresets: { id: string; label: string; tracks: StemTrack[] }[] = [
+  { id: "vocals", label: "Vocals only", tracks: ["vocals"] },
+  { id: "band", label: "Band", tracks: ["vocals", "drums", "bass", "guitar", "keyboard"] },
+  { id: "all", label: "Everything", tracks: [...stemTracks] },
+];
+
 export const LmMode = z.enum(["generate", "inspire", "format"]);
 export type LmMode = z.infer<typeof LmMode>;
 

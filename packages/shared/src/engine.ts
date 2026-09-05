@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const modelTiers = ["fast", "quality", "xl-fast", "xl-quality", "studio"] as const;
+export const modelTiers = ["fast", "quality", "xl-fast", "xl-blend", "xl-quality", "studio", "xl-studio"] as const;
 export const ModelTier = z.enum(modelTiers);
 export type ModelTier = z.infer<typeof ModelTier>;
 
@@ -58,6 +58,16 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     stems: false,
     sizeGb: 4.9,
   },
+  "xl-blend": {
+    tier: "xl-blend",
+    label: "XL Blend",
+    blurb: "Community merge of XL Fast and XL Quality, 8 steps with more detail",
+    dit: "acestep-v15-xl-sftturbo50",
+    steps: 8,
+    turbo: true,
+    stems: false,
+    sizeGb: 4.9,
+  },
   "xl-quality": {
     tier: "xl-quality",
     label: "XL Quality",
@@ -78,14 +88,26 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     stems: true,
     sizeGb: 2.4,
   },
+  "xl-studio": {
+    tier: "xl-studio",
+    label: "XL Studio",
+    blurb: "4B base model, follows covers closest and powers stems, slowest",
+    dit: "acestep-v15-xl-base",
+    steps: 50,
+    turbo: false,
+    stems: true,
+    sizeGb: 4.9,
+  },
 };
 
 export const ditQualities: Record<ModelTier, ModelQuality[]> = {
   fast: [...modelQualities],
   quality: [...modelQualities],
   "xl-fast": [...modelQualities],
+  "xl-blend": [...modelQualities],
   "xl-quality": [...modelQualities],
   studio: [...modelQualities],
+  "xl-studio": [...modelQualities],
 };
 
 export const lmQualities: Record<LmSize, ModelQuality[]> = {
@@ -118,6 +140,11 @@ export function lmFileFor(size: LmSize, quality: ModelQuality) {
 export function embeddingFileFor(quality: ModelQuality) {
   return `Qwen3-Embedding-0.6B-${resolveQuality(embeddingQualities, quality)}`;
 }
+
+export const coverRanges = {
+  context: { min: 0.35, span: 0.55 },
+  noise: { min: 0.1, span: 0.15 },
+};
 
 export const vaeFile = "vae-BF16";
 

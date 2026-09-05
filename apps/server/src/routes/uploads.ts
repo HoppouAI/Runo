@@ -23,6 +23,7 @@ function uploadSong(id: string, title: string, workspaceId: string): Song {
     status: "queued",
     error: "",
     parentId: null,
+    track: "",
     workspaceId,
     voiceId: null,
     modelTier: null,

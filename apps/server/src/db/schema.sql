@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS songs (
   status TEXT NOT NULL,
   error TEXT NOT NULL DEFAULT '',
   parent_id TEXT,
+  track TEXT NOT NULL DEFAULT '',
   workspace_id TEXT NOT NULL,
   voice_id TEXT,
   model_tier TEXT,

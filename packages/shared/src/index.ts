@@ -5,3 +5,7 @@ export * from "./song";
 export * from "./create";
 export * from "./library";
 export * from "./events";
+export * from "./storage";
+export * from "./transcribe";
+export * from "./assist";
+export * from "./edits";

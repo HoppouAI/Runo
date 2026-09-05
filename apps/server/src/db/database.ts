@@ -16,6 +16,7 @@ const migrations: ((db: Db) => void)[] = [
     addColumn(db, "voices", "art_seed", "TEXT NOT NULL DEFAULT ''");
   },
   (db) => addColumn(db, "voices", "favorite", "INTEGER NOT NULL DEFAULT 0"),
+  (db) => addColumn(db, "songs", "track", "TEXT NOT NULL DEFAULT ''"),
 ];
 
 export function openDatabase(file: string): Db {

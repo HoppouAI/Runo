@@ -91,13 +91,14 @@ export function ResizableCard({ title, actions, children, footer, height, minHei
   );
 }
 
-export function CardCounter({ count, max, visible }: { count: number; max: number; visible: boolean }) {
+export function CardCounter({ count, max, visible, className }: { count: number; max: number; visible: boolean; className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute right-6 bottom-2 z-10 rounded-full bg-background-secondary/80 px-2 py-1 text-xs text-foreground-secondary transition-opacity duration-100",
         visible ? "opacity-100" : "opacity-0",
+        className,
       )}
     >
       {count}/{max}
