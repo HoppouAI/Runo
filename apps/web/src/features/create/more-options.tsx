@@ -1,11 +1,12 @@
-import { Info, RotateCcw } from "lucide-react";
-import type { ReactNode } from "react";
+import { RotateCcw } from "lucide-react";
 import type { VocalGender } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
+import { LoraRows } from "@/features/loras/lora-rows";
 import { optionsDirty, useCreateStore } from "./create-store";
+import { Row, SliderRow } from "./option-rows";
 import { ResizableCard } from "./resizable-card";
 
 const genders: { value: VocalGender; label: string }[] = [
@@ -55,31 +56,6 @@ function DurationRow({ value, onChange }: { value: number; onChange: (v: number)
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-13 items-center gap-2 rounded-xl bg-background-primary px-4 py-2 text-xs text-foreground-primary">
-      <div className="flex min-w-31 items-center gap-1">
-        <span>{label}</span>
-        <span title={hint} className="text-foreground-inactive">
-          <Info size={12} strokeWidth={2} />
-        </span>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function SliderRow({ label, hint, value, onChange, thresholdLabel, defaultValue = 50 }: { label: string; hint: string; value: number; onChange: (v: number) => void; thresholdLabel: (v: number) => string; defaultValue?: number }) {
-  return (
-    <Row label={label} hint={hint}>
-      <TickSlider label={label} value={value} onChange={onChange} thresholdLabel={thresholdLabel} />
-      <button type="button" onClick={() => onChange(defaultValue)} title={`Reset to ${defaultValue}%`} className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
-        {value}%
-      </button>
-    </Row>
-  );
-}
-
 export function MoreOptionsCard() {
   const s = useCreateStore();
   const collapsed = s.collapsed.more;
@@ -120,6 +96,7 @@ export function MoreOptionsCard() {
         <SliderRow label="Style Influence" hint="How strictly the sound follows your style prompt" value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
         {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
         {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
+        <LoraRows />
       </div>
     </ResizableCard>
   );

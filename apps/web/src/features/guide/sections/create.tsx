@@ -82,6 +82,8 @@ export function CreateSection() {
             ["Style Influence", "How strictly the result follows your Styles text. On Quality and Studio models it also drives the diffusion guidance.", "Loose, Light, Moderate, Strong, Strict"],
             ["Audio Influence", "Only with a Cover source. How much of the original survives. See the Covers section.", "Reimagined, Loose cover, Balanced, Faithful, Close to the original"],
             ["Duration", "Target length in seconds, 30 to 480. Auto lets the composer decide. Hidden when a source song sets the length.", "Auto or a number"],
+            ["LoRA", "Pick a LoRA add-on for the sound model. The button opens the picker, the x removes it. Cards made for a different model family than the one picked top right are greyed out. See the Models section.", "None or a name"],
+            ["LoRA Strength", "Only with a LoRA picked. 100 is how it was trained, lower blends it in gently, up to 150 pushes harder and can add artifacts.", "Off, Subtle, Light, As trained, Strong, Overdriven"],
           ]}
         />
         <Note kind="info" title="Defaults are the sweet spot">
@@ -97,7 +99,7 @@ export function CreateSection() {
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
             { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
             { term: "Save to", body: "The workspace the songs go into. Only shows a picker when you have more than one workspace." },
-            { term: "Clear All", body: "Trash icon next to Create. Wipes text, audio, voice and sliders back to defaults." },
+            { term: "Clear All", body: "Trash icon next to Create. Wipes text, audio, voice, LoRA and sliders back to defaults." },
           ]}
         />
       </GuideSection>
@@ -111,7 +113,7 @@ export function CreateSection() {
             </>,
             <>When a song finishes it gets a duration, art, a seed and the full request saved with it, so you can reproduce or tweak it later.</>,
             <>
-              Failed songs stay in the list with the error. Use <Path parts={["Remix", "Reuse Prompt"]} /> on any song to load its text back into the form.
+              Failed songs stay in the list with the error. Use <Path parts={["Remix", "Reuse Prompt"]} /> on any song to load its text back into the form, along with the LoRA it was made with.
             </>,
           ]}
         />

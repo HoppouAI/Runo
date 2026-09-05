@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { AudioMode, CreateMode, Song, VocalGender } from "@opensuno/shared";
+import { loraScaleDefault, loraScaleMax, type AudioMode, type CreateMode, type LoraPick, type Song, type VocalGender } from "@opensuno/shared";
 
 export type AudioSelection = { songId: string; mode: AudioMode; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
 
@@ -21,6 +21,7 @@ type Fields = {
   audioInfluence: number;
   duration: number;
   audio: AudioSelection;
+  lora: LoraPick | null;
 };
 
 type Layout = {
@@ -54,7 +55,19 @@ const blankFields: Fields = {
   audioInfluence: 25,
   duration: 0,
   audio: null,
+  lora: null,
 };
+
+export function loraFromSong(song: Song): LoraPick | null {
+  try {
+    const request = JSON.parse(song.requestJson) as { adapter?: unknown; adapter_scale?: unknown };
+    if (typeof request.adapter !== "string" || !request.adapter) return null;
+    const raw = typeof request.adapter_scale === "number" ? Math.round(request.adapter_scale * 100) : loraScaleDefault;
+    return { id: request.adapter, scale: Math.min(loraScaleMax, Math.max(0, raw)) };
+  } catch {
+    return null;
+  }
+}
 
 const defaultLayout: Layout = {
   heights: { lyrics: 360, styles: 100, description: 100, more: 0 },
@@ -77,6 +90,7 @@ export const useCreateStore = create<CreateState>()(
           instrumental: song.instrumental,
           title: "",
           workspaceId: song.workspaceId,
+          lora: loraFromSong(song),
         }),
       attachAudio: (song, mode) =>
         set({
@@ -86,7 +100,7 @@ export const useCreateStore = create<CreateState>()(
           lyrics: song.instrumental ? "" : song.lyrics,
           instrumental: song.instrumental,
         }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0 }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -107,5 +121,5 @@ export function isDirty(s: Fields) {
 }
 
 export function optionsDirty(s: Fields) {
-  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25 || s.duration !== 0;
+  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25 || s.duration !== 0 || s.lora !== null;
 }

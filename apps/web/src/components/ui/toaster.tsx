@@ -32,7 +32,7 @@ export function Toaster() {
   const items = useToasts((s) => s.items);
   const dismiss = useToasts((s) => s.dismiss);
   return (
-    <div className="pointer-events-none fixed right-4 bottom-24 z-50 flex w-80 flex-col gap-2">
+    <div className="pointer-events-none fixed right-4 bottom-24 z-70 flex w-80 flex-col gap-2">
       {items.map((item) => (
         <div
           key={item.id}

@@ -1,0 +1,87 @@
+import { rmSync } from "node:fs";
+import { loraDisplayName, type Lora } from "@opensuno/shared";
+import { config } from "../config";
+import type { LorasRepo } from "../db/repos/loras";
+import type { EngineSupervisor } from "../engine/supervisor";
+import type { Downloader } from "../setup/downloads";
+import { importUpload } from "./import";
+import { planLoraDownloads } from "./fetch";
+import { scanLoras, type ScannedLora } from "./scan";
+
+export class LoraService {
+  constructor(
+    private repo: LorasRepo,
+    private engine: EngineSupervisor,
+    private downloader: Downloader,
+  ) {}
+
+  folder() {
+    return config.adaptersDir;
+  }
+
+  list(): Lora[] {
+    const metas = this.repo.all();
+    const loaded = new Set(this.engine.status().adapters);
+    return scanLoras().map((s) => {
+      const meta = metas.get(s.id) ?? this.repo.ensure(s.id, loraDisplayName(s.id));
+      return {
+        id: s.id,
+        name: meta.name,
+        notes: meta.notes,
+        family: s.family,
+        algorithm: s.algorithm,
+        layout: s.layout,
+        rank: s.rank,
+        bytes: s.bytes,
+        favorite: meta.favorite,
+        loaded: loaded.has(s.id),
+        createdAt: meta.createdAt,
+      };
+    });
+  }
+
+  find(id: string): ScannedLora | null {
+    return scanLoras().find((s) => s.id === id) ?? null;
+  }
+
+  rescan(): Lora[] {
+    const list = this.list();
+    const ids = new Set(list.map((l) => l.id));
+    for (const id of this.repo.all().keys()) if (!ids.has(id)) this.repo.remove(id);
+    const engineHas = this.engine.status().adapters;
+    const same = engineHas.length === ids.size && engineHas.every((id) => ids.has(id));
+    if (!same) this.engine.modelsChanged();
+    return list;
+  }
+
+  ensureLoaded(id: string) {
+    if (!this.engine.status().adapters.includes(id)) this.engine.modelsChanged();
+  }
+
+  update(id: string, patch: { name?: string; notes?: string; favorite?: boolean }) {
+    this.repo.ensure(id, loraDisplayName(id));
+    this.repo.update(id, patch);
+    return this.list().find((l) => l.id === id) ?? null;
+  }
+
+  remove(id: string) {
+    const found = this.find(id);
+    if (found) rmSync(found.path, { recursive: true, force: true });
+    this.repo.remove(id);
+    this.engine.modelsChanged();
+  }
+
+  importUpload(tmp: string, originalName: string) {
+    const ids = importUpload(tmp, originalName);
+    for (const id of ids) this.repo.ensure(id, loraDisplayName(id));
+    this.engine.modelsChanged();
+    return ids;
+  }
+
+  async fetch(source: string) {
+    const items = await planLoraDownloads(source);
+    this.downloader.clearFinished();
+    this.downloader.enqueue(items);
+    return items;
+  }
+}

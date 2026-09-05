@@ -10,6 +10,7 @@ import { LibrarySongs } from "./library-songs";
 import { LibraryPlaylists } from "./library-playlists";
 import { LibraryWorkspaces } from "./library-workspaces";
 import { LibraryVoices } from "./library-voices";
+import { LibraryLoras } from "./library-loras";
 import { LibraryStyles } from "./library-styles";
 import { LibraryHistory } from "./library-history";
 import { LibraryUploadButton } from "./library-upload-button";
@@ -19,6 +20,7 @@ const tabs = [
   { value: "playlists", label: "Playlists" },
   { value: "workspaces", label: "Workspaces" },
   { value: "voices", label: "Voices" },
+  { value: "loras", label: "LoRAs" },
   { value: "lyrics", label: "Lyrics" },
   { value: "styles", label: "Styles" },
   { value: "history", label: "History" },
@@ -59,6 +61,7 @@ export function LibraryPage() {
         {tab === "workspaces" && <LibraryWorkspaces />}
         {tab === "history" && <LibraryHistory />}
         {tab === "voices" && <LibraryVoices />}
+        {tab === "loras" && <LibraryLoras />}
         {tab === "lyrics" && <EmptyState title="Lyrics" body="Keep lyric drafts here and drop them into the Create form. Coming soon." />}
         {tab === "styles" && <LibraryStyles />}
       </div>

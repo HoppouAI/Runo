@@ -3,7 +3,7 @@ import { CreateRequest, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
-import { planCreate, stemTitle, PlanError, type Plan } from "../engine/mapping";
+import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
 import { readLatent, readVoiceRef } from "../audio/files";
 import { resolveInstalledModel } from "../setup/manifest";
 import type { AudioParts } from "../engine/client";
@@ -69,9 +69,16 @@ export function createRoutes(ctx: AppContext) {
       if (!voice || !ref) return badRequest("That voice no longer exists, pick another one");
       if (req.audio?.mode !== "remaster") parts = { ...(parts ?? {}), refLatents: ref };
     }
+    let lora: LoraRef | null = null;
+    if (req.lora) {
+      const found = ctx.loras.find(req.lora.id);
+      if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
+      lora = { id: found.id, family: found.family };
+      ctx.loras.ensureLoaded(found.id);
+    }
     let plan: Plan;
     try {
-      plan = planCreate(req, settings, source);
+      plan = planCreate(req, settings, source, lora);
     } catch (err) {
       if (err instanceof PlanError) return badRequest(err.message);
       throw err;
