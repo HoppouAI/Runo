@@ -63,11 +63,15 @@ function lokrFeatures(tensors: Tensor[]) {
   return { inDim: (w1.shape[1] ?? 0) * (w2.shape[1] ?? 0), rank: w2a?.shape[1] ?? 0 };
 }
 
+function isV1(tensors: Tensor[]) {
+  return tensors.some((t) => t.name.startsWith("lyric_encoder.") || /^transformer_blocks\.\d+\.attn\.to_q\./.test(t.name));
+}
+
 export function inspectSafetensors(file: string) {
   const tensors = readSafetensorsHeader(file);
   const lokr = tensors.some((t) => t.name.includes(".lokr_w1") || t.name.includes(".lokr_w2"));
   const { inDim, rank } = lokr ? lokrFeatures(tensors) : inFeatures(tensors);
-  const family: LoraFamily = hiddenSizes[inDim] ?? "unknown";
+  const family: LoraFamily = isV1(tensors) ? "v1" : (hiddenSizes[inDim] ?? "unknown");
   return { family, rank, algorithm: lokr ? "lokr" : "lora" };
 }
 

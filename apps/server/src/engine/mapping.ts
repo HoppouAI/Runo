@@ -48,6 +48,7 @@ function round2(n: number) {
 function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
   if (!req.lora || !lora) return plan;
   const family = tierInfo[plan.tier].family;
+  if (lora.family === "v1") throw new PlanError(`${loraDisplayName(lora.id)} was made for ACE-Step 1.0, the engine only runs 1.5 models, drop the LoRA or pick another one`);
   if (lora.family !== "unknown" && lora.family !== family) {
     throw new PlanError(`${loraDisplayName(lora.id)} was trained for the ${lora.family === "xl" ? "XL" : "2B"} sound models, pick ${familyModels[lora.family]} or drop the LoRA`);
   }

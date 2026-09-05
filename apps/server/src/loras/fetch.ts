@@ -48,11 +48,43 @@ function fileUrl(repo: string, rev: string, path: string) {
   return `https://huggingface.co/${repo}/resolve/${encodeURIComponent(rev)}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-function folderItems(repo: string, rev: string, entries: TreeEntry[], folder: string): DownloadItem[] {
+function folderItems(repo: string, rev: string, weights: TreeEntry, cfg: TreeEntry | undefined, folder: string): DownloadItem[] {
   const dir = resolve(config.adaptersDir, folder);
-  const wanted = entries.filter((e) => e.type === "file" && ["adapter_model.safetensors", "adapter_config.json"].includes(basename(e.path)));
-  return wanted.map((e) => item(`lora:${folder}/${basename(e.path)}`, `${folder} (${basename(e.path)})`, fileUrl(repo, rev, e.path), resolve(dir, basename(e.path)), e.lfs?.size ?? e.size ?? 0));
+  const items = [item(`lora:${folder}/adapter_model.safetensors`, `${folder} (weights)`, fileUrl(repo, rev, weights.path), resolve(dir, "adapter_model.safetensors"), weights.lfs?.size ?? weights.size ?? 0)];
+  if (cfg) items.push(item(`lora:${folder}/adapter_config.json`, `${folder} (config)`, fileUrl(repo, rev, cfg.path), resolve(dir, "adapter_config.json"), cfg.size ?? 0));
+  return items;
 }
+
+const genericNames = /^(model|adapter_model|pytorch_lora_weights|adapter|lora|weights|diffusion_pytorch_model)\.safetensors$/i;
+const genericDirs = new Set(["adapter", "adapters", "final", "lora", "loras", "best", "weights", "checkpoint", "model", "output"]);
+
+function stemOf(path: string) {
+  return basename(path)
+    .replace(/\.safetensors$/i, "")
+    .replace(/_*adapter_model$/i, "")
+    .replace(/_+$/, "");
+}
+
+function unitItems(repo: string, rev: string, entries: TreeEntry[], name: string): DownloadItem[] {
+  const files = entries.filter((e) => e.type === "file");
+  const safetensors = files.filter((e) => e.path.toLowerCase().endsWith(".safetensors"));
+  if (safetensors.length === 0) return [];
+  const root = files.find((e) => basename(e.path) === "adapter_model.safetensors");
+  const cfg = files.find((e) => basename(e.path) === "adapter_config.json");
+  const nameFor = (e: TreeEntry, index: number) => {
+    if (e === root || safetensors.length === 1) return name;
+    const stem = stemOf(e.path);
+    if (genericNames.test(basename(e.path)) || !stem) return `${name} ${index + 1}`;
+    return root ? `${name} ${stem}` : stem;
+  };
+  if (cfg) return safetensors.flatMap((e, i) => folderItems(repo, rev, e, cfg, safeLoraName(nameFor(e, i))));
+  return safetensors.map((e, i) => {
+    const file = `${safeLoraName(nameFor(e, i))}.safetensors`;
+    return item(`lora:${file}`, file, fileUrl(repo, rev, e.path), resolve(config.adaptersDir, file), e.lfs?.size ?? e.size ?? 0);
+  });
+}
+
+const skipDirs = new Set(["assets", "images", "samples", "sample", "demos", "demo", "audio", "__pycache__", ".github"]);
 
 export async function planLoraDownloads(source: string): Promise<DownloadItem[]> {
   const target = parseSource(source);
@@ -61,18 +93,15 @@ export async function planLoraDownloads(source: string): Promise<DownloadItem[]>
     return [item(`lora:${name}`, name, target.url, resolve(config.adaptersDir, name), 0)];
   }
   const entries = await listTree(target.repo, target.rev, target.sub);
-  const repoName = safeLoraName(target.sub ? basename(target.sub) : (target.repo.split("/")[1] ?? target.repo));
-  if (entries.some((e) => e.type === "file" && basename(e.path) === "adapter_model.safetensors")) return folderItems(target.repo, target.rev, entries, repoName);
-  const loose = entries.filter((e) => e.type === "file" && e.path.toLowerCase().endsWith(".safetensors"));
-  if (loose.length > 0) {
-    return loose.map((e) => {
-      const name = safeLoraName(basename(e.path));
-      return item(`lora:${name}`, name, fileUrl(target.repo, target.rev, e.path), resolve(config.adaptersDir, name), e.lfs?.size ?? e.size ?? 0);
-    });
-  }
-  const dirs = entries.filter((e) => e.type === "directory").slice(0, 10);
-  const nested = await Promise.all(dirs.map(async (d) => folderItems(target.repo, target.rev, await listTree(target.repo, target.rev, d.path), safeLoraName(basename(d.path)))));
-  const items = nested.flat();
+  const repoShort = target.repo.split("/")[1] ?? target.repo;
+  const subName = target.sub ? basename(target.sub) : "";
+  const repoName = safeLoraName(subName && !genericDirs.has(subName.toLowerCase()) ? `${repoShort} ${subName}` : repoShort);
+  const rootItems = unitItems(target.repo, target.rev, entries, repoName);
+  if (rootItems.length > 0) return rootItems;
+  const dirs = entries.filter((e) => e.type === "directory" && !skipDirs.has(basename(e.path).toLowerCase())).slice(0, 16);
+  const trees = await Promise.all(dirs.map(async (d) => ({ dir: d, entries: await listTree(target.repo, target.rev, d.path) })));
+  const found = trees.filter((t) => t.entries.some((e) => e.type === "file" && e.path.toLowerCase().endsWith(".safetensors")));
+  const items = found.flatMap((t) => unitItems(target.repo, target.rev, t.entries, found.length === 1 ? repoName : safeLoraName(`${repoName} ${basename(t.dir.path)}`)));
   if (items.length === 0) throw new LoraImportError("No LoRA files found there, the repo needs a .safetensors file or a folder with adapter_model.safetensors");
   return items;
 }
