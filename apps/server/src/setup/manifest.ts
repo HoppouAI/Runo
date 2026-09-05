@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  assistFileName,
+  assistModelInfo,
+  assistModels,
   ditFile,
   ditQualities,
   embeddingFileFor,
@@ -75,6 +78,28 @@ export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQu
   ];
   for (const tier of tiers) items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
   return items;
+}
+
+export function assistModelItems(id: string, quality: string): DownloadItem[] {
+  const info = assistModelInfo(id);
+  if (!info || !info.qualities.includes(quality)) return [];
+  const file = assistFileName(info.id, quality);
+  const url = `https://huggingface.co/${info.repo}/resolve/main/${file}`;
+  return [item(`assist:${file}`, info.label, url, resolve(config.modelsDir, file), info.sizeBytes[quality] ?? 0)];
+}
+
+export function installedAssistQualities(): Record<string, string[]> {
+  const installed: Record<string, string[]> = {};
+  for (const info of assistModels) {
+    installed[info.id] = info.qualities.filter((quality) => assistModelInstalled(assistFileName(info.id, quality), info.sizeBytes[quality] ?? 0));
+  }
+  return installed;
+}
+
+function assistModelInstalled(file: string, expected: number) {
+  const path = resolve(config.modelsDir, file);
+  if (!existsSync(path)) return false;
+  return expected > 0 ? statSync(path).size === expected : statSync(path).size > 0;
 }
 
 export function planItems(plan: SetupPlan): DownloadItem[] {
