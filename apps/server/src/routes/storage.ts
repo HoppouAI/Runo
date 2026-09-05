@@ -1,0 +1,93 @@
+import { readdir, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { Hono } from "hono";
+import { ClearStorageRequest, type StorageFolder, type StorageFolderKey, type StorageReport } from "@opensuno/shared";
+import type { AppContext } from "../context";
+import { config, paths } from "../config";
+import { badRequest } from "./validate";
+
+type FolderSpec = Omit<StorageFolder, "bytes" | "files">;
+
+const folders: FolderSpec[] = [
+  { key: "songs", label: "Songs", body: "Playback mp3s and the latents that make songs editable", path: paths.songs, clearable: false },
+  { key: "uploads", label: "Uploads", body: "Original files you added, kept until the import finishes", path: paths.uploads, clearable: true },
+  { key: "voices", label: "Voices", body: "Saved singer references", path: paths.voices, clearable: false },
+  { key: "wav", label: "WAV cache", body: "Decoded WAV downloads, rebuilt on demand", path: paths.wavCache, clearable: true },
+  { key: "peaks", label: "Waveform cache", body: "Waveform shapes for the audio cards, rebuilt on demand", path: paths.peaksCache, clearable: true },
+  { key: "logs", label: "Logs", body: "Engine output for bug reports", path: paths.logs, clearable: true },
+  { key: "tmp", label: "Temporary files", body: "Scratch space, safe to clear when nothing is running", path: paths.tmp, clearable: true },
+  { key: "models", label: "Models", body: "Downloaded sound models and composers", path: config.modelsDir, clearable: false },
+  { key: "engine", label: "Engine", body: "The music engine binaries", path: paths.engine, clearable: false },
+];
+
+async function measure(dir: string): Promise<{ bytes: number; files: number }> {
+  let bytes = 0;
+  let files = 0;
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return { bytes, files };
+  }
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const sub = await measure(full);
+      bytes += sub.bytes;
+      files += sub.files;
+    } else if (entry.isFile()) {
+      try {
+        bytes += (await stat(full)).size;
+        files += 1;
+      } catch {
+        continue;
+      }
+    }
+  }
+  return { bytes, files };
+}
+
+async function clearFolder(dir: string) {
+  let entries: string[];
+  try {
+    entries = await readdir(dir);
+  } catch {
+    return 0;
+  }
+  let removed = 0;
+  for (const name of entries) {
+    await rm(join(dir, name), { recursive: true, force: true });
+    removed += 1;
+  }
+  return removed;
+}
+
+export function storageRoutes(ctx: AppContext) {
+  const app = new Hono();
+
+  app.get("/", async (c) => {
+    const measured = await Promise.all(folders.map(async (f) => ({ ...f, ...(await measure(f.path)) })));
+    const report: StorageReport = {
+      dataDir: config.dataDir,
+      modelsDir: config.modelsDir,
+      totalBytes: measured.reduce((sum, f) => sum + f.bytes, 0),
+      folders: measured,
+    };
+    return c.json(report);
+  });
+
+  app.post("/clear", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const parsed = ClearStorageRequest.safeParse(body);
+    if (!parsed.success) badRequest("key is required");
+    const key: StorageFolderKey = parsed.data.key;
+    const spec = folders.find((f) => f.key === key);
+    if (!spec || !spec.clearable) badRequest("That folder cannot be cleared");
+    if (key === "uploads" && ctx.jobs.active().length > 0) badRequest("Wait for the running import to finish first");
+    if (key === "logs") await ctx.engine.closeLogFile();
+    const removed = await clearFolder(spec.path);
+    return c.json({ ok: true, removed });
+  });
+
+  return app;
+}

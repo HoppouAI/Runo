@@ -27,8 +27,9 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<"start" | "end" | "extend" | null>(null);
-  const total = mode === "extend" ? duration + extendBy : duration;
+  const total = mode === "extend" ? duration + maxExtend : duration;
   const sourceFrac = total > 0 ? duration / total : 1;
+  const extendFrac = total > 0 ? (duration + extendBy) / total : 1;
 
   const draw = useCallback(() => {
     const el = canvas.current;
@@ -67,18 +68,19 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
     }
     if (mode === "extend") {
       ctx.fillStyle = brand;
-      ctx.globalAlpha = 0.25;
       const startX = sourceWidth;
+      const endX = width * extendFrac;
       for (let x = startX; x < width; x += barW + gap) {
         const wob = 0.25 + 0.35 * Math.abs(Math.sin(x * 0.11)) + 0.15 * Math.abs(Math.sin(x * 0.037));
         const h = wob * (height - 6);
+        ctx.globalAlpha = x < endX ? 0.35 : 0.08;
         ctx.beginPath();
         ctx.roundRect(x, mid - h / 2, barW, h, 1);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
-  }, [peaks, duration, mode, rangeStart, rangeEnd, sourceFrac]);
+  }, [peaks, duration, mode, rangeStart, rangeEnd, sourceFrac, extendFrac]);
 
   useEffect(() => {
     draw();
@@ -147,10 +149,13 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
           </>
         )}
         {mode === "extend" && (
-          <div role="slider" aria-label="Extend length" aria-valuenow={extendBy} aria-valuemin={minExtend} aria-valuemax={maxExtend} tabIndex={0} onPointerDown={grab("extend")} className={cn(handle, "-translate-x-1/2")} style={{ left: pct(duration) }}>
-            <span className="h-full w-0.5 rounded-full bg-accent-brand" />
-            <span className="absolute top-1/2 h-6 w-1.5 -translate-y-1/2 rounded-full bg-accent-brand" />
-          </div>
+          <>
+            <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground-inactive/60" style={{ left: pct(duration) }} />
+            <div role="slider" aria-label="Extend length" aria-valuenow={extendBy} aria-valuemin={minExtend} aria-valuemax={maxExtend} tabIndex={0} onPointerDown={grab("extend")} className={cn(handle, "-translate-x-1/2")} style={{ left: pct(duration + extendBy) }}>
+              <span className="h-full w-0.5 rounded-full bg-accent-brand" />
+              <span className="absolute top-1/2 h-6 w-1.5 -translate-y-1/2 rounded-full bg-accent-brand" />
+            </div>
+          </>
         )}
       </div>
       <div className="flex justify-between font-mono text-[10px] text-foreground-tertiary tabular-nums">
@@ -161,7 +166,7 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
           </span>
         )}
         {mode === "extend" && <span className="text-accent-brand">+{formatDuration(extendBy)}</span>}
-        <span>{formatDuration(total)}</span>
+        <span>{formatDuration(mode === "extend" ? duration + extendBy : total)}</span>
       </div>
     </div>
   );

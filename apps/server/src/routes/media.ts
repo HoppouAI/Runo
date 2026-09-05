@@ -1,7 +1,9 @@
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { zipSync } from "fflate";
+import { stemLabels, type StemTrack } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { coverArtSvg } from "../audio/art";
 import { hasSongAudio, songAudioSize, songMp3Path } from "../audio/files";
@@ -23,6 +25,30 @@ function parseRange(header: string | undefined, size: number) {
 
 export function mediaRoutes(ctx: AppContext) {
   const app = new Hono();
+
+  app.get("/songs/:id/stems.zip", (c) => {
+    const id = c.req.param("id");
+    const song = ctx.songs.get(id);
+    if (!song) return notFound("song");
+    const stems = ctx.songs.children(id).filter((s) => s.kind === "stem" && s.status === "done" && hasSongAudio(s.id));
+    if (stems.length === 0) return notFound("stems");
+    const files: Record<string, [Uint8Array, { level: 0 }]> = {};
+    for (const stem of stems) {
+      const label = stemLabels[stem.track as StemTrack] ?? stem.track ?? "stem";
+      let name = `${safeName(label)}.mp3`;
+      for (let n = 2; files[name]; n++) name = `${safeName(label)} ${n}.mp3`;
+      files[name] = [new Uint8Array(readFileSync(songMp3Path(stem.id))), { level: 0 }];
+    }
+    const zip = zipSync(files);
+    return new Response(new Uint8Array(zip), {
+      status: 200,
+      headers: {
+        "content-type": "application/zip",
+        "content-length": String(zip.byteLength),
+        "content-disposition": `attachment; filename="${encodeURIComponent(safeName(song.title))} stems.zip"`,
+      },
+    });
+  });
 
   app.get("/songs/:file", async (c) => {
     const file = c.req.param("file");

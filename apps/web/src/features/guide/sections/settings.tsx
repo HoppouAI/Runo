@@ -1,0 +1,106 @@
+import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide-ui";
+
+export function SettingsSection() {
+  return (
+    <>
+      <GuideSection title="General" body="Defaults for the Create page.">
+        <Terms
+          rows={[
+            { term: "Songs per Create", body: "1 to 4 versions per click. Two is the default and the sweet spot for picking a favourite." },
+            { term: "Lyrics language", body: "Two letter code the composer writes lyrics in when you leave the box empty. Empty means it picks from your prompt." },
+            { term: "Extend length", body: "Seconds added by default when you Extend a song, 5 to 300. You can still drag the marker per song." },
+            { term: "MP3 quality", body: "128 to 320 kbps for the playback files. Higher is bigger on disk. WAV downloads are always lossless regardless." },
+          ]}
+        />
+        <P>The <Ui>Writing helpers</Ui> rows underneath pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics box.</P>
+        <Terms
+          rows={[
+            { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
+            { term: "Gemini", body: "Sends your prompt (and your lyrics, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved on the Integrations tab." },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Models" body="Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
+        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size.</P>
+      </GuideSection>
+
+      <GuideSection title="Engine" body="The background process that actually renders audio.">
+        <Terms
+          rows={[
+            { term: "Status card", body: "Running and ready, Generating, Starting, Stopped, Not installed or Something went wrong, with Start, Stop and Restart buttons. The chips underneath show the hardware backend, port and how many models are loaded." },
+            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it restarts the engine." },
+            { term: "Keep models loaded", body: "Keeps the sound model in video memory between songs. Faster back to back, uses more memory. Turn it off if you see out of memory errors." },
+            { term: "Start the engine with OpenSuno", body: "On by default. Off means the engine boots the first time you hit Create instead." },
+            { term: "Engine log", body: "Live output from the engine. This is where errors explain themselves. Copy it into a bug report." },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Integrations" body="Optional connections to outside services. Nothing here is required.">
+        <Terms
+          rows={[
+            {
+              term: "Gemini",
+              body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, with the real title when the song is recognised. Also powers Retranscribe in Song Details, and the Enhance and Write lyrics helpers when you pick Gemini for them on the General tab. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent.",
+            },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Storage" body="Where the bytes are.">
+        <Table
+          head={["Folder", "What is in it", "Clearable"]}
+          rows={[
+            ["Songs", "Playback MP3s and the saved engine audio that makes songs editable.", "No, use the trash"],
+            ["Uploads", "Original files you added, kept until the import finishes.", "Yes"],
+            ["Voices", "Saved singer references.", "No, delete voices in the Library"],
+            ["WAV cache", "Decoded WAV downloads, rebuilt on demand.", "Yes"],
+            ["Waveform cache", "Waveform shapes for the audio cards, rebuilt on demand.", "Yes"],
+            ["Logs", "Engine output for bug reports.", "Yes"],
+            ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
+            ["Models", "Downloaded sound models and composers.", "No, delete files from the folder"],
+            ["Engine", "The music engine binaries.", "No"],
+          ]}
+        />
+        <P>The data folder path at the top has a copy button. Everything OpenSuno makes lives under it, so backing that folder up backs up your whole library.</P>
+      </GuideSection>
+
+      <GuideSection title="Advanced" body="Fixed values that override the sliders for every new song. Each row has an Auto switch, leave rows on Auto unless you know what you want.">
+        <Terms
+          rows={[
+            { term: "Diffusion steps", body: "Auto uses 8 for Fast models and 50 for Quality and Studio. On covers the number means steps that actually run after melody retention is applied." },
+            { term: "Guidance", body: "Prompt adherence for Quality and Studio models, roughly 5 to 10 is useful. Fast models ignore it. Overrides what Style Influence would set." },
+            { term: "Shift", body: "Timestep schedule. 3 for Fast, 1 for Quality and Studio. Higher puts more effort into the big picture, lower into details." },
+            { term: "Seed", body: "A fixed number makes the same prompt, model and settings reproduce the exact same song. Multi song runs count up from it. Random picks fresh noise every time." },
+            { term: "Composer temperature", body: "Same thing as Weirdness, as a raw number. 0.85 is the default." },
+            { term: "Composer guidance", body: "Same thing as Style Influence for the composer. 2.5 is the default." },
+            { term: "Solver", body: "Euler is deterministic and the default. SDE adds a little randomness per step. DPM++ 3M and STORK 4 are higher order solvers that can sound cleaner at low step counts." },
+            { term: "Let the composer rewrite the style prompt", body: "On by default. Expands a short Styles line into a richer description before rendering. Turn it off when you want the exact words you typed." },
+          ]}
+        />
+        <Note kind="warning" title="A set value beats every slider">
+          Guidance with a number switches off Style Influence for the render, Composer temperature and Composer guidance with a number switch off Weirdness and Style Influence for the composer, and Diffusion steps with a number makes Quality and Studio models run that count instead of 50. If songs suddenly sound worse or the sliders seem dead, check here first and flip the rows back to Auto.
+        </Note>
+      </GuideSection>
+
+      <GuideSection title="Setup wizard" body="Settings has an Open setup link at the top right. It is the same wizard that ran on first launch.">
+        <Bullets
+          items={[
+            <>Step one picks the hardware backend, step two the sound models, composer size and a quality for each with a total download estimate, step three downloads everything with progress, step four starts the engine.</>,
+            <>Running it again is safe. Installed items are skipped, so it is the quickest way to add several models at once.</>,
+            <>
+              If the sidebar badge says <Ui>Setup needed</Ui>, something core is missing. The wizard tells you what.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Resetting">
+        <P>
+          Every settings tab has a reset button at the bottom that only touches that tab. There is no global reset. Deleting the data folder under <Path parts={["Settings", "Storage"]} /> with the app closed starts completely fresh, including your library, so do not.
+        </P>
+      </GuideSection>
+    </>
+  );
+}

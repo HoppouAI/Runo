@@ -10,6 +10,7 @@ import { LibrarySongs } from "./library-songs";
 import { LibraryPlaylists } from "./library-playlists";
 import { LibraryWorkspaces } from "./library-workspaces";
 import { LibraryVoices } from "./library-voices";
+import { LibraryStyles } from "./library-styles";
 import { LibraryHistory } from "./library-history";
 import { LibraryUploadButton } from "./library-upload-button";
 
@@ -59,7 +60,7 @@ export function LibraryPage() {
         {tab === "history" && <LibraryHistory />}
         {tab === "voices" && <LibraryVoices />}
         {tab === "lyrics" && <EmptyState title="Lyrics" body="Keep lyric drafts here and drop them into the Create form. Coming soon." />}
-        {tab === "styles" && <EmptyState title="Styles" body="Save style prompts you like and reuse them with one click. Coming soon." />}
+        {tab === "styles" && <LibraryStyles />}
       </div>
     </Panel>
   );
