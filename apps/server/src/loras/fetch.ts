@@ -4,7 +4,7 @@ import { config } from "../config";
 import { LoraImportError, safeLoraName } from "./import";
 
 type TreeEntry = { type: "file" | "directory"; path: string; size?: number; lfs?: { size: number } };
-type Target = { kind: "file"; url: string; name: string; bytes: number } | { kind: "repo"; repo: string; rev: string; sub: string };
+type Target = { kind: "file"; repo: string; rev: string; path: string } | { kind: "repo"; repo: string; rev: string; sub: string };
 
 const hosts = new Set(["huggingface.co", "www.huggingface.co", "hf.co"]);
 
@@ -25,7 +25,7 @@ function parseSource(source: string): Target {
   const rev = parts[3] ?? "main";
   const rest = parts.slice(4).map(decodeURIComponent).join("/");
   if ((verb === "resolve" || verb === "blob") && rest.toLowerCase().endsWith(".safetensors")) {
-    return { kind: "file", url: `https://huggingface.co/${repo}/resolve/${rev}/${rest}`, name: basename(rest), bytes: 0 };
+    return { kind: "file", repo, rev, path: rest };
   }
   if (verb === "tree" || verb === "resolve" || verb === "blob") return { kind: "repo", repo, rev, sub: rest };
   return { kind: "repo", repo, rev: "main", sub: "" };
@@ -86,12 +86,28 @@ function unitItems(repo: string, rev: string, entries: TreeEntry[], name: string
 
 const skipDirs = new Set(["assets", "images", "samples", "sample", "demos", "demo", "audio", "__pycache__", ".github"]);
 
+async function fileItems(repo: string, rev: string, path: string): Promise<DownloadItem[]> {
+  const parent = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+  let siblings: TreeEntry[] = [];
+  try {
+    siblings = await listTree(repo, rev, parent);
+  } catch {
+    siblings = [];
+  }
+  const weights = siblings.find((e) => e.path === path) ?? { type: "file" as const, path };
+  const cfg = siblings.find((e) => basename(e.path) === "adapter_config.json");
+  if (cfg) {
+    const stem = stemOf(path);
+    const fallback = basename(parent) || repo.split("/")[1] || repo;
+    return folderItems(repo, rev, weights, cfg, safeLoraName(genericNames.test(basename(path)) || !stem ? fallback : stem));
+  }
+  const name = safeLoraName(basename(path));
+  return [item(`lora:${name}`, name, fileUrl(repo, rev, path), resolve(config.adaptersDir, name), weights.lfs?.size ?? weights.size ?? 0)];
+}
+
 export async function planLoraDownloads(source: string): Promise<DownloadItem[]> {
   const target = parseSource(source);
-  if (target.kind === "file") {
-    const name = safeLoraName(target.name);
-    return [item(`lora:${name}`, name, target.url, resolve(config.adaptersDir, name), 0)];
-  }
+  if (target.kind === "file") return fileItems(target.repo, target.rev, target.path);
   const entries = await listTree(target.repo, target.rev, target.sub);
   const repoShort = target.repo.split("/")[1] ?? target.repo;
   const subName = target.sub ? basename(target.sub) : "";
