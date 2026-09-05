@@ -11,12 +11,13 @@ type Props = {
   meta: string;
   selected: boolean;
   installed: boolean;
+  otherInstalled?: string[];
   onClick: () => void;
   onDownload?: () => void;
   download?: DownloadItem;
 };
 
-export function ModelCard({ title, blurb, meta, selected, installed, onClick, onDownload, download }: Props) {
+export function ModelCard({ title, blurb, meta, selected, installed, otherInstalled = [], onClick, onDownload, download }: Props) {
   const isDownloading = download?.state === "downloading" || download?.state === "pending";
   const pct = download?.bytes ? Math.min(100, Math.round((download.received / download.bytes) * 100)) : 0;
 
@@ -54,6 +55,10 @@ export function ModelCard({ title, blurb, meta, selected, installed, onClick, on
           {installed ? (
             <span className="inline-flex items-center rounded-full bg-accent-success/10 px-2 py-0.5 text-xs font-medium text-accent-success">
               Installed
+            </span>
+          ) : otherInstalled.length > 0 ? (
+            <span className="inline-flex items-center rounded-full bg-background-glass-thick px-2 py-0.5 text-xs text-foreground-secondary">
+              Installed at {otherInstalled.join(", ")}
             </span>
           ) : (
             <span className="inline-flex items-center rounded-full bg-background-glass-thick px-2 py-0.5 text-xs text-foreground-tertiary">

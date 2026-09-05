@@ -21,8 +21,8 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Models" body="Sound model and composer choice, plus downloads. Covered in detail in the Models section.">
-        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. The Composer picker below chooses the language model size.</P>
+      <GuideSection title="Models" body="Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
+        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size.</P>
       </GuideSection>
 
       <GuideSection title="Engine" body="The background process that actually renders audio.">
@@ -87,7 +87,7 @@ export function SettingsSection() {
       <GuideSection title="Setup wizard" body="Settings has an Open setup link at the top right. It is the same wizard that ran on first launch.">
         <Bullets
           items={[
-            <>Step one picks the hardware backend, step two the sound models and composer size with a total download estimate, step three downloads everything with progress, step four starts the engine.</>,
+            <>Step one picks the hardware backend, step two the sound models, composer size and a quality for each with a total download estimate, step three downloads everything with progress, step four starts the engine.</>,
             <>Running it again is safe. Installed items are skipped, so it is the quickest way to add several models at once.</>,
             <>
               If the sidebar badge says <Ui>Setup needed</Ui>, something core is missing. The wizard tells you what.

@@ -81,3 +81,10 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] flake.nix: dev shell with node, pnpm 10.33 and ffmpeg, `packages.acestep` and `packages.acestep-cuda` build the engine from source (CPU variants + Vulkan, plus CUDA on x86_64, runtime backend loading), the dev shell prefers the CUDA build
 - [x] verified end to end on NixOS: setup downloads models only, engine ready on Vulkan and on CUDA0, songs generated, mp3 and latent saved, peaks and media endpoints fine
 - CUDA used a 4090 to render a turbo song in about half the Vulkan time, arch list targets Turing to Ada and is a variable in the flake
+
+## Phase 10: model quality selection
+- [x] per family quality (Q4_K_M to BF16) in Settings and in the setup wizard, sound model and composer pick independently, defaults Q8_0 so existing installs stay valid
+- [x] setup/availability.ts: exact sizes straight from the HuggingFace file tree, fetched once per server start in the background, static snapshot fallback when offline, only the exposed families are accepted
+- [x] install detection per family with installed quality labels on the model cards, download warnings and buttons follow the selected quality
+- [x] generation falls back to the nearest coarser installed quality with a toast when the selected file is missing
+- [x] verified on the 4090: xl-quality BF16 renders in about 31 s at 14.6 GB peak (Q8_0 was 20 s at 11.2 GB), fallback confirmed with a missing composer quality
