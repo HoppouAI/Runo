@@ -1,6 +1,6 @@
 # OpenSuno
 
-Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono + node:sqlite server, acestep.cpp (`ace-server.exe`) as the music engine. pnpm workspace, Node 24.
+Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono + node:sqlite server, acestep.cpp (`ace-server`) as the music engine, Windows binaries on win32, a nix build on Linux. pnpm workspace, Node 24.
 
 ## Hard rules
 - No code comments of any kind (line, block, JSDoc, JSX comments, SQL `--`). `pnpm style` fails on them.
@@ -21,7 +21,8 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 
 ## Ports and paths
 - Server `http://127.0.0.1:8787`, Vite dev `5173` proxies `/api` and `/media`. Engine `ace-server.exe` on `8085`.
-- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `ACE_PORT`.
+- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `OPENSUNO_ADAPTERS`, `ACE_PORT`. `OPENSUNO_ENGINE` replaces the engine folder (`bin/acestep` by default), the nix dev shell points it at the built `ace-server` with the `libggml` libs next to it.
+- flake.nix: pnpm and node for every platform, `packages.acestep` (CPU variants + Vulkan) and `packages.acestep-cuda` (adds CUDA, x86_64 only) build the engine from source with runtime backend loading, the dev shell uses the CUDA build and exports `OPENSUNO_ENGINE`.
 
 ## Conventions
 - Validation at the HTTP boundary only, via `parseBody`/`parseQuery` in `routes/validate.ts` with shared zod schemas.
