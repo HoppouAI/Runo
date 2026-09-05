@@ -95,7 +95,7 @@ export function CreateSection() {
         <Terms
           rows={[
             { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. Details in the Models section." },
-            { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Once attached, the card switches to Cover mode with a waveform." },
+            { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
             { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
             { term: "Save to", body: "The workspace the songs go into. Only shows a picker when you have more than one workspace." },
