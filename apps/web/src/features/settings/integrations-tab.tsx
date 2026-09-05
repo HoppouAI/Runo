@@ -1,99 +1,246 @@
 import { useState } from "react";
-import { ExternalLink, Eye, EyeOff } from "lucide-react";
-import type { Settings } from "@opensuno/shared";
+import { ExternalLink, Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
+import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
+import { QualityChips } from "@/features/setup/choices";
 import { TextSetting } from "./setting-input";
+import { ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
+import { SettingsRow, SettingsSection } from "./settings-section";
+import { useAssistState, useDownloadAssistModel, useRemoteModels } from "./use-assist";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
+const providerOptions = (hasKey: boolean, localReady: boolean) => [
+  { value: "engine" as AssistProvider, label: "Built in composer", description: "Runs on your GPU with the ACE-Step composer, no account needed." },
+  { value: "gemini" as AssistProvider, label: "Gemini", description: hasKey ? "Follows your request much more closely." : "Needs a Gemini API key below.", disabled: !hasKey },
+  { value: "local" as AssistProvider, label: "Local model", description: localReady ? "Runs right here on your machine, nothing leaves it." : "Needs the local model below.", disabled: !localReady },
+];
+
 export function IntegrationsTab({ settings, update, pending }: Props) {
   const [showKey, setShowKey] = useState(false);
-  const isSet = settings.geminiApiKey.trim().length > 0;
+  const [showLocalKey, setShowLocalKey] = useState(false);
+  const assist = useAssistState();
+  const downloadModel = useDownloadAssistModel();
+  const remoteModels = useRemoteModels();
+
+  const hasKey = settings.geminiApiKey.trim().length > 0;
+  const info = assistModelInfo(settings.assistModel);
+  const quality = info ? assistQuality(info, settings.assistQuality) : "";
+  const installed = assist.data?.installed ?? {};
+  const downloads = assist.data?.downloads ?? [];
+  const localReady =
+    settings.localMode === "external" ? settings.localEndpoint.trim().length > 0 && settings.localModel.trim().length > 0 : Boolean(info);
+
+  const handleDownload = (id: string, modelQuality: string) => {
+    downloadModel.mutate(
+      { model: id, quality: modelQuality },
+      {
+        onSuccess: () => toast.success(`Started downloading ${assistModelInfo(id)?.label ?? "the model"} at ${modelQuality}`),
+        onError: (err) => toast.error(err instanceof Error ? err.message : String(err)),
+      },
+    );
+  };
 
   const reset = () => {
-    update({ geminiApiKey: "" });
-    toast.success("Reset Gemini integration");
+    const d = Settings.parse({});
+    update({
+      enhanceProvider: d.enhanceProvider,
+      lyricsProvider: d.lyricsProvider,
+      localMode: d.localMode,
+      assistModel: d.assistModel,
+      assistQuality: d.assistQuality,
+      localEndpoint: d.localEndpoint,
+      localApiKey: d.localApiKey,
+      localModel: d.localModel,
+    });
+    toast.success("Reset integrations");
   };
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">
-        <header className="flex flex-col gap-1">
-          <h2 className="text-base font-medium text-foreground-primary">Gemini</h2>
-          <p className="text-xs text-foreground-tertiary">
-            Uploaded songs get their lyrics transcribed by Gemini when a key is set, which is far more accurate than the built in engine, and recognized songs get their real title. The Enhance and Write lyrics helpers on the Create page can also use Gemini, pick that under Writing helpers on the General tab. Uses Gemini 3.5 Flash-Lite and falls back to 3.1 Flash-Lite, then 3.8 Flash, when Google is busy.
-          </p>
-        </header>
+      <SettingsSection title="Writing helpers" body="Who writes for you when you press Enhance on the Styles box or Write lyrics on the Lyrics box.">
+        <SettingsRow title="Enhance style prompt" body="Turns a few words of style into a full description of the sound.">
+          <Select
+            ariaLabel="Enhance style prompt provider"
+            value={settings.enhanceProvider}
+            onChange={(enhanceProvider) => update({ enhanceProvider })}
+            options={providerOptions(hasKey, localReady)}
+          />
+        </SettingsRow>
+        <SettingsRow title="Write lyrics" body="Writes full lyrics from a short request.">
+          <Select
+            ariaLabel="Write lyrics provider"
+            value={settings.lyricsProvider}
+            onChange={(lyricsProvider) => update({ lyricsProvider })}
+            options={providerOptions(hasKey, localReady)}
+          />
+        </SettingsRow>
+      </SettingsSection>
 
-        <div className="flex flex-col gap-4 divide-y divide-border-primary pt-2">
-          <div className="flex flex-col gap-3 pt-2">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-foreground-primary">API key</span>
-                  {isSet ? (
-                    <span className="inline-flex items-center rounded-full bg-accent-success/10 px-2.5 py-0.5 text-xs font-medium text-accent-success">
-                      Set
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center rounded-full bg-background-glass-thick px-2.5 py-0.5 text-xs text-foreground-tertiary">
-                      Not set
-                    </span>
-                  )}
-                </div>
-                <span className="text-xs text-foreground-tertiary">The key stays on this computer.</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="relative flex items-center">
-                  <TextSetting
-                    ariaLabel="Gemini API key"
-                    type={showKey ? "text" : "password"}
-                    maxLength={200}
-                    placeholder="Paste your key"
-                    className="w-72 pr-9 text-left font-mono text-xs"
-                    value={settings.geminiApiKey}
-                    onCommit={(geminiApiKey) => update({ geminiApiKey })}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowKey((v) => !v)}
-                    aria-label={showKey ? "Hide key" : "Show key"}
-                    className="absolute right-2.5 text-foreground-tertiary transition-colors hover:text-foreground-primary"
-                  >
-                    {showKey ? <EyeOff size={15} strokeWidth={1.75} /> : <Eye size={15} strokeWidth={1.75} />}
-                  </button>
-                </div>
-
-                {isSet && (
-                  <Button variant="tertiary" size="sm" onClick={() => update({ geminiApiKey: "" })}>
-                    Clear
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-xs text-foreground-tertiary">
-              <span>Used for transcribing imported songs and, if you choose it, the writing helpers.</span>
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-accent-brand hover:underline"
+      <SettingsSection title="Gemini" body="Transcribes uploaded songs far better than the built in engine and can run the writing helpers too. Needs a free key from Google AI Studio.">
+        <SettingsRow title="API key" body="The key stays on this computer.">
+          <div className="flex items-center gap-2">
+            <div className="relative flex items-center">
+              <TextSetting
+                ariaLabel="Gemini API key"
+                type={showKey ? "text" : "password"}
+                maxLength={200}
+                placeholder="Paste your key"
+                className="w-72 pr-9 text-left font-mono text-xs"
+                value={settings.geminiApiKey}
+                onCommit={(geminiApiKey) => update({ geminiApiKey })}
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey((v) => !v)}
+                aria-label={showKey ? "Hide key" : "Show key"}
+                className="absolute right-2.5 text-foreground-tertiary transition-colors hover:text-foreground-primary"
               >
-                <span>Get a key</span>
-                <ExternalLink size={12} strokeWidth={2} />
-              </a>
+                {showKey ? <EyeOff size={15} strokeWidth={1.75} /> : <Eye size={15} strokeWidth={1.75} />}
+              </button>
             </div>
+            {hasKey && (
+              <Button variant="tertiary" size="sm" onClick={() => update({ geminiApiKey: "" })}>
+                Clear
+              </Button>
+            )}
           </div>
+        </SettingsRow>
+        <div className="flex items-center justify-between text-xs text-foreground-tertiary pt-2">
+          <span>Used for transcribing imported songs and, if you choose it, the writing helpers. Recognized songs get their real title.</span>
+          <a
+            href="https://aistudio.google.com/apikey"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-accent-brand hover:underline"
+          >
+            <span>Get a key</span>
+            <ExternalLink size={12} strokeWidth={2} />
+          </a>
         </div>
-      </section>
+      </SettingsSection>
+
+      <SettingsSection title="Local model" body="A language model that runs right here for the writing helpers. Nothing leaves your computer.">
+        <SettingsRow title="Model source" body="Downloaded and managed by OpenSuno, or your own server.">
+          <Select
+            ariaLabel="Local model source"
+            value={settings.localMode}
+            onChange={(localMode) => update({ localMode })}
+            options={[
+              { value: "managed" as const, label: "Downloaded here", description: "OpenSuno downloads and runs the model for you." },
+              { value: "external" as const, label: "Your own server", description: "An OpenAI compatible server like LM Studio, Ollama or llama.cpp." },
+            ]}
+          />
+        </SettingsRow>
+
+        {settings.localMode === "managed" ? (
+          <>
+            <div className="grid grid-cols-1 gap-3 pt-3 md:grid-cols-3">
+              {assistModels.map((model) => {
+                const modelQuality = assistQuality(model, settings.assistQuality);
+                const have = installed[model.id] ?? [];
+                return (
+                  <ModelCard
+                    key={model.id}
+                    title={model.label}
+                    blurb={model.blurb}
+                    meta={`${assistSizeGb(model, modelQuality)} GB at ${modelQuality}`}
+                    selected={settings.assistModel === model.id}
+                    installed={have.includes(modelQuality)}
+                    otherInstalled={have.filter((q) => q !== modelQuality)}
+                    onClick={() => update({ assistModel: model.id, assistQuality: modelQuality })}
+                    onDownload={() => handleDownload(model.id, modelQuality)}
+                    download={downloads.find((d) => d.id === `assist:${assistFileName(model.id, modelQuality)}`)}
+                  />
+                );
+              })}
+            </div>
+            {info && (
+              <div className="flex flex-col gap-2 pt-3">
+                <div className="flex flex-col gap-0.5">
+                  <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
+                  <p className="text-xs text-foreground-tertiary">Smaller files are faster and use less video memory.</p>
+                </div>
+                <QualityChips value={quality} onChange={(assistQuality) => update({ assistQuality })} options={info.qualities} />
+              </div>
+            )}
+            <p className="text-xs text-foreground-tertiary pt-3">
+              {assist.data?.loaded ? "Loaded, frees its memory after five minutes without use." : "Loads onto your GPU the first time a writing helper needs it."}
+            </p>
+          </>
+        ) : (
+          <>
+            <SettingsRow title="Server address" body="Like http://127.0.0.1:1234/v1 for LM Studio. Save it, then load the model list.">
+              <TextSetting
+                ariaLabel="Local server address"
+                maxLength={300}
+                placeholder="http://127.0.0.1:1234/v1"
+                className="w-72 font-mono text-xs"
+                value={settings.localEndpoint}
+                onCommit={(localEndpoint) => update({ localEndpoint })}
+              />
+            </SettingsRow>
+            <SettingsRow title="API key" body="Only if your server asks for one. Stays on this computer.">
+              <div className="relative flex items-center">
+                <TextSetting
+                  ariaLabel="Local server API key"
+                  type={showLocalKey ? "text" : "password"}
+                  maxLength={200}
+                  placeholder="Paste your key"
+                  className="w-72 pr-9 text-left font-mono text-xs"
+                  value={settings.localApiKey}
+                  onCommit={(localApiKey) => update({ localApiKey })}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLocalKey((v) => !v)}
+                  aria-label={showLocalKey ? "Hide key" : "Show key"}
+                  className="absolute right-2.5 text-foreground-tertiary transition-colors hover:text-foreground-primary"
+                >
+                  {showLocalKey ? <EyeOff size={15} strokeWidth={1.75} /> : <Eye size={15} strokeWidth={1.75} />}
+                </button>
+              </div>
+            </SettingsRow>
+            <SettingsRow title="Model" body="The name your server knows the model by.">
+              {remoteModels.data?.models.length ? (
+                <Select
+                  ariaLabel="Local server model"
+                  value={settings.localModel}
+                  onChange={(localModel) => update({ localModel })}
+                  options={remoteModels.data.models.map((model) => ({ value: model, label: model }))}
+                />
+              ) : (
+                <TextSetting
+                  ariaLabel="Local server model"
+                  maxLength={200}
+                  placeholder="model name"
+                  className="w-72"
+                  value={settings.localModel}
+                  onCommit={(localModel) => update({ localModel })}
+                />
+              )}
+            </SettingsRow>
+            <div className="flex items-center gap-2 pt-3">
+              <Button variant="tertiary" size="sm" disabled={remoteModels.isFetching} onClick={() => void remoteModels.refetch()} className="gap-1.5">
+                {remoteModels.isFetching ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={1.75} />}
+                Load model list
+              </Button>
+              {remoteModels.error ? (
+                <span className="text-xs text-accent-error">{remoteModels.error.message}</span>
+              ) : remoteModels.data && remoteModels.data.models.length === 0 ? (
+                <span className="text-xs text-foreground-tertiary">The server listed no models, type the name instead.</span>
+              ) : null}
+            </div>
+          </>
+        )}
+      </SettingsSection>
 
       <ResetButton
-        title="Reset Gemini key?"
-        description="This removes your saved Gemini API key."
+        title="Reset integrations?"
+        description="This resets the writing helper providers and the local model setup. The Gemini key stays."
         onReset={reset}
         disabled={pending}
       />
