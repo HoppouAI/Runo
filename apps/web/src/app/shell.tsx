@@ -4,6 +4,7 @@ import { PlayerBar } from "@/features/player/player-bar";
 import { QueuePanel } from "@/features/player/queue-panel";
 import { DetailsPanel } from "@/features/player/details-panel";
 import { useKeyboardShortcuts } from "@/features/player/use-keyboard-shortcuts";
+import { DropUpload } from "@/features/uploads/drop-upload";
 import { Toaster } from "@/components/ui/toaster";
 import { useServerEvents } from "@/lib/use-server-events";
 
@@ -21,6 +22,7 @@ export function Shell() {
         <DetailsPanel />
       </div>
       <PlayerBar />
+      <DropUpload />
       <Toaster />
     </div>
   );

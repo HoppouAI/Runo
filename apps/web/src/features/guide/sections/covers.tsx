@@ -15,6 +15,7 @@ export function CoversSection() {
           rows={[
             { term: <Ui>Browse</Ui>, body: "Pick any finished song from your library. Only songs with saved audio show up." },
             { term: <Ui>Upload</Ui>, body: "MP3, WAV, FLAC, OGG, M4A, AAC or WebM. The file is converted, encoded for the engine and analysed for style, tempo, key and lyrics before it can be used." },
+            { term: "Drag and drop", body: "Drop audio files anywhere on the page. On Create the first one is attached as the source right away, the rest (and drops on any other page) land under Uploads in the Library. Files that are not audio are skipped with a message." },
             { term: <Ui>Record</Ui>, body: "Capture from your microphone. Good for humming a melody or singing a hook you want built out." },
             { term: "From a song", body: "Any song menu has Remix and Edit entries that attach that song and jump to Create with the right mode picked." },
           ]}
