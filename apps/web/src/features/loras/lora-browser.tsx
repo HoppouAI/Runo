@@ -7,9 +7,12 @@ import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { AddLoraDialog } from "./add-lora-dialog";
 import { LoraCard } from "./lora-card";
+import { LoraCatalog } from "./lora-catalog";
 import { useLoraDownloads, useLoraMutations, useLoras } from "./use-loras";
 
-type Tab = "all" | "favorites";
+type Tab = "all" | "favorites" | "browse";
+
+const tabLabels: Record<Tab, string> = { all: "All LoRAs", favorites: "Favorites", browse: "Browse" };
 
 type Props = {
   selectedId?: string | null;
@@ -55,7 +58,7 @@ export function LoraBrowser({ selectedId, onSelect, family, columns = "grid-cols
       <div className="flex flex-col gap-3 px-4">
         <div className="flex items-center gap-2">
           <div role="tablist" className="flex h-10 items-center rounded-[6.25rem] border border-white/10 p-1">
-            {(["all", "favorites"] as Tab[]).map((t) => (
+            {(Object.keys(tabLabels) as Tab[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -64,7 +67,7 @@ export function LoraBrowser({ selectedId, onSelect, family, columns = "grid-cols
                 onClick={() => setTab(t)}
                 className={cn("flex h-full items-center justify-center rounded-full px-4 text-sm font-medium transition-colors", tab === t ? "bg-background-tertiary text-foreground-primary" : "text-foreground-secondary hover:text-foreground-primary")}
               >
-                {t === "all" ? "All LoRAs" : "Favorites"}
+                {tabLabels[t]}
               </button>
             ))}
           </div>
@@ -105,7 +108,9 @@ export function LoraBrowser({ selectedId, onSelect, family, columns = "grid-cols
             })}
           </div>
         )}
-        {shown.length > 0 ? (
+        {tab === "browse" ? (
+          <LoraCatalog query={query} family={family} installed={loras} downloads={downloads} columns={columns} />
+        ) : shown.length > 0 ? (
           <div className={cn("grid gap-2", columns)}>
             {shown.map((l) => (
               <LoraCard key={l.id} lora={l} selected={selectedId === l.id} disabledReason={mismatch(l, family)} onSelect={onSelect} />
@@ -121,7 +126,7 @@ export function LoraBrowser({ selectedId, onSelect, family, columns = "grid-cols
               "No LoRAs match that search"
             ) : (
               <>
-                <span>No LoRAs yet. Add one from a file or HuggingFace, or drop it into the folder and rescan.</span>
+                <span>No LoRAs yet. Pick some from the Browse tab, add one from a file or HuggingFace, or drop it into the folder and rescan.</span>
                 {folder && <span className="font-mono text-xs break-all text-foreground-inactive">{folder}</span>}
               </>
             )}
