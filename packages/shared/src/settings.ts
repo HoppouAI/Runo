@@ -30,6 +30,12 @@ export const Settings = z.object({
   geminiApiKey: z.string().max(200).default(""),
   enhanceProvider: AssistProvider.default("engine"),
   lyricsProvider: AssistProvider.default("engine"),
+  localMode: z.enum(["managed", "external"]).default("managed"),
+  assistModel: z.string().max(64).default(""),
+  assistQuality: z.string().max(16).default(""),
+  localEndpoint: z.string().max(300).default(""),
+  localApiKey: z.string().max(200).default(""),
+  localModel: z.string().max(200).default(""),
   advanced: AdvancedOverrides.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
@@ -50,6 +56,12 @@ export const SettingsPatch = z.object({
   geminiApiKey: z.string().max(200),
   enhanceProvider: AssistProvider,
   lyricsProvider: AssistProvider,
+  localMode: z.enum(["managed", "external"]),
+  assistModel: z.string().max(64),
+  assistQuality: z.string().max(16),
+  localEndpoint: z.string().max(300),
+  localApiKey: z.string().max(200),
+  localModel: z.string().max(200),
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),

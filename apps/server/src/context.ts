@@ -16,6 +16,7 @@ import { ProgressTracker } from "./engine/progress";
 import { Downloader } from "./setup/downloads";
 import { refreshAvailability } from "./setup/availability";
 import { Assist } from "./assist/assist";
+import { LocalLlama } from "./assist/local";
 import { LoraService } from "./loras/service";
 
 export type AppContext = {
@@ -33,6 +34,7 @@ export type AppContext = {
   pipeline: Pipeline;
   ingest: Ingest;
   downloader: Downloader;
+  local: LocalLlama;
   assist: Assist;
   loras: LoraService;
 };
@@ -55,9 +57,10 @@ export function createContext(): AppContext {
   const pipeline = new Pipeline(engine, events, songs, jobs, progress);
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
   const downloader = new Downloader(events, () => engine.modelsChanged());
-  const assist = new Assist(engine, settings);
+  const local = new LocalLlama();
+  const assist = new Assist(engine, settings, local);
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, progress, pipeline, ingest, downloader, assist, loras };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, progress, pipeline, ingest, downloader, local, assist, loras };
 }
