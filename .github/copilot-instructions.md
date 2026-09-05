@@ -51,3 +51,10 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - Cover (`applyCoverTuning` in mapping.ts, ranges in `coverRanges` shared): Audio Influence -> `audio_cover_strength` 0.35..0.9 and `cover_noise_strength` 0.1..0.25 (0 at 0%). Turbo tiers raise `inference_steps` so ~8 steps survive the noise blend truncation (cap 20). Non-turbo tiers map Style Influence -> `guidance_scale` 5..10. Advanced overrides win.
 - Remaster = `cover-nofsq`, strength 0.35, `ref_latents` = source.
 - LoRAs: `adapters/` holds `.safetensors` files or PEFT folders, the engine scans it only at startup so `LoraService` calls `engine.modelsChanged()` after any change. `loras/scan.ts` reads the safetensors header and maps the q_proj in dim to a family (2048 = 2b, 2560 = xl), `tierInfo[tier].family` must match or planCreate throws `PlanError`. `CreateRequest.lora {id, scale 0..150}` becomes `adapter` + `adapter_scale` (scale / 100). Adapter ids are the file name with extension or the folder name, exactly as `/props` lists them.
+
+## Writing helpers
+- Assist (apps/server/src/assist) runs enhance style and write lyrics per provider from settings (engine, gemini, local), the dispatch lives in assist.ts, backends in engine.ts, gemini.ts and local.ts
+- local uses node-llama-cpp, installed through pnpm with prebuilt binaries (no manifest download), models from the assistModels catalog in shared (Gemma 4 E4B default, Qwen3 14B) land in models/ and load on first use, five minutes idle frees the memory, weak answers (short or echoed) retry once then throw AssistError
+- thinking is turned off with a JinjaTemplateChatWrapper when the gguf chat template mentions enable_thinking, output is constrained by LlamaJsonSchemaGrammar with the same JSON schemas the Gemini client sends
+- external mode posts schema constrained JSON to any OpenAI compatible /v1/chat/completions and lists models from /v1/models, settings fields: localMode, assistModel, assistQuality, localEndpoint, localApiKey, localModel
+- the dev shell exports LD_LIBRARY_PATH (libstdc++, vulkan loader, cudart, cublas, driver) so the prebuilt CUDA addon loads on NixOS
