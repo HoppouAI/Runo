@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ExternalLink, Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
-import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider } from "@opensuno/shared";
+import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, whisperModelInfo, whisperModels, type AssistProvider } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -9,7 +9,7 @@ import { TextSetting } from "./setting-input";
 import { ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
 import { SettingsRow, SettingsSection } from "./settings-section";
-import { useAssistState, useDownloadAssistModel, useRemoteModels } from "./use-assist";
+import { useAssistState, useDownloadAssistModel, useDownloadWhisperModel, useRemoteModels } from "./use-assist";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
@@ -19,11 +19,19 @@ const providerOptions = (hasKey: boolean, localReady: boolean) => [
   { value: "local" as AssistProvider, label: "Local model", description: localReady ? "Runs right here on your machine, nothing leaves it." : "Needs the local model below.", disabled: !localReady },
 ];
 
+const transcribeOptions = (hasKey: boolean, localReady: boolean) => [
+  { value: "auto" as const, label: "Automatic", description: "Gemini when a key is set, otherwise the built in analysis." },
+  { value: "engine" as const, label: "Built in analysis", description: "The engine's own guess, usually rough." },
+  { value: "gemini" as const, label: "Gemini", description: hasKey ? "Far better, and recognized songs get their real title." : "Needs a Gemini API key below.", disabled: !hasKey },
+  { value: "local" as const, label: "Local models", description: localReady ? "Whisper listens, nothing leaves your computer." : "Needs the local model below.", disabled: !localReady },
+];
+
 export function IntegrationsTab({ settings, update, pending }: Props) {
   const [showKey, setShowKey] = useState(false);
   const [showLocalKey, setShowLocalKey] = useState(false);
   const assist = useAssistState();
   const downloadModel = useDownloadAssistModel();
+  const downloadWhisper = useDownloadWhisperModel();
   const remoteModels = useRemoteModels();
 
   const hasKey = settings.geminiApiKey.trim().length > 0;
@@ -31,6 +39,8 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
   const quality = info ? assistQuality(info, settings.assistQuality) : "";
   const installed = assist.data?.installed ?? {};
   const downloads = assist.data?.downloads ?? [];
+  const whisperInstalled = assist.data?.whisperInstalled ?? [];
+  const vadInstalled = assist.data?.vadInstalled ?? false;
   const localReady =
     settings.localMode === "external" ? settings.localEndpoint.trim().length > 0 && settings.localModel.trim().length > 0 : Boolean(info);
 
@@ -44,9 +54,21 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
     );
   };
 
+  const handleWhisperDownload = (id: string) => {
+    downloadWhisper.mutate(
+      { model: id },
+      {
+        onSuccess: () => toast.success(`Started downloading ${whisperModelInfo(id)?.label ?? "the transcription model"}`),
+        onError: (err) => toast.error(err instanceof Error ? err.message : String(err)),
+      },
+    );
+  };
+
   const reset = () => {
     const d = Settings.parse({});
     update({
+      transcribeProvider: d.transcribeProvider,
+      whisperModel: d.whisperModel,
       enhanceProvider: d.enhanceProvider,
       lyricsProvider: d.lyricsProvider,
       localMode: d.localMode,
@@ -61,6 +83,17 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      <SettingsSection title="Transcription" body="Who listens to imported songs and writes down their lyrics, also used by Retranscribe in Song Details.">
+        <SettingsRow title="Provider" body="Automatic keeps the usual behavior: Gemini with a key, the built in analysis without one.">
+          <Select
+            ariaLabel="Transcription provider"
+            value={settings.transcribeProvider}
+            onChange={(transcribeProvider) => update({ transcribeProvider })}
+            options={transcribeOptions(hasKey, localReady)}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
       <SettingsSection title="Writing helpers" body="Who writes for you when you press Enhance on the Styles box or Write lyrics on the Lyrics box.">
         <SettingsRow title="Enhance style prompt" body="Turns a few words of style into a full description of the sound.">
           <Select
@@ -236,6 +269,30 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
             </div>
           </>
         )}
+      </SettingsSection>
+
+      <SettingsSection title="Transcription model" body="Used when Transcription is set to Local models. The voice detector comes along automatically, and the writing helper model above turns the heard lines into sections.">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {whisperModels.map((model) => {
+            const download = downloads.find((d) => d.id === `whisper:${model.file}`);
+            return (
+              <ModelCard
+                key={model.id}
+                title={model.label}
+                blurb={model.blurb}
+                meta={`${Math.round((model.sizeBytes / 1e9) * 10) / 10} GB`}
+                selected={settings.whisperModel === model.id}
+                installed={whisperInstalled.includes(model.id)}
+                onClick={() => update({ whisperModel: model.id })}
+                onDownload={() => handleWhisperDownload(model.id)}
+                download={download}
+              />
+            );
+          })}
+        </div>
+        <p className="text-xs text-foreground-tertiary pt-3">
+          {vadInstalled ? "Voice detector ready, it keeps the transcription from inventing lines in instrumental parts." : "The voice detector downloads automatically with the model."}
+        </p>
       </SettingsSection>
 
       <ResetButton

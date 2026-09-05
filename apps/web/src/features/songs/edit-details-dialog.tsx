@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import type { Song, SongPatch } from "@opensuno/shared";
+import { transcriptionProvider } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -56,7 +57,7 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
   const save = usePatchSong();
   const transcribe = useTranscribeSong();
   const settings = useSettings();
-  const hasKey = !!settings.data?.geminiApiKey.trim();
+  const provider = settings.data ? transcriptionProvider(settings.data) : "engine";
   const canTranscribe = song.status === "done" && !transcribe.isPending;
   const [form, setForm] = useState<Form>(() => fromSong(song));
   useEffect(() => {
@@ -67,8 +68,8 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
   const dirty = Object.keys(patch).length > 0;
 
   const retranscribe = () => {
-    if (!hasKey) {
-      toast.error("Add a Gemini API key in Settings under Integrations first");
+    if (provider === "engine") {
+      toast.error(settings.data?.transcribeProvider === "engine" ? "Set Transcription to Gemini or Local models in Settings under Integrations first" : "Add a Gemini API key or pick Local models in Settings under Integrations first");
       return;
     }
     transcribe.mutate(song.id, {
@@ -80,7 +81,7 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
           vocalLanguage: t.language || f.vocalLanguage,
           title: t.title && song.kind === "upload" ? t.title : f.title,
         }));
-        toast.success(t.confidence === "low" ? "Lyrics transcribed, Gemini was unsure about some lines" : "Lyrics transcribed, hit Save to keep them");
+        toast.success(t.confidence === "low" ? "Lyrics transcribed, some lines may need a look" : "Lyrics transcribed, hit Save to keep them");
       },
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not transcribe the lyrics"),
     });
@@ -131,7 +132,7 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
             </label>
             <div className="flex items-center gap-3">
               <span className="text-xs text-foreground-tertiary">{form.instrumental ? "Instrumental" : `${form.lyrics.length}/7500`}</span>
-              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={hasKey ? "Listen to the song again with Gemini and rewrite the lyrics" : "Needs a Gemini API key in Settings"} className="gap-1.5 px-2.5">
+              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "local" ? "Listen to the song again with the local models and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Needs Gemini or the local models in Settings"} className="gap-1.5 px-2.5">
                 {transcribe.isPending ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} strokeWidth={2} />}
                 {transcribe.isPending ? "Listening" : "Retranscribe"}
               </Button>
