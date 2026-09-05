@@ -93,8 +93,10 @@ export function TierCards({
   );
 }
 
-export function QualityChips({ value, onChange, options }: { value: ModelQuality; onChange: (v: ModelQuality) => void; options: ModelQuality[] }) {
-  const sorted = modelQualities.filter((quality) => options.includes(quality));
+export function QualityChips<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: T[] }) {
+  const known = modelQualities.filter((quality) => (options as string[]).includes(quality));
+  const extra = options.filter((quality) => !(modelQualities as readonly string[]).includes(quality));
+  const sorted = [...known, ...extra] as T[];
   return (
     <div className="flex flex-wrap gap-1.5">
       {sorted.map((quality) => (
