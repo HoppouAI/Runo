@@ -58,3 +58,10 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - thinking is turned off with a JinjaTemplateChatWrapper when the gguf chat template mentions enable_thinking, output is constrained by LlamaJsonSchemaGrammar with the same JSON schemas the Gemini client sends
 - external mode posts schema constrained JSON to any OpenAI compatible /v1/chat/completions and lists models from /v1/models, settings fields: localMode, assistModel, assistQuality, localEndpoint, localApiKey, localModel
 - the dev shell exports LD_LIBRARY_PATH (libstdc++, vulkan loader, cudart, cublas, driver) so the prebuilt CUDA addon loads on NixOS
+
+## Transcription
+- uploads and Retranscribe dispatch through transcriptionProvider(settings) from shared (auto means Gemini with a key, the engine without), local lives in transcribe/local.ts
+- the whisper worker (transcribe/whisper.ts spawns whisper-worker.mjs, the kutalia addon dir joins LD_LIBRARY_PATH on linux) runs per job on Vulkan with the silero VAD and max_len 50, a hard 15 minute timeout
+- near wordless audio returns instrumental without the LLM, transcript chunks merge back into phrases (transcribe/local.ts mergeChunks), then the assist model sections them through sectionSchema in transcribe/prompt.ts, minItems forces content and weak or broken answers retry once
+- whisper models are the whisperModels catalog in shared (Turbo default, Small), files land in models/ from ggerganov/whisper.cpp with the silero detector from ggml-org/whisper-vad, POST /api/assist/whisper downloads them
+- ffmpeg.ts encodes mp3s through temp files: the bundled ffmpeg-static corrupts audio when re encoding an mp3 to a pipe, uploads were stored degraded before, wav pipe outputs are unaffected

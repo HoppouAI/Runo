@@ -100,10 +100,19 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - Verified live: Gemma 4 E4B Q4_0 expands a style prompt in about four seconds and writes full tagged lyrics, Qwen3 14B writes the best lyrics of the set, external llama.cpp with Qwen3 14B round trips through the API. Gemma served by a llama.cpp server can answer lazily, the retry and the error message cover it.
 
 ### later
-- [ ] local transcription with whisper (VAD plus GPU, sectioning through the assist model), a transcription provider row in Integrations
 - [ ] song recognition for uploads through Chromaprint and AcoustID
 - [ ] vocal separation before transcription for accuracy
 - [ ] per language singing finetunes when a credible multilingual one appears
+
+## Phase 12: local transcription
+- [x] transcription provider setting (Automatic, built in analysis, Gemini, local models), Automatic keeps the old behavior exactly, the Gemini path untouched
+- [x] whisper worker through the prebuilt kutalia addon, spawned per job with the addon dir on the loader path, GPU through Vulkan, silero VAD against invented lines, a hard 15 minute timeout
+- [x] transcription model catalog (Turbo default, Small) with downloads into models/ through the shared downloader, the voice detector rides along automatically
+- [x] heard lines merge back into phrases, the writing helper model turns them into sections through a forced schema (minItems, one retry on weak or broken answers, near wordless audio counts as instrumental)
+- [x] retranscribe route and upload ingest both dispatch per provider, with provider aware toasts and progress
+- [x] integrations tab: a Transcription provider row and transcription model cards
+- [x] fix pre existing ffmpeg pipe corruption: mp3 re encodes go through temp files now, uploads used to be stored degraded
+- Verified live: an uploaded song transcribes into real sectioned English lyrics in about 30 seconds on the 4090 (whisper turbo on Vulkan plus Gemma 4 E4B sectioning), an instrumental render comes back as [Instrumental], a sparse vocal render with a half second chop counts as instrumental, the retranscribe route round trips on a clean stored file.
 
 ## Phase 11: loras
 - [x] LoRAs tab in the Library: cards with family badge (2B or XL read from the safetensors header), rank, size, layout, favorites, notes, delete with confirm, Rescan, Add LoRA dialog (drop or browse .safetensors and zips, HuggingFace repo or file link through the chunked downloader, folder path with copy)
