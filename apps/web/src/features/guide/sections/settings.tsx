@@ -12,13 +12,6 @@ export function SettingsSection() {
             { term: "MP3 quality", body: "128 to 320 kbps for the playback files. Higher is bigger on disk. WAV downloads are always lossless regardless." },
           ]}
         />
-        <P>The <Ui>Writing helpers</Ui> rows underneath pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics box.</P>
-        <Terms
-          rows={[
-            { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
-            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved on the Integrations tab." },
-          ]}
-        />
       </GuideSection>
 
       <GuideSection title="Models" body="Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
@@ -37,13 +30,16 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Integrations" body="Optional connections to outside services. Nothing here is required.">
+      <GuideSection title="Integrations" body="Who writes for you, plus optional outside services. Nothing here is required.">
+        <P>
+          The <Ui>Writing helpers</Ui> rows at the top pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics box. The options are the built in composer, Gemini with a key saved below, or a local model set up below.
+        </P>
         <Terms
           rows={[
-            {
-              term: "Gemini",
-              body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, with the real title when the song is recognised. Also powers Retranscribe in Song Details, and the Enhance and Write lyrics helpers when you pick Gemini for them on the General tab. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent.",
-            },
+            { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
+            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved below." },
+            { term: "Local model", body: "Runs a language model right on your machine, nothing leaves your computer. Follows requests closely like Gemini. Pick one of the model cards and a quality, the file downloads into the models folder, then loads onto your GPU the first time a helper needs it and frees its memory after five minutes idle. Or point at your own LM Studio, Ollama or llama.cpp server: save the address, an optional key, and pick the model from the list." },
+            { term: "Gemini key", body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, with the real title when the song is recognised. Also powers Retranscribe in Song Details. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent." },
           ]}
         />
       </GuideSection>
