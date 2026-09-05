@@ -1,4 +1,11 @@
-import { coverRanges, ditFile, lmFileFor, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
+import { coverRanges, ditFile, lmFileFor, loraDisplayName, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type LoraFamily, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
+
+export type LoraRef = { id: string; family: LoraFamily };
+
+const familyModels: Record<"2b" | "xl", string> = {
+  "2b": "Fast, Quality or Studio",
+  xl: "one of the XL models",
+};
 
 const genderTag: Record<CreateRequest["vocalGender"], string> = {
   any: "",
@@ -38,6 +45,17 @@ function round2(n: number) {
   return Math.round(n * 100) / 100;
 }
 
+function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
+  if (!req.lora || !lora) return plan;
+  const family = tierInfo[plan.tier].family;
+  if (lora.family !== "unknown" && lora.family !== family) {
+    throw new PlanError(`${loraDisplayName(lora.id)} was trained for the ${lora.family === "xl" ? "XL" : "2B"} sound models, pick ${familyModels[lora.family]} or drop the LoRA`);
+  }
+  plan.base.adapter = lora.id;
+  plan.base.adapter_scale = round2(req.lora.scale / 100);
+  return plan;
+}
+
 function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequest, settings: Settings) {
   const influence = req.audioInfluence / 100;
   const style = req.styleInfluence / 100;
@@ -68,7 +86,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings) {
   base.use_cot_caption = a.useCotCaption;
 }
 
-export function planCreate(req: CreateRequest, settings: Settings, source: Song | null): Plan {
+export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierInfo[tier];
   const clips = Math.min(4, Math.max(1, req.clips ?? settings.clipsPerCreate));
@@ -103,8 +121,8 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     lyrics,
     instrumental: req.instrumental,
   };
-  if (!req.audio || !source) return plan;
-  return applyAudioMode(plan, req, source, settings);
+  if (!req.audio || !source) return applyLora(plan, req, lora);
+  return applyLora(applyAudioMode(plan, req, source, settings), req, lora);
 }
 
 function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings): Plan {

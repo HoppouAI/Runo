@@ -15,6 +15,7 @@ import { storageRoutes } from "./storage";
 import { assistRoutes } from "./assist";
 import { styleRoutes } from "./styles";
 import { editRoutes } from "./edits";
+import { loraRoutes } from "./loras";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -34,5 +35,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/assist", assistRoutes(ctx));
   api.route("/styles", styleRoutes(ctx));
   api.route("/edits", editRoutes(ctx));
+  api.route("/loras", loraRoutes(ctx));
   return api;
 }

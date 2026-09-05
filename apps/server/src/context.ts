@@ -7,6 +7,7 @@ import { WorkspacesRepo } from "./db/repos/workspaces";
 import { PlaylistsRepo } from "./db/repos/playlists";
 import { VoicesRepo } from "./db/repos/voices";
 import { StylesRepo } from "./db/repos/styles";
+import { LorasRepo } from "./db/repos/loras";
 import { EventBus } from "./events";
 import { EngineSupervisor } from "./engine/supervisor";
 import { Pipeline } from "./engine/pipeline";
@@ -15,6 +16,7 @@ import { ProgressTracker } from "./engine/progress";
 import { Downloader } from "./setup/downloads";
 import { refreshAvailability } from "./setup/availability";
 import { Assist } from "./assist/assist";
+import { LoraService } from "./loras/service";
 
 export type AppContext = {
   db: Db;
@@ -32,6 +34,7 @@ export type AppContext = {
   ingest: Ingest;
   downloader: Downloader;
   assist: Assist;
+  loras: LoraService;
 };
 
 export function createContext(): AppContext {
@@ -53,7 +56,8 @@ export function createContext(): AppContext {
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const assist = new Assist(engine, settings);
+  const loras = new LoraService(new LorasRepo(db), engine, downloader);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, progress, pipeline, ingest, downloader, assist };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, progress, pipeline, ingest, downloader, assist, loras };
 }

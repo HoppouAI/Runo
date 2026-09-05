@@ -17,6 +17,7 @@ const folders: FolderSpec[] = [
   { key: "logs", label: "Logs", body: "Engine output for bug reports", path: paths.logs, clearable: true },
   { key: "tmp", label: "Temporary files", body: "Scratch space, safe to clear when nothing is running", path: paths.tmp, clearable: true },
   { key: "models", label: "Models", body: "Downloaded sound models and composers", path: config.modelsDir, clearable: false },
+  { key: "adapters", label: "LoRAs", body: "Style adapters that steer the sound model", path: config.adaptersDir, clearable: false },
   { key: "engine", label: "Engine", body: "The music engine binaries", path: paths.engine, clearable: false },
 ];
 

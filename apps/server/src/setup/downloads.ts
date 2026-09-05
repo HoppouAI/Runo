@@ -96,7 +96,7 @@ export class Downloader {
       if (existsSync(it.dest)) unlinkSync(it.dest);
       renameSync(part, it.dest);
       this.update(it, { state: "done", received: statSync(it.dest).size, bytes: statSync(it.dest).size });
-      if (it.id.startsWith("model:")) this.onModelDone();
+      if (it.id.startsWith("model:") || it.id.startsWith("lora:")) this.onModelDone();
     } catch (err) {
       const message = signal.aborted ? "cancelled" : err instanceof Error ? err.message : String(err);
       this.update(it, { state: signal.aborted ? "skipped" : "error", error: message });

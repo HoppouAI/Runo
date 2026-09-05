@@ -21,6 +21,7 @@ export type TierInfo = {
   label: string;
   blurb: string;
   dit: string;
+  family: "2b" | "xl";
   steps: number;
   turbo: boolean;
   stems: boolean;
@@ -33,6 +34,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Fast",
     blurb: "8 step turbo model, a full song in seconds",
     dit: "acestep-v15-turbo",
+    family: "2b",
     steps: 8,
     turbo: true,
     stems: false,
@@ -43,6 +45,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Quality",
     blurb: "50 step model, cleaner mixes and vocals",
     dit: "acestep-v15-sft",
+    family: "2b",
     steps: 50,
     turbo: false,
     stems: false,
@@ -53,6 +56,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Fast",
     blurb: "4B turbo model, richer sound, needs more VRAM",
     dit: "acestep-v15-xl-turbo",
+    family: "xl",
     steps: 8,
     turbo: true,
     stems: false,
@@ -63,6 +67,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Blend",
     blurb: "Community merge of XL Fast and XL Quality, 8 steps with more detail",
     dit: "acestep-v15-xl-sftturbo50",
+    family: "xl",
     steps: 8,
     turbo: true,
     stems: false,
@@ -73,6 +78,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Quality",
     blurb: "4B 50 step model, best audio quality",
     dit: "acestep-v15-xl-sft",
+    family: "xl",
     steps: 50,
     turbo: false,
     stems: false,
@@ -83,6 +89,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Studio",
     blurb: "Base model that powers stems and layering",
     dit: "acestep-v15-base",
+    family: "2b",
     steps: 50,
     turbo: false,
     stems: true,
@@ -93,6 +100,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Studio",
     blurb: "4B base model, follows covers closest and powers stems, slowest",
     dit: "acestep-v15-xl-base",
+    family: "xl",
     steps: 50,
     turbo: false,
     stems: true,

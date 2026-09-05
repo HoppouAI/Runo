@@ -99,6 +99,14 @@ CREATE TABLE IF NOT EXISTS saved_styles (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS loras (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  favorite INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS uploads (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

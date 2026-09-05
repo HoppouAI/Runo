@@ -88,3 +88,10 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] install detection per family with installed quality labels on the model cards, download warnings and buttons follow the selected quality
 - [x] generation falls back to the nearest coarser installed quality with a toast when the selected file is missing
 - [x] verified on the 4090: xl-quality BF16 renders in about 31 s at 14.6 GB peak (Q8_0 was 20 s at 11.2 GB), fallback confirmed with a missing composer quality
+
+## Phase 11: loras
+- [x] LoRAs tab in the Library: cards with family badge (2B or XL read from the safetensors header), rank, size, layout, favorites, notes, delete with confirm, Rescan, Add LoRA dialog (drop or browse .safetensors and zips, HuggingFace repo or file link through the chunked downloader, folder path with copy)
+- [x] server: `loras/scan.ts` reads headers only, `loras/import.ts` handles uploads and zips of PEFT folders, `loras/fetch.ts` resolves HuggingFace trees (PEFT root, loose files, one level of folders), `LoraService` merges scan + sqlite meta + engine adapter list, restarts the engine when the folder changes
+- [x] Create: LoRA row under More Options with a picker dialog (mismatched family greyed out), LoRA Strength 0 to 150 mapped to adapter_scale, sticky between sessions, works for covers, extends and stems too, 400 with a plain message on a family mismatch or a missing file
+- [x] songs keep the LoRA in their request, shown in the details panel and song page, Reuse Prompt restores it
+- [ ] LoRA training from a playlist
