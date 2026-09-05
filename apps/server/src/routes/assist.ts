@@ -1,9 +1,11 @@
 import { Hono } from "hono";
-import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, RemoteModels } from "@opensuno/shared";
+import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, RemoteModels, WhisperBody } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
-import { assistModelItems, installedAssistQualities } from "../setup/manifest";
+import { assistModelItems, installedAssistQualities, installedWhisperModels, vadModelInstalled, whisperModelItems } from "../setup/manifest";
 import { remoteModelList } from "../assist/remote";
+
+const isManagedItem = (item: { id: string }) => item.id.startsWith("assist:") || item.id.startsWith("whisper:");
 
 export function assistRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -19,12 +21,14 @@ export function assistRoutes(ctx: AppContext) {
   });
 
   app.get("/models", (c) => {
-    const downloads = ctx.downloader.items().filter((item) => item.id.startsWith("assist:"));
+    const downloads = ctx.downloader.items().filter(isManagedItem);
     const state: AssistState = {
       installed: installedAssistQualities(),
       downloads,
       downloading: downloads.some((item) => item.state === "downloading" || item.state === "pending"),
       loaded: ctx.local.loaded(),
+      whisperInstalled: installedWhisperModels(),
+      vadInstalled: vadModelInstalled(),
     };
     return c.json(state);
   });
@@ -35,7 +39,16 @@ export function assistRoutes(ctx: AppContext) {
     if (items.length === 0) badRequest("Unknown assist model or quality");
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(items);
-    return c.json({ items: ctx.downloader.items().filter((item) => item.id.startsWith("assist:")) });
+    return c.json({ items: ctx.downloader.items().filter(isManagedItem) });
+  });
+
+  app.post("/whisper", async (c) => {
+    const body = await parseBody(c, WhisperBody);
+    const items = whisperModelItems(body.model);
+    if (items.length === 0) badRequest("Unknown transcription model");
+    ctx.downloader.clearFinished();
+    ctx.downloader.enqueue(items);
+    return c.json({ items: ctx.downloader.items().filter(isManagedItem) });
   });
 
   app.get("/remote-models", async (c) => {

@@ -37,6 +37,7 @@ type GenerateInput = {
   schema: unknown;
   temperature: number;
   maxTokens: number;
+  contextSize?: number;
   signal?: AbortSignal;
 };
 
@@ -59,7 +60,7 @@ export class LocalLlama {
     const wrapper = this.chatWrapper;
     if (!model || !llama) throw new AssistError("The local model is not loaded");
     const grammar = new LlamaJsonSchemaGrammar(llama, input.schema as unknown as ConstructorParameters<typeof LlamaJsonSchemaGrammar>[1]);
-    const context = await model.createContext({ contextSize: 4096 });
+    const context = await model.createContext({ contextSize: input.contextSize ?? 4096 });
     try {
       const session = new LlamaChatSession({ contextSequence: context.getSequence(), systemPrompt: input.system, ...(wrapper ? { chatWrapper: wrapper } : {}) });
       return await session.prompt(input.user, { grammar, temperature: input.temperature, maxTokens: input.maxTokens, signal: input.signal });
@@ -179,17 +180,18 @@ function weakLyrics(lyrics: string) {
   return lines.length < 4;
 }
 
-type LocalJsonInput<T> = {
+export type LocalJsonInput<T> = {
   system: string;
   user: string;
   schema: unknown;
   shape: ZodType<T>;
   temperature: number;
   maxTokens: number;
+  contextSize?: number;
   signal?: AbortSignal;
 };
 
-async function localJson<T>(settings: Settings, local: LocalLlama, input: LocalJsonInput<T>): Promise<{ data: T; model: string }> {
+export async function localJson<T>(settings: Settings, local: LocalLlama, input: LocalJsonInput<T>): Promise<{ data: T; model: string }> {
   if (settings.localMode === "external") {
     if (!settings.localEndpoint.trim()) throw new AssistError("Add the address of your local server below first, like http://127.0.0.1:1234/v1");
     const model = settings.localModel.trim();
@@ -218,6 +220,7 @@ async function localJson<T>(settings: Settings, local: LocalLlama, input: LocalJ
     schema: input.schema,
     temperature: input.temperature,
     maxTokens: input.maxTokens,
+    contextSize: input.contextSize,
     signal: input.signal,
   });
   return { data: parseAnswer(text, input.shape), model: `${info.label} ${quality}` };

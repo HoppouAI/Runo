@@ -55,9 +55,9 @@ export function createContext(): AppContext {
   const progress = new ProgressTracker(events);
   const engine = new EngineSupervisor(events, settings, progress);
   const pipeline = new Pipeline(engine, events, songs, jobs, progress);
-  const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
-  const downloader = new Downloader(events, () => engine.modelsChanged());
   const local = new LocalLlama();
+  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local);
+  const downloader = new Downloader(events, () => engine.modelsChanged());
   const assist = new Assist(engine, settings, local);
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   void refreshAvailability();

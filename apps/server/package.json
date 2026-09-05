@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",
+    "@kutalia/whisper-node-addon": "^1.1.0",
     "@opensuno/shared": "workspace:*",
     "fflate": "^0.8.3",
     "ffmpeg-static": "^5.3.0",

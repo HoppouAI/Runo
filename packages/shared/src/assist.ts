@@ -91,6 +91,8 @@ export const AssistState = z.object({
   downloads: z.array(DownloadItem),
   downloading: z.boolean(),
   loaded: z.boolean(),
+  whisperInstalled: z.array(z.string()),
+  vadInstalled: z.boolean(),
 });
 export type AssistState = z.infer<typeof AssistState>;
 

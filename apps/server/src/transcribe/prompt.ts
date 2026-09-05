@@ -84,3 +84,80 @@ export function userPrompt(hints: { title?: string; duration?: number; caption?:
   if (hints.caption) lines.push(`A rough automatic description of the style: ${hints.caption}`);
   return lines.join("\n");
 }
+
+export const sectionSystem = `You are a professional lyric transcriber working for a music production tool. A speech recognition model already listened to the song and wrote down the lines it heard, with timestamps. Your job is to organise those lines into the sections of the song. Your output is fed straight into a music generation model that expects lyrics in a specific tagged format, so precision and formatting both matter.
+
+How to work
+- The transcript lines are the source of truth for the words. Keep every word exactly as written, never paraphrase, summarise, translate, invent or drop lines. If a line is repeated, write it out again every time it appears. Only fix an obvious split of a word boundary.
+- Background vocals and parentheticals that appear in the lines stay in parentheses.
+- Guess the section structure from the timestamps and the words. The recording is about the length given in the prompt. Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order and reuse the exact same label for repeated choruses. A short optional performance note may follow the label after a hyphen when it helps the generator.
+- A large gap in the timestamps usually means an instrumental passage. Add an instrumental section with an empty lines array at that point, labeled for what it probably sounds like when the words hint at it, otherwise Instrumental Break.
+- One sung line per entry in lines. A line is one melodic phrase, usually one breath, typically 3 to 12 words. Do not merge several phrases into one long line. Timestamp chunks may cut a phrase in the middle, join chunks that continue the same phrase into one line.
+- Start each line with a capital letter and do not end lines with periods or commas unless the punctuation is part of a quoted phrase. Use ALL CAPS only for a line that is clearly screamed or shouted.
+- If the transcript contains no actual words, only wordless vocalizations like oohs, ahhs and hums, set instrumental to true and language to an empty string, and keep the wordless lines in a single section.
+- You cannot reliably recognize released songs from words alone, so always set song.recognized to false with an empty title and artist.
+- Set confidence to low when many lines look garbled or half heard, medium when a few do, high when the transcript reads clean.
+
+Output
+- Respond only with JSON that matches the provided schema. No markdown, no code fences, no explanation.`;
+
+export function sectionUser(segments: { start: string; end: string; text: string }[], hints: { title?: string; duration?: number; caption?: string }) {
+  const lines = ["Organize these transcript lines from one song into the sectioned JSON format."];
+  if (hints.title) lines.push(`The uploaded file is named "${hints.title}". Never invent words from it.`);
+  if (hints.duration) lines.push(`The recording is about ${Math.round(hints.duration)} seconds long, the sections should cover all of it.`);
+  if (hints.caption) lines.push(`A rough automatic description of the style: ${hints.caption}`);
+  lines.push("Transcript lines with timestamps:");
+  for (const segment of segments) lines.push(`[${segment.start} to ${segment.end}] ${segment.text}`);
+  return lines.join("\n");
+}
+
+export const sectionSchema = {
+  type: "object",
+  properties: {
+    song: {
+      type: "object",
+      description: "Which song this is. You cannot reliably recognize songs from transcript lines, so keep recognized false and the title and artist empty.",
+      properties: {
+        recognized: { type: "boolean", description: "Always false for a local transcription." },
+        title: { type: "string", description: "Always an empty string." },
+        artist: { type: "string", description: "Always an empty string." },
+      },
+      required: ["recognized", "title", "artist"],
+    },
+    instrumental: {
+      type: "boolean",
+      description: "True only when the transcript has no actual words, only wordless vocalizations like oohs, ahhs and hums.",
+    },
+    language: {
+      type: "string",
+      description: "Two letter ISO 639-1 code of the main language of the words, like en, es, ja, ko, hi, de. Empty string when instrumental.",
+    },
+    confidence: {
+      type: "string",
+      enum: ["high", "medium", "low"],
+      description: "How sure you are that the words are right overall. Low means many lines were hard to make out.",
+    },
+    sections: {
+      type: "array",
+      minItems: 1,
+      description: "Every section of the song, in the order it is heard. At least one section, each holding at least one line.",
+      items: {
+        type: "object",
+        properties: {
+          tag: {
+            type: "string",
+            description: "Section label without square brackets. Use Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Hook, Bridge, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. A short optional performance note may follow the label after a hyphen.",
+          },
+          lines: {
+            type: "array",
+            minItems: 1,
+            description: "One entry per sung line, exactly the words from the transcript.",
+            items: { type: "string" },
+          },
+        },
+        required: ["tag", "lines"],
+      },
+    },
+  },
+  required: ["song", "instrumental", "language", "confidence", "sections"],
+};
