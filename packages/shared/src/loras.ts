@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-export const loraFamilies = ["2b", "xl", "unknown"] as const;
+export const loraFamilies = ["2b", "xl", "v1", "unknown"] as const;
 export const LoraFamily = z.enum(loraFamilies);
 export type LoraFamily = z.infer<typeof LoraFamily>;
 
 export const loraFamilyLabels: Record<LoraFamily, string> = {
   "2b": "2B",
   xl: "XL",
+  v1: "1.0",
   unknown: "Unknown",
 };
 

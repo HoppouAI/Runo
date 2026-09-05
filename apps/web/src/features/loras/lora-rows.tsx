@@ -29,7 +29,8 @@ export function LoraRows() {
   const family = tierInfo[settings.data?.modelTier ?? "fast"].family;
   const picked = lora ? (list.data?.loras ?? []).find((l) => l.id === lora.id) ?? null : null;
   const missing = !!lora && !!list.data && !picked;
-  const wrong = !!picked && picked.family !== "unknown" && picked.family !== family;
+  const old = picked?.family === "v1";
+  const wrong = !!picked && !old && picked.family !== "unknown" && picked.family !== family;
 
   const choose = (l: Lora) => {
     set({ lora: { id: l.id, scale: lora?.scale ?? loraScaleDefault } });
@@ -57,6 +58,7 @@ export function LoraRows() {
         </div>
       </Row>
       {missing && <p className="-mt-1 px-1 text-xs text-accent-warning">That LoRA is gone from the folder, pick another one or remove it.</p>}
+      {old && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for ACE-Step 1.0 and the engine only runs 1.5 models. Pick another LoRA before creating.</p>}
       {wrong && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {loraFamilyLabels[family]}. Switch the model or the LoRA before creating.</p>}
       {lora && (
         <SliderRow
