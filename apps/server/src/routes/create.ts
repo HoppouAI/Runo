@@ -5,6 +5,7 @@ import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type Plan } from "../engine/mapping";
 import { readLatent, readVoiceRef } from "../audio/files";
+import { resolveInstalledModel } from "../setup/manifest";
 import type { AudioParts } from "../engine/client";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
@@ -78,6 +79,7 @@ export function createRoutes(ctx: AppContext) {
     if (!String(plan.base.caption ?? "").trim()) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
+    plan = resolvePlanModels(ctx, plan);
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     const jobId = newId();
     const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i));
@@ -93,4 +95,12 @@ export function createRoutes(ctx: AppContext) {
   });
 
   return app;
+}
+
+function resolvePlanModels(ctx: AppContext, plan: Plan): Plan {
+  const synth = resolveInstalledModel(String(plan.base.synth_model));
+  const lm = resolveInstalledModel(String(plan.base.lm_model));
+  if (synth === plan.base.synth_model && lm === plan.base.lm_model) return plan;
+  ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
+  return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
 }

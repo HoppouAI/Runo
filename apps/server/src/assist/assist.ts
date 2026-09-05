@@ -1,7 +1,8 @@
-import { AceRequest, lmFile, type AceRequestInput, type EnhanceRequest, type EnhanceResult, type LyricsRequest, type LyricsResult, type Settings } from "@opensuno/shared";
+import { AceRequest, lmFileFor, type AceRequestInput, type EnhanceRequest, type EnhanceResult, type LyricsRequest, type LyricsResult, type Settings } from "@opensuno/shared";
 import type { EngineSupervisor } from "../engine/supervisor";
 import type { SettingsRepo } from "../db/repos/settings";
 import { generateJson } from "../gemini/client";
+import { resolveInstalledModel } from "../setup/manifest";
 import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";
 
 export class AssistError extends Error {}
@@ -57,7 +58,8 @@ export class Assist {
     this.engine.setBusy(true);
     try {
       const client = this.engine.client;
-      const id = await client.submitLm({ ...req, lm_model: `${lmFile[settings.lmSize]}.gguf` });
+      const lmModel = resolveInstalledModel(`${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`);
+      const id = await client.submitLm({ ...req, lm_model: lmModel });
       const status = await client.wait(id, { signal });
       if (status !== "done") throw new AssistError(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
       const [filled] = await client.resultJson<unknown[]>(id);
