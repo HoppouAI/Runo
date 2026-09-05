@@ -1,11 +1,14 @@
 import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { songAudioUrl } from "@/lib/format";
 import { onServerEvent } from "@/lib/use-server-events";
+import { songKeys } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 
 export function useAudioElement() {
   const ref = useRef<HTMLAudioElement | null>(null);
+  const client = useQueryClient();
   const current = usePlayer((s) => s.queue[s.index] ?? null);
   const playing = usePlayer((s) => s.playing);
   const volume = usePlayer((s) => s.volume);
@@ -54,10 +57,13 @@ export function useAudioElement() {
       audio.load();
       if (countedRef.current !== current.id) {
         countedRef.current = current.id;
-        void api.post(`/songs/${current.id}/play`).catch(() => undefined);
+        void api
+          .post(`/songs/${current.id}/play`)
+          .then(() => client.invalidateQueries({ queryKey: songKeys.all }))
+          .catch(() => undefined);
       }
     }
-  }, [current]);
+  }, [current, client]);
 
   useEffect(() => {
     const audio = ref.current;

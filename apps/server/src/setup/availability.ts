@@ -12,7 +12,7 @@ import {
 const treeUrl = "https://huggingface.co/api/models/Serveurperso/ACE-Step-1.5-GGUF/tree/main";
 
 const filePattern =
-  /^(acestep-v15-(turbo|sft|base|xl-turbo|xl-sft)|acestep-5Hz-lm-(0\.6B|1\.7B|4B)|Qwen3-Embedding-0\.6B|vae)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)$/;
+  /^(acestep-v15-(turbo|sft|base|xl-turbo|xl-sftturbo50|xl-sft|xl-base)|acestep-5Hz-lm-(0\.6B|1\.7B|4B)|Qwen3-Embedding-0\.6B|vae)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)$/;
 
 const knownBytes: Record<string, number> = {
   "acestep-v15-turbo-BF16": 4791642080,
@@ -40,6 +40,16 @@ const knownBytes: Record<string, number> = {
   "acestep-v15-xl-sft-Q5_K_M": 3527566432,
   "acestep-v15-xl-sft-Q6_K": 4098812960,
   "acestep-v15-xl-sft-Q8_0": 5305828704,
+  "acestep-v15-xl-sftturbo50-BF16": 9978530816,
+  "acestep-v15-xl-sftturbo50-Q4_K_M": 2989922720,
+  "acestep-v15-xl-sftturbo50-Q5_K_M": 3527566496,
+  "acestep-v15-xl-sftturbo50-Q6_K": 4098813024,
+  "acestep-v15-xl-sftturbo50-Q8_0": 5305828768,
+  "acestep-v15-xl-base-BF16": 9978530784,
+  "acestep-v15-xl-base-Q4_K_M": 2989922656,
+  "acestep-v15-xl-base-Q5_K_M": 3527566432,
+  "acestep-v15-xl-base-Q6_K": 4098812960,
+  "acestep-v15-xl-base-Q8_0": 5305828704,
   "acestep-5Hz-lm-0.6B-BF16": 1331108128,
   "acestep-5Hz-lm-0.6B-Q8_0": 709846656,
   "acestep-5Hz-lm-1.7B-BF16": 3713827104,

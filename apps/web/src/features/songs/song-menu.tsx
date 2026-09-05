@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { AudioLines, Download, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RotateCcw, Scissors, Sparkles, StepForward, TextCursorInput, Trash2, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, Download, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Gauge, Layers, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Sparkles, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -11,6 +12,9 @@ import { useCreateStore } from "@/features/create/create-store";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
 import { VoiceDialog } from "@/features/voices/voice-dialog";
+import { GetStemsDialog } from "@/features/stems/get-stems-dialog";
+import { AddStemDialog } from "@/features/stems/add-stem-dialog";
+import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
 
@@ -32,6 +36,10 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [stemsOpen, setStemsOpen] = useState(false);
+  const [addStemOpen, setAddStemOpen] = useState(false);
+  const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse"> | null>(null);
+  const songEdit = useSongEdit();
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
@@ -82,6 +90,18 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Extend", icon: <StepForward />, onClick: remix("extend") },
             { label: "Replace Section", icon: <Scissors />, onClick: remix("replace") },
             { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
+            { type: "separator" },
+            {
+              label: "Reverse",
+              icon: <Rewind />,
+              onClick: () => songEdit.mutate({ songId: song.id, kind: "reverse" }, { onSuccess: (r) => toast.success(`Making ${r.song.title}`), onError: (err) => toast.error(err.message) }),
+            },
+            { label: "Adjust Speed", icon: <Gauge />, onClick: () => setEditKind("speed") },
+            { label: "Fade In", icon: <TrendingUp />, onClick: () => setEditKind("fade-in") },
+            { label: "Fade Out", icon: <TrendingDown />, onClick: () => setEditKind("fade-out") },
+            { type: "separator" },
+            { label: "Get Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
+            { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
           ],
         },
         { type: "separator" },
@@ -134,6 +154,9 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
       <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
       <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
       <VoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
+      <GetStemsDialog song={song} open={stemsOpen} onOpenChange={setStemsOpen} />
+      <AddStemDialog song={song} open={addStemOpen} onOpenChange={setAddStemOpen} />
+      {editKind && <AudioEditDialog song={song} kind={editKind} open onOpenChange={(o) => !o && setEditKind(null)} />}
     </>
   );
 

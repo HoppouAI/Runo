@@ -13,7 +13,9 @@ import { isDirty, useCreateStore } from "./create-store";
 import { AddAudioRow } from "./add-audio";
 import { AudioCard, sourceReady } from "./audio-card";
 import { MoreOptionsCard } from "./more-options";
-import { DescriptionCard, LyricsCard, StylesCard } from "./text-cards";
+import { DescriptionCard } from "./text-cards";
+import { LyricsCard } from "./lyrics-card";
+import { StylesCard } from "./styles-card";
 import { VoiceSlot } from "@/features/voices/voice-slot";
 
 const modeTabs: { value: CreateMode; label: string }[] = [

@@ -30,11 +30,11 @@ function influenceLabel(v: number) {
 }
 
 function audioLabel(v: number) {
-  if (v < 20) return "Barely there";
-  if (v < 40) return "Subtle";
+  if (v < 20) return "Reimagined";
+  if (v < 40) return "Loose cover";
   if (v < 60) return "Balanced";
   if (v < 80) return "Faithful";
-  return "Almost a remaster";
+  return "Close to the original";
 }
 
 const minDuration = 30;
@@ -118,7 +118,7 @@ export function MoreOptionsCard() {
         </Row>
         <SliderRow label="Weirdness" hint="How adventurous the composer gets with structure and lyrics" value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
         <SliderRow label="Style Influence" hint="How strictly the sound follows your style prompt" value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
-        {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps only the rough structure, high keeps the melody and feel, top end starts from the original mix" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
+        {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
         {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
       </div>
     </ResizableCard>

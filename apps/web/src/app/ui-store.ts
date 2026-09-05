@@ -1,11 +1,13 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Song } from "@opensuno/shared";
 
 type UiState = {
   sidebarCollapsed: boolean;
   workspacesCollapsed: boolean;
   queueOpen: boolean;
   detailsOpen: boolean;
+  detailsSong: Song | null;
   createFormWidth: number;
   detailsWidth: number;
   toggleSidebar: () => void;
@@ -14,6 +16,8 @@ type UiState = {
   setQueueOpen: (open: boolean) => void;
   toggleDetails: () => void;
   setDetailsOpen: (open: boolean) => void;
+  showDetails: (song: Song) => void;
+  clearDetailsSong: () => void;
   setCreateFormWidth: (width: number) => void;
   setDetailsWidth: (width: number) => void;
 };
@@ -25,6 +29,7 @@ export const useUi = create<UiState>()(
       workspacesCollapsed: false,
       queueOpen: false,
       detailsOpen: true,
+      detailsSong: null,
       createFormWidth: 450,
       detailsWidth: 300,
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
@@ -32,7 +37,9 @@ export const useUi = create<UiState>()(
       toggleQueue: () => set((s) => ({ queueOpen: !s.queueOpen })),
       setQueueOpen: (queueOpen) => set({ queueOpen }),
       toggleDetails: () => set((s) => ({ detailsOpen: !s.detailsOpen, queueOpen: false })),
-      setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
+      setDetailsOpen: (detailsOpen) => set(detailsOpen ? { detailsOpen } : { detailsOpen, detailsSong: null }),
+      showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, queueOpen: false }),
+      clearDetailsSong: () => set({ detailsSong: null }),
       setCreateFormWidth: (createFormWidth) => set({ createFormWidth }),
       setDetailsWidth: (detailsWidth) => set({ detailsWidth }),
     }),

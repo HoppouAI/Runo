@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { Shell } from "./shell";
 import { CreatePage } from "@/features/create/create-page";
 import { LibraryPage } from "@/features/library/library-page";
+import { GuidePage } from "@/features/guide/guide-page";
 import { SongPage } from "@/features/song/song-page";
 import { PlaylistPage } from "@/features/playlist/playlist-page";
 import { SettingsPage } from "@/features/settings/settings-page";
@@ -16,9 +17,12 @@ export const router = createBrowserRouter([
       { path: "create", Component: CreatePage },
       { path: "library", Component: LibraryPage },
       { path: "library/:tab", Component: LibraryPage },
+      { path: "guide", Component: GuidePage },
+      { path: "guide/:tab", Component: GuidePage },
       { path: "song/:id", Component: SongPage },
       { path: "playlist/:id", Component: PlaylistPage },
       { path: "settings", Component: SettingsPage },
+      { path: "settings/:tab", Component: SettingsPage },
       { path: "setup", Component: SetupPage },
       { path: "*", element: <Navigate to="/create" replace /> },
     ],

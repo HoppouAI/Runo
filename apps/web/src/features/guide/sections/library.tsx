@@ -1,0 +1,111 @@
+import { Bullets, GuideSection, Kbd, Note, P, Path, Table, Terms, Ui } from "../guide-ui";
+
+export function LibrarySection() {
+  return (
+    <>
+      <GuideSection title="Tabs" body="Library is split by what you are looking for. The tab is in the address, so you can bookmark one.">
+        <Terms
+          rows={[
+            { term: <Ui>Songs</Ui>, body: "Every song and upload that is not in the trash. The main view." },
+            { term: <Ui>Playlists</Ui>, body: "Hand made lists. Each tile shows a mosaic of its first four covers and the song count. Search box at the top, New Playlist tile at the start." },
+            { term: <Ui>Workspaces</Ui>, body: "Folders for songs. Picking one selects it and takes you to Create so new songs land there." },
+            { term: <Ui>Voices</Ui>, body: "Saved singers. My Voices and Favorites, sort, search and the Create Voice row." },
+            { term: <Ui>Lyrics</Ui>, body: "Placeholder for lyric drafts. Coming soon." },
+            { term: <Ui>Styles</Ui>, body: "Style prompts you saved from the Create form. Click one to load it into the Styles box and jump to Create, hover to rename or delete, search when the list gets long. The + button saves whatever is in the Styles box right now." },
+            { term: <Ui>History</Ui>, body: "Every Create run with its stage, clip count and how long it took. In progress jobs have a Cancel button, finished ones an Open button." },
+          ]}
+        />
+        <P>
+          The two buttons top right are <Ui>Upload</Ui> (drop a file straight into the library, it becomes an Upload song you can cover) and <Ui>Trash</Ui>, which swaps the list for deleted songs. Trashed songs can be restored or deleted forever, and they are otherwise left alone.
+        </P>
+      </GuideSection>
+
+      <GuideSection title="Finding songs" body="The toolbar above the song list.">
+        <Terms
+          rows={[
+            { term: "Search", body: "Matches title, styles and lyrics." },
+            { term: "Filters", body: "Checkbox menu: Liked, Disliked, Uploads, Full songs, Covers, Remasters, Extensions, Stems, Instrumental, With vocals, plus Hide disliked and Hide stems. The badge on the button counts active filters." },
+            { term: "Sort", body: "Newest, Oldest, Title, Longest, Liked first." },
+            { term: "Quick filters", body: "Liked, Uploads, Covers and Edits pills for one click views." },
+            { term: "Workspace", body: "Folder picker. All workspaces or one." },
+            { term: "Pages", body: "50 songs per page. Type a page number directly in the box." },
+          ]}
+        />
+        <Note kind="tip">Hide disliked is on by default. Thumbs down a song and it disappears from the list without going to the trash, which is the fastest way to prune a big batch.</Note>
+      </GuideSection>
+
+      <GuideSection title="A song row" body="Hover a row to reveal its controls.">
+        <Bullets
+          items={[
+            <>Click the art to play or pause. A shimmering art means it is still rendering.</>,
+            <>Click anywhere else on the row to open that song in the details panel on the right without changing what is playing. Double click plays it. The panel goes back to following the player when you start another song.</>,
+            <>A small pink dot to the left of the art marks songs you have not listened to yet. It disappears the first time the song plays.</>,
+            <>Click the title to open the song page. Hover it for the pencil to rename inline, Enter saves, Escape cancels.</>,
+            <>After the title you see the model tier in small caps, a kind badge (Upload, Cover, Remaster, Extend, Edit, Stem, Layer) and a voice chip when one was used. The line under it is the style prompt, or the error when a song failed.</>,
+            <>Like and dislike thumbs, a download button for the MP3, a Remix button that attaches the song as a cover source, and the three dot menu.</>,
+            <>Right click anywhere on the row for the same menu. A checkbox appears on hover for multi select, shift click picks a whole run of rows.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="The song menu" body="Same menu everywhere: the three dots, right click, the song page and the details panel.">
+        <Table
+          head={["Entry", "Contains", "Notes"]}
+          rows={[
+            ["Remix", "Cover, Reuse Prompt, Voice", "Cover and Voice need a finished song with saved audio. Voice is off for instrumentals. Reuse Prompt loads the song's text and sliders back into Create."],
+            ["Edit", "Extend, Replace Section, Remaster, then Reverse, Adjust Speed, Fade In, Fade Out, then Get Stems, Add Stem", "The first three attach the song and open Create in that mode. The rest run on the spot or open a small dialog, see Covers and edits."],
+            ["Download", "MP3, WAV", "WAV is decoded from the saved engine audio on demand and needs the engine running. A toast tells you when it starts."],
+            ["Manage", "Song Details, Rename, Move to Workspace", "Song Details opens the full editor, see below."],
+            ["Play Next, Add to Queue, Add to Playlist", "", "Queue entries live until you clear them. Add to Playlist can create a new playlist inline."],
+            ["Move to Trash", "", "Undo from the Trash view with Restore."],
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Song Details" body="The editor behind Manage. Everything here is what the engine uses when you cover, extend or remaster the song.">
+        <Terms
+          rows={[
+            { term: "Title, Styles, Lyrics", body: "Free text. Styles is what a Remaster or Extend reads when you leave the Create box empty." },
+            { term: "Instrumental", body: "Marks the song as having no vocals. Voices cannot be made from instrumentals." },
+            { term: "Tempo, Key, Time sig, Language", body: "Musical metadata. Uploads get these from the engine's analysis, generated songs from the composer. Fix them if the analysis was off before covering." },
+            { term: <Ui>Retranscribe</Ui>, body: "Listens to the song again with Gemini and rewrites the lyrics box. Needs a key under Settings, Integrations. Review the result, then Save." },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Selecting many songs">
+        <P>
+          Tick the checkbox on a row (it appears on hover) and a bar floats up at the bottom: <Ui>Like</Ui>, <Ui>Add to playlist</Ui>, <Ui>Move to</Ui> a workspace and <Ui>Trash</Ui>. In the Trash view it offers <Ui>Restore</Ui> and <Ui>Delete forever</Ui>. The x clears the selection, and switching tabs clears it too.
+        </P>
+        <P>
+          To grab a run of songs, tick one, then hold <Kbd>Shift</Kbd> and click another checkbox (or anywhere on its row) above or below. Everything in between gets ticked too. Untick a song and shift click again to clear a run the same way.
+        </P>
+      </GuideSection>
+
+      <GuideSection title="The song page" body="Click any title to open it.">
+        <Bullets
+          items={[
+            <>Big art with a play button, the title (click to rename), duration and model, then the same like, dislike, download and menu controls.</>,
+            <>A source card when the song came from another one, and a Made from this song list underneath for everything you derived from it.</>,
+            <>Tabs for Lyrics and Details. Details lists style, duration, model, tempo, key, time signature, language, seed, plays and when it was made.</>,
+            <>
+              <Ui>Remix/Edit</Ui> attaches the song to Create as a cover source. Use the menu for the other modes.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Playlists and workspaces">
+        <Terms
+          rows={[
+            { term: "Playlists", body: "Ordered lists for listening. Open one to play it top to bottom. Add songs from the song menu or the multi select bar." },
+            { term: "Workspaces", body: "Where songs are stored. Every song is in exactly one. Pick the target in Create under Save to, move songs from the menu or the multi select bar, and filter the Library by workspace." },
+          ]}
+        />
+        <Note kind="info">
+          Trash is per song, not per workspace. Deleting forever removes the audio files from disk too. Check <Path parts={["Settings", "Storage"]} /> to see how much space songs take.
+        </Note>
+      </GuideSection>
+    </>
+  );
+}

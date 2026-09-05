@@ -1,4 +1,4 @@
-import { ditFile, lmFileFor, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type TaskType } from "@opensuno/shared";
+import { coverRanges, ditFile, lmFileFor, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
 
 const genderTag: Record<CreateRequest["vocalGender"], string> = {
   any: "",
@@ -17,7 +17,10 @@ export type Plan = {
   caption: string;
   lyrics: string;
   instrumental: boolean;
+  tracks?: StemTrack[];
 };
+
+export class PlanError extends Error {}
 
 export function captionFor(req: CreateRequest) {
   const main = (req.mode === "simple" ? req.description : req.styles).trim();
@@ -33,6 +36,24 @@ export function lyricsFor(req: CreateRequest) {
 
 function round2(n: number) {
   return Math.round(n * 100) / 100;
+}
+
+function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequest, settings: Settings) {
+  const influence = req.audioInfluence / 100;
+  const style = req.styleInfluence / 100;
+  const adv = settings.advanced;
+  base.audio_cover_strength = round2(coverRanges.context.min + coverRanges.context.span * influence);
+  base.cover_noise_strength = influence === 0 ? 0 : round2(coverRanges.noise.min + coverRanges.noise.span * influence);
+  if (info.turbo) {
+    if (base.cover_noise_strength === 0) return;
+    const wanted = adv.steps > 0 ? adv.steps : info.steps;
+    const shift = adv.shift > 0 ? adv.shift : 3;
+    const level = 1 - base.cover_noise_strength;
+    const kept = level / (shift - (shift - 1) * level);
+    base.inference_steps = Math.min(20, Math.ceil(wanted / kept));
+    return;
+  }
+  if (adv.guidance <= 0) base.guidance_scale = round2(5 + 5 * style);
 }
 
 function applyAdvanced(base: AceRequestInput, settings: Settings) {
@@ -99,10 +120,8 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
   };
   switch (audio.mode) {
     case "cover": {
-      const influence = req.audioInfluence / 100;
       base.task_type = "cover";
-      base.audio_cover_strength = round2(influence);
-      base.cover_noise_strength = influence > 0.6 ? round2(((influence - 0.6) / 0.4) * 0.3) : 0;
+      applyCoverTuning(base, tierInfo[plan.tier], req, settings);
       base.duration = source.duration;
       base.bpm = source.bpm;
       base.keyscale = source.keyscale;
@@ -135,9 +154,47 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.duration = source.duration;
       keepSourceText();
       return { ...plan, kind: "replace", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Edit)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    case "stems": {
+      const tracks = [...new Set(audio.tracks)];
+      if (tracks.length === 0) throw new PlanError("Pick at least one stem");
+      if (!tierInfo[plan.tier].stems) throw new PlanError("Stems need a Studio model, pick one in the dialog or download it under Settings");
+      base.task_type = "extract";
+      base.duration = source.duration;
+      base.caption = source.caption || "full mix";
+      base.lyrics = source.instrumental ? "[Instrumental]" : source.lyrics;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = source.vocalLanguage;
+      return { ...plan, kind: "stem", taskType: "extract", needsLm: false, clips: tracks.length, tracks, title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: source.instrumental };
+    }
+    case "add-stem": {
+      const track = audio.tracks[0];
+      if (!track) throw new PlanError("Pick which part to add");
+      if (!tierInfo[plan.tier].stems) throw new PlanError("Adding a part needs a Studio model, pick one in the dialog or download it under Settings");
+      const vocal = track === "vocals" || track === "backing_vocals";
+      if (!req.styles.trim()) throw new PlanError("Describe the part you want to add");
+      if (vocal && !req.lyrics.trim()) throw new PlanError("Write the lyrics the new vocal should sing");
+      base.task_type = "lego";
+      base.track = track;
+      base.caption = req.styles.trim();
+      base.lyrics = vocal ? req.lyrics.trim() : "[Instrumental]";
+      base.duration = source.duration;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = vocal ? settings.vocalLanguage || source.vocalLanguage : "";
+      if (settings.advanced.shift <= 0) base.shift = 1;
+      if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
+      return { ...plan, kind: "layer", taskType: "lego", needsLm: false, clips: 1, tracks: [track], title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: !vocal };
+    }
     default:
       return plan;
   }
+}
+
+export function stemTitle(source: string, track: StemTrack, layer = false) {
+  return layer ? `${source} (+ ${stemLabels[track]})` : `${source} (${stemLabels[track]})`;
 }
 
 export function titleFrom(lyrics: string, caption: string, fallback: string) {

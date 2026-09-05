@@ -4,13 +4,17 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { DownloadItem } from "@opensuno/shared";
 import type { EventBus } from "../events";
+import { fetchRanges, RangesUnsupported } from "./fetch-ranges";
 
 export class Downloader {
   private queue: DownloadItem[] = [];
   private running = false;
   private abort: AbortController | null = null;
 
-  constructor(private events: EventBus) {}
+  constructor(
+    private events: EventBus,
+    private onModelDone: () => void = () => undefined,
+  ) {}
 
   items() {
     return this.queue;
@@ -68,36 +72,54 @@ export class Downloader {
         this.update(it, { state: "done", received: it.bytes });
         return;
       }
-      const have = existsSync(part) ? statSync(part).size : 0;
-      const resume = have > 0 && have < remote;
-      this.update(it, { state: "downloading", received: resume ? have : 0 });
-      const res = await fetch(it.url, {
-        signal,
-        redirect: "follow",
-        headers: resume ? { range: `bytes=${have}-` } : {},
-      });
-      if (!res.ok || !res.body) throw new Error(`http ${res.status}`);
-      const append = res.status === 206;
-      if (!append && existsSync(part)) unlinkSync(part);
-      let received = append ? have : 0;
+      this.update(it, { state: "downloading", received: 0 });
       let lastEmit = 0;
-      const progress = new TransformStreamCounter((n) => {
-        received += n;
+      const report = (received: number) => {
         const now = Date.now();
         if (now - lastEmit > 250) {
           lastEmit = now;
           this.update(it, { received });
         }
-      });
-      await pipeline(Readable.fromWeb(res.body as never), progress, createWriteStream(part, { flags: append ? "a" : "w" }));
+      };
+      if (remote > 0) {
+        try {
+          await fetchRanges(it.url, part, remote, signal, report);
+        } catch (err) {
+          if (!(err instanceof RangesUnsupported)) throw err;
+          if (existsSync(part)) unlinkSync(part);
+          await this.fetchWhole(it, part, remote, signal, report);
+        }
+      } else {
+        await this.fetchWhole(it, part, remote, signal, report);
+      }
       if (remote > 0 && statSync(part).size !== remote) throw new Error("size mismatch after download");
       if (existsSync(it.dest)) unlinkSync(it.dest);
       renameSync(part, it.dest);
       this.update(it, { state: "done", received: statSync(it.dest).size, bytes: statSync(it.dest).size });
+      if (it.id.startsWith("model:")) this.onModelDone();
     } catch (err) {
       const message = signal.aborted ? "cancelled" : err instanceof Error ? err.message : String(err);
       this.update(it, { state: signal.aborted ? "skipped" : "error", error: message });
     }
+  }
+
+  private async fetchWhole(it: DownloadItem, part: string, remote: number, signal: AbortSignal, report: (received: number) => void) {
+    const have = existsSync(part) ? statSync(part).size : 0;
+    const resume = have > 0 && have < remote;
+    const res = await fetch(it.url, {
+      signal,
+      redirect: "follow",
+      headers: resume ? { range: `bytes=${have}-` } : {},
+    });
+    if (!res.ok || !res.body) throw new Error(`http ${res.status}`);
+    const append = res.status === 206;
+    if (!append && existsSync(part)) unlinkSync(part);
+    let received = append ? have : 0;
+    const progress = new TransformStreamCounter((n) => {
+      received += n;
+      report(received);
+    });
+    await pipeline(Readable.fromWeb(res.body as never), progress, createWriteStream(part, { flags: append ? "a" : "w" }));
   }
 
   private async remoteSize(url: string, signal: AbortSignal) {

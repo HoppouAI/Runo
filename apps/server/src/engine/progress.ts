@@ -52,6 +52,7 @@ function decodeClip(p: Progress, done: number) {
 
 export class ProgressTracker {
   private current: Progress | null = null;
+  private seeds: number[] = [];
 
   constructor(private events: EventBus) {}
 
@@ -59,8 +60,15 @@ export class ProgressTracker {
     return this.current;
   }
 
+  takeSeeds() {
+    const seeds = this.seeds;
+    this.seeds = [];
+    return seeds;
+  }
+
   begin(job: Job, steps: ProgressPhase[], clips: number, detail = "") {
     this.current = { jobId: job.id, label: job.label, steps, phase: steps[0] ?? "queued", detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso() };
+    this.seeds = [];
     this.emit();
   }
 
@@ -88,6 +96,8 @@ export class ProgressTracker {
   parseLine(line: string) {
     const p = this.current;
     if (!p) return;
+    const seed = /\[Resolve-T\] seed=(\d+)/.exec(line);
+    if (seed) this.seeds.push(Number(seed[1]));
     for (const rule of rules) {
       const m = rule.match.exec(line);
       if (!m) continue;

@@ -144,7 +144,7 @@ export function PlaylistPage() {
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <SongRow song={song} queue={ready} />
+                <SongRow song={song} queue={songs} />
               </div>
               <Button variant="tertiary" size="icon-xs" aria-label="Remove from playlist" onClick={() => removeSong.mutate({ id, songId: song.id })} className="shrink-0 opacity-0 transition-opacity group-hover/pl:opacity-100 focus-visible:opacity-100">
                 <X size={14} strokeWidth={2} />

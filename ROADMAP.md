@@ -50,23 +50,37 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - Verified live: mp3 upload imported with metadata, cover of the upload rendered end to end
 
 ## Phase 5: DSP edits
-- [ ] crop, remove section, reverse, speed, fade in, fade out
-- [ ] re-encode edited audio to latent so results stay editable
+- [x] reverse, speed (0.5x to 2x, keep pitch or tape style), fade in, fade out (song menu, Edit)
+- [ ] crop, remove section
+- [x] re-encode edited audio to latent so results stay editable (edits go through the ingest path: ffmpeg filter, mp3 + wav, /vae encode, metadata copied from the source)
 
 ## Phase 6: LM helpers, voices, saved items
-- [ ] help me write lyrics (lm inspire)
-- [ ] enhance style (lm format)
-- [ ] style suggestion chips
+- [x] help me write lyrics (wand button on the Lyrics box opens a prompt popover, engine lm inspire or Gemini, fills empty styles and title too, undo)
+- [x] enhance style (glowing sparkle under the Styles box, engine lm format/inspire or Gemini, undo, provider per helper under Settings General Writing helpers)
+- [x] style suggestion chips
 - [x] voices from song or upload as timbre reference (Make a voice from the song menu, Create Voice dialog with record, upload or library pick, picker with favorites, search and sort, the saved 30 s reference rides along as ref_latents on every clip)
-- [ ] saved lyrics and saved styles
+- [x] saved styles (library icon on the Styles card opens the Suno style popover with save, search, rename, delete, Library Styles tab shows the same list)
+- [ ] saved lyrics
 
 ## Phase 7: stems (experimental, base model)
-- [ ] get stems, add stem, edit vocals, edit instruments
+- [x] get stems (Edit, Get Stems dialog: quick picks plus a 12 track grid, Studio or XL Studio picker, one extract render per stem, Stems block with Download all zip on the source)
+- [x] add stem (Edit, Add Stem dialog: pick a track, describe it, lyrics for vocal tracks, lego render returns the whole song with the part on top)
+- [ ] edit vocals, edit instruments
 
 ## Phase 8: polish
+- [x] settings page: tabs (General, Models, Engine, Integrations, Storage, Advanced), model cards with install state and downloads, engine status card + live log viewer, storage overview with cache clearing, Auto switches on the advanced overrides, per tab reset, deep links per tab
+- [x] in app Guide page (sidebar tab): start here, create, covers and edits, library, player, voices, models, settings, kept in sync with UI changes
+- [x] song rows: click opens the song in the details panel without changing playback, double click plays, pink dot on songs never played
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory
+
+## Phase 9: linux and nix
+- [x] platform aware engine handling: win32 downloads the win64 build, linux runs a native ace-server, spawn and install checks switch on the platform
+- [x] `OPENSUNO_ENGINE` env override for the engine folder, `bin/acestep` stays the default
+- [x] flake.nix: dev shell with node, pnpm 10.33 and ffmpeg, `packages.acestep` and `packages.acestep-cuda` build the engine from source (CPU variants + Vulkan, plus CUDA on x86_64, runtime backend loading), the dev shell prefers the CUDA build
+- [x] verified end to end on NixOS: setup downloads models only, engine ready on Vulkan and on CUDA0, songs generated, mp3 and latent saved, peaks and media endpoints fine
+- CUDA used a 4090 to render a turbo song in about half the Vulkan time, arch list targets Turing to Ada and is a variable in the flake
 
 ## Phase 10: model quality selection
 - [x] per family quality (Q4_K_M to BF16) in Settings and in the setup wizard, sound model and composer pick independently, defaults Q8_0 so existing installs stay valid

@@ -20,6 +20,7 @@ import {
 import { config, paths } from "../config";
 import { fileBytes } from "./availability";
 
+const onWindows = process.platform === "win32";
 const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
 const modelBase = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/";
 
@@ -56,7 +57,12 @@ function modelItem(name: string, label: string): DownloadItem {
   return item(`model:${name}`, label, `${modelBase}${file}`, resolve(config.modelsDir, file), fileBytes(name));
 }
 
+export function engineBinary() {
+  return resolve(paths.engine, onWindows ? "ace-server.exe" : "ace-server");
+}
+
 export function binaryItems(backend: GpuBackend): DownloadItem[] {
+  if (!onWindows) return [];
   const files = [...coreBinaries, ...backendDlls[backend]];
   return files.map((file) => item(`bin:${file}`, file, `${binaryBase}${file}`, resolve(paths.engine, file)));
 }
@@ -110,7 +116,9 @@ export function coreModelsInstalled() {
 }
 
 export function engineInstalled() {
-  return existsSync(resolve(paths.engine, "ace-server.exe")) && existsSync(resolve(paths.engine, "ggml.dll"));
+  if (onWindows) return existsSync(resolve(paths.engine, "ace-server.exe")) && existsSync(resolve(paths.engine, "ggml.dll"));
+  if (!existsSync(engineBinary())) return false;
+  return readdirSync(paths.engine).some((file) => file.startsWith("libggml"));
 }
 
 export function resolveInstalledModel(file: string) {
