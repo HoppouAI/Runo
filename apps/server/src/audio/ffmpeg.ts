@@ -1,5 +1,8 @@
 import { spawn } from "node:child_process";
+import { readFile, rm } from "node:fs/promises";
+import { resolve } from "node:path";
 import ffmpegPath from "ffmpeg-static";
+import { paths } from "../config";
 
 export class FfmpegError extends Error {}
 
@@ -8,7 +11,7 @@ function binary() {
   return ffmpegPath;
 }
 
-function run(args: string[], input?: Buffer): Promise<Buffer> {
+function run(args: string[], input?: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary(), ["-hide_banner", "-loglevel", "error", "-nostdin", ...args], { stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
@@ -27,18 +30,32 @@ function run(args: string[], input?: Buffer): Promise<Buffer> {
   });
 }
 
+async function runToPath(args: string[]): Promise<Buffer> {
+  const dest = resolve(paths.tmp, `ffmpeg-${Date.now()}-${Math.floor(Math.random() * 1e9)}.tmp`);
+  try {
+    await run([...args, dest]);
+    return await readFile(dest);
+  } finally {
+    await rm(dest, { force: true });
+  }
+}
+
 const af = (filter?: string) => (filter ? ["-af", filter] : []);
 
 export function toWav48k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
+export function toWav16k(input: string, filter?: string) {
+  return run(["-i", input, "-vn", ...af(filter), "-ac", "1", "-ar", "16000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
+}
+
 export function toMp3(input: string, bitrate = 192, filter?: string) {
-  return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
+  return runToPath(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3"]);
 }
 
 export function toMonoMp3(input: string, bitrate = 64) {
-  return run(["-i", input, "-vn", "-ac", "1", "-ar", "32000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
+  return runToPath(["-i", input, "-vn", "-ac", "1", "-ar", "32000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3"]);
 }
 
 export function toMonoPcm(input: string, sampleRate = 4000) {
