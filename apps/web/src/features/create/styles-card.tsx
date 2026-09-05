@@ -7,11 +7,13 @@ import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { ChipRow, appendStyle, styleSuggestions } from "./text-cards";
 import { SavedStylesButton } from "./saved-styles";
 import { useEnhanceStyles } from "./use-assist";
+import { useSong } from "@/features/songs/use-songs";
 
 export function StylesCard() {
   const styles = useCreateStore((s) => s.styles);
   const lyrics = useCreateStore((s) => s.lyrics);
   const instrumental = useCreateStore((s) => s.instrumental);
+  const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const height = useCreateStore((s) => s.heights.styles);
   const collapsed = useCreateStore((s) => s.collapsed.styles);
@@ -21,13 +23,15 @@ export function StylesCard() {
   const [seed, setSeed] = useState(0);
   const [before, setBefore] = useState<string | null>(null);
   const enhance = useEnhanceStyles();
+  const attached = useSong(audio?.songId ?? null).data?.song;
   const chips = [...styleSuggestions.slice(seed % styleSuggestions.length), ...styleSuggestions.slice(0, seed % styleSuggestions.length)];
 
   const runEnhance = () => {
     const source = styles.trim();
     if (!source) return;
+    const remake = audio && attached ? { mode: audio.mode, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
     enhance.mutate(
-      { styles: source, lyrics, instrumental },
+      { styles: source, lyrics, instrumental, source: remake },
       {
         onSuccess: (r) => {
           setBefore(styles);

@@ -16,7 +16,7 @@ export function SettingsSection() {
         <Terms
           rows={[
             { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
-            { term: "Gemini", body: "Sends your prompt (and your lyrics, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved on the Integrations tab." },
+            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved on the Integrations tab." },
           ]}
         />
       </GuideSection>

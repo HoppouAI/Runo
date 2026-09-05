@@ -3,10 +3,19 @@ import { z } from "zod";
 export const AssistProvider = z.enum(["engine", "gemini"]);
 export type AssistProvider = z.infer<typeof AssistProvider>;
 
+export const EnhanceSource = z.object({
+  mode: z.string().max(32).default("cover"),
+  caption: z.string().max(2000).default(""),
+  lyrics: z.string().max(8000).default(""),
+  instrumental: z.boolean().default(false),
+});
+export type EnhanceSource = z.infer<typeof EnhanceSource>;
+
 export const EnhanceRequest = z.object({
   styles: z.string().trim().min(1).max(1000),
   lyrics: z.string().max(8000).default(""),
   instrumental: z.boolean().default(false),
+  source: EnhanceSource.nullable().default(null),
 });
 export type EnhanceRequest = z.infer<typeof EnhanceRequest>;
 export type EnhanceRequestInput = z.input<typeof EnhanceRequest>;
