@@ -16,13 +16,14 @@ export class Assist {
   async enhance(input: EnhanceRequest, signal?: AbortSignal): Promise<EnhanceResult> {
     const settings = this.settings.get();
     if (settings.enhanceProvider === "gemini") {
-      const parts = [{ text: enhanceUser(input.styles, input.lyrics, input.instrumental) }];
+      const parts = [{ text: enhanceUser(input.styles, input.lyrics, input.instrumental, input.source) }];
       const { data, model } = await generateJson({ apiKey: settings.geminiApiKey, system: enhanceSystem, parts, schema: enhanceSchema, signal, temperature: 0.8 }, EnhanceAnswer);
       const styles = tidyCaption(data.styles);
       if (!styles) throw new AssistError("Gemini did not return a style description");
       return { styles, provider: "gemini", model };
     }
-    const lyrics = input.instrumental ? "[Instrumental]" : input.lyrics.trim();
+    const sourceLyrics = input.source && !input.source.instrumental ? input.source.lyrics.trim() : "";
+    const lyrics = input.instrumental || (input.source?.instrumental && !input.lyrics.trim()) ? "[Instrumental]" : input.lyrics.trim() || sourceLyrics;
     const req: AceRequestInput = lyrics
       ? { lm_mode: "format", caption: input.styles, lyrics, use_cot_caption: true }
       : { lm_mode: "inspire", caption: input.styles, lyrics: "", vocal_language: settings.vocalLanguage };
