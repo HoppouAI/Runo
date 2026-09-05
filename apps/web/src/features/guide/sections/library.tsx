@@ -17,7 +17,7 @@ export function LibrarySection() {
           ]}
         />
         <P>
-          The two buttons top right are <Ui>Upload</Ui> (drop a file straight into the library, it becomes an Upload song you can cover) and <Ui>Trash</Ui>, which swaps the list for deleted songs. Trashed songs can be restored or deleted forever, and they are otherwise left alone.
+          The two buttons top right are <Ui>Upload</Ui> (drop a file straight into the library, it becomes an Upload song you can cover) and <Ui>Trash</Ui>, which swaps the list for deleted songs. Trashed songs can be restored or deleted forever, and they are otherwise left alone. Dragging audio files from your computer onto any page uploads them the same way, several at once if you like.
         </P>
       </GuideSection>
 
