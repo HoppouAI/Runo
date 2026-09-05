@@ -2,6 +2,7 @@ import { z } from "zod";
 import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
 import { Solver } from "./ace";
 import { AssistProvider } from "./assist";
+import { TranscribeProvider } from "./transcribe";
 
 export const AdvancedOverrides = z.object({
   steps: z.number().int().min(0).max(200).default(0),
@@ -28,6 +29,8 @@ export const Settings = z.object({
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
   geminiApiKey: z.string().max(200).default(""),
+  transcribeProvider: TranscribeProvider.default("auto"),
+  whisperModel: z.string().max(64).default("large-v3-turbo"),
   enhanceProvider: AssistProvider.default("engine"),
   lyricsProvider: AssistProvider.default("engine"),
   localMode: z.enum(["managed", "external"]).default("managed"),
@@ -54,6 +57,8 @@ export const SettingsPatch = z.object({
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),
   geminiApiKey: z.string().max(200),
+  transcribeProvider: TranscribeProvider,
+  whisperModel: z.string().max(64),
   enhanceProvider: AssistProvider,
   lyricsProvider: AssistProvider,
   localMode: z.enum(["managed", "external"]),

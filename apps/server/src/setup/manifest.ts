@@ -13,6 +13,9 @@ import {
   modelQualities,
   tierInfo,
   vaeFile,
+  whisperModelInfo,
+  whisperModels,
+  whisperVad,
   type DownloadItem,
   type GpuBackend,
   type LmSize,
@@ -26,6 +29,8 @@ import { fileBytes } from "./availability";
 const onWindows = process.platform === "win32";
 const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
 const modelBase = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/";
+const whisperBase = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+const vadBase = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/";
 
 const coreBinaries = [
   "ace-server.exe",
@@ -91,12 +96,30 @@ export function assistModelItems(id: string, quality: string): DownloadItem[] {
 export function installedAssistQualities(): Record<string, string[]> {
   const installed: Record<string, string[]> = {};
   for (const info of assistModels) {
-    installed[info.id] = info.qualities.filter((quality) => assistModelInstalled(assistFileName(info.id, quality), info.sizeBytes[quality] ?? 0));
+    installed[info.id] = info.qualities.filter((quality) => fileInstalled(assistFileName(info.id, quality), info.sizeBytes[quality] ?? 0));
   }
   return installed;
 }
 
-function assistModelInstalled(file: string, expected: number) {
+export function whisperModelItems(id: string): DownloadItem[] {
+  const info = whisperModelInfo(id);
+  if (!info) return [];
+  const items = [item(`whisper:${info.file}`, info.label, `${whisperBase}${info.file}`, resolve(config.modelsDir, info.file), info.sizeBytes)];
+  if (!vadModelInstalled()) {
+    items.push(item(`whisper:${whisperVad.file}`, "Voice activity detector", `${vadBase}${whisperVad.file}`, resolve(config.modelsDir, whisperVad.file), whisperVad.sizeBytes));
+  }
+  return items;
+}
+
+export function installedWhisperModels(): string[] {
+  return whisperModels.filter((model) => fileInstalled(model.file, model.sizeBytes)).map((model) => model.id);
+}
+
+export function vadModelInstalled() {
+  return fileInstalled(whisperVad.file, whisperVad.sizeBytes);
+}
+
+function fileInstalled(file: string, expected: number) {
   const path = resolve(config.modelsDir, file);
   if (!existsSync(path)) return false;
   return expected > 0 ? statSync(path).size === expected : statSync(path).size > 0;
