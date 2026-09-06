@@ -47,6 +47,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] gemini lyric transcription for uploads: optional API key in Settings, sectioned JSON schema output, recognizes known songs, falls back from 3.5 Flash-Lite to 3.1 Flash-Lite to 3.8 Flash when busy, engine lyrics stay when no key is set
 - [x] audio condition card: real waveform from the peaks endpoint (ffmpeg decode, 400 buckets, cached), mode select, drag handles for Replace Section and an extend marker for Extend
 - [x] cover with audio influence, remaster, extend, replace section, reuse prompt (all reachable from the song menu too)
+- [x] cover goals on the audio card (Restyle, New instruments, New singer, New lyrics): each sets Audio and Style Influence, prepares the Styles and Lyrics boxes without deleting typed text, and steers Enhance on what to keep from the source description
 - Verified live: mp3 upload imported with metadata, cover of the upload rendered end to end
 
 ## Phase 5: DSP edits

@@ -28,6 +28,10 @@ export const audioModes = [
 export const AudioMode = z.enum(audioModes);
 export type AudioMode = z.infer<typeof AudioMode>;
 
+export const coverGoals = ["restyle", "instruments", "vocals", "lyrics"] as const;
+export const CoverGoal = z.enum(coverGoals);
+export type CoverGoal = z.infer<typeof CoverGoal>;
+
 export const AudioSource = z.object({
   songId: z.string().nullable().default(null),
   uploadId: z.string().nullable().default(null),
