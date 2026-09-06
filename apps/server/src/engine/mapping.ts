@@ -41,8 +41,8 @@ export function lyricsFor(req: CreateRequest) {
   return req.lyrics.trim();
 }
 
-function round2(n: number) {
-  return Math.round(n * 100) / 100;
+function round4(n: number) {
+  return Math.round(n * 10000) / 10000;
 }
 
 function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
@@ -53,7 +53,7 @@ function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
     throw new PlanError(`${loraDisplayName(lora.id)} was trained for the ${lora.family === "xl" ? "XL" : "2B"} sound models, pick ${familyModels[lora.family]} or drop the LoRA`);
   }
   plan.base.adapter = lora.id;
-  plan.base.adapter_scale = round2(req.lora.scale / 100);
+  plan.base.adapter_scale = round4(req.lora.scale / 100);
   return plan;
 }
 
@@ -61,8 +61,8 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   const influence = req.audioInfluence / 100;
   const style = req.styleInfluence / 100;
   const adv = settings.advanced;
-  base.audio_cover_strength = round2(coverRanges.context.min + coverRanges.context.span * influence);
-  base.cover_noise_strength = influence === 0 ? 0 : round2(coverRanges.noise.min + coverRanges.noise.span * influence);
+  base.audio_cover_strength = round4(coverRanges.context.min + coverRanges.context.span * influence);
+  base.cover_noise_strength = influence === 0 ? 0 : round4(coverRanges.noise.min + coverRanges.noise.span * influence);
   if (info.turbo) {
     if (base.cover_noise_strength === 0) return;
     const wanted = adv.steps > 0 ? adv.steps : info.steps;
@@ -72,7 +72,7 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
     base.inference_steps = Math.min(20, Math.ceil(wanted / kept));
     return;
   }
-  if (adv.guidance <= 0) base.guidance_scale = round2(5 + 5 * style);
+  if (adv.guidance <= 0) base.guidance_scale = round4(5 + 5 * style);
 }
 
 function applyAdvanced(base: AceRequestInput, settings: Settings) {
@@ -99,9 +99,9 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     caption,
     lyrics,
     vocal_language: lyrics && lyrics !== "[Instrumental]" ? "" : settings.vocalLanguage,
-    lm_temperature: Math.round((0.5 + 0.7 * weird) * 100) / 100,
-    lm_cfg_scale: Math.round((1 + 3 * style) * 100) / 100,
-    guidance_scale: info.turbo ? 0 : Math.round((1 + 2 * style) * 100) / 100,
+    lm_temperature: round4(0.5 + 0.7 * weird),
+    lm_cfg_scale: round4(1 + 3 * style),
+    guidance_scale: info.turbo ? 0 : round4(1 + 2 * style),
     synth_model: `${ditFile(tier, settings.modelQuality)}.gguf`,
     lm_model: `${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`,
     output_format: "mp3",
