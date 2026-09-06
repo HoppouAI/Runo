@@ -43,6 +43,21 @@ export function CoversSection() {
         </P>
       </GuideSection>
 
+      <GuideSection title="Cover goals" body="With Cover picked, the row of chips under the waveform says what you want to change. Each one sets Audio Influence and Style Influence, prepares the Styles and Lyrics boxes, and tells Enhance what to keep.">
+        <Table
+          head={["Goal", "What you write", "What stays", "Sliders"]}
+          rows={[
+            ["Restyle", "The whole new sound in Styles, like a Suno cover prompt. Mention a voice and that voice replaces the singer, say nothing about it and the original singer stays.", "Melody, structure, words", "Audio 45, Style 60"],
+            ["New instruments", "Only the new arrangement, instruments and production in Styles. Press Enhance and it writes the original singer back in around them.", "Singer, melody, words", "Audio 70, Style 70"],
+            ["New singer", "Only the new voice in Styles (gender, accent, delivery, language), then Enhance merges it with the original arrangement. Add a Voice for a specific timbre.", "Instruments, arrangement, melody, words", "Audio 80, Style 60"],
+            ["New lyrics", "Nothing in Styles, it is prefilled with the original description. Rewrite the words in Lyrics and keep the line count close to the original so they land on the melody.", "Everything but the words", "Audio 75, Style 50"],
+          ]}
+        />
+        <P>
+          Picking a goal never deletes text you typed. Restyle and New instruments only empty the Styles box while it still holds the untouched original description, New singer and New lyrics only fill it when it is empty. The sliders are a starting point, move them afterwards like any other cover.
+        </P>
+      </GuideSection>
+
       <GuideSection title="How Audio Influence works" body="One slider in More Options drives two engine controls at once.">
         <Terms
           rows={[
