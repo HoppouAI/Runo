@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { CoverGoal } from "./create";
 
 export const AssistProvider = z.enum(["engine", "gemini"]);
 export type AssistProvider = z.infer<typeof AssistProvider>;
 
 export const EnhanceSource = z.object({
   mode: z.string().max(32).default("cover"),
+  goal: CoverGoal.nullable().default(null),
   caption: z.string().max(2000).default(""),
   lyrics: z.string().max(8000).default(""),
   instrumental: z.boolean().default(false),

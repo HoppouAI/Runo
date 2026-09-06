@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { EnhanceSource } from "@opensuno/shared";
+import type { CoverGoal, EnhanceSource } from "@opensuno/shared";
 
 export const enhanceSchema = {
   type: "object",
@@ -36,7 +36,14 @@ Rules
 - Write in English even if the prompt is in another language, but keep the requested vocal language inside the description.
 
 Covers
-Sometimes the user is remaking an existing recording and you get its original description. The singer stays: lift the vocal gender, type, timbre and delivery from the original description word for word where possible, and describe the new arrangement, instruments, production and mood the user asked for around that same voice. Do not add a second vocal type, a choir or wordless vocals. Write the caption as if describing a brand new recording that has always sounded this way: never mention the original, the genre it used to be, or that anything was transformed, reimagined or remade, and never use the words remix, cover, version, reimagining, transforms or original. Only the original's instruments that the user kept in the style prompt survive, the rest are replaced. If the original was instrumental and the user did not ask for a singer, keep it instrumental.`;
+Sometimes the user is remaking an existing recording and you get its original description plus a note saying what changes and what stays. Whatever stays must be lifted from the original description word for word where possible, whatever changes comes from the style prompt. Do not add a second vocal type, a choir or wordless vocals. Write the caption as if describing a brand new recording that has always sounded this way: never mention the original, the genre it used to be, or that anything was transformed, reimagined or remade, and never use the words remix, cover, version, reimagining, transforms or original. If the original was instrumental and the user did not ask for a singer, keep it instrumental.`;
+
+const goalNotes: Record<CoverGoal, string> = {
+  restyle: "Everything except the melody and the words can change. Describe the new sound from the style prompt. If the style prompt describes a vocal (gender, type, accent, language, delivery), that vocal replaces the original singer. If it says nothing about the vocal, keep the singer from the original description.",
+  instruments: "Keep the singer from the original description word for word: gender, type, timbre, accent, delivery. Everything else (instruments, arrangement, production, mood, era) comes from the style prompt.",
+  vocals: "Keep the genre, instruments, arrangement, production and mood from the original description word for word. Replace only the vocal with the one the style prompt describes: gender, type, timbre, accent, language, delivery. If the style prompt only names a voice, that is enough, build the rest from the original.",
+  lyrics: "The sound stays the same. Keep the original description's genre, instruments, arrangement, production, mood and singer, only fold in anything the style prompt adds on top and tidy it into the required length.",
+};
 
 export function enhanceUser(styles: string, lyrics: string, instrumental: boolean, source: EnhanceSource | null = null) {
   const lines = [`Style prompt to expand:\n${styles.trim()}`];
@@ -44,7 +51,7 @@ export function enhanceUser(styles: string, lyrics: string, instrumental: boolea
   const noVocals = instrumental || lyrics.trim() === "[Instrumental]" || (!lyrics.trim() && !!source?.instrumental);
   if (source) {
     lines.push(`The user is remaking an existing recording (${source.mode}). The original recording is described as:\n${source.caption.trim() || "(no description saved)"}`);
-    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : "Keep the same singer as the original description. Only the arrangement, instruments, production and mood change to match the style prompt. Describe only the new recording, as if it were a brand new song: do not name the original genre and do not say anything was transformed or reworked.");
+    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : goalNotes[source.goal ?? "restyle"]);
   }
   if (noVocals) lines.push("This track is instrumental. Do not describe any vocals.");
   else if (sung && sung !== "[Instrumental]") lines.push(`Lyrics the vocal sings (for mood and delivery only, do not quote them):\n${sung.slice(0, 4000)}`);

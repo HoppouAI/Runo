@@ -40,7 +40,7 @@ export function CreateSection() {
         />
         <P>
           Two shortcuts live on the Styles card. The glowing <Ui>Enhance</Ui> sparkle under the box takes whatever you typed, even three words, and rewrites it into a full paragraph like the ones above. It keeps every element you asked for (genre, instruments, vocal gender, language) and adds
-          the missing dimensions. When lyrics are in the box it reads them for mood and delivery too. With a song attached for a cover, remaster or extend, it also reads that song's description and keeps its singer: type "orchestral" or "trap" and you get the same voice over the new arrangement, never a choir or wordless vocals. An undo arrow appears next to it until you edit the text again. Who does the rewriting is chosen under <Path parts={["Settings", "General", "Writing helpers"]} />.
+          the missing dimensions. When lyrics are in the box it reads them for mood and delivery too. With a song attached for a cover, it also reads that song's description and follows the cover goal you picked on the audio card: Restyle lets your prompt decide the singer, New instruments keeps the singer and rewrites the arrangement, New singer keeps the arrangement and swaps the voice, New lyrics keeps the whole sound. An undo arrow appears next to it until you edit the text again. Who does the rewriting is chosen under <Path parts={["Settings", "General", "Writing helpers"]} />.
         </P>
         <P>
           The library icon in the card header opens <Ui>Saved styles</Ui>. Press <Ui>+</Ui> to keep what is in the box under a name, click a row to load it into the box, hover a row to rename or delete it, and search when the list gets long. The same list lives under the <Ui>Styles</Ui> tab in the Library.
@@ -95,7 +95,7 @@ export function CreateSection() {
         <Terms
           rows={[
             { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. Details in the Models section." },
-            { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform." },
+            { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform and a row of cover goals (Restyle, New instruments, New singer, New lyrics) that set up the sliders and boxes for what you want to change." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
             { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
             { term: "Save to", body: "The workspace the songs go into. Only shows a picker when you have more than one workspace." },

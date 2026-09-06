@@ -7,6 +7,7 @@ import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
+import { CoverGoalRow } from "./cover-goals";
 import { useSongPeaks } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
@@ -22,7 +23,7 @@ const modeOptions: { value: Mode; label: string; description: string }[] = [
 const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", remaster: "plain", extend: "extend", replace: "range" };
 
 const hint: Record<Mode, string> = {
-  cover: "Audio Influence in More Options decides how close it stays to the original.",
+  cover: "",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   replace: "Drag the handles around the part you want regenerated.",
@@ -100,7 +101,11 @@ export function AudioCard() {
       ) : (
         <div className="h-16 w-full rounded-lg bg-background-primary" />
       )}
-      <p className="text-xs text-foreground-tertiary">{ready ? hint[mode] : failed ? "Remove this audio and try another file." : "The source is still being prepared, Create unlocks when it is done."}</p>
+      {ready && mode === "cover" ? (
+        <CoverGoalRow />
+      ) : (
+        <p className="text-xs text-foreground-tertiary">{ready ? hint[mode] : failed ? "Remove this audio and try another file." : "The source is still being prepared, Create unlocks when it is done."}</p>
+      )}
     </section>
   );
 }
