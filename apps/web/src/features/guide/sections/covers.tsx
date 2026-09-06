@@ -47,7 +47,7 @@ export function CoversSection() {
         <Table
           head={["Goal", "What you write", "What stays", "Sliders"]}
           rows={[
-            ["Restyle", "The whole new sound in Styles, like a Suno cover prompt. Mention a voice and that voice replaces the singer, say nothing about it and the original singer stays.", "Melody, structure, words", "Audio 45, Style 60"],
+            ["Restyle", "The whole new sound in Styles, like a Suno cover prompt. Mention a voice and that voice replaces the singer, say nothing about it and the original singer stays.", "Melody, structure, words", "Audio 40, Style 60"],
             ["New instruments", "Only the new arrangement, instruments and production in Styles. Press Enhance and it writes the original singer back in around them.", "Singer, melody, words", "Audio 70, Style 70"],
             ["New singer", "Only the new voice in Styles (gender, accent, delivery, language), then Enhance merges it with the original arrangement. Add a Voice for a specific timbre.", "Instruments, arrangement, melody, words", "Audio 80, Style 60"],
             ["New lyrics", "Nothing in Styles, it is prefilled with the original description. Rewrite the words in Lyrics and keep the line count close to the original so they land on the melody.", "Everything but the words", "Audio 75, Style 50"],
@@ -120,7 +120,7 @@ export function CoversSection() {
             </>,
             <>Leave Lyrics empty to keep the original words, or paste new ones with the same section layout to change what is sung over the same melody.</>,
             <>
-              Start with <Ui>Audio Influence</Ui> at 50 and <Ui>Style Influence</Ui> at 50. Set <Ui>Songs per Create</Ui> to 2 or more in General settings.
+              Pick the <Ui>Restyle</Ui> goal, it starts <Ui>Audio Influence</Ui> at 40 and <Ui>Style Influence</Ui> at 60, the sweet spot for a full genre swap that keeps the tune. Set <Ui>Songs per Create</Ui> to 2 or more in General settings.
             </>,
             <>Run it on XL Fast first. It takes seconds and tells you whether the prompt and slider are in the right zone.</>,
             <>Too much of the old genre left: lower Audio Influence by 15. Cannot hear the song any more: raise it by 15. Target genre too weak: switch to XL Quality and raise Style Influence to 80.</>,
