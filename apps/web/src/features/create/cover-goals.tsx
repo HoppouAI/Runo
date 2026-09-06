@@ -16,7 +16,7 @@ export const coverGoalInfo: CoverGoalInfo[] = [
   {
     value: "restyle",
     label: "Restyle",
-    audioInfluence: 45,
+    audioInfluence: 40,
     styleInfluence: 60,
     hint: "Describe the whole new sound in Styles, singer included if you want a different one. The tune and the words stay.",
     placeholder: "vibrant delhi street ambience, tabla and dhol rhythms, acoustic guitar on the melody, indian flutes, an accented male indian vocal up front",
