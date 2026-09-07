@@ -81,6 +81,14 @@ export class PlaylistsRepo {
     return rows.map((r) => str(r.playlist_id));
   }
 
+  containing(songIds: string[]): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    for (const songId of new Set(songIds)) {
+      for (const playlistId of this.playlistsForSong(songId)) (out[playlistId] ??= []).push(songId);
+    }
+    return out;
+  }
+
   private touch(id: string) {
     this.db.prepare("UPDATE playlists SET updated_at = $now WHERE id = $id").run({ id, now: nowIso() });
   }

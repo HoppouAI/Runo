@@ -6,12 +6,13 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
-import { useAddToPlaylist, useCreatePlaylist, usePlaylists } from "./use-playlists";
+import { useAddToPlaylist, useCreatePlaylist, usePlaylists, usePlaylistsContaining } from "./use-playlists";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; songIds: string[]; onDone?: () => void };
 
 export function AddToPlaylistDialog({ open, onOpenChange, songIds, onDone }: Props) {
   const playlists = usePlaylists();
+  const containing = usePlaylistsContaining(songIds, open);
   const add = useAddToPlaylist();
   const create = useCreatePlaylist();
   const [added, setAdded] = useState<string[]>([]);
@@ -19,14 +20,17 @@ export function AddToPlaylistDialog({ open, onOpenChange, songIds, onDone }: Pro
   const [name, setName] = useState("");
   const label = songIds.length === 1 ? "1 song" : `${songIds.length} songs`;
 
+  const already = (id: string) => containing.data?.[id]?.length ?? 0;
+
   const addTo = (id: string, playlistName: string) => {
-    if (added.includes(id)) return;
+    if (added.includes(id) || already(id) >= songIds.length) return;
+    const fresh = songIds.length - already(id);
     add.mutate(
       { id, songIds },
       {
         onSuccess: () => {
           setAdded((a) => [...a, id]);
-          toast.success(`Added ${label} to ${playlistName}`);
+          toast.success(`Added ${fresh === 1 ? "1 song" : `${fresh} songs`} to ${playlistName}`);
           onDone?.();
         },
       },
@@ -85,7 +89,11 @@ export function AddToPlaylistDialog({ open, onOpenChange, songIds, onDone }: Pro
           </button>
         )}
         {playlists.data?.map((p) => {
-          const done = added.includes(p.id);
+          const have = already(p.id);
+          const done = added.includes(p.id) || have >= songIds.length;
+          const partial = !done && have > 0;
+          const count = p.songCount === 1 ? "1 song" : `${p.songCount} songs`;
+          const status = done && !added.includes(p.id) ? (songIds.length === 1 ? "Already in this playlist" : "All of these are already here") : partial ? `${have} of ${songIds.length} already here` : count;
           return (
             <button
               key={p.id}
@@ -99,7 +107,7 @@ export function AddToPlaylistDialog({ open, onOpenChange, songIds, onDone }: Pro
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">{p.name}</span>
-                <span className="text-xs text-foreground-tertiary">{p.songCount === 1 ? "1 song" : `${p.songCount} songs`}</span>
+                <span className="text-xs text-foreground-tertiary">{status}</span>
               </span>
               {done && <Check size={16} strokeWidth={2} className="text-accent-brand" />}
             </button>
