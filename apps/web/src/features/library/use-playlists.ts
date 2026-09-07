@@ -22,6 +22,15 @@ export function usePlaylist(id: string | null) {
   });
 }
 
+export function usePlaylistsContaining(songIds: string[], enabled = true) {
+  const key = [...songIds].sort().join(",");
+  return useQuery({
+    queryKey: [...playlistKeys.all, "containing", key],
+    queryFn: () => api.get<Record<string, string[]>>(`/playlists/containing?ids=${encodeURIComponent(key)}`),
+    enabled: enabled && songIds.length > 0,
+  });
+}
+
 function useInvalidatePlaylists() {
   const client = useQueryClient();
   return () => void client.invalidateQueries({ queryKey: playlistKeys.all });
