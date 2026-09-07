@@ -4,7 +4,7 @@ import { VoiceCreate, VoicePatch } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody } from "./validate";
 import { readLatent, removeVoiceRef, voiceRefPath } from "../audio/files";
-import { buildTimbreReference } from "../engine/timbre";
+import { VoiceRangeError, buildTimbreReference, normalizeRanges } from "../engine/timbre";
 
 export function voiceRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -18,8 +18,15 @@ export function voiceRoutes(ctx: AppContext) {
     if (song.status !== "done") return badRequest("That song is not finished yet");
     const latent = await readLatent(song.id);
     if (!latent) return badRequest("That song has no saved audio data, so it cannot become a voice");
+    let ranges;
+    try {
+      ranges = normalizeRanges(body.ranges, song.duration);
+    } catch (err) {
+      if (err instanceof VoiceRangeError) return badRequest(err.message);
+      throw err;
+    }
     const voice = ctx.voices.create({ name: body.name.trim(), description: body.description.trim(), sourceSongId: song.id, artSeed: song.artSeed });
-    await writeFile(voiceRefPath(voice.id), buildTimbreReference(latent));
+    await writeFile(voiceRefPath(voice.id), buildTimbreReference(latent, ranges));
     return c.json(voice, 201);
   });
 
