@@ -60,6 +60,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] enhance style (glowing sparkle under the Styles box, engine lm format/inspire or Gemini, undo, provider per helper under Settings General Writing helpers)
 - [x] style suggestion chips
 - [x] voices from song or upload as timbre reference (Make a voice from the song menu, Create Voice dialog with record, upload or library pick, picker with favorites, search and sort, the saved 30 s reference rides along as ref_latents on every clip)
+- [x] voice part picker: waveform in the Create Voice dialog where you drag up to three parts (30 s total) to build the reference from, with move, trim, remove, Auto reset and playback of just the picked parts; the song menu's Voice entry opens the same dialog with the song preselected
 - [x] saved styles (library icon on the Styles card opens the Suno style popover with save, search, rename, delete, Library Styles tab shows the same list)
 - [ ] saved lyrics
 

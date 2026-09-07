@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { ListMusic, Loader2, Upload } from "lucide-react";
-import type { Song, Voice } from "@opensuno/shared";
+import { ListMusic, Loader2, Pause, Play, RotateCcw, Upload } from "lucide-react";
+import { voiceRefMaxParts, voiceRefSeconds, type Song, type Voice, type VoiceRange } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -9,12 +9,14 @@ import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { LibraryPicker } from "@/features/create/library-picker";
 import { RecordDialog } from "@/features/create/record-dialog";
-import { useUploadAudio } from "@/features/create/use-audio-source";
+import { useSongPeaks, useUploadAudio } from "@/features/create/use-audio-source";
 import { useSong } from "@/features/songs/use-songs";
 import { VoiceArt } from "./voice-art";
+import { VoiceRangePicker, defaultVoiceRanges } from "./voice-range-picker";
+import { useSegmentPlayer } from "./use-segment-player";
 import { useVoiceMutations } from "./use-voices";
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; onCreated?: (voice: Voice) => void };
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; onCreated?: (voice: Voice) => void; song?: Song | null };
 
 const tips = [
   ["Sing in the style and language you want", "Pop, rock, rap or whatever you like."],
@@ -25,7 +27,7 @@ const tips = [
 
 const sourceButton = "h-10 gap-2 rounded-xl bg-background-tertiary px-4 text-sm font-medium text-foreground-primary hover:bg-dumbo-200";
 
-export function CreateVoiceDialog({ open, onOpenChange, onCreated }: Props) {
+export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial = null }: Props) {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const upload = useUploadAudio();
   const { create } = useVoiceMutations();
@@ -37,23 +39,36 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated }: Props) {
   const [source, setSource] = useState<Song | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [ranges, setRanges] = useState<VoiceRange[]>([]);
   const detail = useSong(source?.id ?? null);
   const song = detail.data?.song ?? source;
+  const ready = !!song && song.status === "done" && song.hasLatent;
+  const peaks = useSongPeaks(song?.id ?? null, ready);
+  const player = useSegmentPlayer(ready && song ? `/media/songs/${song.id}.mp3` : null, ranges);
 
   useEffect(() => {
     if (!open) {
       setSource(null);
       setName("");
       setDescription("");
+      setRanges([]);
       setProgress(null);
+    } else if (initial) {
+      setSource(initial);
     }
-  }, [open]);
+  }, [open, initial]);
 
   useEffect(() => {
     if (!song) return;
     setName((n) => n || song.title);
     setDescription((d) => d || song.caption);
   }, [song]);
+
+  const songId = song?.id;
+  const songDuration = song?.duration ?? 0;
+  useEffect(() => {
+    if (ready && songId) setRanges(defaultVoiceRanges(songDuration));
+  }, [ready, songId, songDuration]);
 
   const send = (file: Blob, fileName: string) => {
     setProgress(0);
@@ -79,7 +94,6 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated }: Props) {
     onFile(e.dataTransfer.files);
   };
 
-  const ready = !!song && song.status === "done" && song.hasLatent;
   const failed = !!song && (song.status === "failed" || (song.status === "done" && !song.hasLatent));
   const statusText = !song
     ? ""
@@ -90,11 +104,13 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated }: Props) {
         : ready
           ? "Ready"
           : "Getting the voice ready";
+  const pickHint = ranges.length === 0 ? "Pick at least one part." : ranges.length >= voiceRefMaxParts ? `${voiceRefMaxParts} parts picked, remove one to add another.` : `Drag on the waveform to add a part, drag its edges to trim, drag the middle to move. Up to ${voiceRefMaxParts} parts, ${voiceRefSeconds} seconds total.`;
 
   const submit = () => {
-    if (!song || !ready || !name.trim()) return;
+    if (!song || !ready || !name.trim() || ranges.length === 0) return;
+    player.stop();
     create.mutate(
-      { songId: song.id, name: name.trim(), description: description.trim() },
+      { songId: song.id, name: name.trim(), description: description.trim(), ranges },
       {
         onSuccess: (voice) => {
           toast.success(`Saved ${voice.name} as a voice`);
@@ -156,9 +172,9 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated }: Props) {
             </div>
           </>
         ) : (
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-4 py-2">
+          <div className="flex w-full flex-col gap-4 py-1">
             <div className="flex items-center gap-3 rounded-2xl bg-background-fog-thin p-3">
-              <VoiceArt seed={song?.artSeed ?? ""} className="size-16" />
+              <VoiceArt seed={song?.artSeed ?? ""} className="size-14" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{song?.title ?? "Uploading"}</p>
                 <p className={cn("mt-0.5 flex items-center gap-1.5 text-xs", failed ? "text-accent-error" : "text-foreground-tertiary")}>
@@ -166,18 +182,40 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated }: Props) {
                   {progress !== null ? `Uploading ${Math.round(progress * 100)}%` : statusText}
                 </p>
               </div>
+              {ready && song && (
+                <>
+                  <Button variant="standard" size="sm" onClick={() => setRanges(defaultVoiceRanges(song.duration))} className="gap-1.5">
+                    <RotateCcw size={14} strokeWidth={2} />
+                    Auto
+                  </Button>
+                  <Button variant="primary" size="icon" aria-label={player.playing ? "Pause" : "Play the picked parts"} onClick={player.toggle} disabled={ranges.length === 0} className="rounded-full">
+                    {player.playing ? <Pause size={16} fill="currentColor" strokeWidth={0} /> : <Play size={16} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
+                  </Button>
+                </>
+              )}
             </div>
-            <Field label="Name">
-              <Input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="Voice name" />
-            </Field>
-            <Field label="Description" hint={`${description.length}/1000`}>
-              <Textarea value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} placeholder="What this voice sounds like, shown in the picker" className="min-h-20" />
-            </Field>
+            {ready && song && (
+              <div className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-3">
+                <div>
+                  <p className="text-sm font-medium">Pick the parts with the clearest singing</p>
+                  <p className="mt-0.5 text-xs text-foreground-tertiary">{pickHint}</p>
+                </div>
+                {peaks.data ? <VoiceRangePicker peaks={peaks.data.peaks} duration={song.duration} ranges={ranges} onChange={setRanges} position={player.position} /> : <div className="h-24 w-full animate-pulse rounded-xl bg-background-primary" />}
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name">
+                <Input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="Voice name" />
+              </Field>
+              <Field label="Description" hint={`${description.length}/1000`}>
+                <Textarea value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} placeholder="What this voice sounds like, shown in the picker" className="min-h-20" />
+              </Field>
+            </div>
             <div className="flex justify-end gap-2">
-              <Button variant="tertiary" size="md" onClick={() => setSource(null)} disabled={progress !== null}>
-                Back
+              <Button variant="tertiary" size="md" onClick={() => (initial ? onOpenChange(false) : setSource(null))} disabled={progress !== null}>
+                {initial ? "Cancel" : "Back"}
               </Button>
-              <Button variant="primary" size="md" onClick={submit} disabled={!ready || !name.trim() || create.isPending}>
+              <Button variant="primary" size="md" onClick={submit} disabled={!ready || !name.trim() || ranges.length === 0 || create.isPending}>
                 {create.isPending ? "Saving..." : "Create voice"}
               </Button>
             </div>

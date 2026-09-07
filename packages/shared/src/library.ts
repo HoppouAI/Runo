@@ -35,12 +35,21 @@ export const Voice = z.object({
 });
 export type Voice = z.infer<typeof Voice>;
 
+export const voiceRefSeconds = 30;
+export const voiceRefMaxParts = 3;
+export const voiceRefMinPart = 1;
+
+export const VoiceRange = z.object({ start: z.number().min(0), end: z.number().min(0) });
+export type VoiceRange = z.infer<typeof VoiceRange>;
+
 export const VoiceCreate = z.object({
   songId: z.string().min(1),
   name: z.string().min(1).max(120),
   description: z.string().max(1000).default(""),
+  ranges: z.array(VoiceRange).max(voiceRefMaxParts).default([]),
 });
 export type VoiceCreate = z.infer<typeof VoiceCreate>;
+export type VoiceCreateInput = z.input<typeof VoiceCreate>;
 
 export const VoicePatch = z.object({
   name: z.string().min(1).max(120).optional(),
