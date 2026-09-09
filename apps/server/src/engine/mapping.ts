@@ -104,7 +104,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     guidance_scale: info.turbo ? 0 : round4(1 + 2 * style),
     synth_model: `${ditFile(tier, settings.modelQuality)}.gguf`,
     lm_model: `${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`,
-    output_format: "mp3",
+    output_format: "wav16",
     mp3_bitrate: settings.mp3Bitrate,
     task_type: "text2music",
   };

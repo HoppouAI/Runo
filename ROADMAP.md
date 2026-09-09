@@ -73,6 +73,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] settings page: tabs (General, Models, Engine, Integrations, Storage, Advanced), model cards with install state and downloads, engine status card + live log viewer, storage overview with cache clearing, Auto switches on the advanced overrides, per tab reset, deep links per tab
 - [x] in app Guide page (sidebar tab): start here, create, covers and edits, library, player, voices, models, settings, kept in sync with UI changes
 - [x] song rows: click opens the song in the details panel without changing playback, double click plays, pink dot on songs never played
+- [x] faster finish: the engine returns 16 bit wav and the server encodes the mp3 with ffmpeg LAME, all clips in parallel (about 2.5 s instead of 15 s for two 142 s clips)
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory

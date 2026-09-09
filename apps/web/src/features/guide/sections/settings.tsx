@@ -9,7 +9,7 @@ export function SettingsSection() {
             { term: "Songs per Create", body: "1 to 4 versions per click. Two is the default and the sweet spot for picking a favourite." },
             { term: "Lyrics language", body: "Two letter code the composer writes lyrics in when you leave the box empty. Empty means it picks from your prompt." },
             { term: "Extend length", body: "Seconds added by default when you Extend a song, 5 to 300. You can still drag the marker per song." },
-            { term: "MP3 quality", body: "128 to 320 kbps for the playback files. Higher is bigger on disk. WAV downloads are always lossless regardless." },
+            { term: "MP3 quality", body: "128 to 320 kbps for the playback files. The engine hands over lossless audio and the app encodes the MP3 with LAME, so this never changes what the engine renders. Higher is bigger on disk. WAV downloads are always lossless regardless." },
           ]}
         />
         <P>The <Ui>Writing helpers</Ui> rows underneath pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics box.</P>

@@ -33,8 +33,10 @@ export function toWav48k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
-export function toMp3(input: string, bitrate = 192, filter?: string) {
-  return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"]);
+export function toMp3(input: string | Buffer, bitrate = 192, filter?: string) {
+  const source = typeof input === "string" ? ["-i", input] : ["-f", "wav", "-i", "pipe:0"];
+  const args = [...source, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3", "pipe:1"];
+  return typeof input === "string" ? run(args) : run(args, input);
 }
 
 export function toMonoMp3(input: string, bitrate = 64) {
