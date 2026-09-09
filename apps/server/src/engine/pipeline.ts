@@ -7,6 +7,7 @@ import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { latentDuration, writeSongFiles } from "../audio/files";
+import { toMp3 } from "../audio/ffmpeg";
 import { titleFrom, type Plan } from "./mapping";
 
 export type QueuedJob = {
@@ -119,15 +120,19 @@ export class Pipeline {
       return -1;
     };
     this.stage(item, "post");
+    this.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the songs" : "Encoding the song");
+    for (const songId of songIds) this.setSongStatus(songId, "finishing");
+    const bitrate = Number(plan.base.mp3_bitrate ?? 192);
+    const audios = await Promise.all(tracks.map((t) => (t.audioType.includes("wav") ? toMp3(t.audio, bitrate) : Promise.resolve(t.audio))));
     this.progress.phase(jobId, "save", "Saving the songs");
     for (const [i, songId] of songIds.entries()) {
       const track = tracks[i];
-      if (!track) {
+      const audio = audios[i];
+      if (!track || !audio) {
         this.setSongStatus(songId, "failed", "The engine returned fewer tracks than expected");
         continue;
       }
-      this.setSongStatus(songId, "finishing");
-      await writeSongFiles(songId, track.audio, track.latent);
+      await writeSongFiles(songId, audio, track.latent);
       const request = requests[plan.needsLm || plan.tracks ? i : 0] as AceRequestInput;
       const duration = track.latent ? latentDuration(track.latent.length) : Number(request.duration ?? 0);
       const song = this.songs.update(songId, {

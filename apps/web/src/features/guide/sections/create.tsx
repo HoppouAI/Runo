@@ -107,7 +107,7 @@ export function CreateSection() {
       <GuideSection title="What happens after Create">
         <Steps
           items={[
-            <>The engine starts if it was stopped. The sidebar badge shows the phases: compose, render, decode, save.</>,
+            <>The engine starts if it was stopped. The sidebar badge shows the phases: compose, render, decode, save. Decode turns the finished latents into audio, save encodes the MP3s (all clips at once) and writes them to disk.</>,
             <>
               Rows appear in the Library right away with a shimmer while they render. For text prompts the composer runs once per song, so each version gets its own lyrics and structure.
             </>,
