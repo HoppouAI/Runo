@@ -30,11 +30,16 @@ export function CreateSection() {
             <>Texture words work: warm, crisp, airy, punchy, raw, polished, muddy, bright.</>,
             <>References work too: 80s synthwave, 90s grunge, modern trap, bedroom pop.</>,
             <>
-              Do not put tempo, key or BPM in Styles. The composer picks them, and you can edit them afterwards in <Path parts={["Song menu", "Manage", "Song Details"]} />.
+              Do not put tempo, key or BPM in Styles. The composer picks them, and you can edit them afterwards in <Path parts={["Song menu", "Manage", "Song Details"]} />. Tempo in words is fine: slow, mid tempo, driving, up tempo.
             </>,
             <>
-              Avoid contradictions like classical strings plus hardcore metal in one line. If you want both, describe an evolution: <Strong>starts as soft strings, turns into heavy metal halfway, ends as hip hop</Strong>.
+              Avoid contradictions like classical strings plus hardcore metal in one line. If you want both, describe an evolution: <Strong>starts as soft strings, turns into heavy metal halfway, ends as hip hop</Strong>. To make one side win, repeat its words.
             </>,
+            <>
+              Styles and Lyrics must tell the same story. A <Strong>[Guitar Solo]</Strong> tag wants a guitar in Styles, a <Strong>[Chorus - whispered]</Strong> wants a hushed vocal described, an <Strong>intimate piano ballad</Strong> should not carry <Strong>[Drop]</Strong> tags. The model is bad at settling arguments between the two boxes.
+            </>,
+            <>How much you write sets how much freedom the model has. Three words leave room for surprises, a full paragraph pins the result down. Both are valid, pick on purpose.</>,
+            <>Iterate in small moves. Change one thing in Styles (tempo word, mood, an instrument) or one section of the lyrics between runs, not everything at once, or you cannot tell what helped.</>,
             <>The chips under the Styles box add a genre with one click, the refresh button rolls new suggestions.</>,
           ]}
         />
@@ -52,19 +57,24 @@ export function CreateSection() {
         <Table
           head={["Tag", "What it does"]}
           rows={[
-            ["[Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Outro]", "Song structure. [Verse 1], [Verse 2] work too."],
-            ["[Chorus - anthemic], [Bridge - whispered]", "A dash after the tag adds a performance hint."],
-            ["[Guitar Solo], [Piano Interlude], [Drum Break]", "Instrumental sections inside a vocal song."],
-            ["[Build], [Drop], [Breakdown], [Fade Out]", "Energy changes and endings."],
+            ["[Intro], [Verse], [Pre-Chorus], [Chorus], [Bridge], [Outro]", "Song structure. [Verse 1], [Verse 2] work too. Tags alone push the model into song form instead of a loop."],
+            ["[Chorus - anthemic], [Bridge - whispered]", "A dash after the tag adds one performance hint. One hint per tag, a stack like [Chorus - anthemic - harmonies - epic] gets sung as words."],
+            ["[raspy vocal], [falsetto], [powerful belting], [spoken word], [harmonies], [call and response], [ad-lib]", "Vocal hints, on their own line or after a dash."],
+            ["[Guitar Solo], [Piano Interlude], [Drum Break]", "Instrumental sections inside a vocal song. Name the instrument in Styles too."],
+            ["[Build], [Drop], [Breakdown], [high energy], [low energy], [Fade Out]", "Energy changes and endings."],
             ["[Instrumental]", "No vocals at all. The Instrumental toggle writes this for you."],
-            ["(backing words)", "Text in parentheses is sung as background vocals or harmonies."],
-            ["WORDS IN CAPS", "Sung louder, shouted."],
+            ["[Intro - ambient] [Main Theme - piano] [Climax - powerful] [Outro - fade out]", "An instrumental with a shape: tags only, no words under them, Instrumental toggle off. Repeat the instruments in Styles."],
+            ["(backing words)", "Text in parentheses is sung as background vocals or harmonies. Short echoes like (ooh) or (together), not whole lines."],
+            ["WORDS IN CAPS", "Sung louder, shouted. Once or twice per song."],
+            ["Feeeling so aliiive", "Repeated vowels stretch a note. Works sometimes, gets mispronounced sometimes."],
           ]}
         />
         <Bullets
           items={[
-            <>Keep lines short enough to sing in one breath, and keep line lengths similar within a section.</>,
-            <>Stick to one image per song. Water, then fire, then flying in three verses reads as random.</>,
+            <>Six to ten syllables per line, and lines in the same slot of each verse within a syllable or two of each other. The model lands syllables on beats, a fourteen syllable line next to a four syllable one comes out garbled.</>,
+            <>Think rhythm, not prose. Short percussive phrases, a hook that comes back word for word, room to breathe at the end of each line. Repetition is a feature here.</>,
+            <>Stick to one image per song. Water, then fire, then flying in three verses reads as random. Piles of vague adjectives (neon skies, electric hearts, endless dreams) read as generated.</>,
+            <>Keep sections clean. Verse lines belong to the verse, the chorus is the chorus every time, a blank line between sections.</>,
             <>Leave the box empty and the composer writes lyrics that fit your Styles. Set the language under <Path parts={["Settings", "General", "Lyrics language"]} />.</>,
             <>
               Or ask for them: the glowing wand in the bottom right of the Lyrics box (and the <Ui>Help me write lyrics</Ui> button) opens a prompt. Type something like <Strong>a country song about my truck breaking down in the rain</Strong>, or pick a suggestion chip, and press <Kbd>Enter</Kbd>. The lyrics land in the box with section tags, and if Styles or Song Title were empty they get filled in too. An undo arrow in the card header brings your old text back. Who writes is chosen under <Path parts={["Settings", "General", "Writing helpers"]} />, the built in composer follows the request loosely, Gemini follows it closely.
