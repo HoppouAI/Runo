@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
+import { usePlayer } from "@/features/player/player-store";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; onDone: (blob: Blob, name: string) => void };
 
@@ -62,6 +63,7 @@ export function RecordDialog({ open, onOpenChange, onDone }: Props) {
 
   const start = async () => {
     setError("");
+    usePlayer.getState().setPlaying(false);
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       stream.current = media;
@@ -141,7 +143,7 @@ export function RecordDialog({ open, onOpenChange, onDone }: Props) {
           )}
         </div>
         <p className="font-mono text-2xl tabular-nums">{formatDuration(seconds)}</p>
-        {phase === "review" && url && <audio controls src={url} className="w-full" />}
+        {phase === "review" && url && <audio controls src={url} onPlay={() => usePlayer.getState().setPlaying(false)} className="w-full" />}
         {error && <p className="text-center text-sm text-accent-error">{error}</p>}
         {phase === "idle" && !error && <p className="text-center text-sm text-foreground-tertiary">Press the mic to start. Recordings longer than 10 minutes cannot be used.</p>}
       </div>
