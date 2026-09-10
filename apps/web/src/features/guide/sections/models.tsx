@@ -67,7 +67,7 @@ export function ModelsSection() {
             { term: "Style Influence", body: "Up to the middle nothing changes. Above it turns on text guidance, which follows the style prompt harder and roughly doubles the composing time." },
             { term: "Planning", body: "Settings, Advanced, YuE2. Melody and chords is the default and most coherent, Melody only is what covers use, No plan skips the score for the fastest and loosest result." },
             { term: "Render quality", body: "Same tab. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
-            { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models. Settings, Models shows what is found, the tier appears in the picker once the engine, the model and the codec are there." },
+            { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models. Settings, Models has a YuE2 card in the sound model grid and a YuE2 parts section at the bottom that shows what is found. The tier appears in the picker once the engine, the model and the codec are there." },
           ]}
         />
         <Bullets

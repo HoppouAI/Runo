@@ -20,9 +20,9 @@ export function Yue2Models({ settings, update }: Props) {
   return (
     <section className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h2 className="text-base font-medium text-foreground-primary">YuE2</h2>
+        <h2 className="text-base font-medium text-foreground-primary">YuE2 parts</h2>
         <p className="text-xs text-foreground-tertiary">
-          A second song engine with its own planner. It writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet: the files come from the YuE2-3B.cpp project.
+          What the YuE2 card above needs. A second song engine with its own planner: it writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet: the files come from the YuE2-3B.cpp project.
         </p>
       </header>
 

@@ -1,4 +1,4 @@
-import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, type LmSize, type ModelTier } from "@opensuno/shared";
+import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, yue2Bytes, yue2LmFile, type LmSize, type ModelTier } from "@opensuno/shared";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -26,6 +26,10 @@ export function ModelsTab({ settings, update, pending }: Props) {
   const lmQuality = resolveQuality(lmQualities[settings.lmSize], settings.lmQuality);
   const ditGb = (tier: ModelTier) => qualityOptions?.dit[tier]?.find((o) => o.quality === resolveQuality(ditQualities[tier], settings.modelQuality))?.sizeGb ?? tierInfo[tier].sizeGb;
   const lmGb = (size: LmSize) => qualityOptions?.lm[size]?.find((o) => o.quality === resolveQuality(lmQualities[size], settings.lmQuality))?.sizeGb;
+  const yue2Quality = resolveQuality(ditQualities.yue2, settings.modelQuality);
+  const yue2Have = installedQualities.yue2 ?? [];
+  const yue2Ready = setup.data?.installedTiers.includes("yue2") ?? false;
+  const yue2Gb = Math.round(((yue2Bytes[yue2LmFile(yue2Quality)] ?? 0) / 1e9) * 10) / 10;
 
   const handleDownloadTier = (tier: ModelTier) => {
     downloadModels.mutate(
@@ -59,7 +63,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
         <header className="flex flex-col gap-1">
           <h2 className="text-base font-medium text-foreground-primary">Sound model</h2>
           <p className="text-xs text-foreground-tertiary">
-            The diffusion model that generates audio. Fast models run in 8 steps, Quality models run in 50.
+            The model the Create picker uses. Fast models run in 8 steps, Quality models run in 50. YuE2 is a separate engine, its parts are listed further down.
           </p>
         </header>
 
@@ -86,6 +90,15 @@ export function ModelsTab({ settings, update, pending }: Props) {
               />
             );
           })}
+          <ModelCard
+            title={tierInfo.yue2.label}
+            blurb={tierInfo.yue2.blurb}
+            meta={`${yue2Gb} GB at ${yue2Quality}, ${tierInfo.yue2.steps} steps, second engine`}
+            selected={settings.modelTier === "yue2"}
+            installed={yue2Ready && yue2Have.includes(yue2Quality)}
+            otherInstalled={yue2Ready ? yue2Have.filter((q) => q !== yue2Quality) : []}
+            onClick={() => update({ modelTier: "yue2" })}
+          />
         </div>
 
         <div className="flex flex-col gap-2">
