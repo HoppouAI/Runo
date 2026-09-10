@@ -114,6 +114,11 @@ export const SongPage = z.object({
 });
 export type SongPage = z.infer<typeof SongPage>;
 
+export const PeaksDetail = z.enum(["overview", "fine"]);
+export type PeaksDetail = z.infer<typeof PeaksDetail>;
+export const peakBuckets: Record<PeaksDetail, number> = { overview: 400, fine: 4000 };
+export const PeaksQuery = z.object({ detail: PeaksDetail.default("overview") });
+
 export const JobStage = z.enum(["queued", "lm", "encode", "synth", "decode", "post", "done", "failed", "cancelled"]);
 export type JobStage = z.infer<typeof JobStage>;
 
