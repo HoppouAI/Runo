@@ -10,3 +10,4 @@ export * from "./transcribe";
 export * from "./assist";
 export * from "./edits";
 export * from "./loras";
+export * from "./yue2";

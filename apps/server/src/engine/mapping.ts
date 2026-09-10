@@ -1,49 +1,14 @@
-import { coverRanges, ditFile, lmFileFor, loraDisplayName, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type LoraFamily, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
+import { coverRanges, ditFile, lmFileFor, loraDisplayName, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan } from "./plan";
+import { planYue2 } from "./yue2/mapping";
 
-export type LoraRef = { id: string; family: LoraFamily };
+export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "./plan";
 
-const familyModels: Record<"2b" | "xl", string> = {
+const familyModels: Record<"2b" | "xl" | "none", string> = {
   "2b": "Fast, Quality or Studio",
   xl: "one of the XL models",
+  none: "an ACE-Step model",
 };
-
-const genderTag: Record<CreateRequest["vocalGender"], string> = {
-  any: "",
-  male: "male vocals",
-  female: "female vocals",
-};
-
-export type Plan = {
-  tier: ModelTier;
-  kind: SongKind;
-  taskType: TaskType;
-  needsLm: boolean;
-  clips: number;
-  base: AceRequestInput;
-  title: string;
-  caption: string;
-  lyrics: string;
-  instrumental: boolean;
-  tracks?: StemTrack[];
-};
-
-export class PlanError extends Error {}
-
-export function captionFor(req: CreateRequest) {
-  const main = (req.mode === "simple" ? req.description : req.styles).trim();
-  const tag = genderTag[req.vocalGender];
-  if (!tag) return main;
-  return main ? `${main}, ${tag}` : tag;
-}
-
-export function lyricsFor(req: CreateRequest) {
-  if (req.instrumental) return "[Instrumental]";
-  return req.lyrics.trim();
-}
-
-function round4(n: number) {
-  return Math.round(n * 10000) / 10000;
-}
 
 function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
   if (!req.lora || !lora) return plan;
@@ -90,6 +55,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings) {
 export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierInfo[tier];
+  if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
   const clips = Math.min(4, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
@@ -112,11 +78,14 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   applyAdvanced(base, settings);
   const plan: Plan = {
     tier,
+    engine: "ace",
     kind: "song",
     taskType: "text2music",
     needsLm: true,
     clips,
     base,
+    yue2: null,
+    needsLyrics: false,
     title: req.title.trim(),
     caption,
     lyrics,
@@ -214,15 +183,4 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
 
 export function stemTitle(source: string, track: StemTrack, layer = false) {
   return layer ? `${source} (+ ${stemLabels[track]})` : `${source} (${stemLabels[track]})`;
-}
-
-export function titleFrom(lyrics: string, caption: string, fallback: string) {
-  const line = lyrics
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .find((l) => l && !l.startsWith("[") && l.length <= 48);
-  if (line) return line.replace(/[.,;:!?]+$/, "");
-  const words = caption.split(/[,\s]+/).filter(Boolean).slice(0, 4);
-  if (words.length) return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  return fallback;
 }

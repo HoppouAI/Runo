@@ -17,5 +17,16 @@ export function engineRoutes(ctx: AppContext) {
 
   app.post("/restart", async (c) => c.json(await ctx.engine.restart()));
 
+  app.get("/yue2/status", (c) => c.json(ctx.yue2.status()));
+
+  app.post("/yue2/start", async (c) => c.json(await ctx.yue2.start()));
+
+  app.post("/yue2/stop", async (c) => {
+    await ctx.yue2.stop();
+    return c.json(ctx.yue2.status());
+  });
+
+  app.post("/yue2/restart", async (c) => c.json(await ctx.yue2.restart()));
+
   return app;
 }

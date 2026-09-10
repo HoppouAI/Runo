@@ -1,4 +1,4 @@
-import { ditQualities, lmQualities, modelTiers, resolveQuality, Settings, tierInfo, type LmSize, type ModelTier } from "@opensuno/shared";
+import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, type LmSize, type ModelTier } from "@opensuno/shared";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -7,6 +7,7 @@ import { lmOptions, QualityChips } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
+import { Yue2Models } from "./yue2-models";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
@@ -20,7 +21,8 @@ export function ModelsTab({ settings, update, pending }: Props) {
   const downloads = setup.data?.downloads ?? [];
   const activeDownloads = downloads.filter((d) => d.state === "downloading" || d.state === "pending");
   const hasDownloads = setup.data?.downloading || activeDownloads.length > 0;
-  const ditQuality = resolveQuality(ditQualities[settings.modelTier], settings.modelQuality);
+  const aceTier: ModelTier = tierInfo[settings.modelTier].engine === "ace" ? settings.modelTier : "fast";
+  const ditQuality = resolveQuality(ditQualities[aceTier], settings.modelQuality);
   const lmQuality = resolveQuality(lmQualities[settings.lmSize], settings.lmQuality);
   const ditGb = (tier: ModelTier) => qualityOptions?.dit[tier]?.find((o) => o.quality === resolveQuality(ditQualities[tier], settings.modelQuality))?.sizeGb ?? tierInfo[tier].sizeGb;
   const lmGb = (size: LmSize) => qualityOptions?.lm[size]?.find((o) => o.quality === resolveQuality(lmQualities[size], settings.lmQuality))?.sizeGb;
@@ -62,7 +64,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
         </header>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {modelTiers.map((t) => {
+          {aceTiers.map((t) => {
             const info = tierInfo[t];
             const quality = resolveQuality(ditQualities[t], settings.modelQuality);
             const have = installedQualities[t] ?? [];
@@ -91,7 +93,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
             <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
             <p className="text-xs text-foreground-tertiary">Smaller files use less video memory, BF16 is the original weights. Q8_0 is the default and sounds almost the same.</p>
           </div>
-          <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[settings.modelTier]} />
+          <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[aceTier]} />
         </div>
       </section>
 
@@ -134,6 +136,8 @@ export function ModelsTab({ settings, update, pending }: Props) {
           <QualityChips value={lmQuality} onChange={(v) => update({ lmQuality: v })} options={lmQualities[settings.lmSize]} />
         </div>
       </section>
+
+      <Yue2Models settings={settings} update={update} />
 
       {hasDownloads && (
         <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">

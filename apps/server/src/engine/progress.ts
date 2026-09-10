@@ -80,6 +80,14 @@ export class ProgressTracker {
     this.emit();
   }
 
+  stepTo(jobId: string, phase: ProgressPhase, detail: string, step: number, total: number) {
+    const p = this.current;
+    if (!p || p.jobId !== jobId) return;
+    if (p.phase === phase && p.detail === detail && p.step === step && p.total === total) return;
+    this.current = { ...p, phase, detail, step, total };
+    this.emit();
+  }
+
   clip(jobId: string, clip: number, detail?: string) {
     const p = this.current;
     if (!p || p.jobId !== jobId) return;

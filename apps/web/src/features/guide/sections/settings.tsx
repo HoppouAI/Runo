@@ -22,17 +22,18 @@ export function SettingsSection() {
       </GuideSection>
 
       <GuideSection title="Models" body="Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
-        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size.</P>
+        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size. The YuE2 section at the bottom shows the second engine's four parts (model, codec, transcriber, engine) with their install state and sizes, and where to put the files since they are not downloadable from the app yet.</P>
       </GuideSection>
 
-      <GuideSection title="Engine" body="The background process that actually renders audio.">
+      <GuideSection title="Engine" body="The background processes that actually render audio.">
         <Terms
           rows={[
             { term: "Status card", body: "Running and ready, Generating, Starting, Stopped, Not installed or Something went wrong, with Start, Stop and Restart buttons. The chips underneath show the hardware backend, port and how many models are loaded." },
-            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it restarts the engine." },
-            { term: "Keep models loaded", body: "Keeps the sound model in video memory between songs. Faster back to back, uses more memory. Turn it off if you see out of memory errors." },
+            { term: "YuE2 card", body: "The same for the second engine. It stays stopped until the first YuE2 song and keeps its weights loaded afterwards. The chips show the device, port and which of its models are in memory." },
+            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it restarts the engines. YuE2 always runs on Vulkan unless CPU is picked." },
+            { term: "Keep models loaded", body: "Keeps the sound model in video memory between songs. Faster back to back, uses more memory. Turn it off if you see out of memory errors. With it on, a YuE2 song stops the ACE-Step engine first so both do not sit in memory together." },
             { term: "Start the engine with OpenSuno", body: "On by default. Off means the engine boots the first time you hit Create instead." },
-            { term: "Engine log", body: "Live output from the engine. This is where errors explain themselves. Copy it into a bug report." },
+            { term: "Engine log", body: "Live output from both engines, YuE2 lines are tagged. This is where errors explain themselves. Copy it into a bug report." },
           ]}
         />
       </GuideSection>
@@ -57,11 +58,12 @@ export function SettingsSection() {
             ["Voices", "Saved singer references.", "No, delete voices in the Library"],
             ["WAV cache", "Decoded WAV downloads, rebuilt on demand.", "Yes"],
             ["Waveform cache", "Waveform shapes for the audio cards, rebuilt on demand.", "Yes"],
+            ["Scores", "Melodies YuE2 transcribed from cover sources, one per song, rebuilt on demand.", "Yes"],
             ["Logs", "Engine output for bug reports.", "Yes"],
             ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
-            ["Models", "Downloaded sound models and composers.", "No, delete files from the folder"],
+            ["Models", "Downloaded sound models and composers, plus the YuE2 files in their own subfolder.", "No, delete files from the folder"],
             ["LoRAs", "Style add-ons for the sound models.", "No, delete them in the Library LoRAs tab"],
-            ["Engine", "The music engine binaries.", "No"],
+            ["Engine", "The music engine binaries, YuE2 in its own subfolder.", "No"],
           ]}
         />
         <P>The data folder path at the top has a copy button. Everything OpenSuno makes lives under it, so backing that folder up backs up your whole library.</P>
@@ -78,6 +80,9 @@ export function SettingsSection() {
             { term: "Composer guidance", body: "Same thing as Style Influence for the composer. 2.5 is the default." },
             { term: "Solver", body: "Euler is deterministic and the default. SDE adds a little randomness per step. DPM++ 3M and STORK 4 are higher order solvers that can sound cleaner at low step counts." },
             { term: "Let the composer rewrite the style prompt", body: "On by default. Expands a short Styles line into a richer description before rendering. Turn it off when you want the exact words you typed." },
+            { term: "YuE2 Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio." },
+            { term: "YuE2 Render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes." },
+            { term: "YuE2 Compact memory", body: "Stores YuE2's working memory in a smaller format, halving what long songs need while composing. Restarts YuE2 when changed." },
           ]}
         />
         <Note kind="warning" title="A set value beats every slider">
