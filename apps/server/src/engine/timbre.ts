@@ -1,4 +1,4 @@
-import { voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
+import { voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
 import { latentFrameBytes, latentHz } from "../audio/files";
 
 export const timbreSeconds = voiceRefSeconds;
@@ -18,7 +18,7 @@ export function normalizeRanges(ranges: VoiceRange[], duration: number): VoiceRa
     if (prev && r.start < prev.end - 0.001) throw new VoiceRangeError("The picked parts overlap, move one of them");
     total += r.end - r.start;
   }
-  if (total > voiceRefSeconds + 0.01) throw new VoiceRangeError(`Pick at most ${voiceRefSeconds} seconds in total`);
+  if (total > voiceRefMaxSeconds + 0.01) throw new VoiceRangeError(`Pick at most ${voiceRefMaxSeconds} seconds in total`);
   return clean;
 }
 

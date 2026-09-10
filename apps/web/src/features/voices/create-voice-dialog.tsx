@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { ListMusic, Loader2, Pause, Play, RotateCcw, Upload } from "lucide-react";
-import { voiceRefMaxParts, voiceRefSeconds, type Song, type Voice, type VoiceRange } from "@opensuno/shared";
+import { ListMusic, Loader2, Upload } from "lucide-react";
+import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type Song, type Voice, type VoiceRange } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -12,8 +12,9 @@ import { RecordDialog } from "@/features/create/record-dialog";
 import { useSongPeaks, useUploadAudio } from "@/features/create/use-audio-source";
 import { useSong } from "@/features/songs/use-songs";
 import { VoiceArt } from "./voice-art";
-import { VoiceRangePicker, defaultVoiceRanges } from "./voice-range-picker";
-import { useSegmentPlayer } from "./use-segment-player";
+import { VoiceRangePicker } from "./voice-range-picker";
+import { defaultVoiceRanges } from "./voice-range-math";
+import { useClipPlayer } from "./use-clip-player";
 import { useVoiceMutations } from "./use-voices";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; onCreated?: (voice: Voice) => void; song?: Song | null };
@@ -44,7 +45,8 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
   const song = detail.data?.song ?? source;
   const ready = !!song && song.status === "done" && song.hasLatent;
   const peaks = useSongPeaks(song?.id ?? null, ready);
-  const player = useSegmentPlayer(ready && song ? `/media/songs/${song.id}.mp3` : null, ranges);
+  const finePeaks = useSongPeaks(song?.id ?? null, ready, "fine");
+  const player = useClipPlayer(ready && song ? `/media/songs/${song.id}.mp3` : null, song?.duration ?? 0);
 
   useEffect(() => {
     if (!open) {
@@ -104,11 +106,14 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
         : ready
           ? "Ready"
           : "Getting the voice ready";
-  const pickHint = ranges.length === 0 ? "Pick at least one part." : ranges.length >= voiceRefMaxParts ? `${voiceRefMaxParts} parts picked, remove one to add another.` : `Drag on the waveform to add a part, drag its edges to trim, drag the middle to move. Up to ${voiceRefMaxParts} parts, ${voiceRefSeconds} seconds total.`;
+  const pickHint =
+    ranges.length === 0
+      ? "Pick at least one part. Click the waveform to move the marker and play from there, drag to pick a part."
+      : `Click to move the marker, drag for a part, drag edges to trim, double click a part to hear it. Up to ${voiceRefMaxParts} parts, ${voiceRefSeconds}s is the sweet spot and ${voiceRefMaxSeconds}s the limit. Zoom with the buttons or Ctrl and the mouse wheel.`;
 
   const submit = () => {
     if (!song || !ready || !name.trim() || ranges.length === 0) return;
-    player.stop();
+    player.pause();
     create.mutate(
       { songId: song.id, name: name.trim(), description: description.trim(), ranges },
       {
@@ -182,17 +187,6 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
                   {progress !== null ? `Uploading ${Math.round(progress * 100)}%` : statusText}
                 </p>
               </div>
-              {ready && song && (
-                <>
-                  <Button variant="standard" size="sm" onClick={() => setRanges(defaultVoiceRanges(song.duration))} className="gap-1.5">
-                    <RotateCcw size={14} strokeWidth={2} />
-                    Auto
-                  </Button>
-                  <Button variant="primary" size="icon" aria-label={player.playing ? "Pause" : "Play the picked parts"} onClick={player.toggle} disabled={ranges.length === 0} className="rounded-full">
-                    {player.playing ? <Pause size={16} fill="currentColor" strokeWidth={0} /> : <Play size={16} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
-                  </Button>
-                </>
-              )}
             </div>
             {ready && song && (
               <div className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-3">
@@ -200,7 +194,11 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
                   <p className="text-sm font-medium">Pick the parts with the clearest singing</p>
                   <p className="mt-0.5 text-xs text-foreground-tertiary">{pickHint}</p>
                 </div>
-                {peaks.data ? <VoiceRangePicker peaks={peaks.data.peaks} duration={song.duration} ranges={ranges} onChange={setRanges} position={player.position} /> : <div className="h-24 w-full animate-pulse rounded-xl bg-background-primary" />}
+                {peaks.data ? (
+                  <VoiceRangePicker peaks={finePeaks.data?.peaks ?? peaks.data.peaks} overviewPeaks={peaks.data.peaks} duration={song.duration} ranges={ranges} onChange={setRanges} onAuto={() => setRanges(defaultVoiceRanges(song.duration))} player={player} />
+                ) : (
+                  <div className="h-28 w-full animate-pulse rounded-xl bg-background-primary" />
+                )}
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
