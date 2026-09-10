@@ -36,6 +36,7 @@ export const Voice = z.object({
 export type Voice = z.infer<typeof Voice>;
 
 export const voiceRefSeconds = 30;
+export const voiceRefMaxSeconds = 60;
 export const voiceRefMaxParts = 3;
 export const voiceRefMinPart = 1;
 

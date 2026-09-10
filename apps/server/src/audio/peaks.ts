@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { peakBuckets, type PeaksDetail } from "@opensuno/shared";
 import { paths } from "../config";
 import { toMonoPcm } from "./ffmpeg";
 import { songMp3Path } from "./files";
@@ -8,11 +9,11 @@ import { songMp3Path } from "./files";
 export type Peaks = { peaks: number[]; duration: number };
 
 const sampleRate = 4000;
-const buckets = 400;
+const buckets = peakBuckets.overview;
 const pending = new Map<string, Promise<Peaks>>();
 
-function peaksPath(id: string) {
-  return resolve(paths.peaksCache, `${id}.json`);
+export function peaksPath(id: string, detail: PeaksDetail = "overview") {
+  return resolve(paths.peaksCache, detail === "overview" ? `${id}.json` : `${id}.${detail}.json`);
 }
 
 export function peaksFromPcm(pcm: Buffer, rate = sampleRate, count = buckets): Peaks {
@@ -37,18 +38,19 @@ export function peaksFromPcm(pcm: Buffer, rate = sampleRate, count = buckets): P
   return { peaks: peaks.map((p) => Math.round(p * scale * 1000) / 1000), duration };
 }
 
-export function songPeaks(id: string): Promise<Peaks> {
-  const file = peaksPath(id);
+export function songPeaks(id: string, detail: PeaksDetail = "overview"): Promise<Peaks> {
+  const file = peaksPath(id, detail);
   if (existsSync(file)) return readFile(file, "utf8").then((t) => JSON.parse(t) as Peaks);
-  const inflight = pending.get(id);
+  const key = `${id}:${detail}`;
+  const inflight = pending.get(key);
   if (inflight) return inflight;
   const task = (async () => {
     const pcm = await toMonoPcm(songMp3Path(id), sampleRate);
-    const result = peaksFromPcm(pcm);
+    const result = peaksFromPcm(pcm, sampleRate, peakBuckets[detail]);
     await mkdir(paths.peaksCache, { recursive: true });
     await writeFile(file, JSON.stringify(result));
     return result;
-  })().finally(() => pending.delete(id));
-  pending.set(id, task);
+  })().finally(() => pending.delete(key));
+  pending.set(key, task);
   return task;
 }

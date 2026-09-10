@@ -1,112 +1,71 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { X } from "lucide-react";
-import { voiceRefMaxParts, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
+import { ListMusic, Maximize2, Pause, Play, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
+import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { formatDuration } from "@/lib/format";
+import type { ClipPlayer } from "./use-clip-player";
+import { canAddPart, clamp, clampView, draftFrom, formatClock, maxZoom, moveRange, rangesTotal, snap, sortRanges, trimRange, windowOf, zoomAround, type View } from "./voice-range-math";
+import { Overview, TimeRuler, WaveformCanvas } from "./voice-waveform";
 
 type Props = {
   peaks: number[];
+  overviewPeaks: number[];
   duration: number;
   ranges: VoiceRange[];
   onChange: (ranges: VoiceRange[]) => void;
-  position: number | null;
+  onAuto: () => void;
+  player: ClipPlayer;
   className?: string;
 };
 
-type Drag = { kind: "create"; anchor: number } | { kind: "start" | "end" | "move"; index: number; offset: number };
+type Drag = { kind: "pending"; anchor: number; x: number } | { kind: "create"; anchor: number } | { kind: "start" | "end" | "move"; index: number; offset: number };
 
-const snap = (t: number) => Math.round(t * 2) / 2;
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const dragThreshold = 4;
+const handle = "absolute top-0 bottom-0 z-10 flex w-3 cursor-ew-resize touch-none items-center justify-center outline-none focus-visible:bg-white/10";
 
-export function rangesTotal(ranges: VoiceRange[]) {
-  return ranges.reduce((sum, r) => sum + (r.end - r.start), 0);
+function Handle({ label, value, duration, side, onKeyDown, onPointerDown }: { label: string; value: number; duration: number; side: "start" | "end"; onKeyDown: (e: KeyboardEvent) => void; onPointerDown: (e: ReactPointerEvent) => void }) {
+  return (
+    <div role="slider" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={duration} tabIndex={0} onKeyDown={onKeyDown} onPointerDown={onPointerDown} className={cn(handle, side === "start" ? "left-0 -translate-x-1/2" : "right-0 translate-x-1/2")}>
+      <span className="h-full w-0.5 rounded-full bg-accent-brand" />
+      <span className="absolute top-1/2 h-7 w-1.5 -translate-y-1/2 rounded-full bg-accent-brand shadow-[0_0_0_2px_var(--color-background-primary)]" />
+    </div>
+  );
 }
 
-export function defaultVoiceRanges(duration: number): VoiceRange[] {
-  if (duration <= voiceRefSeconds) return [{ start: 0, end: snap(duration) }];
-  const part = voiceRefSeconds / 3;
-  const third = snap(duration / 3);
-  return [
-    { start: 0, end: part },
-    { start: third, end: third + part },
-    { start: snap(duration - part), end: snap(duration) },
-  ];
-}
-
-function sortRanges(ranges: VoiceRange[]) {
-  return [...ranges].sort((a, b) => a.start - b.start);
-}
-
-function readColor(el: HTMLElement, name: string) {
-  return getComputedStyle(el).getPropertyValue(name).trim() || "#a3a3a3";
-}
-
-export function VoiceRangePicker({ peaks, duration, ranges, onChange, position, className }: Props) {
+export function VoiceRangePicker({ peaks, overviewPeaks, duration, ranges, onChange, onAuto, player, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [draft, setDraft] = useState<VoiceRange | null>(null);
   const draftRef = useRef<VoiceRange | null>(null);
   draftRef.current = draft;
   const [width, setWidth] = useState(0);
+  const [view, setViewState] = useState<View>({ zoom: 1, start: 0 });
   const sorted = sortRanges(ranges);
   const total = rangesTotal(sorted);
-  const remaining = Math.max(0, voiceRefSeconds - total);
-  const full = sorted.length >= voiceRefMaxParts;
+  const addable = canAddPart(sorted);
+  const span = windowOf(duration, view.zoom);
+  const from = view.start;
+  const to = from + span;
+  const zoomed = view.zoom > 1.001;
+  const atMax = view.zoom >= maxZoom(duration) - 0.001;
 
-  const draw = useCallback(() => {
-    const el = canvas.current;
-    const host = box.current;
-    if (!el || !host) return;
-    const width = host.clientWidth;
-    const height = host.clientHeight;
-    setWidth(width);
-    const dpr = window.devicePixelRatio || 1;
-    el.width = Math.floor(width * dpr);
-    el.height = Math.floor(height * dpr);
-    const ctx = el.getContext("2d");
-    if (!ctx) return;
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, width, height);
-    const barW = 2;
-    const gap = 1;
-    const bars = Math.max(1, Math.floor(width / (barW + gap)));
-    const dim = readColor(host, "--color-foreground-inactive");
-    const brand = readColor(host, "--color-accent-brand");
-    const mid = height / 2;
-    const picked = draft ? [...sorted, draft] : sorted;
-    for (let i = 0; i < bars; i++) {
-      const from = Math.floor((i / bars) * peaks.length);
-      const to = Math.max(from + 1, Math.floor(((i + 1) / bars) * peaks.length));
-      let peak = 0;
-      for (let p = from; p < to; p++) peak = Math.max(peak, peaks[p] ?? 0);
-      const h = Math.max(2, peak * (height - 10));
-      const t = (i / bars) * duration;
-      const inside = picked.some((r) => t >= r.start && t <= r.end);
-      ctx.fillStyle = inside ? brand : dim;
-      ctx.globalAlpha = inside ? 1 : 0.55;
-      ctx.beginPath();
-      ctx.roundRect(i * (barW + gap), mid - h / 2, barW, h, 1);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }, [peaks, duration, sorted, draft]);
+  const setView = useCallback((next: View) => setViewState(clampView(next, duration)), [duration]);
+  const scrollTo = useCallback((start: number) => setViewState((v) => clampView({ zoom: v.zoom, start }, duration)), [duration]);
 
   useEffect(() => {
-    draw();
-    const host = box.current;
-    if (!host) return;
-    const ro = new ResizeObserver(draw);
-    ro.observe(host);
-    return () => ro.disconnect();
-  }, [draw]);
+    if (!player.playing) return;
+    if (player.position < from || player.position > to) scrollTo(player.position - span * 0.1);
+  }, [player.playing, player.position, from, to, span, scrollTo]);
 
-  const timeAt = (clientX: number) => {
-    const host = box.current;
-    if (!host) return 0;
-    const rect = host.getBoundingClientRect();
-    return clamp((clientX - rect.left) / rect.width, 0, 1) * duration;
-  };
+  const timeAt = useCallback(
+    (clientX: number) => {
+      const host = box.current;
+      if (!host) return 0;
+      const rect = host.getBoundingClientRect();
+      return clamp(from + clamp((clientX - rect.left) / rect.width, 0, 1) * span, 0, duration);
+    },
+    [from, span, duration],
+  );
 
   const commit = (next: VoiceRange[]) => onChange(sortRanges(next));
 
@@ -114,43 +73,37 @@ export function VoiceRangePicker({ peaks, duration, ranges, onChange, position, 
     (e: PointerEvent) => {
       const d = drag.current;
       if (!d) return;
+      let cur: Drag = d;
+      if (cur.kind === "pending") {
+        if (Math.abs(e.clientX - cur.x) < dragThreshold || !addable) return;
+        cur = { kind: "create", anchor: cur.anchor };
+        drag.current = cur;
+      }
       const t = snap(timeAt(e.clientX));
-      if (d.kind === "create") {
-        const prevEnd = Math.max(0, ...sorted.filter((r) => r.end <= d.anchor).map((r) => r.end));
-        const nextStart = Math.min(duration, ...sorted.filter((r) => r.start >= d.anchor).map((r) => r.start));
-        let lo = clamp(Math.min(d.anchor, t), prevEnd, nextStart);
-        let hi = clamp(Math.max(d.anchor, t), prevEnd, nextStart);
-        if (hi - lo > remaining) {
-          if (t >= d.anchor) hi = lo + remaining;
-          else lo = hi - remaining;
-        }
-        setDraft({ start: lo, end: hi });
+      if (cur.kind === "create") {
+        setDraft(draftFrom(sorted, cur.anchor, t, duration));
         return;
       }
-      const r = sorted[d.index];
+      const r = sorted[cur.index];
       if (!r) return;
-      const prevEnd = sorted[d.index - 1]?.end ?? 0;
-      const nextStart = sorted[d.index + 1]?.start ?? duration;
-      const others = total - (r.end - r.start);
-      const maxLen = voiceRefSeconds - others;
-      const next = [...sorted];
-      if (d.kind === "start") next[d.index] = { start: clamp(t, Math.max(prevEnd, r.end - maxLen), r.end - voiceRefMinPart), end: r.end };
-      else if (d.kind === "end") next[d.index] = { start: r.start, end: clamp(t, r.start + voiceRefMinPart, Math.min(nextStart, r.start + maxLen)) };
-      else {
-        const len = r.end - r.start;
-        const start = clamp(snap(t - d.offset), prevEnd, nextStart - len);
-        next[d.index] = { start, end: start + len };
-      }
-      if (next[d.index]!.start !== r.start || next[d.index]!.end !== r.end) commit(next);
+      const next = cur.kind === "move" ? moveRange(sorted, cur.index, t - cur.offset, duration) : trimRange(sorted, cur.index, cur.kind, t, duration);
+      const changed = next[cur.index];
+      if (changed && (changed.start !== r.start || changed.end !== r.end)) commit(next);
     },
-    [sorted, duration, remaining, total],
+    [sorted, duration, addable, timeAt],
   );
 
   useEffect(() => {
     const up = () => {
       const d = drag.current;
       drag.current = null;
-      if (d?.kind !== "create") return;
+      if (!d) return;
+      if (d.kind === "pending") {
+        if (player.playing) player.playFrom(d.anchor);
+        else player.seek(d.anchor);
+        return;
+      }
+      if (d.kind !== "create") return;
       const cur = draftRef.current;
       setDraft(null);
       if (cur && cur.end - cur.start >= voiceRefMinPart) commit([...sorted, cur]);
@@ -161,9 +114,27 @@ export function VoiceRangePicker({ peaks, duration, ranges, onChange, position, 
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", up);
     };
-  }, [onMove, sorted]);
+  }, [onMove, sorted, player]);
+
+  useEffect(() => {
+    const host = box.current;
+    if (!host) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        setViewState((v) => zoomAround(v, Math.exp(-e.deltaY / 240), timeAt(e.clientX), duration));
+      } else if (view.zoom > 1.001) {
+        e.preventDefault();
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        scrollTo(from + (delta / Math.max(1, width)) * span);
+      }
+    };
+    host.addEventListener("wheel", wheel, { passive: false });
+    return () => host.removeEventListener("wheel", wheel);
+  }, [timeAt, duration, view.zoom, from, span, width, scrollTo]);
 
   const grab = (d: Drag) => (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
     drag.current = d;
@@ -176,77 +147,115 @@ export function VoiceRangePicker({ peaks, duration, ranges, onChange, position, 
     drag.current = { kind: "move", index, offset: snap(timeAt(e.clientX)) - r.start };
   };
 
-  const startCreate = (e: ReactPointerEvent) => {
-    if (e.button !== 0 || full || remaining < voiceRefMinPart) return;
+  const startPending = (e: ReactPointerEvent) => {
+    if (e.button !== 0) return;
     e.preventDefault();
-    drag.current = { kind: "create", anchor: snap(timeAt(e.clientX)) };
+    drag.current = { kind: "pending", anchor: snap(timeAt(e.clientX)), x: e.clientX };
   };
 
   const nudge = (index: number, edge: "start" | "end") => (e: KeyboardEvent) => {
-    const step = e.key === "ArrowLeft" ? -0.5 : e.key === "ArrowRight" ? 0.5 : 0;
-    if (!step) return;
+    const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (!dir) return;
     e.preventDefault();
     const r = sorted[index];
     if (!r) return;
-    const prevEnd = sorted[index - 1]?.end ?? 0;
-    const nextStart = sorted[index + 1]?.start ?? duration;
-    const maxLen = voiceRefSeconds - (total - (r.end - r.start));
-    const next = [...sorted];
-    next[index] = edge === "start" ? { start: clamp(r.start + step, Math.max(prevEnd, r.end - maxLen), r.end - voiceRefMinPart), end: r.end } : { start: r.start, end: clamp(r.end + step, r.start + voiceRefMinPart, Math.min(nextStart, r.start + maxLen)) };
-    commit(next);
+    commit(trimRange(sorted, index, edge, snap(r[edge] + dir * (e.shiftKey ? 1 : 0.1)), duration));
   };
 
-  const remove = (index: number) => commit(sorted.filter((_, i) => i !== index));
+  const zoomBy = (factor: number) => {
+    const focus = player.position >= from && player.position <= to ? player.position : from + span / 2;
+    setView(zoomAround(view, factor, focus, duration));
+  };
 
-  const pct = (t: number) => `${(duration > 0 ? t / duration : 0) * 100}%`;
-  const px = (seconds: number) => (duration > 0 ? (seconds / duration) * width : 0);
-  const handle = "absolute top-0 bottom-0 z-10 flex w-3 cursor-ew-resize touch-none items-center justify-center outline-none focus-visible:bg-white/10";
+  const seekOrPlay = (t: number) => (player.playing ? player.playFrom(t) : player.seek(t));
+  const pct = (t: number) => `${((t - from) / span) * 100}%`;
+  const widthPct = (r: VoiceRange) => `${((r.end - r.start) / span) * 100}%`;
+  const visible = draft ? [...sorted, draft] : sorted;
+  const overRecommended = total > voiceRefSeconds + 0.01;
+  const atCap = total >= voiceRefMaxSeconds - 0.01;
+  const inPart = (r: VoiceRange) => player.playing && player.position >= r.start - 0.05 && player.position < r.end;
+  const budgetText = atCap ? `${voiceRefMaxSeconds}s is the most the engine takes` : overRecommended ? `over the ${voiceRefSeconds}s sweet spot, ${voiceRefMaxSeconds}s allowed` : `${voiceRefSeconds}s recommended`;
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div ref={box} onPointerDown={startCreate} className={cn("relative h-24 w-full touch-none select-none overflow-hidden rounded-xl bg-background-primary", full || remaining < voiceRefMinPart ? "cursor-default" : "cursor-crosshair")}>
-        <canvas ref={canvas} className="pointer-events-none absolute inset-0 size-full" />
-        {draft && <div className="pointer-events-none absolute inset-y-0 rounded-md bg-accent-brand/15 ring-1 ring-accent-brand/40 ring-inset" style={{ left: pct(draft.start), width: pct(draft.end - draft.start) }} />}
-        {sorted.map((r, i) => (
-          <div key={`${r.start}-${r.end}`} className="absolute inset-y-0" style={{ left: pct(r.start), width: pct(r.end - r.start) }}>
-            <div onPointerDown={startMove(i, r)} className="absolute inset-0 cursor-grab rounded-md bg-accent-brand/10 ring-1 ring-accent-brand/50 ring-inset active:cursor-grabbing">
-              {px(r.end - r.start) > 72 && <span className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 rounded bg-background-primary/70 px-1 font-mono text-[10px] font-medium text-accent-brand tabular-nums">{(r.end - r.start).toFixed(1)}s</span>}
-            </div>
-            <div role="slider" aria-label={`Part ${i + 1} start`} aria-valuenow={r.start} aria-valuemin={0} aria-valuemax={duration} tabIndex={0} onKeyDown={nudge(i, "start")} onPointerDown={grab({ kind: "start", index: i, offset: 0 })} className={cn(handle, "left-0 -translate-x-1/2")}>
-              <span className="h-full w-0.5 rounded-full bg-accent-brand" />
-              <span className="absolute top-1/2 h-7 w-1.5 -translate-y-1/2 rounded-full bg-accent-brand shadow-[0_0_0_2px_var(--color-background-primary)]" />
-            </div>
-            <div role="slider" aria-label={`Part ${i + 1} end`} aria-valuenow={r.end} aria-valuemin={0} aria-valuemax={duration} tabIndex={0} onKeyDown={nudge(i, "end")} onPointerDown={grab({ kind: "end", index: i, offset: 0 })} className={cn(handle, "right-0 translate-x-1/2")}>
-              <span className="h-full w-0.5 rounded-full bg-accent-brand" />
-              <span className="absolute top-1/2 h-7 w-1.5 -translate-y-1/2 rounded-full bg-accent-brand shadow-[0_0_0_2px_var(--color-background-primary)]" />
-            </div>
-          </div>
-        ))}
-        {position !== null && <div className="pointer-events-none absolute inset-y-0 z-20 w-px bg-foreground-primary" style={{ left: pct(position) }} />}
-      </div>
-      <div className="flex items-center justify-between gap-3 font-mono text-[10px] text-foreground-tertiary tabular-nums">
-        <span>0:00</span>
-        <span className="flex flex-1 items-center gap-2">
-          <span className="h-1 flex-1 overflow-hidden rounded-full bg-background-glass-thick">
-            <span className={cn("block h-full rounded-full transition-[width]", remaining < voiceRefMinPart ? "bg-accent-brand" : "bg-accent-brand/70")} style={{ width: `${Math.min(100, (total / voiceRefSeconds) * 100)}%` }} />
-          </span>
-          <span className={cn(remaining < voiceRefMinPart ? "text-accent-brand" : "text-foreground-secondary")}>
-            {total.toFixed(1)}s of {voiceRefSeconds}s
-          </span>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" size="icon-sm" aria-label={player.playing ? "Pause" : "Play from the marker"} onClick={player.toggle}>
+          {player.playing ? <Pause size={15} fill="currentColor" strokeWidth={0} /> : <Play size={15} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
+        </Button>
+        <Button variant="standard" size="sm" onClick={() => player.playParts(sorted)} disabled={sorted.length === 0} title="Hear only the picked parts, back to back">
+          <ListMusic size={14} strokeWidth={2} />
+          Play picked
+        </Button>
+        <span className="font-mono text-xs text-foreground-secondary tabular-nums">
+          {formatClock(player.position, true)} <span className="text-foreground-inactive">/ {formatClock(duration)}</span>
         </span>
-        <span>{formatDuration(duration)}</span>
+        <div className="ml-auto flex items-center gap-1">
+          <Button variant="standard" size="sm" onClick={onAuto} title="Three ten second parts spread over the song">
+            <RotateCcw size={14} strokeWidth={2} />
+            Auto pick
+          </Button>
+          <span className="mx-1 h-5 w-px bg-border-primary" />
+          <Button variant="tertiary" size="icon-xs" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.6)} disabled={!zoomed}>
+            <ZoomOut size={15} strokeWidth={1.75} />
+          </Button>
+          <span className="min-w-9 text-center font-mono text-[11px] text-foreground-tertiary tabular-nums">{zoomed ? `${view.zoom.toFixed(view.zoom < 10 ? 1 : 0)}x` : "1x"}</span>
+          <Button variant="tertiary" size="icon-xs" aria-label="Zoom in" onClick={() => zoomBy(1.6)} disabled={atMax}>
+            <ZoomIn size={15} strokeWidth={1.75} />
+          </Button>
+          <Button variant="tertiary" size="icon-xs" aria-label="Show the whole song" onClick={() => setView({ zoom: 1, start: 0 })} disabled={!zoomed}>
+            <Maximize2 size={14} strokeWidth={1.75} />
+          </Button>
+        </div>
       </div>
+
+      <div ref={box} onPointerDown={startPending} className={cn("relative h-28 w-full touch-none select-none overflow-hidden rounded-xl bg-background-primary", addable ? "cursor-crosshair" : "cursor-text")}>
+        <WaveformCanvas peaks={peaks} duration={duration} from={from} to={to} ranges={visible} onWidth={setWidth} />
+        {draft && <div className="pointer-events-none absolute inset-y-0 rounded-md bg-accent-brand/15 ring-1 ring-accent-brand/40 ring-inset" style={{ left: pct(draft.start), width: widthPct(draft) }} />}
+        {sorted.map((r, i) =>
+          r.end < from || r.start > to ? null : (
+            <div key={`${r.start}-${r.end}`} className="absolute inset-y-0" style={{ left: pct(r.start), width: widthPct(r) }}>
+              <div onPointerDown={startMove(i, r)} onDoubleClick={() => player.playRange(r)} title="Drag to move, double click to hear this part" className={cn("absolute inset-0 cursor-grab rounded-md bg-accent-brand/10 ring-1 ring-inset active:cursor-grabbing", inPart(r) ? "ring-accent-brand" : "ring-accent-brand/50")}>
+                {((r.end - r.start) / span) * width > 72 && <span className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 rounded bg-background-primary/70 px-1 font-mono text-[10px] font-medium text-accent-brand tabular-nums">{(r.end - r.start).toFixed(1)}s</span>}
+              </div>
+              <Handle label={`Part ${i + 1} start`} value={r.start} duration={duration} side="start" onKeyDown={nudge(i, "start")} onPointerDown={grab({ kind: "start", index: i, offset: 0 })} />
+              <Handle label={`Part ${i + 1} end`} value={r.end} duration={duration} side="end" onKeyDown={nudge(i, "end")} onPointerDown={grab({ kind: "end", index: i, offset: 0 })} />
+            </div>
+          ),
+        )}
+        {player.position >= from && player.position <= to && (
+          <div className="pointer-events-none absolute inset-y-0 z-20 w-px bg-foreground-primary" style={{ left: pct(player.position) }}>
+            <span className="absolute top-0 left-1/2 size-2 -translate-x-1/2 rounded-b-sm bg-foreground-primary" />
+          </div>
+        )}
+      </div>
+      <TimeRuler from={from} to={to} width={width} />
+      <Overview peaks={overviewPeaks} duration={duration} ranges={visible} from={from} to={to} position={player.position} onScroll={scrollTo} onSeek={seekOrPlay} />
+
+      <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+        <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-background-glass-thick">
+          <span className={cn("block h-full rounded-full transition-[width]", overRecommended ? "bg-accent-warning" : "bg-accent-brand")} style={{ width: `${Math.min(100, (total / voiceRefMaxSeconds) * 100)}%` }} />
+          <span className="absolute inset-y-0 w-px bg-foreground-primary/60" style={{ left: `${(voiceRefSeconds / voiceRefMaxSeconds) * 100}%` }} />
+        </span>
+        <span className={overRecommended ? "text-accent-warning" : "text-foreground-secondary"}>
+          {total.toFixed(1)}s picked, {budgetText}
+        </span>
+      </div>
+
       {sorted.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {sorted.map((r, i) => (
-            <span key={`${r.start}-${r.end}`} className="flex h-7 items-center gap-1.5 rounded-full bg-background-glass-thick pr-1 pl-2.5 font-mono text-[11px] text-foreground-secondary tabular-nums">
-              <span className="size-1.5 rounded-full bg-accent-brand" />
-              {formatDuration(r.start)} to {formatDuration(r.end)}
-              <button type="button" aria-label={`Remove part ${i + 1}`} onClick={() => remove(i)} className="flex size-5 items-center justify-center rounded-full text-foreground-tertiary transition-colors hover:bg-background-glass-thick hover:text-foreground-primary">
+            <span key={`${r.start}-${r.end}`} className={cn("flex h-7 items-center gap-1 rounded-full bg-background-glass-thick px-1 font-mono text-[11px] text-foreground-secondary tabular-nums ring-1 ring-inset", inPart(r) ? "ring-accent-brand/70" : "ring-transparent")}>
+              <button type="button" aria-label={inPart(r) ? `Pause part ${i + 1}` : `Play part ${i + 1}`} onClick={() => (inPart(r) ? player.pause() : player.playRange(r))} className="flex size-5 items-center justify-center rounded-full text-accent-brand transition-colors hover:bg-background-glass-thick">
+                {inPart(r) ? <Pause size={10} fill="currentColor" strokeWidth={0} /> : <Play size={10} fill="currentColor" strokeWidth={0} className="ml-px" />}
+              </button>
+              {formatClock(r.start, true)} to {formatClock(r.end, true)}
+              <span className="text-foreground-inactive">{(r.end - r.start).toFixed(1)}s</span>
+              <button type="button" aria-label={`Remove part ${i + 1}`} onClick={() => commit(sorted.filter((_, j) => j !== i))} className="flex size-5 items-center justify-center rounded-full text-foreground-tertiary transition-colors hover:bg-background-glass-thick hover:text-foreground-primary">
                 <X size={11} strokeWidth={2.5} />
               </button>
             </span>
           ))}
+          {sorted.length < voiceRefMaxParts && <span className="text-[11px] text-foreground-inactive">{addable ? "Drag on the waveform for another part" : `${voiceRefMaxSeconds}s used up`}</span>}
         </div>
       )}
     </div>

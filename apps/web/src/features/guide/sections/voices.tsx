@@ -5,7 +5,7 @@ export function VoicesSection() {
     <>
       <GuideSection title="What a voice is" body="A saved timbre reference. Attach it and the engine shapes the singer, tone and mixing of a new song after the source you picked.">
         <P>
-          A voice is built from up to 30 seconds of a song that you pick on a waveform (the start, a third in and the end by default) and stored separately, so the source can be trashed later and the voice keeps working. It steers <Strong>how</Strong> things sound, not <Strong>what</Strong> is
+          A voice is built from up to 60 seconds of a song that you pick on a waveform (30 seconds is the sweet spot, three ten second slices at the start, a third in and the end by default) and stored separately, so the source can be trashed later and the voice keeps working. It steers <Strong>how</Strong> things sound, not <Strong>what</Strong> is
           played. Melody, lyrics and structure still come from your prompt or your cover source.
         </P>
       </GuideSection>
@@ -21,7 +21,13 @@ export function VoicesSection() {
             </>,
             <>Wait for the status to say Ready. Uploads go through the same import as other audio, so this can take a little while on a long file.</>,
             <>
-              Pick the parts of the song with the clearest singing on the waveform. Drag across empty space to add a part, drag its edges to trim, drag the middle to move it, the x on a chip removes it. Up to three parts and 30 seconds in total, the meter under the waveform shows what is left. <Ui>Auto</Ui> puts back the default three slices, the play button plays only the picked parts so you can check them.
+              Find the clearest singing. Click anywhere on the waveform to put the marker there and press the play button (or click while it plays) to listen from that spot, the small strip underneath is the whole song. Zoom in with the magnifier buttons or Ctrl and the mouse wheel, scroll a zoomed view with the wheel or by dragging the box on the strip, the arrows button shows the whole song again.
+            </>,
+            <>
+              Pick the parts. Drag across the waveform to add one, drag its edges to trim (arrow keys nudge a focused edge by a tenth of a second, Shift for a whole second), drag the middle to move it, double click it or press the play icon on its chip to hear just that part, the x removes it. <Ui>Play picked</Ui> plays every part back to back, <Ui>Auto pick</Ui> puts back the default three slices.
+            </>,
+            <>
+              Watch the meter. Up to three parts, 30 seconds in total is what the engine was trained on and the mark on the bar shows it. You can go up to 60 seconds, the meter turns amber past 30 to say you are trading the sweet spot for coverage.
             </>,
             <>Give it a name and a short description. The description shows in the picker, so write what it sounds like, not where it came from.</>,
             <>

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { BulkSongBody, SongPatch, SongQuery, type LyricsTranscript } from "@opensuno/shared";
+import { BulkSongBody, PeaksQuery, SongPatch, SongQuery, type LyricsTranscript } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
@@ -44,8 +44,9 @@ export function songRoutes(ctx: AppContext) {
   app.get("/:id/peaks", async (c) => {
     const id = c.req.param("id");
     if (!ctx.songs.get(id) || !hasSongAudio(id)) return notFound("audio");
+    const { detail } = parseQuery(c, PeaksQuery);
     c.header("cache-control", "private, max-age=31536000, immutable");
-    return c.json(await songPeaks(id));
+    return c.json(await songPeaks(id, detail));
   });
 
   app.post("/:id/transcribe", async (c) => {
