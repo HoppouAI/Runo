@@ -10,7 +10,7 @@ const noiseHigh = pct(coverRanges.noise.min + coverRanges.noise.span);
 export function CoversSection() {
   return (
     <>
-      <GuideSection title="Adding a source" body="Every cover, remaster, extend and edit starts from a song that has saved engine audio. Generated songs always do, uploads get it during import.">
+      <GuideSection title="Adding a source" body="Every cover, remaster, extend and edit starts from a song that has saved engine audio. Generated songs always do, uploads get it during import. YuE2 covers only need the audio file.">
         <Terms
           rows={[
             { term: <Ui>Browse</Ui>, body: "Pick any finished song from your library. Only songs with saved audio show up." },
@@ -110,6 +110,27 @@ export function CoversSection() {
         <Note kind="warning" title="Turn Steps back to Auto">
           If <Path parts={["Settings", "Advanced", "Diffusion steps"]} /> is set to a number, Quality and Studio covers run that many steps instead of 50. Leave it on Auto unless you are deliberately trading quality for time.
         </Note>
+      </GuideSection>
+
+      <GuideSection title="Covers with YuE2" body="Pick YuE2 in the model picker and Cover becomes a re-performance instead of an edit. Nothing of the original recording survives, the melody does.">
+        <Steps
+          items={[
+            <>Attach the source as usual. Any finished song works, it only needs its audio file, so songs without engine latents are fine here.</>,
+            <>The card only offers Cover. Audio Influence and the cover goal chips are gone, the card explains why. Write the target sound in Styles, including the singer you want (warm male vocal, raspy female lead), because there is no Voice input.</>,
+            <>Leave Lyrics empty to sing the source's words, or write new ones for a parody. Keep the same number and order of sung sections and roughly the same syllables per line so they land on the tune.</>,
+            <>
+              Create. The sidebar shows <Strong>Transcribing the melody</Strong> first (SheetSage2 listens and writes a score, a few seconds per minute of audio), then <Strong>Composing the performance</Strong> with the amount of music so far, then the render.
+            </>,
+          ]}
+        />
+        <Bullets
+          items={[
+            <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
+            <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
+            <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
+            <>Remaster, Extend, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
+          ]}
+        />
       </GuideSection>
 
       <GuideSection title="The best cover recipe">

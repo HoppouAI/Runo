@@ -1,4 +1,4 @@
-import { Settings, type Solver } from "@opensuno/shared";
+import { Settings, yue2CotInfo, yue2Steps, type Solver, type Yue2Cot } from "@opensuno/shared";
 import { AlertTriangle } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Switch, SwitchRow } from "@/components/ui/switch";
@@ -14,6 +14,13 @@ const solverOptions: { value: Solver; label: string; description: string }[] = [
   { value: "sde", label: "SDE", description: "Adds a little randomness per step" },
   { value: "dpm3m", label: "DPM++ 3M", description: "Higher order, can be cleaner at low steps" },
   { value: "stork4", label: "STORK 4", description: "Experimental fourth order solver" },
+];
+
+const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((value) => ({ value, label: yue2CotInfo[value].label, description: yue2CotInfo[value].body }));
+
+const yue2StepOptions = [
+  { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
+  { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
 ];
 
 function OverrideRow({
@@ -72,10 +79,13 @@ function OverrideRow({
 export function AdvancedTab({ settings, update, pending }: Props) {
   const adv = settings.advanced;
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
+  const yue2 = settings.yue2;
+  const setYue2 = (patch: Partial<Settings["yue2"]>) => update({ yue2: { ...yue2, ...patch } });
+  const stepValue = yue2StepOptions.some((o) => o.value === String(yue2.steps)) ? String(yue2.steps) : String(yue2Steps.fast);
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: d.advanced });
+    update({ advanced: d.advanced, yue2: d.yue2 });
     toast.success("Reset advanced overrides");
   };
 
@@ -161,6 +171,22 @@ export function AdvancedTab({ settings, update, pending }: Props) {
           label="Rewrite style prompt"
           checked={adv.useCotCaption}
           onChange={(useCotCaption) => setAdv({ useCotCaption })}
+        />
+      </SettingsSection>
+
+      <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override above applies to it too.">
+        <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
+          <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => setYue2({ cot })} options={cotOptions} />
+        </SettingsRow>
+        <SettingsRow title="Render quality" body="Flow matching steps for the final audio. The planning and composing time stays the same.">
+          <Select ariaLabel="YuE2 render quality" value={stepValue} onChange={(v) => setYue2({ steps: Number(v) })} options={yue2StepOptions} />
+        </SettingsRow>
+        <SwitchRow
+          title="Compact memory"
+          body="Halves the video memory the composing stage needs for long songs. Restarts YuE2 when changed."
+          label="Compact YuE2 memory"
+          checked={yue2.kvQ8}
+          onChange={(kvQ8) => setYue2({ kvQ8 })}
         />
       </SettingsSection>
 

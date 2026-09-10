@@ -30,7 +30,8 @@ export function LoraRows() {
   const picked = lora ? (list.data?.loras ?? []).find((l) => l.id === lora.id) ?? null : null;
   const missing = !!lora && !!list.data && !picked;
   const old = picked?.family === "v1";
-  const wrong = !!picked && !old && picked.family !== "unknown" && picked.family !== family;
+  const wrong = !!picked && !old && picked.family !== "unknown" && family !== "none" && picked.family !== family;
+  const familyName = family === "none" ? "" : loraFamilyLabels[family];
 
   const choose = (l: Lora) => {
     set({ lora: { id: l.id, scale: lora?.scale ?? loraScaleDefault } });
@@ -59,7 +60,7 @@ export function LoraRows() {
       </Row>
       {missing && <p className="-mt-1 px-1 text-xs text-accent-warning">That LoRA is gone from the folder, pick another one or remove it.</p>}
       {old && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for ACE-Step 1.0 and the engine only runs 1.5 models. Pick another LoRA before creating.</p>}
-      {wrong && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {loraFamilyLabels[family]}. Switch the model or the LoRA before creating.</p>}
+      {wrong && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {familyName}. Switch the model or the LoRA before creating.</p>}
       {lora && (
         <SliderRow
           label="LoRA Strength"
@@ -87,7 +88,7 @@ export function LoraRows() {
             <DialogClose />
           </div>
         </div>
-        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
+        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
       </DialogShell>
     </>
   );

@@ -2,13 +2,17 @@ import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type 
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
+import type { SettingsRepo } from "../db/repos/settings";
+import type { Assist } from "../assist/assist";
 import type { EngineSupervisor } from "./supervisor";
+import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { latentDuration, writeSongFiles } from "../audio/files";
 import { toMp3 } from "../audio/ffmpeg";
 import { titleFrom, type Plan } from "./mapping";
+import { runYue2 } from "./yue2/run";
 
 export type QueuedJob = {
   job: Job;
@@ -18,17 +22,33 @@ export type QueuedJob = {
   parts: AudioParts | null;
 };
 
+export type PipelineDeps = {
+  engine: EngineSupervisor;
+  yue2: Yue2Supervisor;
+  events: EventBus;
+  songs: SongsRepo;
+  jobs: JobsRepo;
+  progress: ProgressTracker;
+  settings: SettingsRepo;
+  assist: Assist;
+};
+
 export class Pipeline {
   private queue: QueuedJob[] = [];
   private running: { id: string; abort: AbortController } | null = null;
+  private engine: EngineSupervisor;
+  private events: EventBus;
+  private songs: SongsRepo;
+  private jobs: JobsRepo;
+  private progress: ProgressTracker;
 
-  constructor(
-    private engine: EngineSupervisor,
-    private events: EventBus,
-    private songs: SongsRepo,
-    private jobs: JobsRepo,
-    private progress: ProgressTracker,
-  ) {}
+  constructor(private deps: PipelineDeps) {
+    this.engine = deps.engine;
+    this.events = deps.events;
+    this.songs = deps.songs;
+    this.jobs = deps.jobs;
+    this.progress = deps.progress;
+  }
 
   enqueue(item: QueuedJob) {
     this.queue.push(item);
@@ -59,14 +79,20 @@ export class Pipeline {
     if (!item) return;
     const abort = new AbortController();
     this.running = { id: item.job.id, abort };
-    this.engine.setBusy(true);
+    const owner = item.plan.engine === "yue2" ? this.deps.yue2 : this.engine;
+    owner.setBusy(true);
     try {
-      await this.run(item, abort.signal);
+      if (item.plan.engine === "yue2") {
+        this.stage(item, "synth");
+        await runYue2(this.deps, item, abort.signal, (songId, status, error) => this.setSongStatus(songId, status, error));
+        const job = this.jobs.setStage(item.job.id, "done");
+        if (job) this.events.emit({ type: "job", job });
+      } else await this.run(item, abort.signal);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
-      this.engine.setBusy(false);
+      owner.setBusy(false);
       this.progress.end(item.job.id);
       this.running = null;
       void this.pump();
@@ -77,6 +103,7 @@ export class Pipeline {
     const { plan, songIds } = item;
     const jobId = item.job.id;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine");
+    if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     if (!this.engine.isReady()) {
       await this.engine.start();
       if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");

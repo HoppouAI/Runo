@@ -1,4 +1,5 @@
 import {
+  ditFile,
   ditQualities,
   lmFileFor,
   lmQualities,
@@ -61,6 +62,8 @@ const knownBytes: Record<string, number> = {
   "Qwen3-Embedding-0.6B-BF16": 1196890592,
   "Qwen3-Embedding-0.6B-Q8_0": 784144960,
   "vae-BF16": 337420928,
+  "yue2-3b-q8_0": 3807465536,
+  "yue2-3b-bf16": 7163809856,
 };
 
 let liveBytes: Record<string, number> = {};
@@ -91,7 +94,7 @@ function option(name: string, quality: ModelQuality): QualityOption {
 export function qualityOptions(): { dit: Record<string, QualityOption[]>; lm: Record<string, QualityOption[]> } {
   const dit: Record<string, QualityOption[]> = {};
   for (const tier of Object.keys(tierInfo) as ModelTier[]) {
-    dit[tier] = ditQualities[tier].map((quality) => option(`${tierInfo[tier].dit}-${quality}`, quality));
+    dit[tier] = ditQualities[tier].map((quality) => option(ditFile(tier, quality), quality));
   }
   const lm: Record<string, QualityOption[]> = {};
   for (const size of Object.keys(lmQualities) as LmSize[]) {

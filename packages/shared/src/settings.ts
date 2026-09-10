@@ -2,6 +2,14 @@ import { z } from "zod";
 import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
 import { Solver } from "./ace";
 import { AssistProvider } from "./assist";
+import { Yue2Cot } from "./yue2";
+
+export const Yue2Settings = z.object({
+  cot: Yue2Cot.default("full"),
+  steps: z.number().int().min(4).max(64).default(16),
+  kvQ8: z.boolean().default(false),
+});
+export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
 export const AdvancedOverrides = z.object({
   steps: z.number().int().min(0).max(200).default(0),
@@ -31,6 +39,7 @@ export const Settings = z.object({
   enhanceProvider: AssistProvider.default("engine"),
   lyricsProvider: AssistProvider.default("engine"),
   advanced: AdvancedOverrides.prefault({}),
+  yue2: Yue2Settings.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
 export type SettingsInput = z.input<typeof Settings>;
@@ -60,6 +69,13 @@ export const SettingsPatch = z.object({
       lmTemperature: z.number().min(0).max(2),
       lmCfg: z.number().min(0).max(10),
       useCotCaption: z.boolean(),
+    })
+    .partial(),
+  yue2: z
+    .object({
+      cot: Yue2Cot,
+      steps: z.number().int().min(4).max(64),
+      kvQ8: z.boolean(),
     })
     .partial(),
 }).partial();

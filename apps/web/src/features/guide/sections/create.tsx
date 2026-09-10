@@ -94,7 +94,7 @@ export function CreateSection() {
       <GuideSection title="Everything else on the form">
         <Terms
           rows={[
-            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. Details in the Models section." },
+            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. YuE2 is a different engine in the same list, picking it hides the controls it does not use (Duration, Audio Influence, Voice, LoRA) and limits the source card to Cover. Details in the Models section." },
             { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform and a row of cover goals (Restyle, New instruments, New singer, New lyrics) that set up the sliders and boxes for what you want to change." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
             { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
@@ -108,6 +108,9 @@ export function CreateSection() {
         <Steps
           items={[
             <>The engine starts if it was stopped. The sidebar badge shows the phases: compose, render, decode, save. Decode turns the finished latents into audio, save encodes the MP3s (all clips at once) and writes them to disk.</>,
+            <>
+              With YuE2 the phases are analyze (covers only, the melody gets transcribed), compose (the score, then the performance, with notes and music time counting up), render, decode and save, followed by a short Preparing the songs for remixing step that gives the songs ACE-Step latents.
+            </>,
             <>
               Rows appear in the Library right away with a shimmer while they render. For text prompts the composer runs once per song, so each version gets its own lyrics and structure.
             </>,
