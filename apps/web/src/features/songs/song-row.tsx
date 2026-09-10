@@ -48,7 +48,7 @@ const kindLabel: Partial<Record<Song["kind"], string>> = {
   upload: "Upload",
 };
 
-const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio" };
+const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", yue2: "yue2" };
 
 export function SongRow({ song, queue }: Props) {
   const navigate = useNavigate();

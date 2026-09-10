@@ -10,6 +10,8 @@ import { StylesRepo } from "./db/repos/styles";
 import { LorasRepo } from "./db/repos/loras";
 import { EventBus } from "./events";
 import { EngineSupervisor } from "./engine/supervisor";
+import { LogRing } from "./engine/process";
+import { Yue2Supervisor } from "./engine/yue2/supervisor";
 import { Pipeline } from "./engine/pipeline";
 import { Ingest } from "./engine/ingest";
 import { ProgressTracker } from "./engine/progress";
@@ -29,6 +31,7 @@ export type AppContext = {
   voices: VoicesRepo;
   styles: StylesRepo;
   engine: EngineSupervisor;
+  yue2: Yue2Supervisor;
   progress: ProgressTracker;
   pipeline: Pipeline;
   ingest: Ingest;
@@ -51,13 +54,15 @@ export function createContext(): AppContext {
   songs.markStaleAsFailed();
   jobs.markStaleAsFailed();
   const progress = new ProgressTracker(events);
-  const engine = new EngineSupervisor(events, settings, progress);
-  const pipeline = new Pipeline(engine, events, songs, jobs, progress);
+  const ring = new LogRing();
+  const engine = new EngineSupervisor(events, ring, settings, progress);
+  const yue2 = new Yue2Supervisor(events, ring, settings);
+  const assist = new Assist(engine, settings);
+  const pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist });
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
   const downloader = new Downloader(events, () => engine.modelsChanged());
-  const assist = new Assist(engine, settings);
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, progress, pipeline, ingest, downloader, assist, loras };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, assist, loras };
 }

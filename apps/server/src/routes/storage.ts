@@ -14,9 +14,10 @@ const folders: FolderSpec[] = [
   { key: "voices", label: "Voices", body: "Saved singer references", path: paths.voices, clearable: false },
   { key: "wav", label: "WAV cache", body: "Decoded WAV downloads, rebuilt on demand", path: paths.wavCache, clearable: true },
   { key: "peaks", label: "Waveform cache", body: "Waveform shapes for the audio cards, rebuilt on demand", path: paths.peaksCache, clearable: true },
+  { key: "abc", label: "Scores", body: "Melodies YuE2 transcribed from cover sources, rebuilt on demand", path: paths.abcCache, clearable: true },
   { key: "logs", label: "Logs", body: "Engine output for bug reports", path: paths.logs, clearable: true },
   { key: "tmp", label: "Temporary files", body: "Scratch space, safe to clear when nothing is running", path: paths.tmp, clearable: true },
-  { key: "models", label: "Models", body: "Downloaded sound models and composers", path: config.modelsDir, clearable: false },
+  { key: "models", label: "Models", body: "Downloaded sound models and composers, plus the YuE2 files", path: config.modelsDir, clearable: false },
   { key: "adapters", label: "LoRAs", body: "Style adapters that steer the sound model", path: config.adaptersDir, clearable: false },
   { key: "engine", label: "Engine", body: "The music engine binaries", path: paths.engine, clearable: false },
 ];
@@ -85,7 +86,7 @@ export function storageRoutes(ctx: AppContext) {
     const spec = folders.find((f) => f.key === key);
     if (!spec || !spec.clearable) badRequest("That folder cannot be cleared");
     if (key === "uploads" && ctx.jobs.active().length > 0) badRequest("Wait for the running import to finish first");
-    if (key === "logs") await ctx.engine.closeLogFile();
+    if (key === "logs") await Promise.all([ctx.engine.closeLogFile(), ctx.yue2.closeLogFile()]);
     const removed = await clearFolder(spec.path);
     return c.json({ ok: true, removed });
   });
