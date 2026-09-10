@@ -28,15 +28,16 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   const yue2: Yue2RequestInput = {
     style,
     lyrics,
-    cot: cover ? "melody" : settings.yue2.cot,
-    ode_steps: settings.yue2.steps,
+    cot: cover ? "melody" : req.yue2.cot ?? settings.yue2.cot,
+    ode_steps: req.yue2.steps ?? settings.yue2.steps,
     output_format: "wav16",
     mp3_bitrate: settings.mp3Bitrate,
     model,
     cfg_scale: influence > 0.5 ? round4(1 + 0.6 * (influence - 0.5)) : null,
   };
   if (Math.abs(weird - 0.5) > 0.001) yue2.semantic_sampling = { temperature: round4(0.85 + 0.3 * weird) };
-  if (settings.advanced.seed >= 0) yue2.seed = settings.advanced.seed;
+  if (req.seed >= 0) yue2.seed = req.seed;
+  else if (settings.advanced.seed >= 0) yue2.seed = settings.advanced.seed;
   const title = req.title.trim() || (cover && source ? `${source.title} (Cover)` : lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, style, "") : "");
   return {
     tier,

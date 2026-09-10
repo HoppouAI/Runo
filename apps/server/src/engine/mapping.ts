@@ -40,13 +40,14 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   if (adv.guidance <= 0) base.guidance_scale = round4(5 + 5 * style);
 }
 
-function applyAdvanced(base: AceRequestInput, settings: Settings) {
+function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) {
   const a = settings.advanced;
   if (a.steps > 0) base.inference_steps = a.steps;
   if (a.guidance > 0) base.guidance_scale = a.guidance;
   if (a.shift > 0) base.shift = a.shift;
   if (a.solver !== "euler") base.solver = a.solver;
-  if (a.seed >= 0) base.seed = a.seed;
+  if (seed >= 0) base.seed = seed;
+  else if (a.seed >= 0) base.seed = a.seed;
   if (a.lmTemperature > 0) base.lm_temperature = a.lmTemperature;
   if (a.lmCfg > 0) base.lm_cfg_scale = a.lmCfg;
   base.use_cot_caption = a.useCotCaption;
@@ -75,7 +76,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     task_type: "text2music",
   };
   if (req.duration > 0) base.duration = req.duration;
-  applyAdvanced(base, settings);
+  applyAdvanced(base, settings, req.seed);
   const plan: Plan = {
     tier,
     engine: "ace",

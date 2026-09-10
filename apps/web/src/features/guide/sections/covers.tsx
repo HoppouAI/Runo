@@ -159,7 +159,7 @@ export function CoversSection() {
               Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
-              Reuse a seed you liked by setting it under <Path parts={["Settings", "Advanced", "Seed"]} />, then change one thing at a time. Remember to put it back on random afterwards.
+              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Advanced", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
             </>,
             <>Covers of covers work, and are the way to make big jumps in two smaller hops when a single hop loses the song.</>,
           ]}

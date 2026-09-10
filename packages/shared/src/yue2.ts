@@ -5,10 +5,10 @@ import { ditFile, EngineState, ModelQuality } from "./engine";
 export const Yue2Cot = z.enum(["full", "melody", "off"]);
 export type Yue2Cot = z.infer<typeof Yue2Cot>;
 
-export const yue2CotInfo: Record<Yue2Cot, { label: string; body: string }> = {
-  full: { label: "Melody and chords", body: "Writes a full lead sheet before singing, the most coherent arrangements" },
-  melody: { label: "Melody only", body: "Plans just the vocal line, what covers use" },
-  off: { label: "No plan", body: "Straight to audio, fastest and loosest" },
+export const yue2CotInfo: Record<Yue2Cot, { label: string; short: string; body: string }> = {
+  full: { label: "Melody and chords", short: "Full score", body: "Writes a full lead sheet before singing, the most coherent arrangements" },
+  melody: { label: "Melody only", short: "Melody", body: "Plans just the vocal line, what covers use" },
+  off: { label: "No plan", short: "None", body: "Straight to audio, fastest and loosest" },
 };
 
 export const yue2Steps = { fast: 16, quality: 32 } as const;

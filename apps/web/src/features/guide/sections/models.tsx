@@ -65,8 +65,8 @@ export function ModelsSection() {
             { term: "What it ignores", body: "Duration (the lyrics decide), LoRAs, Voices, and the Composer size and quality. Vocal Gender still works because it lands in the style prompt. Extend, Replace Section, Remaster, stems and layering need an ACE-Step model." },
             { term: "Weirdness", body: "Middle is the model's own sampling. Left is a more literal performance of the score, right a looser one." },
             { term: "Style Influence", body: "Up to the middle nothing changes. Above it turns on text guidance, which follows the style prompt harder and roughly doubles the composing time." },
-            { term: "Planning", body: "Settings, Advanced, YuE2. Melody and chords is the default and most coherent, Melody only is what covers use, No plan skips the score for the fastest and loosest result." },
-            { term: "Render quality", body: "Same tab. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
+            { term: "Planning", body: "The Planning row under More Options, default under Settings, Advanced, YuE2. Full score (melody and chords) is the default and most coherent, Melody is what covers use, None skips the score for the fastest and loosest result." },
+            { term: "Render quality", body: "Also under More Options and Advanced settings. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
             { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models. Settings, Models has a YuE2 card in the sound model grid and a YuE2 parts section at the bottom that shows what is found. The tier appears in the picker once the engine, the model and the codec are there." },
           ]}
         />

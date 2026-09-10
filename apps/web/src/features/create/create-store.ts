@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { loraScaleDefault, loraScaleMax, type AudioMode, type CoverGoal, type CreateMode, type LoraPick, type Song, type VocalGender } from "@opensuno/shared";
+import { loraScaleDefault, loraScaleMax, type AudioMode, type CoverGoal, type CreateMode, type LoraPick, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 
 export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
 
@@ -22,6 +22,10 @@ type Fields = {
   duration: number;
   audio: AudioSelection;
   lora: LoraPick | null;
+  clips: number | null;
+  seed: number;
+  yue2Cot: Yue2Cot | null;
+  yue2Steps: number | null;
 };
 
 type Layout = {
@@ -56,6 +60,10 @@ const blankFields: Fields = {
   duration: 0,
   audio: null,
   lora: null,
+  clips: null,
+  seed: -1,
+  yue2Cot: null,
+  yue2Steps: null,
 };
 
 export function loraFromSong(song: Song): LoraPick | null {
@@ -100,7 +108,7 @@ export const useCreateStore = create<CreateState>()(
           lyrics: song.instrumental ? "" : song.lyrics,
           instrumental: song.instrumental,
         }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null, clips: null, seed: -1, yue2Cot: null, yue2Steps: null }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -121,5 +129,16 @@ export function isDirty(s: Fields) {
 }
 
 export function optionsDirty(s: Fields) {
-  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25 || s.duration !== 0 || s.lora !== null;
+  return (
+    s.vocalGender !== "any" ||
+    s.weirdness !== 50 ||
+    s.styleInfluence !== 50 ||
+    s.audioInfluence !== 25 ||
+    s.duration !== 0 ||
+    s.lora !== null ||
+    s.clips !== null ||
+    s.seed >= 0 ||
+    s.yue2Cot !== null ||
+    s.yue2Steps !== null
+  );
 }

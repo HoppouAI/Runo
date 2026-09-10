@@ -1,6 +1,8 @@
-import { Info } from "lucide-react";
+import { Dices, Info } from "lucide-react";
 import type { ReactNode } from "react";
+import { seedMax } from "@opensuno/shared";
 import { TickSlider } from "@/components/ui/tick-slider";
+import { cn } from "@/lib/cn";
 
 export function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
@@ -34,6 +36,68 @@ export function SliderRow({ label, hint, value, onChange, thresholdLabel, defaul
       <button type="button" onClick={() => onChange(defaultValue)} title={`Reset to ${defaultValue}%`} className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
         {value}%
       </button>
+    </Row>
+  );
+}
+
+type Choice<T> = { value: T; label: string };
+
+type ChoiceRowProps<T> = {
+  label: string;
+  hint: string;
+  value: T | null;
+  options: Choice<T>[];
+  onChange: (v: T) => void;
+};
+
+export function ChoiceRow<T extends string | number>({ label, hint, value, options, onChange }: ChoiceRowProps<T>) {
+  return (
+    <Row label={label} hint={hint}>
+      <div className="-mr-2 flex flex-1 justify-end gap-0.5">
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              "rounded-lg px-2 py-1 text-xs font-medium whitespace-nowrap text-foreground-tertiary transition-colors hover:text-foreground-primary",
+              value === o.value && "bg-background-fog-thick text-foreground-primary",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </Row>
+  );
+}
+
+export function SeedRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <Row label="Seed" hint="A fixed number reproduces the same song with the same prompt, model and settings. Extra songs in a batch count up from it. Leave it empty for a fresh random seed every time">
+      <div className="-mr-2 flex flex-1 items-center justify-end gap-1">
+        <input
+          aria-label="Seed"
+          inputMode="numeric"
+          value={value < 0 ? "" : String(value)}
+          placeholder="Random"
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "");
+            onChange(digits ? Math.min(seedMax, Number(digits)) : -1);
+          }}
+          className="w-28 rounded-lg bg-background-fog-thick px-2 py-1 text-right font-mono text-xs text-foreground-primary outline-none placeholder:font-sans placeholder:text-foreground-tertiary focus:ring-1 focus:ring-border-focus/60"
+        />
+        <button
+          type="button"
+          onClick={() => onChange(Math.floor(Math.random() * seedMax))}
+          title="Roll a seed"
+          aria-label="Roll a seed"
+          className="rounded-lg p-1 text-foreground-tertiary transition-colors hover:text-foreground-primary"
+        >
+          <Dices size={16} strokeWidth={1.75} />
+        </button>
+      </div>
     </Row>
   );
 }
