@@ -6,7 +6,7 @@ export function SettingsSection() {
       <GuideSection title="General" body="Defaults for the Create page.">
         <Terms
           rows={[
-            { term: "Songs per Create", body: "1 to 4 versions per click. Two is the default and the sweet spot for picking a favourite." },
+            { term: "Songs per Create", body: "1 to 4 versions per click. Two is the default and the sweet spot for picking a favourite. The Songs row under More Options on Create overrides it for the form." },
             { term: "Lyrics language", body: "Two letter code the composer writes lyrics in when you leave the box empty. Empty means it picks from your prompt." },
             { term: "Extend length", body: "Seconds added by default when you Extend a song, 5 to 300. You can still drag the marker per song." },
             { term: "MP3 quality", body: "128 to 320 kbps for the playback files. The engine hands over lossless audio and the app encodes the MP3 with LAME, so this never changes what the engine renders. Higher is bigger on disk. WAV downloads are always lossless regardless." },
@@ -75,12 +75,12 @@ export function SettingsSection() {
             { term: "Diffusion steps", body: "Auto uses 8 for Fast models and 50 for Quality and Studio. On covers the number means steps that actually run after melody retention is applied." },
             { term: "Guidance", body: "Prompt adherence for Quality and Studio models, roughly 5 to 10 is useful. Fast models ignore it. Overrides what Style Influence would set." },
             { term: "Shift", body: "Timestep schedule. 3 for Fast, 1 for Quality and Studio. Higher puts more effort into the big picture, lower into details." },
-            { term: "Seed", body: "A fixed number makes the same prompt, model and settings reproduce the exact same song. Multi song runs count up from it. Random picks fresh noise every time." },
+            { term: "Seed", body: "A fixed number makes the same prompt, model and settings reproduce the exact same song. Multi song runs count up from it. Random picks fresh noise every time. A number typed into the Seed row under More Options wins over this." },
             { term: "Composer temperature", body: "Same thing as Weirdness, as a raw number. 0.85 is the default." },
             { term: "Composer guidance", body: "Same thing as Style Influence for the composer. 2.5 is the default." },
             { term: "Solver", body: "Euler is deterministic and the default. SDE adds a little randomness per step. DPM++ 3M and STORK 4 are higher order solvers that can sound cleaner at low step counts." },
             { term: "Let the composer rewrite the style prompt", body: "On by default. Expands a short Styles line into a richer description before rendering. Turn it off when you want the exact words you typed." },
-            { term: "YuE2 Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio." },
+            { term: "YuE2 Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio. The Planning and Render Quality rows under More Options override both YuE2 rows for the form." },
             { term: "YuE2 Render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes." },
             { term: "YuE2 Compact memory", body: "Stores YuE2's working memory in a smaller format, halving what long songs need while composing. Restarts YuE2 when changed." },
           ]}
