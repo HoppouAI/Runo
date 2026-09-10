@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { VoiceRange } from "@opensuno/shared";
+import { usePlayer } from "@/features/player/player-store";
 
 type Mode = { kind: "free" } | { kind: "until"; end: number } | { kind: "parts"; parts: VoiceRange[]; index: number };
 
@@ -43,6 +44,13 @@ export function useClipPlayer(url: string | null, duration: number): ClipPlayer 
       audio.current = null;
     };
   }, [url]);
+
+  useEffect(() => {
+    if (!playing) return;
+    return usePlayer.subscribe((s, prev) => {
+      if (s.playing && !prev.playing) pause();
+    });
+  }, [playing, pause]);
 
   const setModeBoth = (m: Mode) => {
     modeRef.current = m;
@@ -92,6 +100,7 @@ export function useClipPlayer(url: string | null, duration: number): ClipPlayer 
       setModeBoth(m);
       el.currentTime = Math.max(0, Math.min(from, duration));
       setPosition(el.currentTime);
+      if (usePlayer.getState().playing) usePlayer.getState().setPlaying(false);
       try {
         await el.play();
       } catch {
