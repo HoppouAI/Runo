@@ -22,7 +22,7 @@ export function SettingsSection() {
       </GuideSection>
 
       <GuideSection title="Models" body="Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
-        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size. The YuE2 section at the bottom shows the second engine's four parts (model, codec, transcriber, engine) with their install state and sizes, and where to put the files since they are not downloadable from the app yet.</P>
+        <P>The selected sound model card is what the Create picker shows. Installed cards are ready, others have a download button. YuE2 is the last card in that grid. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size. The YuE2 parts section at the bottom shows what the second engine needs (model, codec, transcriber, engine) with install state and sizes, and where to put the files since they are not downloadable from the app yet.</P>
       </GuideSection>
 
       <GuideSection title="Engine" body="The background processes that actually render audio.">
