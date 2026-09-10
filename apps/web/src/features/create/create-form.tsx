@@ -72,6 +72,9 @@ export function CreateForm() {
       audioInfluence: s.audioInfluence,
       duration: s.duration,
       lora: s.lora,
+      clips: s.clips ?? undefined,
+      seed: s.seed,
+      yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy }
         : null,

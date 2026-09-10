@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
+import { Yue2Cot } from "./yue2";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
 export type CreateMode = z.infer<typeof CreateMode>;
@@ -50,6 +51,14 @@ export const AudioCondition = z.object({
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 
+export const seedMax = 2147483647;
+
+export const Yue2Quick = z.object({
+  cot: Yue2Cot.nullable().default(null),
+  steps: z.number().int().min(4).max(64).nullable().default(null),
+});
+export type Yue2Quick = z.infer<typeof Yue2Quick>;
+
 export const CreateRequest = z.object({
   mode: CreateMode.default("advanced"),
   description: z.string().max(2000).default(""),
@@ -66,6 +75,8 @@ export const CreateRequest = z.object({
   duration: z.number().int().min(0).max(600).default(0),
   modelTier: ModelTier.optional(),
   clips: z.number().int().min(1).max(4).optional(),
+  seed: z.number().int().min(-1).max(seedMax).default(-1),
+  yue2: Yue2Quick.prefault({}),
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),
 });
