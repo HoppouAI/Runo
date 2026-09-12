@@ -66,8 +66,8 @@ export function CoversSection() {
               body: `How many rendering steps look at the source. Runs from ${ctxLow} at the left to ${ctxHigh} at the right, so even Reimagined keeps the song form.`,
             },
             {
-              term: "Melody retention",
-              body: `The source is blended into the starting noise so the tune survives. Runs from ${noiseLow} to ${noiseHigh}, the range the engine authors recommend. Zero on the slider turns it off completely for a pure restyle.`,
+              term: "Source retention",
+              body: `The original take is blended into the starting noise so the tune survives, words and sound come along with it. Runs from ${noiseLow} to ${noiseHigh}, the range the engine authors recommend. Zero on the slider turns it off completely for a pure restyle.`,
             },
           ]}
         />
@@ -86,12 +86,12 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear in More Options. Melody Retention and Tempo join the sliders at the top, Key and Fine Detail sit below with the other switches. All of them are Auto or off until you touch them, and Reset All puts them back.">
+      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear in More Options. Source Retention and Tempo join the sliders at the top, Key and Fine Detail sit below with the other switches. All of them are Auto or off until you touch them, and Reset All puts them back.">
         <Terms
           rows={[
             {
-              term: <Ui>Melody Retention</Ui>,
-              body: "Takes over the melody half of Audio Influence. All the way left is Auto, which follows the slider above and shows the value it lands on when you hover. Set it yourself, 0 to 100, when you want the structure context of one zone with the melody of another, for example a Reimagined cover that still hums the tune (Audio 15, Melody 60). Above 70 the original sound tends to bleed through as well.",
+              term: <Ui>Source Retention</Ui>,
+              body: "Takes over the take blend half of Audio Influence. All the way left is Auto, which follows the slider above and shows the value it lands on when you hover. It keeps the original take as a whole: tune, sound and words. Keep it at 10 to 20 for new lyrics or a new singer and let Audio Influence carry the structure. Raise it only when the result must stay very close to the recording, above 50 the original words and voice come back.",
             },
             {
               term: <Ui>Key</Ui>,
@@ -110,6 +110,9 @@ export function CoversSection() {
         <P>
           Key and Tempo re-encode the shifted audio for the engine first, the sidebar shows <Strong>Changing the key and tempo of the source</Strong> while that runs. The reference for <Ui>Sound like</Ui> is never shifted, only the material the cover follows.
         </P>
+        <Note kind="tip" title="Two recipes that look backwards but work">
+          Parody (same tune, new words) on XL Quality: Audio Influence 70 to 80, Source Retention 10 to 20, Fine Detail off, Style Influence 60 to 70, new lyrics with the same section tags and line count. The structure and tune come through the codes, the low retention keeps the old words out. Genre swap on XL Blend: Audio Influence 25 to 40, Source Retention 0 to 10, a LoRA of the target genre, Sound like from that genre, and a caption that leads with genre, instruments and voice. Turbo follows the caption but has no guidance dial, so the style has to win on those terms.
+        </Note>
       </GuideSection>
 
       <GuideSection title="Sound like" body="Next to the Voice pill under an attached source there is a second pill, Sound like. It gives the model a whole song to borrow the sound from, the way Voice lends a singer.">
@@ -135,7 +138,7 @@ export function CoversSection() {
           rows={[
             [
               "Fast, XL Fast, XL Blend",
-              "8 real steps, no guidance control. Style Influence does nothing to the render here. OpenSuno automatically asks for extra steps so melody retention does not eat into the 8.",
+              "8 real steps, no guidance control. Style Influence does nothing to the render here. OpenSuno automatically asks for extra steps so Source Retention does not eat into the 8.",
               "You want to roll many variations quickly. XL Fast sounds cleanest.",
             ],
             [
@@ -199,7 +202,7 @@ export function CoversSection() {
         <Bullets
           items={[
             <>
-              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Melody Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
+              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Source Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
               Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Advanced", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
