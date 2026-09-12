@@ -1,13 +1,33 @@
-import { Link } from "react-router";
-import { Info, ListMusic, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { Info, ListMusic, MoreHorizontal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
+import type { Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
+import { Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePatchSong } from "@/features/songs/use-songs";
+import { useSongMenu } from "@/features/songs/song-menu";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
 import { useAudioElement } from "./use-audio-element";
 import { ProgressBar } from "./progress-bar";
+
+const dotsButton = (disabled: boolean) => (
+  <Button variant="inherit" size="icon-xs" aria-label="More options" disabled={disabled}>
+    <MoreHorizontal size={16} strokeWidth={1.75} />
+  </Button>
+);
+
+function PlayerBarMenu({ song }: { song: Song }) {
+  const navigate = useNavigate();
+  const { items, dialogs } = useSongMenu(song, () => void navigate(`/song/${song.id}`));
+  return (
+    <>
+      <Menu side="top" items={items} trigger={dotsButton(false)} />
+      {dialogs}
+    </>
+  );
+}
 
 export function PlayerBar() {
   useAudioElement();
@@ -90,6 +110,7 @@ export function PlayerBar() {
               <ThumbsDown size={16} strokeWidth={1.75} fill={song?.disliked ? "currentColor" : "none"} />
             </Button>
           </div>
+          {song ? <PlayerBarMenu key={song.id} song={song} /> : dotsButton(true)}
           <div className="group/vol flex items-center gap-1">
             <Button variant="inherit" size="icon-xs" aria-label={muted ? "Unmute" : "Mute"} onClick={toggleMute}>
               <VolumeIcon size={16} strokeWidth={1.75} />
