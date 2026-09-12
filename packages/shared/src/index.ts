@@ -3,6 +3,7 @@ export * from "./engine";
 export * from "./settings";
 export * from "./song";
 export * from "./create";
+export * from "./cover";
 export * from "./library";
 export * from "./events";
 export * from "./storage";

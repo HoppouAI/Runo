@@ -13,6 +13,7 @@ import { latentDuration, writeSongFiles } from "../audio/files";
 import { toMp3 } from "../audio/ffmpeg";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2 } from "./yue2/run";
+import { transformSourceLatent } from "./transform";
 
 export type QueuedJob = {
   job: Job;
@@ -136,8 +137,17 @@ export class Pipeline {
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
+    let parts = item.parts;
+    const sourceId = item.request.audio?.source.songId;
+    if (plan.transform && parts?.srcLatents && sourceId) {
+      this.progress.phase(jobId, "encode", "Changing the key and tempo of the source");
+      const srcLatents = await transformSourceLatent(client, sourceId, plan.transform, signal);
+      parts = { ...parts, srcLatents };
+      const duration = latentDuration(srcLatents.length);
+      requests = requests.map((r) => ({ ...r, duration }));
+    }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
-    const tracks = await this.synth(requests, item.parts, jobId, signal, labels);
+    const tracks = await this.synth(requests, parts, jobId, signal, labels);
     const seeds = this.progress.takeSeeds();
     const seedFor = (i: number, request: AceRequestInput) => {
       const requested = Number(request.seed ?? -1);
@@ -168,7 +178,7 @@ export class Pipeline {
         duration,
         hasLatent: !!track.latent,
         seed: seedFor(i, request),
-        requestJson: JSON.stringify(request),
+        requestJson: JSON.stringify({ ...request, ...plan.extras }),
       });
       if (song) this.events.emit({ type: "song", song });
     }

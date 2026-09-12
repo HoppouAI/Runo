@@ -109,3 +109,11 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] score view and editing on the song page before a re-render
 - [ ] WAV download straight from the YuE2 latent when no ACE model is installed
 - [ ] hosted GGUFs and an in app download once the files are published
+
+## Phase 13: cover studio
+- [x] Sound like pill next to Voice: the source itself (closer version) or any library song as a timbre reference (three 10 s slices) for covers, extends and edits, shared slot with Voice, listed in the details panel
+- [x] cover rows in More Options: Melody Retention (Auto follows Audio Influence, manual 0 to 100), Key (semitones, shows the transposed key), Tempo (50 to 200 percent, shows the new bpm, cover length follows), Fine Detail (cover-nofsq), all shown under Show More
+- [x] key and tempo shift the source with ffmpeg and re-encode it through /vae before the cover, the untransformed reference stays for timbre
+- [ ] stem separation and recombination of the source before a cover (drop the vocals, keep the band)
+- [ ] rescale noise method needs an engine change (HOT-Step fork has it, upstream acestep.cpp truncates only)
+- [ ] mastering pass on finished covers (loudness match to the source)

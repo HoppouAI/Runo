@@ -2,6 +2,10 @@ import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier
 
 export type LoraRef = { id: string; family: LoraFamily };
 
+export type SourceTransform = { pitch: number; tempo: number };
+
+export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string };
+
 export type Plan = {
   tier: ModelTier;
   engine: ModelEngine;
@@ -17,6 +21,8 @@ export type Plan = {
   lyrics: string;
   instrumental: boolean;
   tracks?: StemTrack[];
+  transform?: SourceTransform;
+  extras?: PlanExtras;
 };
 
 export class PlanError extends Error {}
