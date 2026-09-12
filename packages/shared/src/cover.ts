@@ -9,11 +9,11 @@ export const CoverOptions = z.object({
   melody: z.number().min(0).max(100).nullable().default(null),
   detail: z.boolean().default(false),
   pitch: z.number().int().min(coverPitchRange.min).max(coverPitchRange.max).default(0),
-  tempo: z.number().int().min(coverTempoRange.min).max(coverTempoRange.max).default(100),
+  tempo: z.number().int().min(coverTempoRange.min).max(coverTempoRange.max).nullable().default(null),
 });
 export type CoverOptions = z.infer<typeof CoverOptions>;
 
-export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, pitch: 0, tempo: 100 };
+export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, pitch: 0, tempo: null };
 
 export function autoMelody(audioInfluence: number) {
   const influence = audioInfluence / 100;
