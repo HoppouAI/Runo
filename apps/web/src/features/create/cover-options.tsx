@@ -92,7 +92,7 @@ export function CoverToggleRows() {
           </button>
         </Stepper>
       </Row>
-      <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step. Keeps textures, transients and mix details that the tokenizer smooths out, so the cover stays closer to the recording. Remaster uses this too">
+      <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step, the Remaster path. Keeps textures, transients and mix details, so the cover stays close to the recording, including its singer. Turn it off when you want a new voice or new lyrics">
         <div className="flex flex-1 items-center justify-end gap-3">
           <span className="text-xs text-foreground-tertiary">{cover.detail ? "Keep the source texture" : "Standard"}</span>
           <Switch checked={cover.detail} onChange={(v) => patch({ detail: v })} label="Fine Detail" />

@@ -95,7 +95,7 @@ export function CreateSection() {
             ["Duration", "Target length in seconds, 30 to 480. Auto lets the composer decide. Hidden when a source song sets the length and on YuE2, where the lyrics decide.", "Auto or a number"],
             ["Vocal Gender", "Adds male vocals or female vocals to the style prompt. Click again to clear.", "Male, Female"],
             ["Key", "Cover only. Shifts the source up or down in semitones before the cover, the new key is shown next to it.", "-12 to +12 semitones"],
-            ["Fine Detail", "Cover only. Skips the tokenizer step on the source so textures and mix details survive, the same path Remaster uses.", "Standard, Keep the source texture"],
+            ["Fine Detail", "Cover only. Skips the tokenizer step on the source so textures and mix details survive, the same path Remaster uses. Keeps the original singer too, turn it off for a voice or lyrics change.", "Standard, Keep the source texture"],
             ["Planning", "YuE2 only, without a source. What the model writes down before it sings. Full score is melody and chords, Melody is just the vocal line, None goes straight to audio. Covers always plan from the transcribed melody.", "Full score, Melody, None"],
             ["Render Quality", "YuE2 only. Fast is 16 render steps for auditioning, Quality is 32, the model's default. Composing time is the same either way.", "Fast, Quality"],
             ["Songs", "How many versions this Create makes. Starts on the Songs per Create value from General settings, the pick here wins for the form until you reset.", "1 to 4"],
