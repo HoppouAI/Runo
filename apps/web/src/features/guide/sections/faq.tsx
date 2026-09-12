@@ -119,6 +119,16 @@ export function FaqSection() {
             On ACE-Step, yes: pick the <Ui>New instruments</Ui> goal, or leave the vocal out of your Styles so the original description's singer stays, and keep Audio Influence at 60 or higher. On YuE2, no, the singer is whatever you describe.
           </p>
         </Qa>
+        <Qa q="How do I get a cover that really sounds like another genre?">
+          <p>
+            Three things stack. An XL model with a LoRA of the target genre. New lyrics with the same section layout as the original, so the model is not tempted to copy the recording word for word. And <Ui>Sound like</Ui> with a song from that genre as the reference, which lends the production and timbre while the source keeps the melody. Then tune Audio Influence as usual. If you want the opposite, a closer version of the same song, pick <Ui>Sound like</Ui>, <Ui>This song</Ui> or turn on <Ui>Fine Detail</Ui>.
+          </p>
+        </Qa>
+        <Qa q="Can I change the key or speed of a cover?">
+          <p>
+            Yes, in More Options with a Cover source. <Ui>Key</Ui> moves the source in semitones and shows the new key, <Ui>Tempo</Ui> stretches it and shows the new BPM. Both re-encode the source before the cover runs. Keep Key within a few semitones and Tempo between 80% and 125% for natural results.
+          </p>
+        </Qa>
       </GuideSection>
 
       <GuideSection title="Models and hardware">

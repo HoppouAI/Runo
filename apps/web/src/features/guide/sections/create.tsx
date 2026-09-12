@@ -91,6 +91,10 @@ export function CreateSection() {
             ["Weirdness", "How adventurous the composer gets with structure, melody and lyrics. Low is safe and predictable, high is chaotic. On YuE2 it is how freely the score gets performed.", "Very predictable, Safe, Expected results, Experimental, Chaotic"],
             ["Style Influence", "How strictly the result follows your Styles text. On Quality and Studio models it also drives the diffusion guidance. On YuE2 anything above the middle turns on text guidance.", "Loose, Light, Moderate, Strong, Strict"],
             ["Audio Influence", "Only with a Cover source on an ACE-Step model. How much of the original survives. See the Covers section.", "Reimagined, Loose cover, Balanced, Faithful, Close to the original"],
+            ["Melody Retention", "Cover only. Auto follows Audio Influence, set it yourself to keep more or less of the source tune than the slider above implies. Details in the Covers section.", "Auto, or Fresh start to Almost the same take"],
+            ["Key", "Cover only. Shifts the source up or down in semitones before the cover, the new key is shown next to it.", "-12 to +12 semitones"],
+            ["Tempo", "Cover only. Speeds the source up or slows it down before the cover, the new BPM is shown on the right and the length changes to match.", "50% to 200%"],
+            ["Fine Detail", "Cover only. Skips the tokenizer step on the source so textures and mix details survive, the same path Remaster uses.", "Standard, Keep the source texture"],
             ["Duration", "Target length in seconds, 30 to 480. Auto lets the composer decide. Hidden when a source song sets the length and on YuE2, where the lyrics decide.", "Auto or a number"],
             ["Planning", "YuE2 only, without a source. What the model writes down before it sings. Full score is melody and chords, Melody is just the vocal line, None goes straight to audio. Covers always plan from the transcribed melody.", "Full score, Melody, None"],
             ["Render Quality", "YuE2 only. Fast is 16 render steps for auditioning, Quality is 32, the model's default. Composing time is the same either way.", "Fast, Quality"],
@@ -101,7 +105,7 @@ export function CreateSection() {
           ]}
         />
         <Note kind="info" title="Defaults are the sweet spot">
-          Weirdness 50 and Style Influence 50 match the engine authors' defaults. The reset arrow on the card puts everything back, including Songs, Seed and the YuE2 rows. Songs remember what you used, open the details panel and hit Show More to see it.
+          Weirdness 50 and Style Influence 50 match the engine authors' defaults. The reset arrow on the card puts everything back, including Songs, Seed, the cover rows and the YuE2 rows. Songs remember what you used, open the details panel and hit Show More to see it.
         </Note>
       </GuideSection>
 
@@ -111,9 +115,10 @@ export function CreateSection() {
             { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. YuE2 is a different engine in the same list, picking it hides the controls it does not use (Duration, Audio Influence, Voice, LoRA) and limits the source card to Cover. Details in the Models section." },
             { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform and a row of cover goals (Restyle, New instruments, New singer, New lyrics) that set up the sliders and boxes for what you want to change." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
+            { term: "Sound like", body: "Shows next to Voice once a source is attached. Hands the model a whole song to borrow the sound from, either the source itself for a closer version or any song from the library. Voice and Sound like share one slot. Details in the Covers section." },
             { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
             { term: "Save to", body: "The workspace the songs go into. Only shows a picker when you have more than one workspace." },
-            { term: "Clear All", body: "Trash icon next to Create. Wipes text, audio, voice, LoRA and sliders back to defaults." },
+            { term: "Clear All", body: "Trash icon next to Create. Wipes text, audio, voice, sound reference, LoRA and sliders back to defaults." },
           ]}
         />
       </GuideSection>
