@@ -103,7 +103,7 @@ export function CoversSection() {
             },
             {
               term: <Ui>Fine Detail</Ui>,
-              body: "Feeds the source to the model without the tokenizer step, the same path Remaster uses. Textures, transients and mix details survive, so the cover stays closer to the recording. Good with New instruments and New singer, less useful for a big genre jump.",
+              body: "Feeds the source to the model without the tokenizer step, the same path Remaster uses. Textures, transients and mix details survive, so the cover stays close to the recording, singer included. Use it for a closer version, a cleaner render or small instrument changes. Turn it off for New singer, New lyrics or a genre jump, it holds the original take in place.",
             },
           ]}
         />

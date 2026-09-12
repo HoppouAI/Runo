@@ -119,6 +119,11 @@ export function FaqSection() {
             On ACE-Step, yes: pick the <Ui>New instruments</Ui> goal, or leave the vocal out of your Styles so the original description's singer stays, and keep Audio Influence at 60 or higher. On YuE2, no, the singer is whatever you describe.
           </p>
         </Qa>
+        <Qa q="The singer will not change, no matter what I write.">
+          <p>
+            Three things hold the original voice in place. <Ui>Fine Detail</Ui> feeds the raw recording to the model, turn it off. Turbo models (Fast, XL Fast, XL Blend) ignore guidance, so Style Influence cannot push the caption through, switch to XL Quality and set Style Influence to 80 or more. High <Ui>Melody Retention</Ui> blends the source into the starting noise, voice included, set it by hand to 15 to 25 with Audio Influence around 60. Then describe the singer first in Styles, tick Vocal Gender, add a Voice for a specific timbre, and change a few words of the lyrics so the model stops copying the take. Still stuck: cover it as Instrumental first, then <Ui>Add Stem</Ui>, Vocals on the result with the Studio model, that path never hears the original singer.
+          </p>
+        </Qa>
         <Qa q="How do I get a cover that really sounds like another genre?">
           <p>
             Three things stack. An XL model with a LoRA of the target genre. New lyrics with the same section layout as the original, so the model is not tempted to copy the recording word for word. And <Ui>Sound like</Ui> with a song from that genre as the reference, which lends the production and timbre while the source keeps the melody. Then tune Audio Influence as usual. If you want the opposite, a closer version of the same song, pick <Ui>Sound like</Ui>, <Ui>This song</Ui> or turn on <Ui>Fine Detail</Ui>.
