@@ -136,7 +136,7 @@ export function isDirty(s: Fields) {
 }
 
 export function coverDirty(c: CoverOptions) {
-  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== 100;
+  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== null;
 }
 
 export function optionsDirty(s: Fields) {
