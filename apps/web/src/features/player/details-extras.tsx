@@ -53,7 +53,7 @@ function coverKnobs(request: Record<string, unknown>, num: (key: string) => numb
   const noise = num("cover_noise_strength");
   if (noise !== null && cover !== null) {
     const influence = Math.min(100, Math.max(0, ((cover - coverRanges.context.min) / coverRanges.context.span) * 100));
-    if (Math.abs(noise - autoMelody(influence)) > 0.005) knobs.push({ label: "Melody Retention", value: `${melodyToPercent(noise)}%` });
+    if (Math.abs(noise - autoMelody(influence)) > 0.005) knobs.push({ label: "Source Retention", value: `${melodyToPercent(noise)}%` });
   }
   if (request.task_type === "cover-nofsq") knobs.push({ label: "Fine Detail", value: "on" });
   const pitch = num("pitch_shift");
