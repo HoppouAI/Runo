@@ -3,6 +3,7 @@ import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
 import { Yue2Cot } from "./yue2";
+import { CoverOptions } from "./cover";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
 export type CreateMode = z.infer<typeof CreateMode>;
@@ -68,6 +69,7 @@ export const CreateRequest = z.object({
   title: z.string().max(120).default(""),
   workspaceId: z.string().default("default"),
   voiceId: z.string().nullable().default(null),
+  referenceSongId: z.string().nullable().default(null),
   vocalGender: VocalGender.default("any"),
   weirdness: z.number().min(0).max(100).default(50),
   styleInfluence: z.number().min(0).max(100).default(50),
@@ -77,6 +79,7 @@ export const CreateRequest = z.object({
   clips: z.number().int().min(1).max(4).optional(),
   seed: z.number().int().min(-1).max(seedMax).default(-1),
   yue2: Yue2Quick.prefault({}),
+  cover: CoverOptions.prefault({}),
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),
 });

@@ -1,8 +1,8 @@
-import { coverRanges, ditFile, lmFileFor, loraDisplayName, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
-import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan } from "./plan";
+import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
-export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "./plan";
+export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras, type SourceTransform } from "./plan";
 
 const familyModels: Record<"2b" | "xl" | "none", string> = {
   "2b": "Fast, Quality or Studio",
@@ -27,7 +27,7 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   const style = req.styleInfluence / 100;
   const adv = settings.advanced;
   base.audio_cover_strength = round4(coverRanges.context.min + coverRanges.context.span * influence);
-  base.cover_noise_strength = influence === 0 ? 0 : round4(coverRanges.noise.min + coverRanges.noise.span * influence);
+  base.cover_noise_strength = round4(req.cover.melody === null ? autoMelody(req.audioInfluence) : melodyFromPercent(req.cover.melody));
   if (info.turbo) {
     if (base.cover_noise_strength === 0) return;
     const wanted = adv.steps > 0 ? adv.steps : info.steps;
@@ -109,17 +109,23 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
   };
   switch (audio.mode) {
     case "cover": {
-      base.task_type = "cover";
+      const taskType = req.cover.detail ? "cover-nofsq" : "cover";
+      base.task_type = taskType;
       applyCoverTuning(base, tierInfo[plan.tier], req, settings);
-      base.duration = source.duration;
-      base.bpm = source.bpm;
-      base.keyscale = source.keyscale;
+      const tempo = req.cover.tempo / 100;
+      base.duration = Math.round((source.duration / tempo) * 100) / 100;
+      base.bpm = scaledBpm(source.bpm, req.cover.tempo);
+      base.keyscale = transposeKey(source.keyscale, req.cover.pitch);
       base.timesignature = source.timesignature;
       if (!base.caption) base.caption = source.caption;
       const reuseLyrics = !base.lyrics && !req.instrumental;
       if (reuseLyrics) base.lyrics = source.lyrics;
       base.vocal_language = req.instrumental ? "" : reuseLyrics ? source.vocalLanguage : settings.vocalLanguage || source.vocalLanguage;
-      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+      const extras: PlanExtras = {};
+      if (req.cover.pitch !== 0) extras.pitch_shift = req.cover.pitch;
+      if (req.cover.tempo !== 100) extras.tempo_scale = tempo;
+      const transform = req.cover.pitch !== 0 || req.cover.tempo !== 100 ? { pitch: req.cover.pitch, tempo } : undefined;
+      return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras };
     }
     case "remaster":
       base.task_type = "cover-nofsq";

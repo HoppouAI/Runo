@@ -86,6 +86,49 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
+      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear under Audio Influence in More Options. All of them are Auto or off until you touch them, and Reset All puts them back.">
+        <Terms
+          rows={[
+            {
+              term: <Ui>Melody Retention</Ui>,
+              body: "Takes over the melody half of Audio Influence. Auto follows the slider above. Set it yourself, 0 to 100, when you want the structure context of one zone with the melody of another, for example a Reimagined cover that still hums the tune (Audio 15, Melody 60). Above 70 the original sound tends to bleed through as well.",
+            },
+            {
+              term: <Ui>Key</Ui>,
+              body: "Moves the source up or down in semitones before the cover. The row shows the new key next to the shift and the engine is told about it. Two or three semitones either way keeps the character, a full octave is a different instrument.",
+            },
+            {
+              term: <Ui>Tempo</Ui>,
+              body: "Speeds the source up or slows it down, 50% to 200%, with the new BPM shown on the right. The cover gets shorter or longer to match. Stay between 80% and 125% unless you want the wobble.",
+            },
+            {
+              term: <Ui>Fine Detail</Ui>,
+              body: "Feeds the source to the model without the tokenizer step, the same path Remaster uses. Textures, transients and mix details survive, so the cover stays closer to the recording. Good with New instruments and New singer, less useful for a big genre jump.",
+            },
+          ]}
+        />
+        <P>
+          Key and Tempo re-encode the shifted audio for the engine first, the sidebar shows <Strong>Changing the key and tempo of the source</Strong> while that runs. The reference for <Ui>Sound like</Ui> is never shifted, only the material the cover follows.
+        </P>
+      </GuideSection>
+
+      <GuideSection title="Sound like" body="Next to the Voice pill under an attached source there is a second pill, Sound like. It gives the model a whole song to borrow the sound from, the way Voice lends a singer.">
+        <Terms
+          rows={[
+            { term: "This song, for a closer version", body: "Uses the source as its own reference. The cover keeps more of the original timbre and production on top of the melody, handy when a plain cover drifts too far. Remaster does this by default." },
+            { term: "A song from the library", body: "Pick any finished song with saved engine audio. The cover takes its melody and words from the source and its overall sound, mix and timbre from the reference. Remake this track, but sounding like that one." },
+          ]}
+        />
+        <Bullets
+          items={[
+            <>Voice and Sound like share one reference slot, picking one drops the other. A Voice is a 30 second vocal crop, a Sound like reference is three 10 second slices spread across the picked song.</>,
+            <>The strongest combination for a genre swap is an XL model with a LoRA of the target genre, new lyrics with the same section layout, and a Sound like reference from that genre. Styles still matter, describe the target sound as usual.</>,
+            <>Remaster ignores both pills, it always references the source itself.</>,
+            <>The details panel lists <Strong>Sounds like</Strong> with a link to the reference under Show More.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Which model for covers" body="Every model can cover. They differ in what you can tune and how faithfully they follow.">
         <Table
           head={["Model", "Behaviour on covers", "Pick it when"]}
@@ -149,14 +192,14 @@ export function CoversSection() {
               Happy with the structure but not the sound? Send the cover itself through <Ui>Remaster</Ui> on Quality or Studio for a cleaner final render, or cover the cover for a second push in the same direction.
             </>,
             <>
-              Add a <Ui>Voice</Ui> if you want a specific singer on it. Voices work with every mode except Remaster.
+              Add a <Ui>Voice</Ui> if you want a specific singer on it, or <Ui>Sound like</Ui> with a song from the target genre so the whole production leans that way. Both work with every mode except Remaster.
             </>,
           ]}
         />
         <Bullets
           items={[
             <>
-              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
+              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Melody Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
               Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Advanced", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
