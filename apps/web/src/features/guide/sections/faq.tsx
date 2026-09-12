@@ -121,7 +121,12 @@ export function FaqSection() {
         </Qa>
         <Qa q="The singer will not change, no matter what I write.">
           <p>
-            Three things hold the original voice in place. <Ui>Fine Detail</Ui> feeds the raw recording to the model, turn it off. Turbo models (Fast, XL Fast, XL Blend) ignore guidance, so Style Influence cannot push the caption through, switch to XL Quality and set Style Influence to 80 or more. High <Ui>Melody Retention</Ui> blends the source into the starting noise, voice included, set it by hand to 15 to 25 with Audio Influence around 60. Then describe the singer first in Styles, tick Vocal Gender, add a Voice for a specific timbre, and change a few words of the lyrics so the model stops copying the take. Still stuck: cover it as Instrumental first, then <Ui>Add Stem</Ui>, Vocals on the result with the Studio model, that path never hears the original singer.
+            Three things hold the original voice in place. <Ui>Fine Detail</Ui> feeds the raw recording to the model, turn it off. Turbo models (Fast, XL Fast, XL Blend) ignore guidance, so Style Influence cannot push the caption through, switch to XL Quality and set Style Influence to 80 or more. High <Ui>Source Retention</Ui> blends the original take into the starting noise, voice included, set it by hand to 10 to 20 with Audio Influence around 60 to 70. Then describe the singer first in Styles, tick Vocal Gender, add a Voice for a specific timbre, and change a few words of the lyrics so the model stops copying the take. Still stuck: cover it as Instrumental first, then <Ui>Add Stem</Ui>, Vocals on the result with the Studio model, that path never hears the original singer.
+          </p>
+        </Qa>
+        <Qa q="My parody keeps singing the old words.">
+          <p>
+            Check the details panel of the cover under Show More. If it lists a high Source Retention (50 or more) with a low Audio Influence, the render started from a third of the original take, words included, and the new lyrics never had a chance on any model. Turn it around: Audio Influence 70 to 80 carries the structure and tune through the codes, Source Retention 10 to 20 keeps a light anchor without the words, Fine Detail off. XL Quality with Style Influence 60 to 70 renders that cleanly. Keep the section tags, line count and syllables of the original. If nothing of the recording should survive at all, a <Ui>YuE2</Ui> cover re-sings the transcribed melody with your words.
           </p>
         </Qa>
         <Qa q="How do I get a cover that really sounds like another genre?">

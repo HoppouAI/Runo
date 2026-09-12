@@ -10,9 +10,9 @@ import { Row } from "./option-rows";
 function melodyLabel(v: number, autoPercent: number) {
   if (v < 0) return `Auto, follows Audio Influence (${autoPercent}%)`;
   if (v === 0) return "Fresh start";
-  if (v < 25) return "Hints of the tune";
-  if (v < 50) return "Recognisable";
-  if (v < 75) return "Close to the original";
+  if (v < 25) return "Hints of the take";
+  if (v < 50) return "Recognisable take";
+  if (v < 75) return "Close to the original take";
   return "Almost the same take";
 }
 
@@ -63,8 +63,8 @@ export function CoverSliderRows() {
   const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
     <>
-      <Row label="Melody Retention" hint="How much of the source tune and rhythm the cover starts from. All the way left is Auto, which follows Audio Influence. Higher keeps the melody and timing almost note for note, lower lets the model rewrite the song around the source structure. Very high values can carry over the original sound too">
-        <TickSlider label="Melody Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
+      <Row label="Source Retention" hint="How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place">
+        <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
         <button type="button" onClick={() => patch({ melody: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
           {cover.melody === null ? "Auto" : `${cover.melody}%`}
         </button>
