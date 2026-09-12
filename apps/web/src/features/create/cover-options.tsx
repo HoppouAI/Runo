@@ -7,7 +7,8 @@ import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
 import { Row } from "./option-rows";
 
-function melodyLabel(v: number) {
+function melodyLabel(v: number, autoPercent: number) {
+  if (v < 0) return `Auto, follows Audio Influence (${autoPercent}%)`;
   if (v === 0) return "Fresh start";
   if (v < 25) return "Hints of the tune";
   if (v < 50) return "Recognisable";
@@ -15,14 +16,20 @@ function melodyLabel(v: number) {
   return "Almost the same take";
 }
 
+const melodyAuto = -10;
+
 function pitchText(pitch: number) {
   return pitch === 0 ? "Original key" : `${pitch > 0 ? "+" : ""}${pitch} st`;
 }
 
-function tempoLabel(percent: number, sourceBpm: number) {
+function tempoLabel(percent: number | null, sourceBpm: number) {
+  if (percent === null) return "Auto, original tempo";
   const speed = percent === 100 ? "Original tempo" : percent < 100 ? `${percent}%, slower` : `${percent}%, faster`;
   return sourceBpm > 0 ? `${speed} (${scaledBpm(sourceBpm, percent)} bpm)` : speed;
 }
+
+const tempoStep = 5;
+const tempoAuto = coverTempoRange.min - tempoStep * 2;
 
 function Stepper({ label, value, min, max, onChange, children }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; children: ReactNode }) {
   const button = "grid size-6 place-items-center rounded-lg bg-background-fog-thick text-foreground-primary transition-opacity disabled:opacity-30 hover:opacity-80";
@@ -39,23 +46,44 @@ function Stepper({ label, value, min, max, onChange, children }: { label: string
   );
 }
 
-export function CoverOptionRows() {
+function useCoverOptions() {
   const s = useCreateStore();
   const source = useSong(s.audio?.songId ?? null).data?.song;
   const cover = s.cover;
   const patch = (p: Partial<CoverOptions>) => s.set({ cover: { ...cover, ...p } });
-  const autoPercent = melodyToPercent(autoMelody(s.audioInfluence));
-  const melody = cover.melody ?? autoPercent;
-  const key = source?.keyscale ? transposeKey(source.keyscale, cover.pitch) : "";
-  const bpm = source?.bpm ? scaledBpm(source.bpm, cover.tempo) : 0;
+  return { cover, patch, source, audioInfluence: s.audioInfluence };
+}
+
+export function CoverSliderRows() {
+  const { cover, patch, source, audioInfluence } = useCoverOptions();
+  const autoPercent = melodyToPercent(autoMelody(audioInfluence));
+  const sourceBpm = source?.bpm ?? 0;
+  const bpm = cover.tempo !== null && sourceBpm > 0 ? scaledBpm(sourceBpm, cover.tempo) : 0;
+  const onMelody = (v: number) => patch({ melody: v < 0 ? null : v });
+  const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
     <>
-      <Row label="Melody Retention" hint="How much of the source tune and rhythm the cover starts from. Auto follows Audio Influence. Higher keeps the melody and timing almost note for note, lower lets the model rewrite the song around the source structure. Very high values can carry over the original sound too">
-        <TickSlider label="Melody Retention" value={melody} onChange={(v) => patch({ melody: v })} thresholdLabel={melodyLabel} />
+      <Row label="Melody Retention" hint="How much of the source tune and rhythm the cover starts from. All the way left is Auto, which follows Audio Influence. Higher keeps the melody and timing almost note for note, lower lets the model rewrite the song around the source structure. Very high values can carry over the original sound too">
+        <TickSlider label="Melody Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
         <button type="button" onClick={() => patch({ melody: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
-          {cover.melody === null ? "Auto" : `${melody}%`}
+          {cover.melody === null ? "Auto" : `${cover.melody}%`}
         </button>
       </Row>
+      <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results">
+        <TickSlider label="Tempo" value={cover.tempo ?? tempoAuto} min={tempoAuto} max={coverTempoRange.max} step={tempoStep} ticks={9} onChange={onTempo} thresholdLabel={(v) => tempoLabel(v <= tempoAuto ? null : v, sourceBpm)} />
+        <button type="button" onClick={() => patch({ tempo: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium whitespace-nowrap text-foreground-primary select-none hover:opacity-80">
+          {cover.tempo === null ? "Auto" : bpm > 0 ? `${bpm} bpm` : `${cover.tempo}%`}
+        </button>
+      </Row>
+    </>
+  );
+}
+
+export function CoverToggleRows() {
+  const { cover, patch, source } = useCoverOptions();
+  const key = source?.keyscale ? transposeKey(source.keyscale, cover.pitch) : "";
+  return (
+    <>
       <Row label="Key" hint="Shifts the source up or down in semitones before the cover, so a singer or instrument lands in a comfortable range. The engine is told the new key. Large shifts change the character of the source">
         <Stepper label="Key" value={cover.pitch} min={coverPitchRange.min} max={coverPitchRange.max} onChange={(v) => patch({ pitch: v })}>
           <button type="button" onClick={() => patch({ pitch: 0 })} title="Reset to the original key" className="text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
@@ -63,12 +91,6 @@ export function CoverOptionRows() {
             {key && <span className="ml-1.5 text-foreground-tertiary">{key}</span>}
           </button>
         </Stepper>
-      </Row>
-      <Row label="Tempo" hint="Speeds the source up or slows it down before the cover. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results">
-        <TickSlider label="Tempo" value={cover.tempo} min={coverTempoRange.min} max={coverTempoRange.max} step={5} ticks={7} onChange={(v) => patch({ tempo: v })} thresholdLabel={(v) => tempoLabel(v, source?.bpm ?? 0)} />
-        <button type="button" onClick={() => patch({ tempo: 100 })} title="Reset to the original tempo" className="min-w-10 flex-1 text-right text-xs font-medium whitespace-nowrap text-foreground-primary select-none hover:opacity-80">
-          {bpm > 0 ? `${bpm} bpm` : `${cover.tempo}%`}
-        </button>
       </Row>
       <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step. Keeps textures, transients and mix details that the tokenizer smooths out, so the cover stays closer to the recording. Remaster uses this too">
         <div className="flex flex-1 items-center justify-end gap-3">

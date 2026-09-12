@@ -83,19 +83,19 @@ export function CreateSection() {
         />
       </GuideSection>
 
-      <GuideSection title="More Options" body="The sliders and quick settings under the text cards. Hover the label for a hint, the small text on the right names the current zone.">
+      <GuideSection title="More Options" body="The sliders and quick settings under the text cards. Sliders sit at the top, the choices, steppers, switches and inputs follow below. Hover the label for a hint, the small text on the right names the current zone.">
         <Table
           head={["Control", "What it changes", "Zones"]}
           rows={[
-            ["Vocal Gender", "Adds male vocals or female vocals to the style prompt. Click again to clear.", "Male, Female"],
             ["Weirdness", "How adventurous the composer gets with structure, melody and lyrics. Low is safe and predictable, high is chaotic. On YuE2 it is how freely the score gets performed.", "Very predictable, Safe, Expected results, Experimental, Chaotic"],
             ["Style Influence", "How strictly the result follows your Styles text. On Quality and Studio models it also drives the diffusion guidance. On YuE2 anything above the middle turns on text guidance.", "Loose, Light, Moderate, Strong, Strict"],
             ["Audio Influence", "Only with a Cover source on an ACE-Step model. How much of the original survives. See the Covers section.", "Reimagined, Loose cover, Balanced, Faithful, Close to the original"],
-            ["Melody Retention", "Cover only. Auto follows Audio Influence, set it yourself to keep more or less of the source tune than the slider above implies. Details in the Covers section.", "Auto, or Fresh start to Almost the same take"],
-            ["Key", "Cover only. Shifts the source up or down in semitones before the cover, the new key is shown next to it.", "-12 to +12 semitones"],
-            ["Tempo", "Cover only. Speeds the source up or slows it down before the cover, the new BPM is shown on the right and the length changes to match.", "50% to 200%"],
-            ["Fine Detail", "Cover only. Skips the tokenizer step on the source so textures and mix details survive, the same path Remaster uses.", "Standard, Keep the source texture"],
+            ["Melody Retention", "Cover only. All the way left is Auto, which follows Audio Influence. Set it yourself to keep more or less of the source tune than the slider above implies. Details in the Covers section.", "Auto, or Fresh start to Almost the same take"],
+            ["Tempo", "Cover only. Speeds the source up or slows it down before the cover, the new BPM is shown on the right and the length changes to match. All the way left is Auto, the original tempo.", "Auto, or 50% to 200%"],
             ["Duration", "Target length in seconds, 30 to 480. Auto lets the composer decide. Hidden when a source song sets the length and on YuE2, where the lyrics decide.", "Auto or a number"],
+            ["Vocal Gender", "Adds male vocals or female vocals to the style prompt. Click again to clear.", "Male, Female"],
+            ["Key", "Cover only. Shifts the source up or down in semitones before the cover, the new key is shown next to it.", "-12 to +12 semitones"],
+            ["Fine Detail", "Cover only. Skips the tokenizer step on the source so textures and mix details survive, the same path Remaster uses.", "Standard, Keep the source texture"],
             ["Planning", "YuE2 only, without a source. What the model writes down before it sings. Full score is melody and chords, Melody is just the vocal line, None goes straight to audio. Covers always plan from the transcribed melody.", "Full score, Melody, None"],
             ["Render Quality", "YuE2 only. Fast is 16 render steps for auditioning, Quality is 32, the model's default. Composing time is the same either way.", "Fast, Quality"],
             ["Songs", "How many versions this Create makes. Starts on the Songs per Create value from General settings, the pick here wins for the form until you reset.", "1 to 4"],

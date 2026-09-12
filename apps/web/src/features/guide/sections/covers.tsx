@@ -86,12 +86,12 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear under Audio Influence in More Options. All of them are Auto or off until you touch them, and Reset All puts them back.">
+      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear in More Options. Melody Retention and Tempo join the sliders at the top, Key and Fine Detail sit below with the other switches. All of them are Auto or off until you touch them, and Reset All puts them back.">
         <Terms
           rows={[
             {
               term: <Ui>Melody Retention</Ui>,
-              body: "Takes over the melody half of Audio Influence. Auto follows the slider above. Set it yourself, 0 to 100, when you want the structure context of one zone with the melody of another, for example a Reimagined cover that still hums the tune (Audio 15, Melody 60). Above 70 the original sound tends to bleed through as well.",
+              body: "Takes over the melody half of Audio Influence. All the way left is Auto, which follows the slider above and shows the value it lands on when you hover. Set it yourself, 0 to 100, when you want the structure context of one zone with the melody of another, for example a Reimagined cover that still hums the tune (Audio 15, Melody 60). Above 70 the original sound tends to bleed through as well.",
             },
             {
               term: <Ui>Key</Ui>,
@@ -99,7 +99,7 @@ export function CoversSection() {
             },
             {
               term: <Ui>Tempo</Ui>,
-              body: "Speeds the source up or slows it down, 50% to 200%, with the new BPM shown on the right. The cover gets shorter or longer to match. Stay between 80% and 125% unless you want the wobble.",
+              body: "Speeds the source up or slows it down, 50% to 200%, with the new BPM shown on the right. All the way left is Auto, the original tempo. The cover gets shorter or longer to match. Stay between 80% and 125% unless you want the wobble.",
             },
             {
               term: <Ui>Fine Detail</Ui>,
