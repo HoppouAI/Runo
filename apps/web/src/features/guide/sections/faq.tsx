@@ -156,6 +156,11 @@ export function FaqSection() {
             Turn off <Path parts={["Settings", "Engine", "Keep models loaded"]} />, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8. YuE2 in Q8_0 fits 12 GB, BF16 evicts the transcriber while composing.
           </p>
         </Qa>
+        <Qa q="The engine says the CUDA or Vulkan backend could not be loaded, or every song takes ages.">
+          <p>
+            The engine loads its GPU backends from ggml-cuda.dll and ggml-vulkan.dll in the engine folder when the first song starts. If neither loads it either stops with that message or, on Auto, silently renders on the CPU. Almost always the GPU driver: install or update it from the card maker (this engine build needs a recent NVIDIA driver, and Vulkan comes with the driver). Then check the engine folder holds both DLLs, about 120 MB and 50 MB, and rerun the setup wizard from Settings if one is missing. The engine log under <Path parts={["Settings", "Engine"]} /> shows a loaded line per backend that worked.
+          </p>
+        </Qa>
         <Qa q="Can I teach it a style or an artist?">
           <p>
             With a LoRA. The Browse tab under Library, LoRAs has a catalog of community ones with a download button, or drop your own .safetensors in. Pick it under More Options, 100 is as trained. LoRAs set the sound, your prompt still decides structure, groove and energy, so keep writing a full Styles line. Training your own inside the app is on the roadmap, not built yet.
