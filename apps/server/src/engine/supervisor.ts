@@ -14,6 +14,13 @@ const backendEnv: Record<GpuBackend, string | undefined> = {
   cpu: "CPU",
 };
 
+const backendNames: Record<string, string> = { CUDA0: "CUDA", Vulkan0: "Vulkan", CPU: "CPU" };
+
+const backendAdvice: Record<string, string> = {
+  CUDA0: "Install or update the NVIDIA driver (this engine build needs a recent one) and make sure ggml-cuda.dll sits in the engine folder",
+  Vulkan0: "Install or update the GPU driver so Vulkan is available and make sure ggml-vulkan.dll sits in the engine folder",
+};
+
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
 export class EngineSupervisor extends EngineProcess<EngineStatus> {
@@ -93,5 +100,10 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
 
   protected onLine(line: string) {
     this.progress.parseLine(line);
+    const missing = /GGML_BACKEND=(\w+) not found\. Available: (.+)$/.exec(line);
+    if (!missing) return;
+    const wanted = backendNames[missing[1] ?? ""] ?? missing[1];
+    const advice = backendAdvice[missing[1] ?? ""] ?? "Pick another backend under Settings, Engine";
+    this.crashHint = `The ${wanted} backend could not be loaded, the engine only found ${missing[2]}. ${advice}, or switch the backend to Auto or CPU under Settings, Engine`;
   }
 }

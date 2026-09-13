@@ -28,6 +28,7 @@ export abstract class EngineProcess<S> {
   protected child: ChildProcess | null = null;
   protected state: EngineState = "stopped";
   protected message = "";
+  protected crashHint = "";
   private logStream: WriteStream | null = null;
   private crashes = 0;
   private stopping = false;
@@ -132,6 +133,7 @@ export abstract class EngineProcess<S> {
     this.refreshInstallState();
     if (this.state === "missing") return this.status();
     this.stopping = false;
+    this.crashHint = "";
     this.setState("starting", `Starting ${this.label}`);
     const args = this.args();
     const env = this.env();
@@ -236,11 +238,12 @@ export abstract class EngineProcess<S> {
       return;
     }
     this.crashes += 1;
-    const reason = `${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`;
+    const hint = this.crashHint;
+    const reason = hint || `${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`;
     this.pushLog(`[OpenSuno] ${new Date().toISOString()} ${reason}`);
     this.setState("error", reason);
-    this.events.toast("error", `${reason}. The full log is in data/logs/${this.logName}`);
-    if (this.crashes <= 2 && this.autoStart()) {
+    this.events.toast("error", hint ? reason : `${reason}. The full log is in data/logs/${this.logName}`);
+    if (!hint && this.crashes <= 2 && this.autoStart()) {
       setTimeout(() => void this.start(), 2000 * this.crashes);
     }
   }
