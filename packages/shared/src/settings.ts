@@ -23,12 +23,17 @@ export const AdvancedOverrides = z.object({
 });
 export type AdvancedOverrides = z.infer<typeof AdvancedOverrides>;
 
+export const decodeTiles = [0, 1024, 512, 256] as const;
+export type DecodeTile = (typeof decodeTiles)[number];
+export const DecodeTile = z.union([z.literal(0), z.literal(1024), z.literal(512), z.literal(256)]);
+
 export const Settings = z.object({
   modelTier: ModelTier.default("fast"),
   lmSize: LmSize.default("1.7B"),
   modelQuality: ModelQuality.default("Q8_0"),
   lmQuality: ModelQuality.default("Q8_0"),
   backend: GpuBackend.default("auto"),
+  decodeTile: DecodeTile.default(0),
   clipsPerCreate: z.number().int().min(1).max(4).default(2),
   mp3Bitrate: z.number().int().min(96).max(320).default(192),
   keepLoaded: z.boolean().default(false),
@@ -50,6 +55,7 @@ export const SettingsPatch = z.object({
   modelQuality: ModelQuality,
   lmQuality: ModelQuality,
   backend: GpuBackend,
+  decodeTile: DecodeTile,
   clipsPerCreate: z.number().int().min(1).max(4),
   mp3Bitrate: z.number().int().min(96).max(320),
   keepLoaded: z.boolean(),

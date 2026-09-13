@@ -61,8 +61,11 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
   }
 
   protected args() {
+    const s = this.settings.get();
     const args = ["--host", "127.0.0.1", "--port", String(config.enginePort), "--models", config.modelsDir, "--adapters", config.adaptersDir, "--max-batch", "1"];
-    if (this.settings.get().keepLoaded) args.push("--keep-loaded");
+    if (s.keepLoaded) args.push("--keep-loaded");
+    const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
+    if (tile) args.push("--vae-chunk", String(tile));
     return args;
   }
 
@@ -101,9 +104,17 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
   protected onLine(line: string) {
     this.progress.parseLine(line);
     const missing = /GGML_BACKEND=(\w+) not found\. Available: (.+)$/.exec(line);
-    if (!missing) return;
-    const wanted = backendNames[missing[1] ?? ""] ?? missing[1];
-    const advice = backendAdvice[missing[1] ?? ""] ?? "Pick another backend under Settings, Engine";
-    this.crashHint = `The ${wanted} backend could not be loaded, the engine only found ${missing[2]}. ${advice}, or switch the backend to Auto or CPU under Settings, Engine`;
+    if (missing) {
+      const wanted = backendNames[missing[1] ?? ""] ?? missing[1];
+      const advice = backendAdvice[missing[1] ?? ""] ?? "Pick another backend under Settings, Engine";
+      this.crashHint = `The ${wanted} backend could not be loaded, the engine only found ${missing[2]}. ${advice}, or switch the backend to Auto or CPU under Settings, Engine`;
+      return;
+    }
+    const oom = /failed to allocate \w+ buffer of size (\d+)|ErrorOutOfDeviceMemory|CUDA error: out of memory|cudaMalloc failed/.exec(line);
+    if (!oom || this.crashHint) return;
+    const gb = oom[1] ? ` (it asked for ${(Number(oom[1]) / 1024 ** 3).toFixed(1)} GB)` : "";
+    const decoding = this.progress.snapshot()?.phase === "decode";
+    const fix = decoding ? "Pick a smaller Decode tile under Settings, Engine" : "Turn off Keep models loaded, pick a smaller model quality or a 2B model";
+    this.crashHint = `The GPU ran out of memory${gb}. ${fix}, then try again`;
   }
 }
