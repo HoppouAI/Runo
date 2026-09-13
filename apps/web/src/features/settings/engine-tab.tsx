@@ -1,4 +1,4 @@
-import { Settings } from "@opensuno/shared";
+import { Settings, decodeTiles, type DecodeTile } from "@opensuno/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -31,6 +31,15 @@ const humanState: Record<string, string> = {
   error: "Something went wrong",
 };
 
+const tileOptions: { value: string; label: string; description: string }[] = [
+  { value: "0", label: "Auto", description: "Large on CUDA and CPU, Medium on Vulkan" },
+  { value: "1024", label: "Large", description: "Fastest, needs about 9 GB free while decoding" },
+  { value: "512", label: "Medium", description: "About 4.5 GB, the safe pick for 8 GB cards" },
+  { value: "256", label: "Small", description: "About 2.5 GB, for 6 GB cards or shared memory" },
+];
+
+const toTile = (v: string): DecodeTile => decodeTiles.find((t) => t === Number(v)) ?? 0;
+
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
 export function EngineTab({ settings, update, pending }: Props) {
@@ -47,7 +56,7 @@ export function EngineTab({ settings, update, pending }: Props) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ backend: d.backend, keepLoaded: d.keepLoaded, autoStartEngine: d.autoStartEngine });
+    update({ backend: d.backend, decodeTile: d.decodeTile, keepLoaded: d.keepLoaded, autoStartEngine: d.autoStartEngine });
     toast.success("Reset engine settings");
   };
 
@@ -106,6 +115,9 @@ export function EngineTab({ settings, update, pending }: Props) {
             options={backendOptions.map((o) => ({ value: o.value, label: o.label, description: o.body }))}
           />
         </SettingsRow>
+        <SettingsRow title="Decode tile" body="How much audio the codec turns into sound at once. Smaller tiles need less video memory and take a little longer. Pick a smaller one if the engine dies while Decoding audio.">
+          <Select ariaLabel="Decode tile" value={String(settings.decodeTile)} onChange={(v) => update({ decodeTile: toTile(v) })} options={tileOptions} />
+        </SettingsRow>
         <SwitchRow
           title="Keep models loaded"
           body="Faster back to back songs, uses more video memory. Turn off if you get out of memory errors."
@@ -128,7 +140,7 @@ export function EngineTab({ settings, update, pending }: Props) {
 
       <ResetButton
         title="Reset engine settings?"
-        description="This resets hardware backend, keep loaded and auto start settings back to defaults."
+        description="This resets hardware backend, decode tile, keep loaded and auto start settings back to defaults."
         onReset={reset}
         disabled={pending}
       />
