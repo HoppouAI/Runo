@@ -112,7 +112,7 @@ export function CreateSection() {
       <GuideSection title="Everything else on the form">
         <Terms
           rows={[
-            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. YuE2 is a different engine in the same list, picking it hides the controls it does not use (Duration, Audio Influence, Voice, LoRA) and limits the source card to Cover. Details in the Models section." },
+            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. YuE2 is a different engine in the same list, picking it hides the controls it does not use (Duration, Audio Influence, Voice, LoRA) and limits the source card to Cover. A voice, sound reference or LoRA you picked earlier stays visible with a warning and a remove button so you are never stuck. Details in the Models section." },
             { term: "Audio", body: "Browse your library, Upload a file or Record a clip to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform and a row of cover goals (Restyle, New instruments, New singer, New lyrics) that set up the sliders and boxes for what you want to change." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
             { term: "Sound like", body: "Shows next to Voice once a source is attached. Hands the model a whole song to borrow the sound from, either the source itself for a closer version or any song from the library. Voice and Sound like share one slot. Details in the Covers section." },

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, X } from "lucide-react";
-import { loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
+import { loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
@@ -18,6 +18,22 @@ function strengthLabel(v: number) {
   if (v <= 110) return "As trained";
   if (v <= 130) return "Strong";
   return "Overdriven";
+}
+
+export function LoraBlockedRow() {
+  const lora = useCreateStore((s) => s.lora);
+  const set = useCreateStore((s) => s.set);
+  if (!lora) return null;
+  return (
+    <Row label="LoRA" hint="YuE2 does not use LoRAs, remove it or pick an ACE-Step model">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        <span className="truncate text-xs text-foreground-tertiary">{loraDisplayName(lora.id)}</span>
+        <Button variant="tertiary" size="icon-sm" aria-label="Remove LoRA" onClick={() => set({ lora: null })}>
+          <X size={16} strokeWidth={1.75} />
+        </Button>
+      </div>
+    </Row>
+  );
 }
 
 export function LoraRows() {
