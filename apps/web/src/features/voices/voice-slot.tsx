@@ -38,9 +38,21 @@ export function VoiceSlot() {
   const yue2 = useModelEngine() === "yue2";
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
-  if (yue2 || (!voiceId && !reference && !hasAudio)) return null;
+  const picked = !!voiceId || !!reference;
+  if (yue2 && !picked) return null;
+  if (!yue2 && !picked && !hasAudio) return null;
 
-  if (reference) return <SoundReferenceCard />;
+  const banner = yue2 ? (
+    <p className="px-1 text-xs text-accent-warning">YuE2 does not use voice or sound references, describe the singer in Styles instead. Remove it here or pick an ACE-Step model.</p>
+  ) : null;
+
+  if (reference)
+    return (
+      <>
+        {banner}
+        <SoundReferenceCard />
+      </>
+    );
 
   if (!voiceId) {
     return (
@@ -59,6 +71,7 @@ export function VoiceSlot() {
 
   return (
     <>
+      {banner}
       <div className="flex items-center gap-3 rounded-2xl bg-background-fog-thin p-2 pr-3">
         {voice ? <VoiceArt seed={voice.artSeed} className="size-11" /> : <Mic2 size={18} strokeWidth={1.75} className="mx-3 text-foreground-tertiary" />}
         <div className="min-w-0 flex-1">
