@@ -3,7 +3,7 @@ import { yue2CotInfo, yue2Steps, type VocalGender, type Yue2Cot } from "@opensun
 import { Button } from "@/components/ui/button";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { formatDuration } from "@/lib/format";
-import { LoraRows } from "@/features/loras/lora-rows";
+import { LoraBlockedRow, LoraRows } from "@/features/loras/lora-rows";
 import { useModelEngine, useSettings } from "@/features/setup/use-setup";
 import { optionsDirty, useCreateStore } from "./create-store";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
@@ -99,6 +99,7 @@ export function MoreOptionsCard() {
         {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
         <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
         <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
+        {yue2 && <LoraBlockedRow />}
         {yue2 ? <p className="px-1 text-xs text-foreground-tertiary">YuE2 decides the length from the lyrics and has no LoRA or voice input. Pick an ACE-Step model for those.</p> : <LoraRows />}
       </div>
     </ResizableCard>

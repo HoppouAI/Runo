@@ -162,7 +162,7 @@ export function CoversSection() {
         <Steps
           items={[
             <>Attach the source as usual. Any finished song works, it only needs its audio file, so songs without engine latents are fine here.</>,
-            <>The card only offers Cover. Audio Influence and the cover goal chips are gone, the card explains why. Write the target sound in Styles, including the singer you want (warm male vocal, raspy female lead), because there is no Voice input.</>,
+            <>The card only offers Cover. Audio Influence and the cover goal chips are gone, the card explains why. A Voice picked before switching stays visible with a warning so you can remove it. Write the target sound in Styles, including the singer you want (warm male vocal, raspy female lead), because YuE2 takes no Voice input.</>,
             <>Leave Lyrics empty to sing the source's words, or write new ones for a parody. Keep the same number and order of sung sections and roughly the same syllables per line so they land on the tune.</>,
             <>
               Create. The sidebar shows <Strong>Transcribing the melody</Strong> first (SheetSage2 listens and writes a score, a few seconds per minute of audio), then <Strong>Composing the performance</Strong> with the amount of music so far, then the render.
