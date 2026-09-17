@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
 import { defaultSettings, type Settings } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
@@ -14,14 +14,18 @@ export function OpenAiSection({ settings, update }: Props) {
   const models = useRemoteModels("openai");
   const official = settings.openaiMode === "official";
   const list = official ? [] : (models.data?.models ?? []);
+  const updateRef = useRef(update);
+  useEffect(() => {
+    updateRef.current = update;
+  });
 
   useEffect(() => {
     if (official || list.length === 0) return;
     const patch: Partial<Settings> = {};
     if (!list.includes(settings.openaiModel)) patch.openaiModel = list[0];
     if (!list.includes(settings.openaiTranscribeModel)) patch.openaiTranscribeModel = list[0];
-    if (Object.keys(patch).length > 0) update(patch);
-  }, [official, list, settings.openaiModel, settings.openaiTranscribeModel, update]);
+    if (Object.keys(patch).length > 0) updateRef.current(patch);
+  }, [official, list, settings.openaiModel, settings.openaiTranscribeModel]);
 
   return (
     <SettingsSection title="OpenAI" body="Runs the writing helpers and, if you pick it under Transcription, the upload transcription too. Official OpenAI or your own OpenAI compatible server like LM Studio, Ollama or llama.cpp.">
