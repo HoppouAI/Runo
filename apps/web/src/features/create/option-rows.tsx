@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { seedMax } from "@opensuno/shared";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
+import { EditableValue } from "./editable-value";
 
 export function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
@@ -33,9 +34,7 @@ export function SliderRow({ label, hint, value, onChange, thresholdLabel, defaul
   return (
     <Row label={label} hint={hint}>
       <TickSlider label={label} value={value} max={max} ticks={ticks} onChange={onChange} thresholdLabel={thresholdLabel} />
-      <button type="button" onClick={() => onChange(defaultValue)} title={`Reset to ${defaultValue}%`} className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
-        {value}%
-      </button>
+      <EditableValue label={label} value={value} onCommit={onChange} text={String(value)} clamp={(v) => Math.min(max, Math.max(0, Math.round(v)))} title={`Double click to type an exact value, ${defaultValue} is the default`} />
     </Row>
   );
 }

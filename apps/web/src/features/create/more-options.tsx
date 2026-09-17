@@ -6,6 +6,7 @@ import { formatDuration } from "@/lib/format";
 import { LoraBlockedRow, LoraRows } from "@/features/loras/lora-rows";
 import { useModelEngine, useSettings } from "@/features/setup/use-setup";
 import { optionsDirty, useCreateStore } from "./create-store";
+import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
 import { CoverSliderRows, CoverToggleRows } from "./cover-options";
 import { ResizableCard } from "./resizable-card";
@@ -57,9 +58,7 @@ function DurationRow({ value, onChange }: { value: number; onChange: (v: number)
   return (
     <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics">
       <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={9} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
-      <button type="button" onClick={() => onChange(0)} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
-        {durationLabel(value)}
-      </button>
+      <EditableValue label="Duration" value={value} onCommit={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} text={durationLabel(value)} suffix="" clamp={(v) => Math.min(maxDuration, Math.max(0, Math.round(v)))} title="Double click to type exact seconds, type 0 or leave the box empty to reset to Auto" />
     </Row>
   );
 }
