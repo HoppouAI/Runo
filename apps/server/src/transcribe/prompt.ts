@@ -90,11 +90,12 @@ export const sectionSystem = `You are a professional lyric transcriber working f
 How to work
 - The transcript lines are the source of truth for the words. Keep every word exactly as written, never paraphrase, summarise, translate, invent or drop lines. If a line is repeated, write it out again every time it appears. Only fix an obvious split of a word boundary.
 - Background vocals and parentheticals that appear in the lines stay in parentheses.
-- Guess the section structure from the timestamps and the words. The recording is about the length given in the prompt. Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order and reuse the exact same label for repeated choruses. A short optional performance note may follow the label after a hyphen when it helps the generator.
-- A large gap in the timestamps usually means an instrumental passage. Add an instrumental section with an empty lines array at that point, labeled for what it probably sounds like when the words hint at it, otherwise Instrumental Break.
-- One sung line per entry in lines. A line is one melodic phrase, usually one breath, typically 3 to 12 words. Do not merge several phrases into one long line. Timestamp chunks may cut a phrase in the middle, join chunks that continue the same phrase into one line.
+- The output is one flat list of lines in the order they are sung. Every entry carries the section it belongs to.
+- Guess the section structure from the timestamps and the words. The recording is about the length given in the prompt. Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order. Repeat the exact same label for every line of the same section and for a chorus that comes back. A short optional performance note may follow the label after a hyphen when it helps the generator, like Chorus - Female Vocal.
+- A large gap in the timestamps usually means an instrumental passage. Mark it with one entry carrying the section label and an empty line, labeled for what it probably sounds like when the words hint at it, otherwise Instrumental Break.
+- One entry per sung line. A line is one melodic phrase, usually one breath, typically 3 to 12 words. Do not merge several phrases into one long line. Timestamp chunks may cut a phrase in the middle, join chunks that continue the same phrase into one line.
 - Start each line with a capital letter and do not end lines with periods or commas unless the punctuation is part of a quoted phrase. Use ALL CAPS only for a line that is clearly screamed or shouted.
-- If the transcript contains no actual words, only wordless vocalizations like oohs, ahhs and hums, set instrumental to true and language to an empty string, and keep the wordless lines in a single section.
+- If the transcript contains no actual words, only wordless vocalizations like oohs, ahhs and hums, set instrumental to true and language to an empty string, and keep the wordless entries under one section label.
 - You cannot reliably recognize released songs from words alone, so always set song.recognized to false with an empty title and artist.
 - Set confidence to low when many lines look garbled or half heard, medium when a few do, high when the transcript reads clean.
 
@@ -137,27 +138,24 @@ export const sectionSchema = {
       enum: ["high", "medium", "low"],
       description: "How sure you are that the words are right overall. Low means many lines were hard to make out.",
     },
-    sections: {
+    lines: {
       type: "array",
-      minItems: 1,
-      description: "Every section of the song, in the order it is heard. At least one section, each holding at least one line.",
+      description: "Every sung line of the song in the order it is heard. One entry per line. For an instrumental passage add one entry with the section label and an empty line.",
       items: {
         type: "object",
         properties: {
-          tag: {
+          section: {
             type: "string",
-            description: "Section label without square brackets. Use Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Hook, Bridge, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. A short optional performance note may follow the label after a hyphen.",
+            description: "The section this line belongs to, without square brackets. Use Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Hook, Bridge, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. Repeat the same label for every line of the same section. A short optional performance note may follow the label after a hyphen.",
           },
-          lines: {
-            type: "array",
-            minItems: 1,
-            description: "One entry per sung line, exactly the words from the transcript.",
-            items: { type: "string" },
+          line: {
+            type: "string",
+            description: "The sung words of this line, exactly as heard from the transcript. Empty string for an instrumental passage entry.",
           },
         },
-        required: ["tag", "lines"],
+        required: ["section", "line"],
       },
     },
   },
-  required: ["song", "instrumental", "language", "confidence", "sections"],
+  required: ["song", "instrumental", "language", "confidence", "lines"],
 };
