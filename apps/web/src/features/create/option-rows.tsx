@@ -1,11 +1,11 @@
-import { Dices, Info } from "lucide-react";
+import { Dices, Info, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { seedMax } from "@opensuno/shared";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
 import { EditableValue } from "./editable-value";
 
-export function Row({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+export function Row({ label, hint, onReset, children }: { label: string; hint: string; onReset?: () => void; children: ReactNode }) {
   return (
     <div className="flex min-h-13 items-center gap-2 rounded-xl bg-background-primary px-4 py-2 text-xs text-foreground-primary">
       <div className="flex min-w-31 items-center gap-1">
@@ -13,6 +13,11 @@ export function Row({ label, hint, children }: { label: string; hint: string; ch
         <span title={hint} className="text-foreground-inactive">
           <Info size={12} strokeWidth={2} />
         </span>
+        {onReset && (
+          <button type="button" aria-label={`Reset ${label}`} title="Reset to the default" onClick={onReset} className="grid size-4 shrink-0 place-items-center rounded-full text-foreground-tertiary transition-colors hover:text-foreground-primary">
+            <RotateCcw size={12} strokeWidth={2} />
+          </button>
+        )}
       </div>
       {children}
     </div>
@@ -32,9 +37,9 @@ type SliderRowProps = {
 
 export function SliderRow({ label, hint, value, onChange, thresholdLabel, defaultValue = 50, max = 100, ticks = 11 }: SliderRowProps) {
   return (
-    <Row label={label} hint={hint}>
+    <Row label={label} hint={hint} onReset={value === defaultValue ? undefined : () => onChange(defaultValue)}>
       <TickSlider label={label} value={value} max={max} ticks={ticks} onChange={onChange} thresholdLabel={thresholdLabel} />
-      <EditableValue label={label} value={value} onCommit={onChange} text={String(value)} clamp={(v) => Math.min(max, Math.max(0, Math.round(v)))} title={`Double click to type an exact value, ${defaultValue} is the default`} />
+      <EditableValue label={label} value={value} onCommit={onChange} text={String(value)} clamp={(v) => Math.min(max, Math.max(0, Math.round(v)))} />
     </Row>
   );
 }

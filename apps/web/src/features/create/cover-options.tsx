@@ -64,7 +64,7 @@ export function CoverSliderRows() {
   const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
     <>
-      <Row label="Source Retention" hint="How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place">
+      <Row label="Source Retention" hint="How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place" onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
         <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
         <EditableValue
           label="Source Retention"
@@ -75,7 +75,7 @@ export function CoverSliderRows() {
           title="Double click to type an exact value, type Auto or leave the box empty to reset"
         />
       </Row>
-      <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results">
+      <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results" onReset={cover.tempo === null ? undefined : () => patch({ tempo: null })}>
         <TickSlider label="Tempo" value={cover.tempo ?? tempoAuto} min={tempoAuto} max={coverTempoRange.max} step={tempoStep} ticks={9} onChange={onTempo} thresholdLabel={(v) => tempoLabel(v <= tempoAuto ? null : v, sourceBpm)} />
         <EditableValue
           label="Tempo"
@@ -97,7 +97,7 @@ export function CoverToggleRows() {
   const key = source?.keyscale ? transposeKey(source.keyscale, cover.pitch) : "";
   return (
     <>
-      <Row label="Key" hint="Shifts the source up or down in semitones before the cover, so a singer or instrument lands in a comfortable range. The engine is told the new key. Large shifts change the character of the source">
+      <Row label="Key" hint="Shifts the source up or down in semitones before the cover, so a singer or instrument lands in a comfortable range. The engine is told the new key. Large shifts change the character of the source" onReset={cover.pitch === 0 ? undefined : () => patch({ pitch: 0 })}>
         <Stepper label="Key" value={cover.pitch} min={coverPitchRange.min} max={coverPitchRange.max} onChange={(v) => patch({ pitch: v })}>
           <button type="button" onClick={() => patch({ pitch: 0 })} title="Reset to the original key" className="text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
             {pitchText(cover.pitch)}
