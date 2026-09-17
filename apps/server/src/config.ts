@@ -13,6 +13,8 @@ export const config = {
   dataDir: resolve(env.OPENSUNO_DATA ?? resolve(root, "data")),
   binDir: resolve(env.OPENSUNO_BIN ?? resolve(root, "bin")),
   modelsDir: resolve(env.OPENSUNO_MODELS ?? resolve(root, "models")),
+  assistModelsDir: resolve(env.OPENSUNO_ASSIST_MODELS ?? resolve(root, "models-llama-cpp")),
+  whisperModelsDir: resolve(env.OPENSUNO_WHISPER_MODELS ?? resolve(root, "models-whisper")),
   adaptersDir: resolve(env.OPENSUNO_ADAPTERS ?? resolve(root, "adapters")),
   webDist: resolve(root, "apps/web/dist"),
 };
@@ -33,7 +35,7 @@ export const paths = {
 };
 
 export function ensureDirs() {
-  for (const dir of [config.dataDir, config.modelsDir, config.adaptersDir, ...Object.values(paths)]) {
+  for (const dir of [config.dataDir, config.modelsDir, config.assistModelsDir, config.whisperModelsDir, config.adaptersDir, ...Object.values(paths)]) {
     if (dir === paths.db) continue;
     mkdirSync(dir, { recursive: true });
   }

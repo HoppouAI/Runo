@@ -107,12 +107,18 @@
             export OPENSUNO_ENGINE="${engine}/libexec/acestep"
             echo "engine from nix at $OPENSUNO_ENGINE"
           '';
+          llamaLibs = [ pkgs.stdenv.cc.cc.lib pkgs.vulkan-loader ]
+            ++ nixpkgs.lib.optionals (onCuda system) [ pkgs.cudaPackages.cuda_cudart pkgs.cudaPackages.libcublas ];
+          llamaEnv = nixpkgs.lib.optionalString (onLinux system) ''
+            export LD_LIBRARY_PATH="${nixpkgs.lib.makeLibraryPath llamaLibs}:/run/opengl-driver/lib"
+          '';
         in
         {
           default = pkgs.mkShell {
             packages = [ nodejs pnpm pkgs.ffmpeg ];
             shellHook = ''
               ${engineEnv}
+              ${llamaEnv}
               echo "OpenSuno dev shell, node ${nodejs.version}, pnpm ${pnpmVersion}"
               echo "pnpm install once, then pnpm dev"
             '';

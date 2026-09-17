@@ -2,6 +2,7 @@ import { z } from "zod";
 import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
 import { Solver } from "./ace";
 import { AssistProvider } from "./assist";
+import { TranscribeProvider } from "./transcribe";
 import { Yue2Cot } from "./yue2";
 
 export const Yue2Settings = z.object({
@@ -41,8 +42,21 @@ export const Settings = z.object({
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
   geminiApiKey: z.string().max(200).default(""),
+  transcribeProvider: TranscribeProvider.default("auto"),
+  whisperModel: z.string().max(64).default("large-v3-turbo"),
   enhanceProvider: AssistProvider.default("engine"),
   lyricsProvider: AssistProvider.default("engine"),
+  whisperMode: z.enum(["managed", "server"]).default("managed"),
+  whisperEndpoint: z.string().max(300).default(""),
+  whisperApiKey: z.string().max(200).default(""),
+  whisperServerModel: z.string().max(200).default(""),
+  openaiMode: z.enum(["official", "custom"]).default("official"),
+  openaiApiKey: z.string().max(200).default(""),
+  openaiEndpoint: z.string().max(300).default(""),
+  openaiModel: z.string().max(200).default("gpt-4o-mini"),
+  openaiTranscribeModel: z.string().max(200).default("whisper-1"),
+  assistModel: z.string().max(64).default(""),
+  assistQuality: z.string().max(16).default(""),
   advanced: AdvancedOverrides.prefault({}),
   yue2: Yue2Settings.prefault({}),
 });
@@ -63,8 +77,21 @@ export const SettingsPatch = z.object({
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),
   geminiApiKey: z.string().max(200),
+  transcribeProvider: TranscribeProvider,
+  whisperModel: z.string().max(64),
   enhanceProvider: AssistProvider,
   lyricsProvider: AssistProvider,
+  whisperMode: z.enum(["managed", "server"]),
+  whisperEndpoint: z.string().max(300),
+  whisperApiKey: z.string().max(200),
+  whisperServerModel: z.string().max(200),
+  openaiMode: z.enum(["official", "custom"]),
+  openaiApiKey: z.string().max(200),
+  openaiEndpoint: z.string().max(300),
+  openaiModel: z.string().max(200),
+  openaiTranscribeModel: z.string().max(200),
+  assistModel: z.string().max(64),
+  assistQuality: z.string().max(16),
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),

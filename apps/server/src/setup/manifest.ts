@@ -2,6 +2,9 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   aceTiers,
+  assistFileName,
+  assistModelInfo,
+  assistModels,
   ditFile,
   ditQualities,
   embeddingFileFor,
@@ -11,6 +14,9 @@ import {
   modelQualities,
   tierInfo,
   vaeFile,
+  whisperModelInfo,
+  whisperModels,
+  whisperVad,
   type DownloadItem,
   type GpuBackend,
   type LmSize,
@@ -25,6 +31,8 @@ import { yue2InstalledQualities, yue2Ready } from "./yue2-manifest";
 const onWindows = process.platform === "win32";
 const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
 const modelBase = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/";
+const whisperBase = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+const vadBase = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/";
 
 const coreBinaries = [
   "ace-server.exe",
@@ -80,6 +88,46 @@ export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQu
     items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
   }
   return items;
+}
+
+export function assistModelItems(id: string, quality: string): DownloadItem[] {
+  const info = assistModelInfo(id);
+  if (!info || !info.qualities.includes(quality)) return [];
+  const file = assistFileName(info.id, quality);
+  const url = `https://huggingface.co/${info.repo}/resolve/main/${file}`;
+  return [item(`assist:${file}`, info.label, url, resolve(config.assistModelsDir, file), info.sizeBytes[quality] ?? 0)];
+}
+
+export function installedAssistQualities(): Record<string, string[]> {
+  const installed: Record<string, string[]> = {};
+  for (const info of assistModels) {
+    installed[info.id] = info.qualities.filter((quality) => fileInstalled(assistFileName(info.id, quality), info.sizeBytes[quality] ?? 0, config.assistModelsDir));
+  }
+  return installed;
+}
+
+export function whisperModelItems(id: string): DownloadItem[] {
+  const info = whisperModelInfo(id);
+  if (!info) return [];
+  const items = [item(`whisper:${info.file}`, info.label, `${whisperBase}${info.file}`, resolve(config.whisperModelsDir, info.file), info.sizeBytes)];
+  if (!vadModelInstalled()) {
+    items.push(item(`whisper:${whisperVad.file}`, "Voice activity detector", `${vadBase}${whisperVad.file}`, resolve(config.whisperModelsDir, whisperVad.file), whisperVad.sizeBytes));
+  }
+  return items;
+}
+
+export function installedWhisperModels(): string[] {
+  return whisperModels.filter((model) => fileInstalled(model.file, model.sizeBytes, config.whisperModelsDir)).map((model) => model.id);
+}
+
+export function vadModelInstalled() {
+  return fileInstalled(whisperVad.file, whisperVad.sizeBytes, config.whisperModelsDir);
+}
+
+function fileInstalled(file: string, expected: number, dir: string) {
+  const path = resolve(dir, file);
+  if (!existsSync(path)) return false;
+  return expected > 0 ? statSync(path).size === expected : statSync(path).size > 0;
 }
 
 export function planItems(plan: SetupPlan): DownloadItem[] {

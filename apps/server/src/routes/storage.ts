@@ -18,6 +18,8 @@ const folders: FolderSpec[] = [
   { key: "logs", label: "Logs", body: "Engine output for bug reports", path: paths.logs, clearable: true },
   { key: "tmp", label: "Temporary files", body: "Scratch space, safe to clear when nothing is running", path: paths.tmp, clearable: true },
   { key: "models", label: "Models", body: "Downloaded sound models and composers, plus the YuE2 files", path: config.modelsDir, clearable: false },
+  { key: "llama", label: "Writing helpers", body: "The local language model files the writing helpers load", path: config.assistModelsDir, clearable: false },
+  { key: "whisper", label: "Whisper", body: "Transcription models and the voice detector", path: config.whisperModelsDir, clearable: false },
   { key: "adapters", label: "LoRAs", body: "Style adapters that steer the sound model", path: config.adaptersDir, clearable: false },
   { key: "engine", label: "Engine", body: "The music engine binaries", path: paths.engine, clearable: false },
 ];

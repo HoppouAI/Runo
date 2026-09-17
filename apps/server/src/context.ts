@@ -17,7 +17,10 @@ import { Ingest } from "./engine/ingest";
 import { ProgressTracker } from "./engine/progress";
 import { Downloader } from "./setup/downloads";
 import { refreshAvailability } from "./setup/availability";
+import { relocateLocalModels } from "./setup/relocate";
 import { Assist } from "./assist/assist";
+import { LocalLlama } from "./assist/local";
+import { whisperIdle } from "./transcribe/whisper";
 import { LoraService } from "./loras/service";
 
 export type AppContext = {
@@ -36,12 +39,14 @@ export type AppContext = {
   pipeline: Pipeline;
   ingest: Ingest;
   downloader: Downloader;
+  local: LocalLlama;
   assist: Assist;
   loras: LoraService;
 };
 
 export function createContext(): AppContext {
   ensureDirs();
+  relocateLocalModels();
   const db = openDatabase(paths.db);
   const events = new EventBus();
   const settings = new SettingsRepo(db);
@@ -57,12 +62,16 @@ export function createContext(): AppContext {
   const ring = new LogRing();
   const engine = new EngineSupervisor(events, ring, settings, progress);
   const yue2 = new Yue2Supervisor(events, ring, settings);
-  const assist = new Assist(engine, settings);
-  const pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist });
-  const ingest = new Ingest(engine, events, songs, jobs, progress, settings);
+  const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
+  const assist: Assist = new Assist(engine, settings, local);
+  const pipeline: Pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist, release: async () => {
+    await local.unload().catch(() => undefined);
+    await whisperIdle();
+  } });
+  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local);
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, assist, loras };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, local, assist, loras };
 }
