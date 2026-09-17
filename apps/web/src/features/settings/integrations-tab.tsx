@@ -170,7 +170,7 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
 
       <OpenAiSection settings={settings} update={update} />
 
-      <SettingsSection title="Local writing helpers" body="A language model that runs right here for the writing helpers. Nothing leaves your computer.">
+      <SettingsSection title="Local LLM" body="A language model that runs right here for the writing helpers. Nothing leaves your computer.">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {assistModels.map((model) => {
             const modelQuality = assistQuality(model, settings.assistQuality);
