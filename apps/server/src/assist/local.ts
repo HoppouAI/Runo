@@ -41,6 +41,8 @@ type GenerateInput = {
 };
 
 export class LocalLlama {
+  constructor(private busy: () => boolean = () => false) {}
+
   private llama: Llama | null = null;
   private model: LlamaModel | null = null;
   private modelPath = "";
@@ -54,6 +56,7 @@ export class LocalLlama {
   }
 
   async generate(input: GenerateInput): Promise<string> {
+    if (this.busy()) throw new AssistError("The engine is busy with a song, try this helper again once it finishes");
     const task = this.prompt(input);
     this.active.add(task);
     try {

@@ -55,11 +55,11 @@ export function createContext(): AppContext {
   jobs.markStaleAsFailed();
   const progress = new ProgressTracker(events);
   const engine = new EngineSupervisor(events, settings, progress);
-  const local = new LocalLlama();
   const pipeline = new Pipeline(engine, events, songs, jobs, progress, async () => {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   });
+  const local = new LocalLlama(() => pipeline.isBusy());
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local);
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const assist = new Assist(engine, settings, local);
