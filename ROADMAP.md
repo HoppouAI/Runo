@@ -100,6 +100,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - Verified live: Gemma 4 E4B Q4_0 expands a style prompt in about four seconds and writes full tagged lyrics, Qwen3 14B writes the best lyrics of the set, external llama.cpp with Qwen3 14B round trips through the API. Gemma served by a llama.cpp server can answer lazily, the retry and the error message cover it.
 - [x] renders free the local model first and wait for an in flight whisper job, so generation never fights the helpers for VRAM (the engine composer LM used to lose the KV cache alloc while the assist model sat resident)
 - [x] the reverse direction too, helpers refuse to start while a render is queued or running, so a helper can never load the model onto a busy GPU
+- [x] the assist and whisper files moved out of the engine models folder into models-llama-cpp and models-whisper, so the engine scanner never sees them, files from the old spot migrate to the new folders on the next start
 
 ### later
 - [ ] song recognition for uploads through Chromaprint and AcoustID
