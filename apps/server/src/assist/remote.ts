@@ -19,7 +19,7 @@ export async function remoteModelList(endpoint: string, apiKey: string, signal?:
     .slice(0, 200);
 }
 
-export async function remoteChatJson(options: {
+type ChatOptions = {
   endpoint: string;
   apiKey: string;
   model: string;
@@ -30,15 +30,32 @@ export async function remoteChatJson(options: {
   maxTokens: number;
   thinkingOff?: boolean;
   signal?: AbortSignal;
-}): Promise<string> {
+};
+
+type ChatAttempt = { text: string } | { error: AssistError; retry: boolean };
+
+export async function remoteChatJson(options: ChatOptions): Promise<string> {
+  let maxTokens = options.maxTokens;
+  let lastError: AssistError = new AssistError("The server returned an empty answer, try again or pick a model that thinks less");
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await chatOnce(options, maxTokens);
+    if ("text" in result) return result.text;
+    if (!result.retry) throw result.error;
+    lastError = result.error;
+    maxTokens *= 2;
+  }
+  throw lastError;
+}
+
+async function chatOnce(options: ChatOptions, maxTokens: number): Promise<ChatAttempt> {
   const body: Record<string, unknown> = {
     model: options.model,
     messages: [
-      { role: "system", content: options.system },
+      { role: "system", content: `${options.system}\n\n${jsonInstruction(options.schema)}` },
       { role: "user", content: options.user },
     ],
     temperature: options.temperature,
-    max_tokens: options.maxTokens,
+    max_tokens: maxTokens,
     response_format: { type: "json_schema", json_schema: { name: "answer", schema: options.schema } },
   };
   if (options.thinkingOff !== false) body.chat_template_kwargs = { enable_thinking: false };
@@ -52,13 +69,21 @@ export async function remoteChatJson(options: {
     });
   } catch (err) {
     if (options.signal?.aborted) throw err;
-    throw new AssistError(`Could not reach the server at ${options.endpoint.trim()}`);
+    return { error: new AssistError(`Could not reach the server at ${options.endpoint.trim()}`), retry: false };
   }
   const data = (await res.json().catch(() => ({}))) as ChatResponse;
-  if (!res.ok) throw new AssistError(describe(res.status, data.error?.message));
+  if (!res.ok) return { error: new AssistError(describe(res.status, data.error?.message)), retry: res.status >= 500 };
   const content = data.choices?.[0]?.message?.content ?? "";
-  if (!content) throw new AssistError("The server returned an empty answer");
-  return content;
+  if (!content) return { error: new AssistError("The server returned an empty answer, try again or pick a model that thinks less"), retry: true };
+  return { text: content };
+}
+
+function jsonInstruction(schema: unknown) {
+  const shape = (schema ?? {}) as { properties?: Record<string, { description?: string }> };
+  const entries = Object.entries(shape.properties ?? {});
+  if (entries.length === 0) return "";
+  const lines = entries.map(([key, value]) => `- ${key}: ${(value.description ?? "a string").trim()}`);
+  return `Answer with one JSON object and nothing else. No markdown, no code fences and no text outside the JSON. It has exactly these keys:\n${lines.join("\n")}`;
 }
 
 function base(endpoint: string) {
