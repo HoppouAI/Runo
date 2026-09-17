@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DownloadItem, EngineStatus, SetupPlan, SetupState, Settings } from "@opensuno/shared";
+import { tierInfo, type DownloadItem, type EngineStatus, type SetupPlan, type SetupState, type Settings, type Yue2Status } from "@opensuno/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { engineKeys } from "@/features/engine/use-engine";
@@ -30,6 +30,11 @@ export function useSetupState() {
 
 export function useSettings() {
   return useQuery({ queryKey: settingsKeys.all, queryFn: () => api.get<Settings>("/settings") });
+}
+
+export function useModelEngine() {
+  const settings = useSettings();
+  return tierInfo[settings.data?.modelTier ?? "fast"].engine;
 }
 
 export function useUpdateSettings() {
@@ -72,6 +77,14 @@ export function useEngineAction(action: "start" | "stop" | "restart") {
   return useMutation({
     mutationFn: () => api.post<EngineStatus>(`/engine/${action}`),
     onSuccess: (status) => client.setQueryData(engineKeys.status, status),
+  });
+}
+
+export function useYue2Action(action: "start" | "stop" | "restart") {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<Yue2Status>(`/engine/yue2/${action}`),
+    onSuccess: (status) => client.setQueryData(engineKeys.yue2, status),
   });
 }
 

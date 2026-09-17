@@ -2,12 +2,18 @@ import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type 
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
+import type { SettingsRepo } from "../db/repos/settings";
+import type { Assist } from "../assist/assist";
 import type { EngineSupervisor } from "./supervisor";
+import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { latentDuration, writeSongFiles } from "../audio/files";
+import { toMp3 } from "../audio/ffmpeg";
 import { titleFrom, type Plan } from "./mapping";
+import { runYue2 } from "./yue2/run";
+import { transformSourceLatent } from "./transform";
 
 export type QueuedJob = {
   job: Job;
@@ -17,18 +23,34 @@ export type QueuedJob = {
   parts: AudioParts | null;
 };
 
+export type PipelineDeps = {
+  engine: EngineSupervisor;
+  yue2: Yue2Supervisor;
+  events: EventBus;
+  songs: SongsRepo;
+  jobs: JobsRepo;
+  progress: ProgressTracker;
+  settings: SettingsRepo;
+  assist: Assist;
+  release: () => Promise<void>;
+};
+
 export class Pipeline {
   private queue: QueuedJob[] = [];
   private running: { id: string; abort: AbortController } | null = null;
+  private engine: EngineSupervisor;
+  private events: EventBus;
+  private songs: SongsRepo;
+  private jobs: JobsRepo;
+  private progress: ProgressTracker;
 
-  constructor(
-    private engine: EngineSupervisor,
-    private events: EventBus,
-    private songs: SongsRepo,
-    private jobs: JobsRepo,
-    private progress: ProgressTracker,
-    private release: () => Promise<void>,
-  ) {}
+  constructor(private deps: PipelineDeps) {
+    this.engine = deps.engine;
+    this.events = deps.events;
+    this.songs = deps.songs;
+    this.jobs = deps.jobs;
+    this.progress = deps.progress;
+  }
 
   enqueue(item: QueuedJob) {
     this.queue.push(item);
@@ -59,14 +81,21 @@ export class Pipeline {
     if (!item) return;
     const abort = new AbortController();
     this.running = { id: item.job.id, abort };
-    this.engine.setBusy(true);
+    await this.deps.release();
+    const owner = item.plan.engine === "yue2" ? this.deps.yue2 : this.engine;
+    owner.setBusy(true);
     try {
-      await this.run(item, abort.signal);
+      if (item.plan.engine === "yue2") {
+        this.stage(item, "synth");
+        await runYue2(this.deps, item, abort.signal, (songId, status, error) => this.setSongStatus(songId, status, error));
+        const job = this.jobs.setStage(item.job.id, "done");
+        if (job) this.events.emit({ type: "job", job });
+      } else await this.run(item, abort.signal);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
-      this.engine.setBusy(false);
+      owner.setBusy(false);
       this.progress.end(item.job.id);
       this.running = null;
       void this.pump();
@@ -75,9 +104,9 @@ export class Pipeline {
 
   private async run(item: QueuedJob, signal: AbortSignal) {
     const { plan, songIds } = item;
-    await this.release();
     const jobId = item.job.id;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine");
+    if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     if (!this.engine.isReady()) {
       await this.engine.start();
       if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
@@ -110,8 +139,17 @@ export class Pipeline {
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
+    let parts = item.parts;
+    const sourceId = item.request.audio?.source.songId;
+    if (plan.transform && parts?.srcLatents && sourceId) {
+      this.progress.phase(jobId, "encode", "Changing the key and tempo of the source");
+      const srcLatents = await transformSourceLatent(client, sourceId, plan.transform, signal);
+      parts = { ...parts, srcLatents };
+      const duration = latentDuration(srcLatents.length);
+      requests = requests.map((r) => ({ ...r, duration }));
+    }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
-    const tracks = await this.synth(requests, item.parts, jobId, signal, labels);
+    const tracks = await this.synth(requests, parts, jobId, signal, labels);
     const seeds = this.progress.takeSeeds();
     const seedFor = (i: number, request: AceRequestInput) => {
       const requested = Number(request.seed ?? -1);
@@ -121,15 +159,19 @@ export class Pipeline {
       return -1;
     };
     this.stage(item, "post");
+    this.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the songs" : "Encoding the song");
+    for (const songId of songIds) this.setSongStatus(songId, "finishing");
+    const bitrate = Number(plan.base.mp3_bitrate ?? 192);
+    const audios = await Promise.all(tracks.map((t) => (t.audioType.includes("wav") ? toMp3(t.audio, bitrate) : Promise.resolve(t.audio))));
     this.progress.phase(jobId, "save", "Saving the songs");
     for (const [i, songId] of songIds.entries()) {
       const track = tracks[i];
-      if (!track) {
+      const audio = audios[i];
+      if (!track || !audio) {
         this.setSongStatus(songId, "failed", "The engine returned fewer tracks than expected");
         continue;
       }
-      this.setSongStatus(songId, "finishing");
-      await writeSongFiles(songId, track.audio, track.latent);
+      await writeSongFiles(songId, audio, track.latent);
       const request = requests[plan.needsLm || plan.tracks ? i : 0] as AceRequestInput;
       const duration = track.latent ? latentDuration(track.latent.length) : Number(request.duration ?? 0);
       const song = this.songs.update(songId, {
@@ -138,7 +180,7 @@ export class Pipeline {
         duration,
         hasLatent: !!track.latent,
         seed: seedFor(i, request),
-        requestJson: JSON.stringify(request),
+        requestJson: JSON.stringify({ ...request, ...plan.extras }),
       });
       if (song) this.events.emit({ type: "song", song });
     }

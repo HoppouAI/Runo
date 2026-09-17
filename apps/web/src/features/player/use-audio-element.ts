@@ -23,22 +23,22 @@ export function useAudioElement() {
     const store = usePlayer.getState;
     const onTime = () => store().setProgress(audio.currentTime, Number.isFinite(audio.duration) ? audio.duration : 0);
     const onEnded = () => store().next();
-    const onPlay = () => store().setPlaying(true);
-    const onPause = () => {
-      if (!audio.ended) store().setPlaying(false);
+    const onState = () => {
+      if (audio.ended) return;
+      if (store().playing !== !audio.paused) store().setPlaying(!audio.paused);
     };
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("durationchange", onTime);
     audio.addEventListener("ended", onEnded);
-    audio.addEventListener("play", onPlay);
-    audio.addEventListener("pause", onPause);
+    audio.addEventListener("play", onState);
+    audio.addEventListener("pause", onState);
     return () => {
       audio.pause();
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("durationchange", onTime);
       audio.removeEventListener("ended", onEnded);
-      audio.removeEventListener("play", onPlay);
-      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("play", onState);
+      audio.removeEventListener("pause", onState);
       ref.current = null;
     };
   }, []);
@@ -68,8 +68,12 @@ export function useAudioElement() {
   useEffect(() => {
     const audio = ref.current;
     if (!audio || !audio.src) return;
-    if (playing) void audio.play().catch(() => usePlayer.getState().setPlaying(false));
-    else audio.pause();
+    if (playing) {
+      if (!audio.paused) return;
+      void audio.play().catch(() => {
+        if (audio.paused && usePlayer.getState().playing) usePlayer.getState().setPlaying(false);
+      });
+    } else if (!audio.paused) audio.pause();
   }, [playing, current]);
 
   useEffect(() => {

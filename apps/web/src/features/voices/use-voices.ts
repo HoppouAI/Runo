@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Voice, VoiceCreate, VoicePatch } from "@opensuno/shared";
+import type { Voice, VoiceCreateInput, VoicePatch } from "@opensuno/shared";
 import { api } from "@/lib/api";
 import { songKeys } from "@/features/songs/use-songs";
 
@@ -23,7 +23,7 @@ export function useVoiceMutations() {
     void client.invalidateQueries({ queryKey: voiceKeys.all });
     void client.invalidateQueries({ queryKey: songKeys.all });
   };
-  const create = useMutation({ mutationFn: (body: VoiceCreate) => api.post<Voice>("/voices", body), onSuccess: invalidate });
+  const create = useMutation({ mutationFn: (body: VoiceCreateInput) => api.post<Voice>("/voices", body), onSuccess: invalidate });
   const patch = useMutation({
     mutationFn: ({ id, ...body }: VoicePatch & { id: string }) => api.patch<Voice>(`/voices/${id}`, body),
     onSuccess: invalidate,

@@ -1,13 +1,13 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { coverRanges, loraDisplayName, type Song } from "@opensuno/shared";
+import { autoMelody, coverRanges, loraDisplayName, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
 import { SongMenu } from "@/features/songs/song-menu";
 import { usePlayer } from "./player-store";
 
-type Knob = { label: string; value: string };
+type Knob = { label: string; value: string; songId?: string };
 
 const sourceLabel: Partial<Record<Song["kind"], string>> = {
   cover: "Cover of",
@@ -32,16 +32,62 @@ export function songKnobs(song: Song): Knob[] {
     request = {};
   }
   const num = (key: string) => (typeof request[key] === "number" ? (request[key] as number) : null);
+  if (song.modelTier === "yue2") return yue2Knobs(song, request, num);
   const temp = num("lm_temperature");
   const cfg = num("lm_cfg_scale");
   const cover = num("audio_cover_strength");
   if (temp !== null && Math.abs(temp - 0.85) > 0.001) knobs.push({ label: "Weirdness", value: pct((temp - 0.5) / 0.7) });
   if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
   if (song.kind === "cover" && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
+  if (song.kind === "cover") knobs.push(...coverKnobs(request, num, cover));
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
+  const reference = typeof request.reference_song_id === "string" ? request.reference_song_id : "";
+  if (reference) knobs.push({ label: "Sounds like", value: reference === song.parentId ? "the source song" : "", songId: reference });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
   return knobs;
+}
+
+function coverKnobs(request: Record<string, unknown>, num: (key: string) => number | null, cover: number | null): Knob[] {
+  const knobs: Knob[] = [];
+  const noise = num("cover_noise_strength");
+  if (noise !== null && cover !== null) {
+    const influence = Math.min(100, Math.max(0, ((cover - coverRanges.context.min) / coverRanges.context.span) * 100));
+    if (Math.abs(noise - autoMelody(influence)) > 0.005) knobs.push({ label: "Source Retention", value: `${melodyToPercent(noise)}%` });
+  }
+  if (request.task_type === "cover-nofsq") knobs.push({ label: "Fine Detail", value: "on" });
+  const pitch = num("pitch_shift");
+  if (pitch) knobs.push({ label: "Key", value: `${pitch > 0 ? "+" : ""}${pitch} semitones` });
+  const tempo = num("tempo_scale");
+  if (tempo) knobs.push({ label: "Tempo", value: `${Math.round(tempo * 100)}%` });
+  return knobs;
+}
+
+function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: string) => number | null): Knob[] {
+  const knobs: Knob[] = [];
+  const sampling = request.semantic_sampling as { temperature?: unknown } | undefined;
+  const temp = typeof sampling?.temperature === "number" ? sampling.temperature : null;
+  const cfg = num("cfg_scale");
+  const cot = typeof request.cot === "string" && request.cot in yue2CotInfo ? yue2CotInfo[request.cot as Yue2Cot].label : "";
+  if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3) });
+  if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6) });
+  if (cot) knobs.push({ label: "Planning", value: cot });
+  const steps = num("ode_steps");
+  if (steps) knobs.push({ label: "Render steps", value: String(steps) });
+  if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
+  return knobs;
+}
+
+function SongTitle({ id, fallback }: { id: string; fallback: string }) {
+  const detail = useSong(id);
+  const title = detail.data?.song.title;
+  if (fallback) return <span className="text-foreground-tertiary">{fallback}</span>;
+  if (!title) return <span className="text-foreground-tertiary">{detail.isError ? "a deleted song" : ""}</span>;
+  return (
+    <Link to={`/song/${id}`} className="truncate text-foreground-tertiary hover:underline">
+      {title}
+    </Link>
+  );
 }
 
 export function KnobRows({ knobs }: { knobs: Knob[] }) {
@@ -51,7 +97,7 @@ export function KnobRows({ knobs }: { knobs: Knob[] }) {
       {knobs.map((k) => (
         <div key={k.label} className="flex items-baseline gap-1.5 text-xs leading-4">
           <span className="font-medium text-foreground-primary">{k.label}</span>
-          <span className="text-foreground-tertiary tabular-nums">{k.value}</span>
+          {k.songId ? <SongTitle id={k.songId} fallback={k.value} /> : <span className="text-foreground-tertiary tabular-nums">{k.value}</span>}
         </div>
       ))}
     </div>

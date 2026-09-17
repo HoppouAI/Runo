@@ -2,15 +2,21 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { IdList } from "@opensuno/shared";
 import type { AppContext } from "../context";
-import { notFound, parseBody } from "./validate";
+import { notFound, parseBody, parseQuery } from "./validate";
 
 const PlaylistBody = z.object({ name: z.string().min(1).max(120), description: z.string().max(500).default("") });
 const PlaylistPatch = PlaylistBody.partial();
+const ContainingQuery = z.object({ ids: z.preprocess((v) => (typeof v === "string" ? v.split(",").filter(Boolean) : v), z.array(z.string()).max(500)) });
 
 export function playlistRoutes(ctx: AppContext) {
   const app = new Hono();
 
   app.get("/", (c) => c.json(ctx.playlists.list()));
+
+  app.get("/containing", (c) => {
+    const { ids } = parseQuery(c, ContainingQuery);
+    return c.json(ctx.playlists.containing(ids));
+  });
 
   app.post("/", async (c) => {
     const body = await parseBody(c, PlaylistBody);

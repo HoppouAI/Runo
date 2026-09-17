@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier } from "@opensuno/shared";
+import { aceTiers, modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier } from "@opensuno/shared";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
@@ -55,7 +55,7 @@ export function SetupPage() {
   const composerGb = qualityOptions?.lm[lm]?.find((o) => o.quality === lmQuality)?.sizeGb ?? lmOptions.find((o) => o.value === lm)?.sizeGb ?? 0;
   const totalGb = (tiers.reduce((n, t) => n + ditGb(t), 0) + composerGb + 1.1).toFixed(1);
   const ditChipOptions = () => {
-    const wanted = tiers.length > 0 ? tiers : (Object.keys(tierInfo) as ModelTier[]);
+    const wanted = tiers.length > 0 ? tiers : aceTiers;
     const available = new Set<ModelQuality>();
     for (const tier of wanted) for (const o of qualityOptions?.dit[tier] ?? []) available.add(o.quality);
     return modelQualities.filter((quality) => available.has(quality));

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
+import { Yue2Cot } from "./yue2";
+import { CoverOptions } from "./cover";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
 export type CreateMode = z.infer<typeof CreateMode>;
@@ -28,6 +30,10 @@ export const audioModes = [
 export const AudioMode = z.enum(audioModes);
 export type AudioMode = z.infer<typeof AudioMode>;
 
+export const coverGoals = ["restyle", "instruments", "vocals", "lyrics"] as const;
+export const CoverGoal = z.enum(coverGoals);
+export type CoverGoal = z.infer<typeof CoverGoal>;
+
 export const AudioSource = z.object({
   songId: z.string().nullable().default(null),
   uploadId: z.string().nullable().default(null),
@@ -46,6 +52,14 @@ export const AudioCondition = z.object({
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 
+export const seedMax = 2147483647;
+
+export const Yue2Quick = z.object({
+  cot: Yue2Cot.nullable().default(null),
+  steps: z.number().int().min(4).max(64).nullable().default(null),
+});
+export type Yue2Quick = z.infer<typeof Yue2Quick>;
+
 export const CreateRequest = z.object({
   mode: CreateMode.default("advanced"),
   description: z.string().max(2000).default(""),
@@ -55,6 +69,7 @@ export const CreateRequest = z.object({
   title: z.string().max(120).default(""),
   workspaceId: z.string().default("default"),
   voiceId: z.string().nullable().default(null),
+  referenceSongId: z.string().nullable().default(null),
   vocalGender: VocalGender.default("any"),
   weirdness: z.number().min(0).max(100).default(50),
   styleInfluence: z.number().min(0).max(100).default(50),
@@ -62,6 +77,9 @@ export const CreateRequest = z.object({
   duration: z.number().int().min(0).max(600).default(0),
   modelTier: ModelTier.optional(),
   clips: z.number().int().min(1).max(4).optional(),
+  seed: z.number().int().min(-1).max(seedMax).default(-1),
+  yue2: Yue2Quick.prefault({}),
+  cover: CoverOptions.prefault({}),
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),
 });

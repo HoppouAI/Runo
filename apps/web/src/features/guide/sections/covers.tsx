@@ -10,7 +10,7 @@ const noiseHigh = pct(coverRanges.noise.min + coverRanges.noise.span);
 export function CoversSection() {
   return (
     <>
-      <GuideSection title="Adding a source" body="Every cover, remaster, extend and edit starts from a song that has saved engine audio. Generated songs always do, uploads get it during import.">
+      <GuideSection title="Adding a source" body="Every cover, remaster, extend and edit starts from a song that has saved engine audio. Generated songs always do, uploads get it during import. YuE2 covers only need the audio file.">
         <Terms
           rows={[
             { term: <Ui>Browse</Ui>, body: "Pick any finished song from your library. Only songs with saved audio show up." },
@@ -43,6 +43,21 @@ export function CoversSection() {
         </P>
       </GuideSection>
 
+      <GuideSection title="Cover goals" body="With Cover picked, the row of chips under the waveform says what you want to change. Each one sets Audio Influence and Style Influence, prepares the Styles and Lyrics boxes, and tells Enhance what to keep.">
+        <Table
+          head={["Goal", "What you write", "What stays", "Sliders"]}
+          rows={[
+            ["Restyle", "The whole new sound in Styles, like a Suno cover prompt. Mention a voice and that voice replaces the singer, say nothing about it and the original singer stays.", "Melody, structure, words", "Audio 40, Style 60"],
+            ["New instruments", "Only the new arrangement, instruments and production in Styles. Press Enhance and it writes the original singer back in around them.", "Singer, melody, words", "Audio 70, Style 70"],
+            ["New singer", "Only the new voice in Styles (gender, accent, delivery, language), then Enhance merges it with the original arrangement. Add a Voice for a specific timbre.", "Instruments, arrangement, melody, words", "Audio 80, Style 60"],
+            ["New lyrics", "Nothing in Styles, it is prefilled with the original description. Rewrite the words in Lyrics and keep the line count close to the original so they land on the melody.", "Everything but the words", "Audio 75, Style 50"],
+          ]}
+        />
+        <P>
+          Picking a goal never deletes text you typed. Restyle and New instruments only empty the Styles box while it still holds the untouched original description, New singer and New lyrics only fill it when it is empty. The sliders are a starting point, move them afterwards like any other cover.
+        </P>
+      </GuideSection>
+
       <GuideSection title="How Audio Influence works" body="One slider in More Options drives two engine controls at once.">
         <Terms
           rows={[
@@ -51,8 +66,8 @@ export function CoversSection() {
               body: `How many rendering steps look at the source. Runs from ${ctxLow} at the left to ${ctxHigh} at the right, so even Reimagined keeps the song form.`,
             },
             {
-              term: "Melody retention",
-              body: `The source is blended into the starting noise so the tune survives. Runs from ${noiseLow} to ${noiseHigh}, the range the engine authors recommend. Zero on the slider turns it off completely for a pure restyle.`,
+              term: "Source retention",
+              body: `The original take is blended into the starting noise so the tune survives, words and sound come along with it. Runs from ${noiseLow} to ${noiseHigh}, the range the engine authors recommend. Zero on the slider turns it off completely for a pure restyle.`,
             },
           ]}
         />
@@ -71,13 +86,59 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
+      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear in More Options. Source Retention and Tempo join the sliders at the top, Key and Fine Detail sit below with the other switches. All of them are Auto or off until you touch them, and Reset All puts them back.">
+        <Terms
+          rows={[
+            {
+              term: <Ui>Source Retention</Ui>,
+              body: "Takes over the take blend half of Audio Influence. All the way left is Auto, which follows the slider above and shows the value it lands on when you hover. It keeps the original take as a whole: tune, sound and words. Keep it at 10 to 20 for new lyrics or a new singer and let Audio Influence carry the structure. Raise it only when the result must stay very close to the recording, above 50 the original words and voice come back.",
+            },
+            {
+              term: <Ui>Key</Ui>,
+              body: "Moves the source up or down in semitones before the cover. The row shows the new key next to the shift and the engine is told about it. Two or three semitones either way keeps the character, a full octave is a different instrument.",
+            },
+            {
+              term: <Ui>Tempo</Ui>,
+              body: "Speeds the source up or slows it down, 50% to 200%, with the new BPM shown on the right. All the way left is Auto, the original tempo. The cover gets shorter or longer to match. Stay between 80% and 125% unless you want the wobble.",
+            },
+            {
+              term: <Ui>Fine Detail</Ui>,
+              body: "Feeds the source to the model without the tokenizer step, the same path Remaster uses. Textures, transients and mix details survive, so the cover stays close to the recording, singer included. Use it for a closer version, a cleaner render or small instrument changes. Turn it off for New singer, New lyrics or a genre jump, it holds the original take in place.",
+            },
+          ]}
+        />
+        <P>
+          Key and Tempo re-encode the shifted audio for the engine first, the sidebar shows <Strong>Changing the key and tempo of the source</Strong> while that runs. The reference for <Ui>Sound like</Ui> is never shifted, only the material the cover follows.
+        </P>
+        <Note kind="tip" title="Two recipes that look backwards but work">
+          Parody (same tune, new words) on XL Quality: Audio Influence 70 to 80, Source Retention 10 to 20, Fine Detail off, Style Influence 60 to 70, new lyrics with the same section tags and line count. The structure and tune come through the codes, the low retention keeps the old words out. Genre swap on XL Blend: Audio Influence 25 to 40, Source Retention 0 to 10, a LoRA of the target genre, Sound like from that genre, and a caption that leads with genre, instruments and voice. Turbo follows the caption but has no guidance dial, so the style has to win on those terms.
+        </Note>
+      </GuideSection>
+
+      <GuideSection title="Sound like" body="Next to the Voice pill under an attached source there is a second pill, Sound like. It gives the model a whole song to borrow the sound from, the way Voice lends a singer.">
+        <Terms
+          rows={[
+            { term: "This song, for a closer version", body: "Uses the source as its own reference. The cover keeps more of the original timbre and production on top of the melody, handy when a plain cover drifts too far. Remaster does this by default." },
+            { term: "A song from the library", body: "Pick any finished song with saved engine audio. The cover takes its melody and words from the source and its overall sound, mix and timbre from the reference. Remake this track, but sounding like that one." },
+          ]}
+        />
+        <Bullets
+          items={[
+            <>Voice and Sound like share one reference slot, picking one drops the other. A Voice is a 30 second vocal crop, a Sound like reference is three 10 second slices spread across the picked song.</>,
+            <>The strongest combination for a genre swap is an XL model with a LoRA of the target genre, new lyrics with the same section layout, and a Sound like reference from that genre. Styles still matter, describe the target sound as usual.</>,
+            <>Remaster ignores both pills, it always references the source itself.</>,
+            <>The details panel lists <Strong>Sounds like</Strong> with a link to the reference under Show More.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Which model for covers" body="Every model can cover. They differ in what you can tune and how faithfully they follow.">
         <Table
           head={["Model", "Behaviour on covers", "Pick it when"]}
           rows={[
             [
               "Fast, XL Fast, XL Blend",
-              "8 real steps, no guidance control. Style Influence does nothing to the render here. OpenSuno automatically asks for extra steps so melody retention does not eat into the 8.",
+              "8 real steps, no guidance control. Style Influence does nothing to the render here. OpenSuno automatically asks for extra steps so Source Retention does not eat into the 8.",
               "You want to roll many variations quickly. XL Fast sounds cleanest.",
             ],
             [
@@ -97,6 +158,27 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
+      <GuideSection title="Covers with YuE2" body="Pick YuE2 in the model picker and Cover becomes a re-performance instead of an edit. Nothing of the original recording survives, the melody does.">
+        <Steps
+          items={[
+            <>Attach the source as usual. Any finished song works, it only needs its audio file, so songs without engine latents are fine here.</>,
+            <>The card only offers Cover. Audio Influence and the cover goal chips are gone, the card explains why. Write the target sound in Styles, including the singer you want (warm male vocal, raspy female lead), because there is no Voice input.</>,
+            <>Leave Lyrics empty to sing the source's words, or write new ones for a parody. Keep the same number and order of sung sections and roughly the same syllables per line so they land on the tune.</>,
+            <>
+              Create. The sidebar shows <Strong>Transcribing the melody</Strong> first (SheetSage2 listens and writes a score, a few seconds per minute of audio), then <Strong>Composing the performance</Strong> with the amount of music so far, then the render.
+            </>,
+          ]}
+        />
+        <Bullets
+          items={[
+            <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
+            <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
+            <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
+            <>Remaster, Extend, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="The best cover recipe">
         <Steps
           items={[
@@ -105,7 +187,7 @@ export function CoversSection() {
             </>,
             <>Leave Lyrics empty to keep the original words, or paste new ones with the same section layout to change what is sung over the same melody.</>,
             <>
-              Start with <Ui>Audio Influence</Ui> at 50 and <Ui>Style Influence</Ui> at 50. Set <Ui>Songs per Create</Ui> to 2 or more in General settings.
+              Pick the <Ui>Restyle</Ui> goal, it starts <Ui>Audio Influence</Ui> at 40 and <Ui>Style Influence</Ui> at 60, the sweet spot for a full genre swap that keeps the tune. Set <Ui>Songs per Create</Ui> to 2 or more in General settings.
             </>,
             <>Run it on XL Fast first. It takes seconds and tells you whether the prompt and slider are in the right zone.</>,
             <>Too much of the old genre left: lower Audio Influence by 15. Cannot hear the song any more: raise it by 15. Target genre too weak: switch to XL Quality and raise Style Influence to 80.</>,
@@ -113,17 +195,17 @@ export function CoversSection() {
               Happy with the structure but not the sound? Send the cover itself through <Ui>Remaster</Ui> on Quality or Studio for a cleaner final render, or cover the cover for a second push in the same direction.
             </>,
             <>
-              Add a <Ui>Voice</Ui> if you want a specific singer on it. Voices work with every mode except Remaster.
+              Add a <Ui>Voice</Ui> if you want a specific singer on it, or <Ui>Sound like</Ui> with a song from the target genre so the whole production leans that way. Both work with every mode except Remaster.
             </>,
           ]}
         />
         <Bullets
           items={[
             <>
-              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
+              Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Source Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
-              Reuse a seed you liked by setting it under <Path parts={["Settings", "Advanced", "Seed"]} />, then change one thing at a time. Remember to put it back on random afterwards.
+              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Advanced", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
             </>,
             <>Covers of covers work, and are the way to make big jumps in two smaller hops when a single hop loses the song.</>,
           ]}

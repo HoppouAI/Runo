@@ -10,6 +10,7 @@ import { PlayerSection } from "./sections/player";
 import { VoicesSection } from "./sections/voices";
 import { ModelsSection } from "./sections/models";
 import { SettingsSection } from "./sections/settings";
+import { FaqSection } from "./sections/faq";
 
 const tabs = [
   { value: "start", label: "Start here" },
@@ -20,6 +21,7 @@ const tabs = [
   { value: "voices", label: "Voices" },
   { value: "models", label: "Models" },
   { value: "settings", label: "Settings" },
+  { value: "faq", label: "FAQ" },
 ] as const;
 
 type GuideTab = (typeof tabs)[number]["value"];
@@ -33,6 +35,7 @@ const sections: Record<GuideTab, () => React.JSX.Element> = {
   voices: VoicesSection,
   models: ModelsSection,
   settings: SettingsSection,
+  faq: FaqSection,
 };
 
 export function GuidePage() {

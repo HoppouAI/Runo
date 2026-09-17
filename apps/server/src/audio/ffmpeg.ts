@@ -11,7 +11,7 @@ function binary() {
   return ffmpegPath;
 }
 
-function run(args: string[], input?: string): Promise<Buffer> {
+function run(args: string[], input?: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary(), ["-hide_banner", "-loglevel", "error", "-nostdin", ...args], { stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
@@ -50,8 +50,10 @@ export function toWav16k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "1", "-ar", "16000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
-export function toMp3(input: string, bitrate = 192, filter?: string) {
-  return runToPath(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3"]);
+export function toMp3(input: string | Buffer, bitrate = 192, filter?: string) {
+  const source = typeof input === "string" ? ["-i", input] : ["-f", "wav", "-i", "pipe:0"];
+  const args = [...source, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3"];
+  return typeof input === "string" ? runToPath(args) : run(args, input);
 }
 
 export function toMonoMp3(input: string, bitrate = 64) {

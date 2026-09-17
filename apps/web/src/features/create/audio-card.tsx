@@ -5,8 +5,10 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
+import { useModelEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
+import { CoverGoalRow } from "./cover-goals";
 import { useSongPeaks } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
@@ -22,10 +24,17 @@ const modeOptions: { value: Mode; label: string; description: string }[] = [
 const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", remaster: "plain", extend: "extend", replace: "range" };
 
 const hint: Record<Mode, string> = {
-  cover: "Audio Influence in More Options decides how close it stays to the original.",
+  cover: "",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   replace: "Drag the handles around the part you want regenerated.",
+};
+
+const yue2Hint: Record<Mode, string> = {
+  cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
+  remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
+  extend: "YuE2 cannot extend, pick an ACE-Step model.",
+  replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
 };
 
 const preparing: Partial<Record<Song["status"], string>> = {
@@ -35,16 +44,17 @@ const preparing: Partial<Record<Song["status"], string>> = {
   finishing: "Listening for style and lyrics",
 };
 
-export function sourceReady(song: Song | undefined) {
-  return !!song && song.status === "done" && song.hasLatent;
+export function sourceReady(song: Song | undefined, yue2 = false) {
+  return !!song && song.status === "done" && (yue2 || song.hasLatent);
 }
 
 export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
+  const yue2 = useModelEngine() === "yue2";
   const detail = useSong(audio?.songId ?? null);
   const song = detail.data?.song;
-  const ready = sourceReady(song);
+  const ready = sourceReady(song, yue2);
   const peaks = useSongPeaks(audio?.songId ?? null, !!song && song.status === "done");
   const current = usePlayer((s) => s.queue[s.index]?.id === audio?.songId);
   const playing = usePlayer((s) => s.playing);
@@ -56,6 +66,8 @@ export function AudioCard() {
   const update = (patch: Partial<NonNullable<typeof audio>>) => set({ audio: { ...audio, ...patch } });
   const failed = song?.status === "failed";
   const status = song ? preparing[song.status] : "";
+  const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
+  const options = yue2 ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" })) : modeOptions;
 
   const onPlay = () => {
     if (!song || song.status !== "done") return;
@@ -81,7 +93,7 @@ export function AudioCard() {
             {failed ? song?.error || "Import failed" : status || formatDuration(duration)}
           </p>
         </div>
-        <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={(v) => update({ mode: v })} options={modeOptions} />
+        <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={(v) => update({ mode: v })} options={options} />
         <Button variant="tertiary" size="icon-sm" aria-label="Remove audio" onClick={() => set({ audio: null })}>
           <X size={16} strokeWidth={1.75} />
         </Button>
@@ -100,7 +112,13 @@ export function AudioCard() {
       ) : (
         <div className="h-16 w-full rounded-lg bg-background-primary" />
       )}
-      <p className="text-xs text-foreground-tertiary">{ready ? hint[mode] : failed ? "Remove this audio and try another file." : "The source is still being prepared, Create unlocks when it is done."}</p>
+      {ready && mode === "cover" && !yue2 ? (
+        <CoverGoalRow />
+      ) : (
+        <p className="text-xs text-foreground-tertiary">
+          {ready ? (yue2 ? yue2Hint[mode] : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "The source is still being prepared, Create unlocks when it is done."}
+        </p>
+      )}
     </section>
   );
 }
