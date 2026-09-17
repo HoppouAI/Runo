@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
 import { whisperModels, type DownloadItem, type Settings } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,12 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
   const models = useRemoteModels("whisper");
   const server = settings.whisperMode === "server";
   const list = models.data?.models ?? [];
+
+  useEffect(() => {
+    if (!server || list.length === 0) return;
+    if (list.includes(settings.whisperServerModel)) return;
+    update({ whisperServerModel: list[0] });
+  }, [server, list, settings.whisperServerModel, update]);
 
   return (
     <SettingsSection title="Whisper" body="Used when Transcription is set to Whisper. The voice detector comes along automatically, and the Local LLM turns the heard lines into sections.">
