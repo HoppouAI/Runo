@@ -38,7 +38,7 @@ export function EditableValue({ label, value, onCommit, text, clamp, title, suff
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") setEditing(false);
         }}
-        className={cn("w-12 rounded-md bg-background-fog-thick px-1 py-0.5 text-right font-mono text-xs text-foreground-primary outline-none focus:ring-1 focus:ring-border-focus/60", className)}
+        className={cn("min-w-10 flex-1 bg-transparent text-right text-xs font-medium text-foreground-primary caret-foreground-primary outline-none select-all", className)}
       />
     );
   }
