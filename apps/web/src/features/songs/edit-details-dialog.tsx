@@ -69,7 +69,7 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
 
   const retranscribe = () => {
     if (provider === "engine") {
-      toast.error(settings.data?.transcribeProvider === "engine" ? "Set Transcription to Gemini or Local models in Settings under Integrations first" : "Add a Gemini API key or pick Local models in Settings under Integrations first");
+      toast.error(settings.data?.transcribeProvider === "engine" ? "Set Transcription to Gemini or Whisper in Settings under Integrations first" : "Add a Gemini API key or pick Whisper in Settings under Integrations first");
       return;
     }
     transcribe.mutate(song.id, {
@@ -132,7 +132,7 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
             </label>
             <div className="flex items-center gap-3">
               <span className="text-xs text-foreground-tertiary">{form.instrumental ? "Instrumental" : `${form.lyrics.length}/7500`}</span>
-              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "local" ? "Listen to the song again with the local models and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Needs Gemini or the local models in Settings"} className="gap-1.5 px-2.5">
+              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "whisper" ? "Listen to the song again with Whisper and rewrite the lyrics" : provider === "openai" ? "Listen to the song again with OpenAI and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Needs Gemini or Whisper in Settings"} className="gap-1.5 px-2.5">
                 {transcribe.isPending ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} strokeWidth={2} />}
                 {transcribe.isPending ? "Listening" : "Retranscribe"}
               </Button>

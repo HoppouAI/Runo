@@ -4,6 +4,7 @@ import type { SettingsRepo } from "../db/repos/settings";
 import { engineEnhance, engineLyrics } from "./engine";
 import { geminiEnhance, geminiLyrics } from "./gemini";
 import { LocalLlama, localEnhance, localLyrics } from "./local";
+import { openaiEnhance, openaiLyrics } from "./openai";
 
 export { AssistError } from "./common";
 
@@ -18,6 +19,7 @@ export class Assist {
     const settings = this.settings.get();
     if (settings.enhanceProvider === "gemini") return geminiEnhance(input, settings, signal);
     if (settings.enhanceProvider === "local") return localEnhance(input, settings, this.local, signal);
+    if (settings.enhanceProvider === "openai") return openaiEnhance(input, settings, signal);
     return engineEnhance(input, settings, this.engine, signal);
   }
 
@@ -26,6 +28,7 @@ export class Assist {
     const language = input.language || settings.vocalLanguage;
     if (settings.lyricsProvider === "gemini") return geminiLyrics(input, settings, signal, language);
     if (settings.lyricsProvider === "local") return localLyrics(input, settings, this.local, signal, language);
+    if (settings.lyricsProvider === "openai") return openaiLyrics(input, settings, signal, language);
     return engineLyrics(input, settings, this.engine, signal, language);
   }
 }

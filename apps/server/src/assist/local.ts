@@ -24,9 +24,8 @@ import {
   type Settings,
 } from "@opensuno/shared";
 import { config } from "../config";
-import { AssistError, tidyCaption } from "./common";
+import { AssistError, parseAnswer, tidyCaption, weakEnhance, weakLyrics } from "./common";
 import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";
-import { remoteChatJson } from "./remote";
 
 const idleMs = 5 * 60 * 1000;
 
@@ -144,11 +143,6 @@ export async function localEnhance(input: EnhanceRequest, settings: Settings, lo
   return { styles, provider: "local", model: answer.model };
 }
 
-function weakEnhance(styles: string, input: string) {
-  const text = styles.trim();
-  return text.split(/\s+/).filter(Boolean).length < 30 || text === input.trim();
-}
-
 export async function localLyrics(
   input: LyricsRequest,
   settings: Settings,
@@ -172,14 +166,6 @@ export async function localLyrics(
   return { lyrics, title: answer.data.title.trim(), styles: tidyCaption(answer.data.styles), provider: "local", model: answer.model };
 }
 
-function weakLyrics(lyrics: string) {
-  const lines = lyrics
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith("["));
-  return lines.length < 4;
-}
-
 export type LocalJsonInput<T> = {
   system: string;
   user: string;
@@ -192,25 +178,8 @@ export type LocalJsonInput<T> = {
 };
 
 export async function localJson<T>(settings: Settings, local: LocalLlama, input: LocalJsonInput<T>): Promise<{ data: T; model: string }> {
-  if (settings.localMode === "external") {
-    if (!settings.localEndpoint.trim()) throw new AssistError("Add the address of your local server below first, like http://127.0.0.1:1234/v1");
-    const model = settings.localModel.trim();
-    if (!model) throw new AssistError("Pick which model your local server should use below first");
-    const text = await remoteChatJson({
-      endpoint: settings.localEndpoint,
-      apiKey: settings.localApiKey,
-      model,
-      system: input.system,
-      user: input.user,
-      schema: input.schema,
-      temperature: input.temperature,
-      maxTokens: input.maxTokens,
-      signal: input.signal,
-    });
-    return { data: parseAnswer(text, input.shape), model };
-  }
   const info = assistModelInfo(settings.assistModel);
-  if (!info) throw new AssistError("Pick an assist model below first");
+  if (!info) throw new AssistError("Pick a writing helper model first, under Settings, Integrations");
   const quality = assistQuality(info, settings.assistQuality);
   const modelPath = resolve(config.modelsDir, assistFileName(info.id, quality));
   const text = await local.generate({
@@ -224,21 +193,4 @@ export async function localJson<T>(settings: Settings, local: LocalLlama, input:
     signal: input.signal,
   });
   return { data: parseAnswer(text, input.shape), model: `${info.label} ${quality}` };
-}
-
-function parseAnswer<T>(text: string, shape: ZodType<T>): T {
-  const stripped = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stripped);
-  } catch {
-    console.error(`local model non json answer: ${stripped.slice(0, 500)}`);
-    throw new AssistError("The local model answered with something that is not JSON, try again or pick a different model");
-  }
-  const result = shape.safeParse(parsed);
-  if (!result.success) {
-    console.error(`local model wrong shape answer: ${stripped.slice(0, 500)}`);
-    throw new AssistError("The local model answered in an unexpected shape, try again or pick a different model");
-  }
-  return result.data;
 }

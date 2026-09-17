@@ -10,7 +10,7 @@ export type LyricsTranscript = {
   model: string;
 };
 
-export const TranscribeProvider = z.enum(["auto", "engine", "gemini", "local"]);
+export const TranscribeProvider = z.enum(["auto", "engine", "gemini", "whisper", "openai"]);
 export type TranscribeProvider = z.infer<typeof TranscribeProvider>;
 export type ResolvedTranscribeProvider = Exclude<TranscribeProvider, "auto">;
 
