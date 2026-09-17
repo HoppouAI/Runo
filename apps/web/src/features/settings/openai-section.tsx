@@ -13,7 +13,7 @@ export function OpenAiSection({ settings, update }: Props) {
   const [showKey, setShowKey] = useState(false);
   const models = useRemoteModels("openai");
   const official = settings.openaiMode === "official";
-  const list = models.data?.models ?? [];
+  const list = official ? [] : (models.data?.models ?? []);
 
   return (
     <SettingsSection title="OpenAI" body="Runs the writing helpers and, if you pick it under Transcription, the upload transcription too. Official OpenAI or your own OpenAI compatible server like LM Studio, Ollama or llama.cpp.">
@@ -24,7 +24,7 @@ export function OpenAiSection({ settings, update }: Props) {
           onChange={(openaiMode) => update({ openaiMode })}
           options={[
             { value: "official" as const, label: "Official OpenAI", description: "Your own key from platform.openai.com." },
-            { value: "custom" as const, label: "Your own server", description: "An OpenAI compatible server you run yourself." },
+            { value: "custom" as const, label: "Custom server", description: "An OpenAI compatible server you run yourself." },
           ]}
         />
       </SettingsRow>
@@ -80,17 +80,19 @@ export function OpenAiSection({ settings, update }: Props) {
           onCommit={(openaiTranscribeModel) => update({ openaiTranscribeModel })}
         />
       </SettingsRow>
-      <div className="flex items-center gap-2 pt-3">
-        <Button variant="tertiary" size="sm" disabled={models.isFetching} onClick={() => void models.refetch()} className="gap-1.5">
-          {models.isFetching ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={1.75} />}
-          Load model list
-        </Button>
-        {models.error ? (
-          <span className="text-xs text-accent-error">{models.error.message}</span>
-        ) : models.data && models.data.models.length === 0 ? (
-          <span className="text-xs text-foreground-tertiary">The server listed no models, type the name instead.</span>
-        ) : null}
-      </div>
+      {!official && (
+        <div className="flex items-center gap-2 pt-3">
+          <Button variant="tertiary" size="sm" disabled={models.isFetching} onClick={() => void models.refetch()} className="gap-1.5">
+            {models.isFetching ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={1.75} />}
+            Load model list
+          </Button>
+          {models.error ? (
+            <span className="text-xs text-accent-error">{models.error.message}</span>
+          ) : models.data && models.data.models.length === 0 ? (
+            <span className="text-xs text-foreground-tertiary">The server listed no models, type the name instead.</span>
+          ) : null}
+        </div>
+      )}
     </SettingsSection>
   );
 }
