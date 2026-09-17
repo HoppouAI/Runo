@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
-import type { Settings } from "@opensuno/shared";
+import { defaultSettings, type Settings } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { TextSetting } from "./setting-input";
@@ -15,13 +15,27 @@ export function OpenAiSection({ settings, update }: Props) {
   const official = settings.openaiMode === "official";
   const list = official ? [] : (models.data?.models ?? []);
 
+  useEffect(() => {
+    if (official || list.length === 0) return;
+    const patch: Partial<Settings> = {};
+    if (!list.includes(settings.openaiModel)) patch.openaiModel = list[0];
+    if (!list.includes(settings.openaiTranscribeModel)) patch.openaiTranscribeModel = list[0];
+    if (Object.keys(patch).length > 0) update(patch);
+  }, [official, list, settings.openaiModel, settings.openaiTranscribeModel, update]);
+
   return (
     <SettingsSection title="OpenAI" body="Runs the writing helpers and, if you pick it under Transcription, the upload transcription too. Official OpenAI or your own OpenAI compatible server like LM Studio, Ollama or llama.cpp.">
       <SettingsRow title="Mode" body={official ? "api.openai.com with your own API key." : "Any server that speaks the OpenAI API."}>
         <Select
           ariaLabel="OpenAI mode"
           value={settings.openaiMode}
-          onChange={(openaiMode) => update({ openaiMode })}
+          onChange={(openaiMode) =>
+            update(
+              openaiMode === "official"
+                ? { openaiMode, openaiModel: defaultSettings.openaiModel, openaiTranscribeModel: defaultSettings.openaiTranscribeModel }
+                : { openaiMode },
+            )
+          }
           options={[
             { value: "official" as const, label: "Official OpenAI", description: "Your own key from platform.openai.com." },
             { value: "custom" as const, label: "Custom server", description: "An OpenAI compatible server you run yourself." },
