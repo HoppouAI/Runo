@@ -32,22 +32,34 @@ type ChatOptions = {
   signal?: AbortSignal;
 };
 
-type ChatAttempt = { text: string } | { error: AssistError; retry: boolean };
+type ChatAttempt = { text: string; json: boolean } | { error: AssistError; retry: boolean };
+
+type ChatPlan = { maxTokens: number; hints: boolean; schemaHint: boolean };
 
 export async function remoteChatJson(options: ChatOptions): Promise<string> {
-  let maxTokens = options.maxTokens;
+  const baseTokens = options.maxTokens;
+  const plans: ChatPlan[] = [
+    { maxTokens: baseTokens, hints: true, schemaHint: true },
+    { maxTokens: baseTokens * 2, hints: true, schemaHint: true },
+    { maxTokens: baseTokens * 4, hints: false, schemaHint: false },
+  ];
   let lastError: AssistError = new AssistError("The server returned an empty answer, try again or pick a model that thinks less");
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const result = await chatOnce(options, maxTokens);
-    if ("text" in result) return result.text;
+  let candidate: string | null = null;
+  for (const plan of plans) {
+    const result = await chatOnce(options, plan);
+    if ("text" in result) {
+      if (result.json) return result.text;
+      candidate = candidate ?? result.text;
+      continue;
+    }
     if (!result.retry) throw result.error;
     lastError = result.error;
-    maxTokens *= 2;
   }
+  if (candidate) return candidate;
   throw lastError;
 }
 
-async function chatOnce(options: ChatOptions, maxTokens: number): Promise<ChatAttempt> {
+async function chatOnce(options: ChatOptions, plan: ChatPlan): Promise<ChatAttempt> {
   const body: Record<string, unknown> = {
     model: options.model,
     messages: [
@@ -55,10 +67,13 @@ async function chatOnce(options: ChatOptions, maxTokens: number): Promise<ChatAt
       { role: "user", content: options.user },
     ],
     temperature: options.temperature,
-    max_tokens: maxTokens,
-    response_format: { type: "json_schema", json_schema: { name: "answer", schema: options.schema } },
+    max_tokens: plan.maxTokens,
   };
-  if (options.thinkingOff !== false) body.chat_template_kwargs = { enable_thinking: false };
+  if (plan.schemaHint) body.response_format = { type: "json_schema", json_schema: { name: "answer", schema: options.schema } };
+  if (plan.hints && options.thinkingOff !== false) {
+    body.reasoning_effort = "none";
+    body.chat_template_kwargs = { enable_thinking: false };
+  }
   let res: Response;
   try {
     res = await fetch(`${base(options.endpoint)}/chat/completions`, {
@@ -72,10 +87,12 @@ async function chatOnce(options: ChatOptions, maxTokens: number): Promise<ChatAt
     return { error: new AssistError(`Could not reach the server at ${options.endpoint.trim()}`), retry: false };
   }
   const data = (await res.json().catch(() => ({}))) as ChatResponse;
-  if (!res.ok) return { error: new AssistError(describe(res.status, data.error?.message)), retry: res.status >= 500 };
-  const content = data.choices?.[0]?.message?.content ?? "";
+  if (!res.ok) return { error: new AssistError(describe(res.status, data.error?.message)), retry: res.status >= 500 || res.status === 400 || res.status === 422 };
+  const raw = data.choices?.[0]?.message?.content ?? "";
+  const marker = raw.lastIndexOf("</think>");
+  const content = (marker >= 0 ? raw.slice(marker + 8) : raw).trim();
   if (!content) return { error: new AssistError("The server returned an empty answer, try again or pick a model that thinks less"), retry: true };
-  return { text: content };
+  return { text: content, json: content.startsWith("{") || content.startsWith("```") };
 }
 
 function jsonInstruction(schema: unknown) {
