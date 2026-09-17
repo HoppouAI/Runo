@@ -32,6 +32,7 @@ export type PipelineDeps = {
   progress: ProgressTracker;
   settings: SettingsRepo;
   assist: Assist;
+  release: () => Promise<void>;
 };
 
 export class Pipeline {
@@ -80,6 +81,7 @@ export class Pipeline {
     if (!item) return;
     const abort = new AbortController();
     this.running = { id: item.job.id, abort };
+    await this.deps.release();
     const owner = item.plan.engine === "yue2" ? this.deps.yue2 : this.engine;
     owner.setBusy(true);
     try {

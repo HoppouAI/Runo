@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Loader2, Sparkles, X } from "lucide-react";
-import type { LyricsResult } from "@opensuno/shared";
+import type { AssistProvider, LyricsResult } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
@@ -9,6 +9,8 @@ import { useCreateStore } from "./create-store";
 import { useWriteLyrics } from "./use-assist";
 
 export const lyricsIdeas = ["Write a blues song about love", "Write an emo song about leaving home", "Write a spoken word poem", "Write a jazz standard", "Write a punk anthem", "Write a lullaby for a robot"];
+
+const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", local: "Written by your Local LLM" };
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; onWritten: (result: LyricsResult) => void };
 
@@ -86,7 +88,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
               className="w-full resize-none rounded-xl bg-background-tertiary px-3 py-2.5 text-sm leading-5 text-foreground-primary outline-none placeholder:text-foreground-tertiary focus-visible:ring-2 focus-visible:ring-border-focus/40 disabled:opacity-60"
             />
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-foreground-tertiary">{provider === "gemini" ? "Written by Gemini" : "Written by the built in composer"}{styles.trim() ? ", matching your styles" : ""}</span>
+              <span className="text-xs text-foreground-tertiary">{writers[provider]}{styles.trim() ? ", matching your styles" : ""}</span>
               <Button variant="aura" size="sm" disabled={!prompt.trim() || write.isPending} onClick={() => run()} className="h-9 gap-1.5 pr-4 pl-3">
                 {write.isPending ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : <Sparkles size={14} strokeWidth={2} />}
                 {write.isPending ? "Writing" : "Generate"}

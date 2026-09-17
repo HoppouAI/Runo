@@ -12,13 +12,6 @@ export function SettingsSection() {
             { term: "MP3 quality", body: "128 to 320 kbps for the playback files. The engine hands over lossless audio and the app encodes the MP3 with LAME, so this never changes what the engine renders. Higher is bigger on disk. WAV downloads are always lossless regardless." },
           ]}
         />
-        <P>The <Ui>Writing helpers</Ui> rows underneath pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics box.</P>
-        <Terms
-          rows={[
-            { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
-            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved on the Integrations tab." },
-          ]}
-        />
       </GuideSection>
 
       <GuideSection title="Models" body="Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
@@ -39,13 +32,21 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Integrations" body="Optional connections to outside services. Nothing here is required.">
+      <GuideSection title="Integrations" body="Who listens and who writes, plus optional outside services. Nothing here is required.">
+        <P>
+          The <Ui>Transcription</Ui> row picks who listens to imported songs and writes down their lyrics. The <Ui>Writing helpers</Ui>
+          rows pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics
+          box.
+        </P>
         <Terms
           rows={[
-            {
-              term: "Gemini",
-              body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, with the real title when the song is recognised. Also powers Retranscribe in Song Details, and the Enhance and Write lyrics helpers when you pick Gemini for them on the General tab. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent.",
-            },
+            { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
+            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved below." },
+            { term: "OpenAI", body: "Runs the helpers with an official OpenAI key, or on your own OpenAI compatible server like LM Studio, Ollama or llama.cpp. Also transcribes uploads when you pick it under Transcription, with whisper-1 by default. Follows requests closely." },
+            { term: "Local LLM", body: "Runs a language model right on your machine, nothing leaves your computer. Follows requests closely like Gemini. Pick one of the model cards and a quality, the file downloads into its own models folder next to the engine models, then loads onto your GPU the first time a helper needs it and frees its memory when a song renders or after five minutes idle. A helper refuses to run while a song is queued or rendering, so the two never share the memory." },
+            { term: "Transcription providers", body: "Automatic keeps the usual behavior, Gemini with a key saved below and the built in analysis without one. The built in analysis alone is rough and often wrong about the words. Whisper runs the Whisper model on your machine, or a server that speaks the OpenAI transcription API. OpenAI sends the audio to OpenAI's cloud or your own server. The heard lines are always organized into sections by the Local LLM model card. A song render waits for a running transcription to finish before it starts." },
+            { term: "Whisper", body: "Turbo is the default, a 1.6 GB download that handles singing and many languages well. Small is fine for clean recordings. The voice activity detector rides along with either download and keeps the transcription from inventing lines in instrumental parts. Or point at your own server that speaks the OpenAI transcription API, like speaches, faster-whisper-server or Groq: save the address, an optional key and the model." },
+            { term: "Gemini key", body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, with the real title when the song is recognised. Also powers Retranscribe in Song Details. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent." },
           ]}
         />
       </GuideSection>
@@ -63,6 +64,8 @@ export function SettingsSection() {
             ["Logs", "Engine output for bug reports.", "Yes"],
             ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
             ["Models", "Downloaded sound models and composers, plus the YuE2 files in their own subfolder.", "No, delete files from the folder"],
+            ["Writing helpers", "The local language model files the writing helpers load.", "No"],
+            ["Whisper", "Transcription models and the voice detector.", "No"],
             ["LoRAs", "Style add-ons for the sound models.", "No, delete them in the Library LoRAs tab"],
             ["Engine", "The music engine binaries, YuE2 in its own subfolder.", "No"],
           ]}

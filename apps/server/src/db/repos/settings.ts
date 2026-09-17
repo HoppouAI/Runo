@@ -3,6 +3,21 @@ import type { Db, Row } from "../database";
 
 const key = "settings";
 
+function migrate(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null) return raw;
+  const s = { ...(raw as Record<string, unknown>) };
+  if (s.transcribeProvider === "local") s.transcribeProvider = "whisper";
+  if (s.localMode === "external") {
+    s.openaiMode = "custom";
+    s.openaiEndpoint = s.localEndpoint;
+    s.openaiApiKey = s.localApiKey;
+    if (typeof s.localModel === "string" && s.localModel.trim()) s.openaiModel = s.localModel;
+    if (s.enhanceProvider === "local") s.enhanceProvider = "openai";
+    if (s.lyricsProvider === "local") s.lyricsProvider = "openai";
+  }
+  return s;
+}
+
 export class SettingsRepo {
   constructor(private db: Db) {}
 
@@ -10,7 +25,7 @@ export class SettingsRepo {
     const row = this.db.prepare("SELECT value FROM settings WHERE key = $key").get({ key }) as Row | undefined;
     if (!row) return Settings.parse({});
     try {
-      return Settings.parse(JSON.parse(String(row.value)));
+      return Settings.parse(migrate(JSON.parse(String(row.value))));
     } catch {
       return Settings.parse({});
     }

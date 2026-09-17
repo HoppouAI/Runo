@@ -5,3 +5,4 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - ffmpeg-static
+  - node-llama-cpp

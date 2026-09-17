@@ -11,6 +11,8 @@ import { useClearStorage, useStorage } from "./use-storage";
 const folderColors: Record<StorageFolderKey, string> = {
   songs: "bg-accent-brand",
   models: "bg-accent-purple",
+  llama: "bg-accent-red",
+  whisper: "bg-foreground-primary",
   adapters: "bg-accent-pink",
   engine: "bg-accent-blue",
   uploads: "bg-accent-orange",
