@@ -71,6 +71,7 @@ export function CoverSliderRows() {
           value={cover.melody ?? 0}
           onCommit={(v) => patch({ melody: Math.min(100, v) })}
           text={cover.melody === null ? "Auto" : String(cover.melody)}
+          suffix={cover.melody === null ? "" : "%"}
           clamp={(v) => Math.max(0, Math.round(v))}
           title="Double click to type an exact value, type Auto or leave the box empty to reset"
         />
