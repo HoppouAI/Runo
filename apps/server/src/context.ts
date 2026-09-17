@@ -17,6 +17,7 @@ import { Downloader } from "./setup/downloads";
 import { refreshAvailability } from "./setup/availability";
 import { Assist } from "./assist/assist";
 import { LocalLlama } from "./assist/local";
+import { whisperIdle } from "./transcribe/whisper";
 import { LoraService } from "./loras/service";
 
 export type AppContext = {
@@ -54,8 +55,11 @@ export function createContext(): AppContext {
   jobs.markStaleAsFailed();
   const progress = new ProgressTracker(events);
   const engine = new EngineSupervisor(events, settings, progress);
-  const pipeline = new Pipeline(engine, events, songs, jobs, progress);
   const local = new LocalLlama();
+  const pipeline = new Pipeline(engine, events, songs, jobs, progress, async () => {
+    await local.unload().catch(() => undefined);
+    await whisperIdle();
+  });
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local);
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const assist = new Assist(engine, settings, local);
