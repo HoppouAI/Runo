@@ -92,7 +92,37 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] generation falls back to the nearest coarser installed quality with a toast when the selected file is missing
 - [x] verified on the 4090: xl-quality BF16 renders in about 31 s at 14.6 GB peak (Q8_0 was 20 s at 11.2 GB), fallback confirmed with a missing composer quality
 
-## Phase 11: loras
+## Phase 11: local writing helpers
+- [x] provider abstraction for the writing helpers (built in composer, Gemini, local model), the Gemini path untouched
+- [x] local backend through node-llama-cpp prebuilt binaries, the assist model loads onto the GPU on first use and frees its memory after five minutes idle, thinking is disabled for models whose template supports it
+- [x] assist model catalog (Gemma 4 E4B default, Qwen3 14B) with per model quality chips, downloads into models/ with progress through the shared downloader
+- [x] lazy answers get one retry, then a clear error, so short or echoed results never reach the Create page
+- [x] openai provider: an official OpenAI key or your own OpenAI compatible server (LM Studio, Ollama, llama.cpp), the model list loads from the server, schema constrained JSON over chat completions, the old external local mode migrates over, the local provider relabeled to Local LLM
+- [x] integrations tab rework: the writing helper providers moved here from General, Gemini key section, OpenAI section, local writing helpers section with cards and downloads
+- [x] nix dev shell puts the prebuilt llama libs on the loader path, CUDA verified on a 4090
+- Verified live: Gemma 4 E4B Q4_0 expands a style prompt in about four seconds and writes full tagged lyrics, Qwen3 14B writes the best lyrics of the set, external llama.cpp with Qwen3 14B round trips through the API. Gemma served by a llama.cpp server can answer lazily, the retry and the error message cover it.
+- [x] renders free the local model first and wait for an in flight whisper job, so generation never fights the helpers for VRAM (the engine composer LM used to lose the KV cache alloc while the assist model sat resident)
+- [x] the reverse direction too, helpers refuse to start while a render is queued or running, so a helper can never load the model onto a busy GPU
+- [x] the assist and whisper files moved out of the engine models folder into models-llama-cpp and models-whisper, so the engine scanner never sees them, files from the old spot migrate to the new folders on the next start
+
+### later
+- [ ] song recognition for uploads through Chromaprint and AcoustID
+- [ ] vocal separation before transcription for accuracy
+- [ ] per language singing finetunes when a credible multilingual one appears
+
+## Phase 12: local transcription
+- [x] transcription provider setting (Automatic, built in analysis, Gemini, Whisper, OpenAI), Automatic keeps the old behavior exactly, the Gemini path untouched, the old local value migrates to Whisper
+- [x] whisper source choice: the built in model or a custom server that speaks the OpenAI transcription API (speaches, faster-whisper-server, Groq), address, key and model with a list from the server
+- [x] openai transcription through the OpenAI section (whisper-1 by default), verbose segments when the model supports them, single chunk otherwise
+- [x] whisper worker through the prebuilt kutalia addon, spawned per job with the addon dir on the loader path, GPU through Vulkan, silero VAD against invented lines, a hard 15 minute timeout
+- [x] transcription model catalog (Turbo default, Small) with downloads into models/ through the shared downloader, the voice detector rides along automatically
+- [x] heard lines merge back into phrases, the writing helper model turns them into sections through a forced schema (minItems, one retry on weak or broken answers, near wordless audio counts as instrumental)
+- [x] retranscribe route and upload ingest both dispatch per provider, with provider aware toasts and progress
+- [x] integrations tab: a Transcription provider row and transcription model cards
+- [x] fix pre existing ffmpeg pipe corruption: mp3 re encodes go through temp files now, uploads used to be stored degraded
+- Verified live: an uploaded song transcribes into real sectioned English lyrics in about 30 seconds on the 4090 (whisper turbo on Vulkan plus Gemma 4 E4B sectioning), an instrumental render comes back as [Instrumental], a sparse vocal render with a half second chop counts as instrumental, the retranscribe route round trips on a clean stored file.
+
+## Phase 13: loras
 - [x] LoRAs tab in the Library: cards with family badge (2B or XL read from the safetensors header), rank, size, layout, favorites, notes, delete with confirm, Rescan, Add LoRA dialog (drop or browse .safetensors and zips, HuggingFace repo or file link through the chunked downloader, folder path with copy)
 - [x] server: `loras/scan.ts` reads headers only, `loras/import.ts` handles uploads and zips of PEFT folders, `loras/fetch.ts` resolves HuggingFace trees (PEFT root, loose files, one level of folders), `LoraService` merges scan + sqlite meta + engine adapter list, restarts the engine when the folder changes
 - [x] Create: LoRA row under More Options with a picker dialog (mismatched family greyed out), LoRA Strength 0 to 150 mapped to adapter_scale, sticky between sessions, works for covers, extends and stems too, 400 with a plain message on a family mismatch or a missing file

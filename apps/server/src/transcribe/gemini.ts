@@ -2,7 +2,7 @@ import { z } from "zod";
 import { systemPrompt, transcriptSchema, userPrompt } from "./prompt";
 import { GeminiError, generateJson } from "../gemini/client";
 
-const Transcript = z.object({
+export const TranscriptSchema = z.object({
   song: z
     .object({
       recognized: z.boolean().default(false),
@@ -22,7 +22,7 @@ const Transcript = z.object({
     )
     .default([]),
 });
-export type Transcript = z.infer<typeof Transcript>;
+export type Transcript = z.infer<typeof TranscriptSchema>;
 export type TranscribeResult = Transcript & { model: string };
 
 export type TranscribeInput = {
@@ -36,7 +36,7 @@ export type TranscribeInput = {
 export async function transcribeLyrics({ apiKey, audio, mimeType = "audio/mp3", hints = {}, signal }: TranscribeInput): Promise<TranscribeResult> {
   if (audio.length > 18 * 1024 * 1024) throw new GeminiError("The audio is too large to send inline");
   const parts = [{ inlineData: { mimeType, data: audio.toString("base64") } }, { text: userPrompt(hints) }];
-  const { data, model } = await generateJson({ apiKey, system: systemPrompt, parts, schema: transcriptSchema, signal }, Transcript);
+  const { data, model } = await generateJson({ apiKey, system: systemPrompt, parts, schema: transcriptSchema, signal }, TranscriptSchema);
   return { ...data, model };
 }
 
