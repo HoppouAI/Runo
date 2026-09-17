@@ -56,7 +56,7 @@ function durationLabel(v: number) {
 
 function DurationRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics">
+    <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics" onReset={value === 0 ? undefined : () => onChange(0)}>
       <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={9} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
       <EditableValue label="Duration" value={value} onCommit={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} text={durationLabel(value)} suffix="" clamp={(v) => Math.min(maxDuration, Math.max(0, Math.round(v)))} title="Double click to type exact seconds, type 0 or leave the box empty to reset to Auto" />
     </Row>
