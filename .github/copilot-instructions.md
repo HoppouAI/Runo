@@ -17,11 +17,11 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - `apps/server`: Hono API. `src/routes` (one file per resource, factory `fooRoutes(ctx)`), `src/db` (schema.sql, database.ts, `repos/*` one class per table), `src/engine` (supervisor, client, pipeline, mapping), `src/audio` (ffmpeg, peaks, art), `src/setup` (manifest, downloads). `AppContext` in `src/context.ts` is the DI root.
 - `packages/shared`: zod schemas and types imported by both apps. Source is exported directly, no build step.
 - `scripts/check-style.ts`: style gate.
-- Runtime dirs, all gitignored: `data/` (sqlite, songs/<id>.mp3 and .vae, uploads, cache), `bin/acestep` (engine binaries), `models/` (GGUFs), `adapters/`.
+- Runtime dirs, all gitignored: `data/` (sqlite, songs/<id>.mp3 and .vae, uploads, cache), `bin/acestep` (engine binaries), `models/` (engine GGUFs), `models-llama-cpp/` (writing helper GGUFs), `models-whisper/` (transcription models, voice detector), `adapters/`.
 
 ## Ports and paths
 - Server `http://127.0.0.1:8787`, Vite dev `5173` proxies `/api` and `/media`. Engine `ace-server.exe` on `8085`.
-- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `OPENSUNO_ADAPTERS`, `ACE_PORT`. `OPENSUNO_ENGINE` replaces the engine folder (`bin/acestep` by default), the nix dev shell points it at the built `ace-server` with the `libggml` libs next to it.
+- Env overrides: `OPENSUNO_PORT`, `OPENSUNO_DATA`, `OPENSUNO_BIN`, `OPENSUNO_MODELS`, `OPENSUNO_ASSIST_MODELS`, `OPENSUNO_WHISPER_MODELS`, `OPENSUNO_ADAPTERS`, `ACE_PORT`. `OPENSUNO_ENGINE` replaces the engine folder (`bin/acestep` by default), the nix dev shell points it at the built `ace-server` with the `libggml` libs next to it.
 - flake.nix: pnpm and node for every platform, `packages.acestep` (CPU variants + Vulkan) and `packages.acestep-cuda` (adds CUDA, x86_64 only) build the engine from source with runtime backend loading, the dev shell uses the CUDA build and exports `OPENSUNO_ENGINE`.
 
 ## Conventions
@@ -54,7 +54,7 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 
 ## Writing helpers
 - Assist (apps/server/src/assist) runs enhance style and write lyrics per provider from settings (engine, gemini, local, openai), the dispatch lives in assist.ts, backends in engine.ts, gemini.ts, local.ts and openai.ts
-- local uses node-llama-cpp, installed through pnpm with prebuilt binaries (no manifest download), models from the assistModels catalog in shared (Gemma 4 E4B default, Qwen3 14B) land in models/ and load on first use, five minutes idle frees the memory, weak answers (short or echoed) retry once then throw AssistError
+- local uses node-llama-cpp, installed through pnpm with prebuilt binaries (no manifest download), models from the assistModels catalog in shared (Gemma 4 E4B default, Qwen3 14B) land in models-llama-cpp/ and load on first use, five minutes idle frees the memory, weak answers (short or echoed) retry once then throw AssistError
 - thinking is turned off with a JinjaTemplateChatWrapper when the gguf chat template mentions enable_thinking, output is constrained by LlamaJsonSchemaGrammar with the same JSON schemas the Gemini client sends
 - openai mode posts schema constrained JSON to /v1/chat/completions, official hits api.openai.com with only the key and skips chat_template_kwargs, custom hits any OpenAI compatible server, GET /api/assist/remote-models?target=openai lists models, settings fields: openaiMode, openaiApiKey, openaiEndpoint, openaiModel, openaiTranscribeModel, assistModel, assistQuality, the stored localMode shape migrates in db/repos/settings.ts
 - the dev shell exports LD_LIBRARY_PATH (libstdc++, vulkan loader, cudart, cublas, driver) so the prebuilt CUDA addon loads on NixOS
@@ -64,5 +64,5 @@ Local Suno alternative. Vite + React 19 + Tailwind v4 + Base UI frontend, Hono +
 - whisper server mode posts the 16k wav to an OpenAI transcription API endpoint (speaches, faster-whisper-server, Groq) with whisperMode, whisperEndpoint, whisperApiKey, whisperServerModel, openai transcription posts the mono mp3 to the openai target with openaiTranscribeModel (verbose_json for whisper-1, plain json for gpt-4o transcribe models), both hand segments or a single chunk to the same sectioning
 - the whisper worker (transcribe/whisper.ts spawns whisper-worker.mjs, the kutalia addon dir joins LD_LIBRARY_PATH on linux) runs per job on Vulkan with the silero VAD and max_len 50, a hard 15 minute timeout
 - near wordless audio returns instrumental without the LLM, transcript chunks merge back into phrases (transcribe/section.ts mergeChunks), then the assist model sections them through sectionSchema in transcribe/prompt.ts, minItems forces content and weak or broken answers retry once
-- whisper models are the whisperModels catalog in shared (Turbo default, Small), files land in models/ from ggerganov/whisper.cpp with the silero detector from ggml-org/whisper-vad, POST /api/assist/whisper downloads them
+- whisper models are the whisperModels catalog in shared (Turbo default, Small), files land in models-whisper/ from ggerganov/whisper.cpp with the silero detector from ggml-org/whisper-vad, POST /api/assist/whisper downloads them
 - ffmpeg.ts encodes mp3s through temp files: the bundled ffmpeg-static corrupts audio when re encoding an mp3 to a pipe, uploads were stored degraded before, wav pipe outputs are unaffected

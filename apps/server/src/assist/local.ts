@@ -200,7 +200,7 @@ export async function localJson<T>(settings: Settings, local: LocalLlama, input:
   const info = assistModelInfo(settings.assistModel);
   if (!info) throw new AssistError("Pick a writing helper model first, under Settings, Integrations");
   const quality = assistQuality(info, settings.assistQuality);
-  const modelPath = resolve(config.modelsDir, assistFileName(info.id, quality));
+  const modelPath = resolve(config.assistModelsDir, assistFileName(info.id, quality));
   const text = await local.generate({
     modelPath,
     system: input.system,

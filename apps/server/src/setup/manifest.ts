@@ -90,13 +90,13 @@ export function assistModelItems(id: string, quality: string): DownloadItem[] {
   if (!info || !info.qualities.includes(quality)) return [];
   const file = assistFileName(info.id, quality);
   const url = `https://huggingface.co/${info.repo}/resolve/main/${file}`;
-  return [item(`assist:${file}`, info.label, url, resolve(config.modelsDir, file), info.sizeBytes[quality] ?? 0)];
+  return [item(`assist:${file}`, info.label, url, resolve(config.assistModelsDir, file), info.sizeBytes[quality] ?? 0)];
 }
 
 export function installedAssistQualities(): Record<string, string[]> {
   const installed: Record<string, string[]> = {};
   for (const info of assistModels) {
-    installed[info.id] = info.qualities.filter((quality) => fileInstalled(assistFileName(info.id, quality), info.sizeBytes[quality] ?? 0));
+    installed[info.id] = info.qualities.filter((quality) => fileInstalled(assistFileName(info.id, quality), info.sizeBytes[quality] ?? 0, config.assistModelsDir));
   }
   return installed;
 }
@@ -104,23 +104,23 @@ export function installedAssistQualities(): Record<string, string[]> {
 export function whisperModelItems(id: string): DownloadItem[] {
   const info = whisperModelInfo(id);
   if (!info) return [];
-  const items = [item(`whisper:${info.file}`, info.label, `${whisperBase}${info.file}`, resolve(config.modelsDir, info.file), info.sizeBytes)];
+  const items = [item(`whisper:${info.file}`, info.label, `${whisperBase}${info.file}`, resolve(config.whisperModelsDir, info.file), info.sizeBytes)];
   if (!vadModelInstalled()) {
-    items.push(item(`whisper:${whisperVad.file}`, "Voice activity detector", `${vadBase}${whisperVad.file}`, resolve(config.modelsDir, whisperVad.file), whisperVad.sizeBytes));
+    items.push(item(`whisper:${whisperVad.file}`, "Voice activity detector", `${vadBase}${whisperVad.file}`, resolve(config.whisperModelsDir, whisperVad.file), whisperVad.sizeBytes));
   }
   return items;
 }
 
 export function installedWhisperModels(): string[] {
-  return whisperModels.filter((model) => fileInstalled(model.file, model.sizeBytes)).map((model) => model.id);
+  return whisperModels.filter((model) => fileInstalled(model.file, model.sizeBytes, config.whisperModelsDir)).map((model) => model.id);
 }
 
 export function vadModelInstalled() {
-  return fileInstalled(whisperVad.file, whisperVad.sizeBytes);
+  return fileInstalled(whisperVad.file, whisperVad.sizeBytes, config.whisperModelsDir);
 }
 
-function fileInstalled(file: string, expected: number) {
-  const path = resolve(config.modelsDir, file);
+function fileInstalled(file: string, expected: number, dir: string) {
+  const path = resolve(dir, file);
   if (!existsSync(path)) return false;
   return expected > 0 ? statSync(path).size === expected : statSync(path).size > 0;
 }
