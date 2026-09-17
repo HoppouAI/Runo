@@ -9,7 +9,26 @@ type WorkerResult = { ok: true; segments: WhisperSegment[] } | { ok: false; erro
 
 const timeoutMs = 15 * 60 * 1000;
 
+const running = new Set<Promise<unknown>>();
+
 export function runWhisper(input: {
+  audioPath: string;
+  modelPath: string;
+  vadModelPath?: string;
+  useGpu?: boolean;
+  signal?: AbortSignal;
+}): Promise<WhisperSegment[]> {
+  const task = launch(input);
+  running.add(task);
+  void task.catch(() => undefined).then(() => running.delete(task));
+  return task;
+}
+
+export async function whisperIdle(): Promise<void> {
+  while (running.size > 0) await Promise.allSettled([...running]);
+}
+
+function launch(input: {
   audioPath: string;
   modelPath: string;
   vadModelPath?: string;

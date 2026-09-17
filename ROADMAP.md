@@ -98,6 +98,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] integrations tab rework: the writing helper providers moved here from General, Gemini key section, OpenAI section, local writing helpers section with cards and downloads
 - [x] nix dev shell puts the prebuilt llama libs on the loader path, CUDA verified on a 4090
 - Verified live: Gemma 4 E4B Q4_0 expands a style prompt in about four seconds and writes full tagged lyrics, Qwen3 14B writes the best lyrics of the set, external llama.cpp with Qwen3 14B round trips through the API. Gemma served by a llama.cpp server can answer lazily, the retry and the error message cover it.
+- [x] renders free the local model first and wait for an in flight whisper job, so generation never fights the helpers for VRAM (the engine composer LM used to lose the KV cache alloc while the assist model sat resident)
 
 ### later
 - [ ] song recognition for uploads through Chromaprint and AcoustID

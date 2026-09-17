@@ -47,12 +47,23 @@ export class LocalLlama {
   private chatWrapper: ChatWrapper | null = null;
   private loading: Promise<void> | null = null;
   private idle: ReturnType<typeof setTimeout> | null = null;
+  private active = new Set<Promise<unknown>>();
 
   loaded() {
     return this.model !== null;
   }
 
   async generate(input: GenerateInput): Promise<string> {
+    const task = this.prompt(input);
+    this.active.add(task);
+    try {
+      return await task;
+    } finally {
+      this.active.delete(task);
+    }
+  }
+
+  private async prompt(input: GenerateInput): Promise<string> {
     await this.ensure(input.modelPath);
     const model = this.model;
     const llama = this.llama;
@@ -73,7 +84,7 @@ export class LocalLlama {
     if (this.model && this.modelPath === modelPath) return;
     if (this.loading) await this.loading.catch(() => undefined);
     if (this.model && this.modelPath === modelPath) return;
-    await this.unload();
+    await this.disposeNow();
     if (!existsSync(modelPath)) throw new AssistError("The assist model is not downloaded yet, press Download next to it here in Settings");
     this.loading = this.load(modelPath);
     try {
@@ -115,6 +126,11 @@ export class LocalLlama {
   }
 
   async unload() {
+    while (this.active.size > 0) await Promise.allSettled([...this.active]);
+    await this.disposeNow();
+  }
+
+  private async disposeNow() {
     if (this.idle) {
       clearTimeout(this.idle);
       this.idle = null;
