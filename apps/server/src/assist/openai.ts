@@ -41,7 +41,7 @@ export async function openaiEnhance(input: EnhanceRequest, settings: Settings, s
       user: enhanceUser(input.styles, input.lyrics, input.instrumental, input.source),
       schema: enhanceSchema,
       temperature: 0.8,
-      maxTokens: 300,
+      maxTokens: 1500,
     },
     signal,
   );
@@ -59,7 +59,7 @@ export async function openaiLyrics(input: LyricsRequest, settings: Settings, sig
       user: lyricsUser(input.prompt, input.styles, input.language || language),
       schema: lyricsSchema,
       temperature: 1,
-      maxTokens: 1200,
+      maxTokens: 4000,
     },
     signal,
   );
