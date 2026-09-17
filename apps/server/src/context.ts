@@ -15,6 +15,7 @@ import { Ingest } from "./engine/ingest";
 import { ProgressTracker } from "./engine/progress";
 import { Downloader } from "./setup/downloads";
 import { refreshAvailability } from "./setup/availability";
+import { relocateLocalModels } from "./setup/relocate";
 import { Assist } from "./assist/assist";
 import { LocalLlama } from "./assist/local";
 import { whisperIdle } from "./transcribe/whisper";
@@ -42,6 +43,7 @@ export type AppContext = {
 
 export function createContext(): AppContext {
   ensureDirs();
+  relocateLocalModels();
   const db = openDatabase(paths.db);
   const events = new EventBus();
   const settings = new SettingsRepo(db);
