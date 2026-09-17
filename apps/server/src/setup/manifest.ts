@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  aceTiers,
   assistFileName,
   assistModelInfo,
   assistModels,
@@ -25,6 +26,7 @@ import {
 } from "@opensuno/shared";
 import { config, paths } from "../config";
 import { fileBytes } from "./availability";
+import { yue2InstalledQualities, yue2Ready } from "./yue2-manifest";
 
 const onWindows = process.platform === "win32";
 const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
@@ -81,7 +83,10 @@ export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQu
     modelItem(vaeFile, "Audio codec"),
     modelItem(lmFileFor(lm, lmQuality), `Composer ${lm}`),
   ];
-  for (const tier of tiers) items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
+  for (const tier of tiers) {
+    if (tierInfo[tier].engine !== "ace") continue;
+    items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
+  }
   return items;
 }
 
@@ -137,7 +142,8 @@ export function modelInstalled(name: string) {
 }
 
 export function installedTiers(): ModelTier[] {
-  return (Object.keys(tierInfo) as ModelTier[]).filter((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
+  const ace = aceTiers.filter((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
+  return yue2Ready() ? [...ace, "yue2"] : ace;
 }
 
 export function installedLmSizes(): LmSize[] {
@@ -146,9 +152,10 @@ export function installedLmSizes(): LmSize[] {
 
 export function installedQualities(): Record<string, ModelQuality[]> {
   const installed: Record<string, ModelQuality[]> = {};
-  for (const tier of Object.keys(tierInfo) as ModelTier[]) {
+  for (const tier of aceTiers) {
     installed[tier] = ditQualities[tier].filter((quality) => modelInstalled(ditFile(tier, quality)));
   }
+  installed.yue2 = yue2InstalledQualities();
   for (const size of Object.keys(lmQualities) as LmSize[]) {
     installed[size] = lmQualities[size].filter((quality) => modelInstalled(lmFileFor(size, quality)));
   }

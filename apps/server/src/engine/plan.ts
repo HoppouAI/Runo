@@ -1,0 +1,61 @@
+import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2RequestInput } from "@opensuno/shared";
+
+export type LoraRef = { id: string; family: LoraFamily };
+
+export type SourceTransform = { pitch: number; tempo: number };
+
+export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string };
+
+export type Plan = {
+  tier: ModelTier;
+  engine: ModelEngine;
+  kind: SongKind;
+  taskType: TaskType;
+  needsLm: boolean;
+  clips: number;
+  base: AceRequestInput;
+  yue2: Yue2RequestInput | null;
+  needsLyrics: boolean;
+  title: string;
+  caption: string;
+  lyrics: string;
+  instrumental: boolean;
+  tracks?: StemTrack[];
+  transform?: SourceTransform;
+  extras?: PlanExtras;
+};
+
+export class PlanError extends Error {}
+
+const genderTag: Record<CreateRequest["vocalGender"], string> = {
+  any: "",
+  male: "male vocals",
+  female: "female vocals",
+};
+
+export function captionFor(req: CreateRequest) {
+  const main = (req.mode === "simple" ? req.description : req.styles).trim();
+  const tag = genderTag[req.vocalGender];
+  if (!tag) return main;
+  return main ? `${main}, ${tag}` : tag;
+}
+
+export function lyricsFor(req: CreateRequest) {
+  if (req.instrumental) return "[Instrumental]";
+  return req.lyrics.trim();
+}
+
+export function round4(n: number) {
+  return Math.round(n * 10000) / 10000;
+}
+
+export function titleFrom(lyrics: string, caption: string, fallback: string) {
+  const line = lyrics
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith("[") && l.length <= 48);
+  if (line) return line.replace(/[.,;:!?]+$/, "");
+  const words = caption.split(/[,\s]+/).filter(Boolean).slice(0, 4);
+  if (words.length) return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return fallback;
+}

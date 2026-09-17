@@ -11,7 +11,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { useCreateStore } from "@/features/create/create-store";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
-import { VoiceDialog } from "@/features/voices/voice-dialog";
+import { CreateVoiceDialog } from "@/features/voices/create-voice-dialog";
 import { GetStemsDialog } from "@/features/stems/get-stems-dialog";
 import { AddStemDialog } from "@/features/stems/add-stem-dialog";
 import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog";
@@ -153,7 +153,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
     <>
       <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
       <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
-      <VoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
+      <CreateVoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
       <GetStemsDialog song={song} open={stemsOpen} onOpenChange={setStemsOpen} />
       <AddStemDialog song={song} open={addStemOpen} onOpenChange={setAddStemOpen} />
       {editKind && <AudioEditDialog song={song} kind={editKind} open onOpenChange={(o) => !o && setEditKind(null)} />}

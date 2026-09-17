@@ -13,7 +13,7 @@ import { usePlayer } from "./player-store";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 import { StemsCard } from "@/features/stems/stems-list";
 
-const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio" };
+const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", yue2: "YuE2" };
 
 function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
   const copy = () => {

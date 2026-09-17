@@ -47,6 +47,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] gemini lyric transcription for uploads: optional API key in Settings, sectioned JSON schema output, recognizes known songs, falls back from 3.5 Flash-Lite to 3.1 Flash-Lite to 3.8 Flash when busy, engine lyrics stay when no key is set
 - [x] audio condition card: real waveform from the peaks endpoint (ffmpeg decode, 400 buckets, cached), mode select, drag handles for Replace Section and an extend marker for Extend
 - [x] cover with audio influence, remaster, extend, replace section, reuse prompt (all reachable from the song menu too)
+- [x] cover goals on the audio card (Restyle, New instruments, New singer, New lyrics): each sets Audio and Style Influence, prepares the Styles and Lyrics boxes without deleting typed text, and steers Enhance on what to keep from the source description
 - Verified live: mp3 upload imported with metadata, cover of the upload rendered end to end
 
 ## Phase 5: DSP edits
@@ -59,6 +60,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] enhance style (glowing sparkle under the Styles box, engine lm format/inspire or Gemini, undo, provider per helper under Settings General Writing helpers)
 - [x] style suggestion chips
 - [x] voices from song or upload as timbre reference (Make a voice from the song menu, Create Voice dialog with record, upload or library pick, picker with favorites, search and sort, the saved 30 s reference rides along as ref_latents on every clip)
+- [x] voice part picker: waveform in the Create Voice dialog where you drag up to three parts (30 s total) to build the reference from, with move, trim, remove, Auto reset and playback of just the picked parts; the song menu's Voice entry opens the same dialog with the song preselected
 - [x] saved styles (library icon on the Styles card opens the Suno style popover with save, search, rename, delete, Library Styles tab shows the same list)
 - [ ] saved lyrics
 
@@ -71,6 +73,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] settings page: tabs (General, Models, Engine, Integrations, Storage, Advanced), model cards with install state and downloads, engine status card + live log viewer, storage overview with cache clearing, Auto switches on the advanced overrides, per tab reset, deep links per tab
 - [x] in app Guide page (sidebar tab): start here, create, covers and edits, library, player, voices, models, settings, kept in sync with UI changes
 - [x] song rows: click opens the song in the details panel without changing playback, double click plays, pink dot on songs never played
+- [x] faster finish: the engine returns 16 bit wav and the server encodes the mp3 with ffmpeg LAME, all clips in parallel (about 2.5 s instead of 15 s for two 142 s clips)
 - [ ] empty states, error handling, engine down banner
 - [ ] README setup guide
 - [ ] final sync of docs and repo memory
@@ -126,3 +129,21 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] songs keep the LoRA in their request, shown in the details panel and song page, Reuse Prompt restores it
 - [x] Browse tab: built in catalog of the community ACE-Step 1.5 LoRAs on HuggingFace (36 entries, 2B and XL filter, author's caption tag and strength, Download / Downloading / Installed per card), file links pick up the adapter_config.json next to the weights, ACE-Step 1.0 LoRAs get a 1.0 badge and are refused
 - [ ] LoRA training from a playlist
+
+## Phase 12: second engine (YuE2)
+- [x] `yue2-server` from YuE2-3B.cpp runs as a second supervised child (`bin/yue2`, `models/yue2`, port 8090, Vulkan or CPU), shared `EngineProcess` base class with the ACE supervisor, status card with Start/Stop/Restart and tagged lines in the engine log, one engine in video memory at a time (ACE jobs stop idle YuE2, YuE2 jobs stop ACE when Keep models loaded is on)
+- [x] YuE2 tier in the model picker (Q8_0 or BF16 picked with the shared quality chips, install detection on the four files, manual install instructions on the Models tab since nothing is hosted yet), text to music with progress from the job poll (score notes, performance seconds, render steps, decode tiles), Simple mode writes lyrics with the lyrics helper first, Weirdness and Style Influence mapped to semantic temperature and cfg
+- [x] covers through SheetSage2: transcribe the source melody to ABC (cached per song, shown as Scores on the Storage tab), melody only planning, new lyrics for parodies, source only needs its audio file, other audio modes, Voices and LoRAs are refused with a plain message
+- [x] finished songs get bpm, key and time signature from the score, the YuE2 latent is kept next to an ACE latent encoded right after the render so Remix, WAV and stems keep working, details panel shows planning, render steps and seed
+- [x] Advanced settings: planning mode, render quality (16 or 32 steps), compact memory (q8_0 kv cache)
+- [ ] score view and editing on the song page before a re-render
+- [ ] WAV download straight from the YuE2 latent when no ACE model is installed
+- [ ] hosted GGUFs and an in app download once the files are published
+
+## Phase 13: cover studio
+- [x] Sound like pill next to Voice: the source itself (closer version) or any library song as a timbre reference (three 10 s slices) for covers, extends and edits, shared slot with Voice, listed in the details panel
+- [x] cover rows in More Options: Melody Retention (Auto follows Audio Influence, manual 0 to 100), Key (semitones, shows the transposed key), Tempo (50 to 200 percent, shows the new bpm, cover length follows), Fine Detail (cover-nofsq), all shown under Show More
+- [x] key and tempo shift the source with ffmpeg and re-encode it through /vae before the cover, the untransformed reference stays for timbre
+- [ ] stem separation and recombination of the source before a cover (drop the vocals, keep the band)
+- [ ] rescale noise method needs an engine change (HOT-Step fork has it, upstream acestep.cpp truncates only)
+- [ ] mastering pass on finished covers (loudness match to the source)

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { EnhanceSource } from "@opensuno/shared";
+import type { CoverGoal, EnhanceSource } from "@opensuno/shared";
 
 export const enhanceSchema = {
   type: "object",
@@ -28,6 +28,8 @@ Rules
 - Do not contradict the user. If they said instrumental, or the lyrics are exactly [Instrumental], describe an instrumental piece and never invent a singer. If they mention a vocal, keep that gender and type.
 - When there are lyrics, the vocal sings them. Describe a lead vocal that carries words. Never describe the vocals as wordless, humming, vocalise, chanting syllables, or a choir singing harmonies on its own, unless the user typed that.
 - Use the lyrics, when given, only to infer theme, mood, energy and how the vocal should be delivered. Never quote or paraphrase lyric lines in the caption and never summarise the story.
+- Mirror the lyrics' tags. The model gets confused when the caption and the lyrics disagree, so if the lyrics contain [Guitar Solo], [Piano Interlude] or [Drop], name that instrument or moment in the caption, if a tag says whispered, belted, raspy or spoken word, describe that delivery, and if the tags call for a build or an explosive chorus, give the arc that shape.
+- Conflicting styles in the prompt must not be blended into a mush. Either lean on the one the user foregrounds or repeats, or lay them out as an evolution over time (opens as X, turns into Y halfway, ends as Z). Never silently drop one of them.
 - Write concrete, audible detail. Prefer "a warm upright bass walks under brushed drums" over "a beautiful soulful vibe". Avoid empty adjectives (amazing, epic, beautiful, perfect) and avoid marketing language.
 - No artist names, band names, song titles or "in the style of X". Translate any reference into the sonic traits it implies (for example a reference to a famous 90s grunge band becomes "distorted power chords, loud quiet loud dynamics, raw slacker vocal").
 - No numeric BPM, no musical key, no duration, no time signature. Describe tempo with words (slow, mid tempo, driving, breakneck) if at all. Those numbers are handled elsewhere.
@@ -36,7 +38,14 @@ Rules
 - Write in English even if the prompt is in another language, but keep the requested vocal language inside the description.
 
 Covers
-Sometimes the user is remaking an existing recording and you get its original description. The singer stays: lift the vocal gender, type, timbre and delivery from the original description word for word where possible, and describe the new arrangement, instruments, production and mood the user asked for around that same voice. Do not add a second vocal type, a choir or wordless vocals. Write the caption as if describing a brand new recording that has always sounded this way: never mention the original, the genre it used to be, or that anything was transformed, reimagined or remade, and never use the words remix, cover, version, reimagining, transforms or original. Only the original's instruments that the user kept in the style prompt survive, the rest are replaced. If the original was instrumental and the user did not ask for a singer, keep it instrumental.`;
+Sometimes the user is remaking an existing recording and you get its original description plus a note saying what changes and what stays. Whatever stays must be lifted from the original description word for word where possible, whatever changes comes from the style prompt. Do not add a second vocal type, a choir or wordless vocals. Write the caption as if describing a brand new recording that has always sounded this way: never mention the original, the genre it used to be, or that anything was transformed, reimagined or remade, and never use the words remix, cover, version, reimagining, transforms or original. If the original was instrumental and the user did not ask for a singer, keep it instrumental.`;
+
+const goalNotes: Record<CoverGoal, string> = {
+  restyle: "Everything except the melody and the words can change. Describe the new sound from the style prompt. If the style prompt describes a vocal (gender, type, accent, language, delivery), that vocal replaces the original singer. If it says nothing about the vocal, keep the singer from the original description.",
+  instruments: "Keep the singer from the original description word for word: gender, type, timbre, accent, delivery. Everything else (instruments, arrangement, production, mood, era) comes from the style prompt.",
+  vocals: "Keep the genre, instruments, arrangement, production and mood from the original description word for word. Replace only the vocal with the one the style prompt describes: gender, type, timbre, accent, language, delivery. If the style prompt only names a voice, that is enough, build the rest from the original.",
+  lyrics: "The sound stays the same. Keep the original description's genre, instruments, arrangement, production, mood and singer, only fold in anything the style prompt adds on top and tidy it into the required length.",
+};
 
 export function enhanceUser(styles: string, lyrics: string, instrumental: boolean, source: EnhanceSource | null = null) {
   const lines = [`Style prompt to expand:\n${styles.trim()}`];
@@ -44,7 +53,7 @@ export function enhanceUser(styles: string, lyrics: string, instrumental: boolea
   const noVocals = instrumental || lyrics.trim() === "[Instrumental]" || (!lyrics.trim() && !!source?.instrumental);
   if (source) {
     lines.push(`The user is remaking an existing recording (${source.mode}). The original recording is described as:\n${source.caption.trim() || "(no description saved)"}`);
-    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : "Keep the same singer as the original description. Only the arrangement, instruments, production and mood change to match the style prompt. Describe only the new recording, as if it were a brand new song: do not name the original genre and do not say anything was transformed or reworked.");
+    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : goalNotes[source.goal ?? "restyle"]);
   }
   if (noVocals) lines.push("This track is instrumental. Do not describe any vocals.");
   else if (sung && sung !== "[Instrumental]") lines.push(`Lyrics the vocal sings (for mood and delivery only, do not quote them):\n${sung.slice(0, 4000)}`);
@@ -75,14 +84,17 @@ export const lyricsSystem = `You are a professional songwriter and lyricist work
 Format (strict)
 - Section tags go on their own line in square brackets: [Intro], [Verse 1], [Verse 2], [Pre-Chorus], [Chorus], [Bridge], [Outro]. Use [Instrumental Break], [Guitar Solo], [Drop] or similar for wordless passages, with no lines under them.
 - One sung line per line. A blank line between sections. No stage directions, no explanations, no chords, no "x2", no "(repeat)". If a chorus comes back, write it out again in full.
-- Optional short performance notes may follow the tag after a hyphen when they help, like [Chorus - Belted] or [Verse 2 - Rap]. Use them sparingly.
+- Optional short performance notes may follow the tag after a hyphen when they help, like [Chorus - Belted] or [Verse 2 - Rap]. One note per tag, never a stack like [Chorus - anthemic - harmonies - epic]: the model sings stacked tag text as words. Useful notes: anthemic, whispered, belted, raspy, falsetto, spoken word, harmonies, call and response, building energy, explosive, low energy, fade out.
+- Text in parentheses is sung as a backing echo, so only use it for a short answer phrase like (ooh) or (together), a few times per song at most. A line in CAPS is shouted, use that at most once or twice.
 - Aim for a song of two and a half to three and a half minutes: usually intro, two verses, a chorus sung two or three times, a bridge or pre chorus, an outro. Roughly 140 to 260 words. Shorter for punk, longer for rap.
 - If the user clearly asks for an instrumental, return exactly [Instrumental] as the lyrics and an empty title.
 
 Craft
 - Pick one concrete situation and one central image for the song and stay with it. Small specific details (a chipped mug, a bus that never comes, the smell of rain on hot asphalt) beat abstract feelings every time.
 - Verses tell the story and move it forward, the chorus states the emotional core in the simplest, most repeatable words. The bridge changes the angle or the time.
-- Keep syllable counts consistent within a section so the melody can repeat. Lines in the same section should be about the same length, and stressed syllables should land in the same places.
+- Keep syllable counts consistent within a section so the melody can repeat. Six to ten syllables per line is the sweet spot, a line in the same slot of each verse should be within one or two syllables of its sibling, and stressed syllables should land in the same places. A fourteen syllable line next to a four syllable one breaks the rhythm.
+- Think rhythm, not prose. Short percussive phrases that sit on the beat, a hook that comes back word for word, room to breathe at the end of every line. Repetition in the chorus is a feature. Long flowing sentences that need two breaths are not.
+- Keep sections clean. Verse lines belong to the verse, the chorus is the chorus every time, nothing spills across a tag.
 - Rhyme naturally. Slant rhymes and internal rhymes are welcome, forced rhymes and rhyming dictionary words are not. It is fine for some lines not to rhyme.
 - Match the genre's voice. Blues repeats the first line of a verse, country tells a story with plain talk, punk is blunt and short, rap uses dense multisyllable rhymes and wordplay, pop keeps the chorus hooky and simple, folk is plainspoken and imagistic, metal is vivid and intense.
 - Avoid the words and moves that make lyrics sound generated: "echoes", "whispers", "tapestry", "neon", "shadows dance", "souls entwined", "chase the light", "break the chains", "rise above", "the night is young", "heartbeat" as a metaphor, piling three abstract nouns in a row, and starting every line with the same word. Do not rhyme "fire" with "desire" or "higher".

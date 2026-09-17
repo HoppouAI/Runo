@@ -1,0 +1,103 @@
+import { Minus, Plus } from "lucide-react";
+import type { ReactNode } from "react";
+import { autoMelody, coverPitchRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@opensuno/shared";
+import { Switch } from "@/components/ui/switch";
+import { TickSlider } from "@/components/ui/tick-slider";
+import { useSong } from "@/features/songs/use-songs";
+import { useCreateStore } from "./create-store";
+import { Row } from "./option-rows";
+
+function melodyLabel(v: number, autoPercent: number) {
+  if (v < 0) return `Auto, follows Audio Influence (${autoPercent}%)`;
+  if (v === 0) return "Fresh start";
+  if (v < 25) return "Hints of the take";
+  if (v < 50) return "Recognisable take";
+  if (v < 75) return "Close to the original take";
+  return "Almost the same take";
+}
+
+const melodyAuto = -10;
+
+function pitchText(pitch: number) {
+  return pitch === 0 ? "Original key" : `${pitch > 0 ? "+" : ""}${pitch} st`;
+}
+
+function tempoLabel(percent: number | null, sourceBpm: number) {
+  if (percent === null) return "Auto, original tempo";
+  const speed = percent === 100 ? "Original tempo" : percent < 100 ? `${percent}%, slower` : `${percent}%, faster`;
+  return sourceBpm > 0 ? `${speed} (${scaledBpm(sourceBpm, percent)} bpm)` : speed;
+}
+
+const tempoStep = 5;
+const tempoAuto = coverTempoRange.min - tempoStep * 2;
+
+function Stepper({ label, value, min, max, onChange, children }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; children: ReactNode }) {
+  const button = "grid size-6 place-items-center rounded-lg bg-background-fog-thick text-foreground-primary transition-opacity disabled:opacity-30 hover:opacity-80";
+  return (
+    <div className="-mr-2 flex flex-1 items-center justify-end gap-2">
+      {children}
+      <button type="button" aria-label={`${label} down`} disabled={value <= min} onClick={() => onChange(value - 1)} className={button}>
+        <Minus size={12} strokeWidth={2} />
+      </button>
+      <button type="button" aria-label={`${label} up`} disabled={value >= max} onClick={() => onChange(value + 1)} className={button}>
+        <Plus size={12} strokeWidth={2} />
+      </button>
+    </div>
+  );
+}
+
+function useCoverOptions() {
+  const s = useCreateStore();
+  const source = useSong(s.audio?.songId ?? null).data?.song;
+  const cover = s.cover;
+  const patch = (p: Partial<CoverOptions>) => s.set({ cover: { ...cover, ...p } });
+  return { cover, patch, source, audioInfluence: s.audioInfluence };
+}
+
+export function CoverSliderRows() {
+  const { cover, patch, source, audioInfluence } = useCoverOptions();
+  const autoPercent = melodyToPercent(autoMelody(audioInfluence));
+  const sourceBpm = source?.bpm ?? 0;
+  const bpm = cover.tempo !== null && sourceBpm > 0 ? scaledBpm(sourceBpm, cover.tempo) : 0;
+  const onMelody = (v: number) => patch({ melody: v < 0 ? null : v });
+  const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
+  return (
+    <>
+      <Row label="Source Retention" hint="How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place">
+        <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
+        <button type="button" onClick={() => patch({ melody: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
+          {cover.melody === null ? "Auto" : `${cover.melody}%`}
+        </button>
+      </Row>
+      <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results">
+        <TickSlider label="Tempo" value={cover.tempo ?? tempoAuto} min={tempoAuto} max={coverTempoRange.max} step={tempoStep} ticks={9} onChange={onTempo} thresholdLabel={(v) => tempoLabel(v <= tempoAuto ? null : v, sourceBpm)} />
+        <button type="button" onClick={() => patch({ tempo: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium whitespace-nowrap text-foreground-primary select-none hover:opacity-80">
+          {cover.tempo === null ? "Auto" : bpm > 0 ? `${bpm} bpm` : `${cover.tempo}%`}
+        </button>
+      </Row>
+    </>
+  );
+}
+
+export function CoverToggleRows() {
+  const { cover, patch, source } = useCoverOptions();
+  const key = source?.keyscale ? transposeKey(source.keyscale, cover.pitch) : "";
+  return (
+    <>
+      <Row label="Key" hint="Shifts the source up or down in semitones before the cover, so a singer or instrument lands in a comfortable range. The engine is told the new key. Large shifts change the character of the source">
+        <Stepper label="Key" value={cover.pitch} min={coverPitchRange.min} max={coverPitchRange.max} onChange={(v) => patch({ pitch: v })}>
+          <button type="button" onClick={() => patch({ pitch: 0 })} title="Reset to the original key" className="text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
+            {pitchText(cover.pitch)}
+            {key && <span className="ml-1.5 text-foreground-tertiary">{key}</span>}
+          </button>
+        </Stepper>
+      </Row>
+      <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step, the Remaster path. Keeps textures, transients and mix details, so the cover stays close to the recording, including its singer. Turn it off when you want a new voice or new lyrics">
+        <div className="flex flex-1 items-center justify-end gap-3">
+          <span className="text-xs text-foreground-tertiary">{cover.detail ? "Keep the source texture" : "Standard"}</span>
+          <Switch checked={cover.detail} onChange={(v) => patch({ detail: v })} label="Fine Detail" />
+        </div>
+      </Row>
+    </>
+  );
+}

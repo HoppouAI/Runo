@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Job, Song } from "@opensuno/shared";
+import type { Job, PeaksDetail, Song } from "@opensuno/shared";
 import { ApiError } from "@/lib/api";
 import { jobKeys, songKeys } from "@/features/songs/use-songs";
 
 export type Peaks = { peaks: number[]; duration: number };
 
-export function useSongPeaks(id: string | null, enabled = true) {
+export function useSongPeaks(id: string | null, enabled = true, detail: PeaksDetail = "overview") {
   return useQuery({
-    queryKey: ["songs", "peaks", id],
+    queryKey: ["songs", "peaks", id, detail],
     queryFn: async () => {
-      const res = await fetch(`/api/songs/${id}/peaks`);
+      const res = await fetch(`/api/songs/${id}/peaks?detail=${detail}`);
       if (!res.ok) throw new ApiError(res.status, "Could not read the waveform");
       return (await res.json()) as Peaks;
     },

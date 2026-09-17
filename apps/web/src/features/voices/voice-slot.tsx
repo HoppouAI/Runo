@@ -3,9 +3,11 @@ import { Mic2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { useCreateStore } from "@/features/create/create-store";
+import { useModelEngine } from "@/features/setup/use-setup";
 import { useVoice } from "./use-voices";
 import { VoiceArt } from "./voice-art";
 import { VoiceBrowser } from "./voice-browser";
+import { pillClass, SoundReferenceCard, SoundReferencePill } from "./sound-reference";
 
 export function VoicePickerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const voiceId = useCreateStore((s) => s.voiceId);
@@ -19,7 +21,7 @@ export function VoicePickerDialog({ open, onOpenChange }: { open: boolean; onOpe
       <VoiceBrowser
         selectedId={voiceId}
         onSelect={(voice) => {
-          set({ voiceId: voice.id });
+          set({ voiceId: voice.id, reference: null });
           onOpenChange(false);
         }}
         className="h-125 max-h-[calc(90dvh-5rem)]"
@@ -30,19 +32,26 @@ export function VoicePickerDialog({ open, onOpenChange }: { open: boolean; onOpe
 
 export function VoiceSlot() {
   const voiceId = useCreateStore((s) => s.voiceId);
+  const reference = useCreateStore((s) => s.reference);
   const hasAudio = useCreateStore((s) => !!s.audio);
   const set = useCreateStore((s) => s.set);
+  const yue2 = useModelEngine() === "yue2";
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
-  if (!voiceId && !hasAudio) return null;
+  if (yue2 || (!voiceId && !reference && !hasAudio)) return null;
+
+  if (reference) return <SoundReferenceCard />;
 
   if (!voiceId) {
     return (
       <>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Add voice" className="flex h-14 w-full items-center justify-center gap-1 rounded-full bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick">
-          <Plus size={16} strokeWidth={2} />
-          Voice
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setOpen(true)} aria-label="Add voice" className={pillClass}>
+            <Plus size={16} strokeWidth={2} />
+            Voice
+          </button>
+          {hasAudio && <SoundReferencePill />}
+        </div>
         <VoicePickerDialog open={open} onOpenChange={setOpen} />
       </>
     );

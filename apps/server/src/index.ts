@@ -33,7 +33,7 @@ serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => 
 });
 
 const shutdown = () => {
-  void ctx.engine.stop().finally(() => process.exit(0));
+  void Promise.all([ctx.engine.stop(), ctx.yue2.stop()]).finally(() => process.exit(0));
 };
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
