@@ -28,9 +28,10 @@ export async function remoteChatJson(options: {
   schema: unknown;
   temperature: number;
   maxTokens: number;
+  thinkingOff?: boolean;
   signal?: AbortSignal;
 }): Promise<string> {
-  const body = {
+  const body: Record<string, unknown> = {
     model: options.model,
     messages: [
       { role: "system", content: options.system },
@@ -39,8 +40,8 @@ export async function remoteChatJson(options: {
     temperature: options.temperature,
     max_tokens: options.maxTokens,
     response_format: { type: "json_schema", json_schema: { name: "answer", schema: options.schema } },
-    chat_template_kwargs: { enable_thinking: false },
   };
+  if (options.thinkingOff !== false) body.chat_template_kwargs = { enable_thinking: false };
   let res: Response;
   try {
     res = await fetch(`${base(options.endpoint)}/chat/completions`, {
@@ -56,7 +57,7 @@ export async function remoteChatJson(options: {
   const data = (await res.json().catch(() => ({}))) as ChatResponse;
   if (!res.ok) throw new AssistError(describe(res.status, data.error?.message));
   const content = data.choices?.[0]?.message?.content ?? "";
-  if (!content) throw new AssistError("The local server returned an empty answer");
+  if (!content) throw new AssistError("The server returned an empty answer");
   return content;
 }
 

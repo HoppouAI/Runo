@@ -12,6 +12,7 @@ import { toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration } from "../audio/ffmp
 import { latentDuration, songMp3Path, songVaePath } from "../audio/files";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
+import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { geminiModels } from "../gemini/client";
 
@@ -104,28 +105,27 @@ export class Ingest {
   private startTranscription(item: IngestItem, duration: number, provider: Exclude<ResolvedTranscribeProvider, "engine">): Promise<TranscribeResult> {
     const settings = this.settings.get();
     const song = this.songs.get(item.songId);
-    if (provider === "local") {
-      const pending = this.transcribeLocally(item, duration, song, settings);
-      pending.catch(() => undefined);
-      return pending;
+    const hints = { title: song?.title, duration, caption: song?.caption };
+    let pending: Promise<TranscribeResult>;
+    if (provider === "whisper") pending = this.transcribeWithWhisper(item, settings, hints);
+    else if (provider === "openai") pending = toMonoMp3(item.sourcePath).then((audio) => openaiTranscribe({ settings, local: this.local, audio, hints }));
+    else {
+      const apiKey = settings.geminiApiKey.trim();
+      pending = toMonoMp3(item.sourcePath).then((audio) => transcribeLyrics({ apiKey, audio, hints }));
     }
-    const apiKey = settings.geminiApiKey.trim();
-    const pending = toMonoMp3(item.sourcePath).then((audio) => transcribeLyrics({ apiKey, audio, hints: { title: song?.title, duration } }));
     pending.catch(() => undefined);
     return pending;
   }
 
-  private async transcribeLocally(item: IngestItem, duration: number, song: Song | null, settings: Settings): Promise<TranscribeResult> {
+  private async transcribeWithWhisper(item: IngestItem, settings: Settings, hints: { title?: string; duration?: number; caption?: string }): Promise<TranscribeResult> {
     const wav = await toWav16k(item.sourcePath);
+    if (settings.whisperMode === "server") {
+      return whisperServerTranscribe({ settings, local: this.local, audio: wav, hints });
+    }
     const audioPath = resolve(paths.tmp, `whisper-${item.songId}-${Date.now()}.wav`);
     await writeFile(audioPath, wav);
     try {
-      return await localTranscribe({
-        audioPath,
-        hints: { title: song?.title, duration, caption: song?.caption },
-        settings,
-        local: this.local,
-      });
+      return await localTranscribe({ audioPath, hints, settings, local: this.local });
     } finally {
       await rm(audioPath, { force: true });
     }
@@ -133,7 +133,7 @@ export class Ingest {
 
   private async applyTranscript(item: IngestItem, pending: Promise<TranscribeResult> | null, provider: ResolvedTranscribeProvider | null) {
     if (!pending) return;
-    const label = provider === "local" ? "the local models" : "Gemini";
+    const label = provider === "whisper" ? "Whisper" : provider === "openai" ? "OpenAI" : "Gemini";
     this.progress.phase(item.job.id, "analyze", `Transcribing the lyrics with ${label}`);
     try {
       const transcript = await pending;
@@ -143,9 +143,9 @@ export class Ingest {
       const known = transcript.song.recognized && transcript.song.title.trim();
       if (known && transcript.confidence !== "low") patch.title = transcript.song.title.trim().slice(0, 120);
       this.setSong(item.songId, patch);
-      if (provider !== "local" && transcript.model !== geminiModels[0]) this.events.toast("info", `Gemini was busy, transcribed the lyrics with ${transcript.model} instead`);
+      if (provider === "gemini" && transcript.model !== geminiModels[0]) this.events.toast("info", `Gemini was busy, transcribed the lyrics with ${transcript.model} instead`);
       if (transcript.confidence === "low") {
-        this.events.toast("info", provider === "local" ? "The transcription was not sure about some of the lyrics, give them a look" : "Gemini was not sure about some of the lyrics, give them a look");
+        this.events.toast("info", provider === "gemini" ? "Gemini was not sure about some of the lyrics, give them a look" : "The transcription was not sure about some of the lyrics, give them a look");
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

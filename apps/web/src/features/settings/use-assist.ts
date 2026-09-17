@@ -46,10 +46,10 @@ export function useDownloadWhisperModel() {
   });
 }
 
-export function useRemoteModels() {
+export function useRemoteModels(target: "openai" | "whisper") {
   return useQuery({
-    queryKey: assistKeys.remote,
-    queryFn: () => api.get<RemoteModels>("/assist/remote-models"),
+    queryKey: [...assistKeys.remote, target],
+    queryFn: () => api.get<RemoteModels>(`/assist/remote-models?target=${target}`),
     enabled: false,
     retry: false,
   });

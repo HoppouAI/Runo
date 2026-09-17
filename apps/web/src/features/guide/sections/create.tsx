@@ -67,7 +67,7 @@ export function CreateSection() {
             <>Stick to one image per song. Water, then fire, then flying in three verses reads as random.</>,
             <>Leave the box empty and the composer writes lyrics that fit your Styles. Set the language under <Path parts={["Settings", "General", "Lyrics language"]} />.</>,
             <>
-              Or ask for them: the glowing wand in the bottom right of the Lyrics box (and the <Ui>Help me write lyrics</Ui> button) opens a prompt. Type something like <Strong>a country song about my truck breaking down in the rain</Strong>, or pick a suggestion chip, and press <Kbd>Enter</Kbd>. The lyrics land in the box with section tags, and if Styles or Song Title were empty they get filled in too. An undo arrow in the card header brings your old text back. Who writes is chosen under <Path parts={["Settings", "Integrations", "Writing helpers"]} />, the built in composer follows the request loosely, local models and Gemini follow it closely.
+              Or ask for them: the glowing wand in the bottom right of the Lyrics box (and the <Ui>Help me write lyrics</Ui> button) opens a prompt. Type something like <Strong>a country song about my truck breaking down in the rain</Strong>, or pick a suggestion chip, and press <Kbd>Enter</Kbd>. The lyrics land in the box with section tags, and if Styles or Song Title were empty they get filled in too. An undo arrow in the card header brings your old text back. Who writes is chosen under <Path parts={["Settings", "Integrations", "Writing helpers"]} />, the built in composer follows the request loosely, the Local LLM, OpenAI and Gemini follow it closely.
             </>,
           ]}
         />
