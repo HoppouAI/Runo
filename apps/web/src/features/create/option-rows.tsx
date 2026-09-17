@@ -8,9 +8,9 @@ import { EditableValue } from "./editable-value";
 export function Row({ label, hint, onReset, children }: { label: string; hint: string; onReset?: () => void; children: ReactNode }) {
   return (
     <div className="flex min-h-13 items-center gap-2 rounded-xl bg-background-primary px-4 py-2 text-xs text-foreground-primary">
-      <div className="flex min-w-31 items-center gap-1">
-        <span>{label}</span>
-        <span title={hint} className="text-foreground-inactive">
+      <div className="flex min-w-31 shrink-0 items-center gap-1">
+        <span className="whitespace-nowrap">{label}</span>
+        <span title={hint} className="shrink-0 text-foreground-inactive">
           <Info size={12} strokeWidth={2} />
         </span>
         {onReset && (
