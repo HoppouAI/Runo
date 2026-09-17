@@ -27,6 +27,7 @@ export class Pipeline {
     private songs: SongsRepo,
     private jobs: JobsRepo,
     private progress: ProgressTracker,
+    private release: () => Promise<void>,
   ) {}
 
   enqueue(item: QueuedJob) {
@@ -74,6 +75,7 @@ export class Pipeline {
 
   private async run(item: QueuedJob, signal: AbortSignal) {
     const { plan, songIds } = item;
+    await this.release();
     const jobId = item.job.id;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine");
     if (!this.engine.isReady()) {
