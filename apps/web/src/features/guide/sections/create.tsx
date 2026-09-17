@@ -84,6 +84,9 @@ export function CreateSection() {
       </GuideSection>
 
       <GuideSection title="More Options" body="The sliders and quick settings under the text cards. Sliders sit at the top, the choices, steppers, switches and inputs follow below. Hover the label for a hint, the small text on the right names the current zone.">
+        <Note kind="tip" title="Exact values">
+          Double click the value on the right of any slider to type an exact number instead of snapping to the ticks. Enter keeps it, Escape cancels. Clicking the value no longer resets the slider.
+        </Note>
         <Table
           head={["Control", "What it changes", "Zones"]}
           rows={[

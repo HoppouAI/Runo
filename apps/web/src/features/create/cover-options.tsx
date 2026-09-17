@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
+import { EditableValue } from "./editable-value";
 import { Row } from "./option-rows";
 
 function melodyLabel(v: number, autoPercent: number) {
@@ -65,15 +66,27 @@ export function CoverSliderRows() {
     <>
       <Row label="Source Retention" hint="How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place">
         <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
-        <button type="button" onClick={() => patch({ melody: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium text-foreground-primary select-none hover:opacity-80">
-          {cover.melody === null ? "Auto" : `${cover.melody}%`}
-        </button>
+        <EditableValue
+          label="Source Retention"
+          value={cover.melody ?? 0}
+          onCommit={(v) => patch({ melody: Math.min(100, v) })}
+          text={cover.melody === null ? "Auto" : String(cover.melody)}
+          clamp={(v) => Math.max(0, Math.round(v))}
+          title="Double click to type an exact value, type Auto or leave the box empty to reset"
+        />
       </Row>
       <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results">
         <TickSlider label="Tempo" value={cover.tempo ?? tempoAuto} min={tempoAuto} max={coverTempoRange.max} step={tempoStep} ticks={9} onChange={onTempo} thresholdLabel={(v) => tempoLabel(v <= tempoAuto ? null : v, sourceBpm)} />
-        <button type="button" onClick={() => patch({ tempo: null })} title="Reset to Auto" className="min-w-10 flex-1 text-right text-xs font-medium whitespace-nowrap text-foreground-primary select-none hover:opacity-80">
-          {cover.tempo === null ? "Auto" : bpm > 0 ? `${bpm} bpm` : `${cover.tempo}%`}
-        </button>
+        <EditableValue
+          label="Tempo"
+          value={cover.tempo ?? 100}
+          onCommit={(v) => patch({ tempo: v <= 0 ? null : v })}
+          text={cover.tempo === null ? "Auto" : bpm > 0 ? `${bpm} bpm` : String(cover.tempo)}
+          suffix={cover.tempo === null ? "" : bpm > 0 ? "" : "%"}
+          clamp={(v) => Math.min(coverTempoRange.max, Math.max(coverTempoRange.min, Math.round(v)))}
+          title="Double click to type an exact percent, type Auto or leave the box empty to reset"
+          className="whitespace-nowrap"
+        />
       </Row>
     </>
   );
