@@ -8,8 +8,9 @@ import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
-import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { localTranscribe } from "../transcribe/local";
+import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
+import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -59,28 +60,34 @@ export function songRoutes(ctx: AppContext) {
     if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
     const settings = ctx.settings.get();
     const provider = transcriptionProvider(settings);
-    if (provider === "local") {
+    const hints = { title: song.title, duration: song.duration, caption: song.caption };
+    if (provider === "whisper") {
       const wav = await toWav16k(songMp3Path(id));
+      if (settings.whisperMode === "server") {
+        const t = await whisperServerTranscribe({ settings, local: ctx.local, audio: wav, hints, signal: c.req.raw.signal });
+        if (!t.instrumental && !hasWords(t)) badRequest("Whisper could not hear any lyrics in this song");
+        return c.json(transcriptResult(t));
+      }
       const audioPath = resolve(paths.tmp, `retranscribe-${id}-${Date.now()}.wav`);
       await writeFile(audioPath, wav);
       try {
-        const t = await localTranscribe({
-          audioPath,
-          hints: { title: song.title, duration: song.duration, caption: song.caption },
-          settings,
-          local: ctx.local,
-          signal: c.req.raw.signal,
-        });
-        if (!t.instrumental && !hasWords(t)) badRequest("The local models could not hear any lyrics in this song");
+        const t = await localTranscribe({ audioPath, hints, settings, local: ctx.local, signal: c.req.raw.signal });
+        if (!t.instrumental && !hasWords(t)) badRequest("Whisper could not hear any lyrics in this song");
         return c.json(transcriptResult(t));
       } finally {
         await rm(audioPath, { force: true });
       }
     }
+    if (provider === "openai") {
+      const audio = await toMonoMp3(songMp3Path(id));
+      const t = await openaiTranscribe({ settings, local: ctx.local, audio, hints, signal: c.req.raw.signal });
+      if (!t.instrumental && !hasWords(t)) badRequest("OpenAI could not hear any lyrics in this song");
+      return c.json(transcriptResult(t));
+    }
     const apiKey = settings.geminiApiKey.trim();
-    if (!apiKey) badRequest("Add a Gemini API key or pick the local models in Settings under Integrations first");
+    if (!apiKey) badRequest("Add a Gemini or OpenAI setup in Settings under Integrations first");
     const audio = await toMonoMp3(songMp3Path(id));
-    const t = await transcribeLyrics({ apiKey, audio, hints: { title: song.title, duration: song.duration, caption: song.caption } });
+    const t = await transcribeLyrics({ apiKey, audio, hints });
     if (!t.instrumental && !hasWords(t)) badRequest("Gemini could not hear any lyrics in this song");
     return c.json(transcriptResult(t));
   });

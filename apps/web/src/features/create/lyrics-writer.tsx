@@ -10,7 +10,7 @@ import { useWriteLyrics } from "./use-assist";
 
 export const lyricsIdeas = ["Write a blues song about love", "Write an emo song about leaving home", "Write a spoken word poem", "Write a jazz standard", "Write a punk anthem", "Write a lullaby for a robot"];
 
-const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", local: "Written by your local model" };
+const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", local: "Written by your Local LLM" };
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; onWritten: (result: LyricsResult) => void };
 

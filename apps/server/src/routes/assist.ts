@@ -1,9 +1,11 @@
 import { Hono } from "hono";
-import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, RemoteModels, WhisperBody } from "@opensuno/shared";
+import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, RemoteModels, RemoteModelsQuery, WhisperBody } from "@opensuno/shared";
 import type { AppContext } from "../context";
-import { badRequest, parseBody } from "./validate";
+import { badRequest, parseBody, parseQuery } from "./validate";
 import { assistModelItems, installedAssistQualities, installedWhisperModels, vadModelInstalled, whisperModelItems } from "../setup/manifest";
 import { remoteModelList } from "../assist/remote";
+import { openaiTarget } from "../assist/openai";
+import { AssistError } from "../assist/common";
 
 const isManagedItem = (item: { id: string }) => item.id.startsWith("assist:") || item.id.startsWith("whisper:");
 
@@ -52,11 +54,23 @@ export function assistRoutes(ctx: AppContext) {
   });
 
   app.get("/remote-models", async (c) => {
+    const { target } = parseQuery(c, RemoteModelsQuery);
     const settings = ctx.settings.get();
-    const endpoint = settings.localEndpoint.trim();
-    if (!endpoint) badRequest("Add the address of your local server first");
-    const models = await remoteModelList(endpoint, settings.localApiKey, c.req.raw.signal);
-    return c.json<RemoteModels>({ models });
+    if (target === "whisper") {
+      const endpoint = settings.whisperEndpoint.trim();
+      if (!endpoint) badRequest("Add the address of your Whisper server first");
+      const models = await remoteModelList(endpoint, settings.whisperApiKey, c.req.raw.signal);
+      return c.json<RemoteModels>({ models });
+    }
+    try {
+      const { endpoint, apiKey } = openaiTarget(settings);
+      const models = await remoteModelList(endpoint, apiKey, c.req.raw.signal);
+      const filtered = settings.openaiMode === "official" ? models.filter((id) => /^(gpt-|o\d|whisper-)/.test(id)) : models;
+      return c.json<RemoteModels>({ models: filtered });
+    } catch (err) {
+      if (err instanceof AssistError) badRequest(err.message);
+      throw err;
+    }
   });
 
   return app;

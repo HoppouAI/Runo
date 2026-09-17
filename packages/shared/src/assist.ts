@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DownloadItem } from "./engine";
 
-export const AssistProvider = z.enum(["engine", "gemini", "local"]);
+export const AssistProvider = z.enum(["engine", "gemini", "local", "openai"]);
 export type AssistProvider = z.infer<typeof AssistProvider>;
 
 export const EnhanceSource = z.object({
@@ -98,3 +98,6 @@ export type AssistState = z.infer<typeof AssistState>;
 
 export const RemoteModels = z.object({ models: z.array(z.string().max(200)) });
 export type RemoteModels = z.infer<typeof RemoteModels>;
+
+export const RemoteModelsQuery = z.object({ target: z.enum(["openai", "whisper"]).default("openai") });
+export type RemoteModelsQuery = z.infer<typeof RemoteModelsQuery>;
