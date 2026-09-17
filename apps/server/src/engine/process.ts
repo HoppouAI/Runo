@@ -1,0 +1,254 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { createWriteStream, existsSync, renameSync, statSync, type WriteStream } from "node:fs";
+import { resolve } from "node:path";
+import type { EngineState } from "@opensuno/shared";
+import { paths } from "../config";
+import type { EventBus } from "../events";
+
+const maxLogBytes = 5 * 1024 * 1024;
+
+export class LogRing {
+  private lines: string[] = [];
+
+  push(line: string) {
+    this.lines.push(line);
+    if (this.lines.length > 500) this.lines.splice(0, this.lines.length - 500);
+  }
+
+  recent() {
+    return this.lines;
+  }
+
+  clear() {
+    this.lines = [];
+  }
+}
+
+export abstract class EngineProcess<S> {
+  protected child: ChildProcess | null = null;
+  protected state: EngineState = "stopped";
+  protected message = "";
+  private logStream: WriteStream | null = null;
+  private crashes = 0;
+  private stopping = false;
+  private busyCount = 0;
+  private pending: Promise<S> | null = null;
+  private restartWanted = false;
+
+  constructor(
+    protected events: EventBus,
+    protected ring: LogRing,
+    private readonly logName: string,
+    private readonly label: string,
+    private readonly linePrefix = "",
+  ) {}
+
+  abstract status(): S;
+  protected abstract binary(): string;
+  protected abstract cwd(): string;
+  protected abstract args(): string[];
+  protected abstract env(): NodeJS.ProcessEnv;
+  protected abstract installed(): boolean;
+  protected abstract missingMessage(): string;
+  protected abstract probe(): Promise<boolean>;
+  protected abstract autoStart(): boolean;
+  protected abstract emitStatus(): void;
+  protected onLine(_line: string) {}
+  protected afterExit() {}
+
+  recentLogs() {
+    return this.ring.recent();
+  }
+
+  isReady() {
+    return this.state === "ready" || this.state === "busy";
+  }
+
+  isRunning() {
+    return this.child !== null;
+  }
+
+  isBusy() {
+    return this.busyCount > 0;
+  }
+
+  setBusy(busy: boolean) {
+    this.busyCount = Math.max(0, this.busyCount + (busy ? 1 : -1));
+    if (this.state === "ready" && this.busyCount > 0) this.setState("busy");
+    else if (this.state === "busy" && this.busyCount === 0) this.setState("ready");
+    if (!busy && this.busyCount === 0 && this.restartWanted) void this.applyRestart();
+  }
+
+  modelsChanged() {
+    this.restartWanted = true;
+    void this.applyRestart();
+  }
+
+  private async applyRestart(): Promise<void> {
+    if (!this.restartWanted) return;
+    if (this.pending) {
+      await this.pending.catch(() => undefined);
+      return this.applyRestart();
+    }
+    if (!this.child) {
+      this.restartWanted = false;
+      this.refreshInstallState();
+      if (this.state === "stopped" && this.autoStart()) await this.start();
+      return;
+    }
+    if (this.busyCount > 0) return;
+    this.restartWanted = false;
+    this.pushLog(`[OpenSuno] new model files found, restarting ${this.label} so it can see them`);
+    await this.restart();
+  }
+
+  refreshInstallState() {
+    if (this.child) return;
+    const ok = this.installed();
+    this.setState(ok ? "stopped" : "missing", ok ? "" : this.missingMessage());
+  }
+
+  start(): Promise<S> {
+    if (this.pending) return this.pending;
+    if (this.child) return Promise.resolve(this.status());
+    this.pending = this.launch().finally(() => {
+      this.pending = null;
+    });
+    return this.pending;
+  }
+
+  restart(): Promise<S> {
+    if (this.pending) return this.pending;
+    this.setState("starting", `Restarting ${this.label}`);
+    this.pending = this.stop()
+      .then(() => this.launch())
+      .finally(() => {
+        this.pending = null;
+      });
+    return this.pending;
+  }
+
+  private async launch(): Promise<S> {
+    this.refreshInstallState();
+    if (this.state === "missing") return this.status();
+    this.stopping = false;
+    this.setState("starting", `Starting ${this.label}`);
+    const args = this.args();
+    const env = this.env();
+    this.openLogFile();
+    this.pushLog(`[OpenSuno] ${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
+    const child = spawn(this.binary(), args, { cwd: this.cwd(), env, windowsHide: true });
+    this.child = child;
+    child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
+    child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));
+    child.on("exit", (code) => this.onExit(child, code));
+    child.on("error", (err) => {
+      this.pushLog(`[OpenSuno] spawn failed: ${err.message}`);
+      this.setState("error", err.message);
+      this.child = null;
+    });
+    await this.waitReady(child);
+    return this.status();
+  }
+
+  async stop() {
+    const child = this.child;
+    if (!child) return;
+    this.stopping = true;
+    this.child = null;
+    child.kill();
+    await new Promise<void>((done) => {
+      const timer = setTimeout(() => done(), 3000);
+      child.once("exit", () => {
+        clearTimeout(timer);
+        done();
+      });
+    });
+    this.afterExit();
+    this.refreshInstallState();
+  }
+
+  private async waitReady(child: ChildProcess) {
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline) {
+      if (this.child !== child) return;
+      try {
+        if (await this.probe()) {
+          this.crashes = 0;
+          this.setState(this.busyCount > 0 ? "busy" : "ready", "");
+          return;
+        }
+      } catch {
+        await new Promise((r) => setTimeout(r, 400));
+        continue;
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    this.pushLog(`[OpenSuno] ${this.label} did not answer in time`);
+    await this.stop();
+    this.setState("error", `${this.label} did not start in time`);
+  }
+
+  private onOutput(chunk: Buffer) {
+    for (const raw of chunk.toString("utf8").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      this.pushLog(`${this.linePrefix}${line}`);
+      this.onLine(line);
+    }
+  }
+
+  protected pushLog(line: string) {
+    this.ring.push(line);
+    if (!this.logStream) this.openLogFile();
+    this.logStream?.write(`${line}\n`);
+    this.events.emit({ type: "log", line });
+  }
+
+  closeLogFile(): Promise<void> {
+    const stream = this.logStream;
+    this.logStream = null;
+    this.ring.clear();
+    if (!stream) return Promise.resolve();
+    return new Promise((resolve) => stream.end(() => resolve()));
+  }
+
+  private openLogFile() {
+    if (this.logStream) return;
+    const file = resolve(paths.logs, this.logName);
+    try {
+      if (existsSync(file) && statSync(file).size > maxLogBytes) renameSync(file, `${file}.1`);
+      this.logStream = createWriteStream(file, { flags: "a" });
+      this.logStream.on("error", () => {
+        this.logStream = null;
+      });
+    } catch {
+      this.logStream = null;
+    }
+  }
+
+  private onExit(child: ChildProcess, code: number | null) {
+    if (this.child !== child) return;
+    this.child = null;
+    this.afterExit();
+    if (this.stopping) {
+      this.refreshInstallState();
+      return;
+    }
+    this.crashes += 1;
+    const reason = `${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`;
+    this.pushLog(`[OpenSuno] ${new Date().toISOString()} ${reason}`);
+    this.setState("error", reason);
+    this.events.toast("error", `${reason}. The full log is in data/logs/${this.logName}`);
+    if (this.crashes <= 2 && this.autoStart()) {
+      setTimeout(() => void this.start(), 2000 * this.crashes);
+    }
+  }
+
+  protected setState(state: EngineState, message = this.message) {
+    const changed = state !== this.state || message !== this.message;
+    this.state = state;
+    this.message = message;
+    if (changed) this.emitStatus();
+  }
+}

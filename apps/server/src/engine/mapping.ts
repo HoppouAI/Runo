@@ -1,49 +1,14 @@
-import { coverRanges, ditFile, lmFileFor, loraDisplayName, stemLabels, tierInfo, type AceRequestInput, type CreateRequest, type LoraFamily, type ModelTier, type Settings, type Song, type SongKind, type StemTrack, type TaskType, type TierInfo } from "@opensuno/shared";
+import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
+import { planYue2 } from "./yue2/mapping";
 
-export type LoraRef = { id: string; family: LoraFamily };
+export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras, type SourceTransform } from "./plan";
 
-const familyModels: Record<"2b" | "xl", string> = {
+const familyModels: Record<"2b" | "xl" | "none", string> = {
   "2b": "Fast, Quality or Studio",
   xl: "one of the XL models",
+  none: "an ACE-Step model",
 };
-
-const genderTag: Record<CreateRequest["vocalGender"], string> = {
-  any: "",
-  male: "male vocals",
-  female: "female vocals",
-};
-
-export type Plan = {
-  tier: ModelTier;
-  kind: SongKind;
-  taskType: TaskType;
-  needsLm: boolean;
-  clips: number;
-  base: AceRequestInput;
-  title: string;
-  caption: string;
-  lyrics: string;
-  instrumental: boolean;
-  tracks?: StemTrack[];
-};
-
-export class PlanError extends Error {}
-
-export function captionFor(req: CreateRequest) {
-  const main = (req.mode === "simple" ? req.description : req.styles).trim();
-  const tag = genderTag[req.vocalGender];
-  if (!tag) return main;
-  return main ? `${main}, ${tag}` : tag;
-}
-
-export function lyricsFor(req: CreateRequest) {
-  if (req.instrumental) return "[Instrumental]";
-  return req.lyrics.trim();
-}
-
-function round2(n: number) {
-  return Math.round(n * 100) / 100;
-}
 
 function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
   if (!req.lora || !lora) return plan;
@@ -53,7 +18,7 @@ function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
     throw new PlanError(`${loraDisplayName(lora.id)} was trained for the ${lora.family === "xl" ? "XL" : "2B"} sound models, pick ${familyModels[lora.family]} or drop the LoRA`);
   }
   plan.base.adapter = lora.id;
-  plan.base.adapter_scale = round2(req.lora.scale / 100);
+  plan.base.adapter_scale = round4(req.lora.scale / 100);
   return plan;
 }
 
@@ -61,8 +26,8 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   const influence = req.audioInfluence / 100;
   const style = req.styleInfluence / 100;
   const adv = settings.advanced;
-  base.audio_cover_strength = round2(coverRanges.context.min + coverRanges.context.span * influence);
-  base.cover_noise_strength = influence === 0 ? 0 : round2(coverRanges.noise.min + coverRanges.noise.span * influence);
+  base.audio_cover_strength = round4(coverRanges.context.min + coverRanges.context.span * influence);
+  base.cover_noise_strength = round4(req.cover.melody === null ? autoMelody(req.audioInfluence) : melodyFromPercent(req.cover.melody));
   if (info.turbo) {
     if (base.cover_noise_strength === 0) return;
     const wanted = adv.steps > 0 ? adv.steps : info.steps;
@@ -72,16 +37,17 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
     base.inference_steps = Math.min(20, Math.ceil(wanted / kept));
     return;
   }
-  if (adv.guidance <= 0) base.guidance_scale = round2(5 + 5 * style);
+  if (adv.guidance <= 0) base.guidance_scale = round4(5 + 5 * style);
 }
 
-function applyAdvanced(base: AceRequestInput, settings: Settings) {
+function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) {
   const a = settings.advanced;
   if (a.steps > 0) base.inference_steps = a.steps;
   if (a.guidance > 0) base.guidance_scale = a.guidance;
   if (a.shift > 0) base.shift = a.shift;
   if (a.solver !== "euler") base.solver = a.solver;
-  if (a.seed >= 0) base.seed = a.seed;
+  if (seed >= 0) base.seed = seed;
+  else if (a.seed >= 0) base.seed = a.seed;
   if (a.lmTemperature > 0) base.lm_temperature = a.lmTemperature;
   if (a.lmCfg > 0) base.lm_cfg_scale = a.lmCfg;
   base.use_cot_caption = a.useCotCaption;
@@ -90,6 +56,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings) {
 export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierInfo[tier];
+  if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
   const clips = Math.min(4, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
@@ -99,24 +66,27 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     caption,
     lyrics,
     vocal_language: lyrics && lyrics !== "[Instrumental]" ? "" : settings.vocalLanguage,
-    lm_temperature: Math.round((0.5 + 0.7 * weird) * 100) / 100,
-    lm_cfg_scale: Math.round((1 + 3 * style) * 100) / 100,
-    guidance_scale: info.turbo ? 0 : Math.round((1 + 2 * style) * 100) / 100,
+    lm_temperature: round4(0.5 + 0.7 * weird),
+    lm_cfg_scale: round4(1 + 3 * style),
+    guidance_scale: info.turbo ? 0 : round4(1 + 2 * style),
     synth_model: `${ditFile(tier, settings.modelQuality)}.gguf`,
     lm_model: `${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`,
-    output_format: "mp3",
+    output_format: "wav16",
     mp3_bitrate: settings.mp3Bitrate,
     task_type: "text2music",
   };
   if (req.duration > 0) base.duration = req.duration;
-  applyAdvanced(base, settings);
+  applyAdvanced(base, settings, req.seed);
   const plan: Plan = {
     tier,
+    engine: "ace",
     kind: "song",
     taskType: "text2music",
     needsLm: true,
     clips,
     base,
+    yue2: null,
+    needsLyrics: false,
     title: req.title.trim(),
     caption,
     lyrics,
@@ -139,17 +109,24 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
   };
   switch (audio.mode) {
     case "cover": {
-      base.task_type = "cover";
+      const taskType = req.cover.detail ? "cover-nofsq" : "cover";
+      base.task_type = taskType;
       applyCoverTuning(base, tierInfo[plan.tier], req, settings);
-      base.duration = source.duration;
-      base.bpm = source.bpm;
-      base.keyscale = source.keyscale;
+      const tempoPercent = req.cover.tempo ?? 100;
+      const tempo = tempoPercent / 100;
+      base.duration = Math.round((source.duration / tempo) * 100) / 100;
+      base.bpm = scaledBpm(source.bpm, tempoPercent);
+      base.keyscale = transposeKey(source.keyscale, req.cover.pitch);
       base.timesignature = source.timesignature;
       if (!base.caption) base.caption = source.caption;
       const reuseLyrics = !base.lyrics && !req.instrumental;
       if (reuseLyrics) base.lyrics = source.lyrics;
       base.vocal_language = req.instrumental ? "" : reuseLyrics ? source.vocalLanguage : settings.vocalLanguage || source.vocalLanguage;
-      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+      const extras: PlanExtras = {};
+      if (req.cover.pitch !== 0) extras.pitch_shift = req.cover.pitch;
+      if (tempoPercent !== 100) extras.tempo_scale = tempo;
+      const transform = req.cover.pitch !== 0 || tempoPercent !== 100 ? { pitch: req.cover.pitch, tempo } : undefined;
+      return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras };
     }
     case "remaster":
       base.task_type = "cover-nofsq";
@@ -214,15 +191,4 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
 
 export function stemTitle(source: string, track: StemTrack, layer = false) {
   return layer ? `${source} (+ ${stemLabels[track]})` : `${source} (${stemLabels[track]})`;
-}
-
-export function titleFrom(lyrics: string, caption: string, fallback: string) {
-  const line = lyrics
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .find((l) => l && !l.startsWith("[") && l.length <= 48);
-  if (line) return line.replace(/[.,;:!?]+$/, "");
-  const words = caption.split(/[,\s]+/).filter(Boolean).slice(0, 4);
-  if (words.length) return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  return fallback;
 }

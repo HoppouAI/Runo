@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import { CreateRequest, type Song } from "@opensuno/shared";
+import { CreateRequest, tierInfo, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
-import { readLatent, readVoiceRef } from "../audio/files";
+import { hasSongAudio, readLatent, readVoiceRef } from "../audio/files";
+import { buildTimbreReference } from "../engine/timbre";
 import { resolveInstalledModel } from "../setup/manifest";
 import type { AudioParts } from "../engine/client";
 
@@ -42,7 +43,7 @@ function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index:
     artSeed: id,
     createdAt: nowIso(),
     deletedAt: null,
-    requestJson: JSON.stringify(plan.base),
+    requestJson: JSON.stringify({ ...(plan.yue2 ?? plan.base), ...plan.extras }),
   };
 }
 
@@ -52,25 +53,38 @@ export function createRoutes(ctx: AppContext) {
   app.post("/", async (c) => {
     const req = await parseBody(c, CreateRequest);
     const settings = ctx.settings.get();
-    if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
+    const yue2 = tierInfo[req.modelTier ?? settings.modelTier].engine === "yue2";
+    if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
+    if (!yue2 && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
     let parts: AudioParts | null = null;
     if (req.audio?.source.songId) {
       source = ctx.songs.get(req.audio.source.songId);
       if (!source || source.status !== "done") return badRequest("The source song is not ready");
-      const latent = await readLatent(source.id);
-      if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
-      parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
+      if (yue2) {
+        if (!hasSongAudio(source.id)) return badRequest("The source song has no audio file to transcribe");
+      } else {
+        const latent = await readLatent(source.id);
+        if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
+        parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
+      }
     }
-    if (req.voiceId) {
+    if (req.voiceId && !yue2) {
       const voice = ctx.voices.get(req.voiceId);
       const ref = voice ? await readVoiceRef(voice.id) : null;
       if (!voice || !ref) return badRequest("That voice no longer exists, pick another one");
       if (req.audio?.mode !== "remaster") parts = { ...(parts ?? {}), refLatents: ref };
     }
+    const referenceId = !yue2 && req.audio?.mode !== "remaster" ? req.referenceSongId : null;
+    if (referenceId) {
+      const reference = ctx.songs.get(referenceId);
+      const latent = reference?.status === "done" ? (reference.id === source?.id && parts?.srcLatents ? parts.srcLatents : await readLatent(reference.id)) : null;
+      if (!latent) return badRequest("The sound reference song is not ready or has no saved latent, pick another one");
+      parts = { ...(parts ?? {}), refLatents: buildTimbreReference(latent) };
+    }
     let lora: LoraRef | null = null;
-    if (req.lora) {
+    if (req.lora && !yue2) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
       lora = { id: found.id, family: found.family };
@@ -86,7 +100,8 @@ export function createRoutes(ctx: AppContext) {
     if (!String(plan.base.caption ?? "").trim()) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
-    plan = resolvePlanModels(ctx, plan);
+    if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan);
+    if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     const jobId = newId();
     const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i));

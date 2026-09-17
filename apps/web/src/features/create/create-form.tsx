@@ -35,6 +35,7 @@ export function CreateForm() {
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
+  const yue2 = tierInfo[tier].engine === "yue2";
   const tierOptions = (Object.keys(tierInfo) as ModelTier[]).map((t) => ({
     value: t,
     label: tierInfo[t].label,
@@ -46,14 +47,14 @@ export function CreateForm() {
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
-  const audioBlocked = !!s.audio && !sourceReady(source.data?.song);
+  const audioBlocked = !!s.audio && !sourceReady(source.data?.song, yue2);
   const canCreate = hasText && !audioBlocked;
-  const engineMissing = engine.data?.state === "missing";
+  const engineMissing = yue2 ? !installed.includes("yue2") : engine.data?.state === "missing";
   const dirty = isDirty(s);
 
   const submit = () => {
     if (engineMissing) {
-      void navigate("/setup");
+      void navigate(yue2 ? "/settings/models" : "/setup");
       return;
     }
     const body: CreateRequestInput = {
@@ -65,12 +66,17 @@ export function CreateForm() {
       title: s.title,
       workspaceId: s.workspaceId,
       voiceId: s.voiceId,
+      referenceSongId: s.reference?.songId ?? null,
       vocalGender: s.vocalGender,
       weirdness: s.weirdness,
       styleInfluence: s.styleInfluence,
       audioInfluence: s.audioInfluence,
       duration: s.duration,
       lora: s.lora,
+      clips: s.clips ?? undefined,
+      seed: s.seed,
+      yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
+      cover: s.audio?.mode === "cover" ? s.cover : undefined,
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy }
         : null,

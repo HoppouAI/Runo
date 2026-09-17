@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { loraScaleDefault, loraScaleMax, type AudioMode, type CreateMode, type LoraPick, type Song, type VocalGender } from "@opensuno/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, type AudioMode, type CoverGoal, type CoverOptions, type CreateMode, type LoraPick, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 
-export type AudioSelection = { songId: string; mode: AudioMode; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
+export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
+
+export type SoundReference = { songId: string; title: string; artSeed: string } | null;
 
 export type CardKey = "lyrics" | "styles" | "description" | "more";
 
@@ -15,6 +17,7 @@ type Fields = {
   title: string;
   workspaceId: string;
   voiceId: string | null;
+  reference: SoundReference;
   vocalGender: VocalGender;
   weirdness: number;
   styleInfluence: number;
@@ -22,6 +25,11 @@ type Fields = {
   duration: number;
   audio: AudioSelection;
   lora: LoraPick | null;
+  clips: number | null;
+  seed: number;
+  yue2Cot: Yue2Cot | null;
+  yue2Steps: number | null;
+  cover: CoverOptions;
 };
 
 type Layout = {
@@ -49,6 +57,7 @@ const blankFields: Fields = {
   title: "",
   workspaceId: "default",
   voiceId: null,
+  reference: null,
   vocalGender: "any",
   weirdness: 50,
   styleInfluence: 50,
@@ -56,6 +65,11 @@ const blankFields: Fields = {
   duration: 0,
   audio: null,
   lora: null,
+  clips: null,
+  seed: -1,
+  yue2Cot: null,
+  yue2Steps: null,
+  cover: coverOptionsDefault,
 };
 
 export function loraFromSong(song: Song): LoraPick | null {
@@ -94,13 +108,13 @@ export const useCreateStore = create<CreateState>()(
         }),
       attachAudio: (song, mode) =>
         set({
-          audio: { songId: song.id, mode, title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60 },
+          audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60 },
           mode: "advanced",
           styles: song.caption,
           lyrics: song.instrumental ? "" : song.lyrics,
           instrumental: song.instrumental,
         }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null, clips: null, seed: -1, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -116,10 +130,27 @@ export function isDirty(s: Fields) {
     s.title !== "" ||
     s.audio !== null ||
     s.voiceId !== null ||
+    s.reference !== null ||
     optionsDirty(s)
   );
 }
 
+export function coverDirty(c: CoverOptions) {
+  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== null;
+}
+
 export function optionsDirty(s: Fields) {
-  return s.vocalGender !== "any" || s.weirdness !== 50 || s.styleInfluence !== 50 || s.audioInfluence !== 25 || s.duration !== 0 || s.lora !== null;
+  return (
+    s.vocalGender !== "any" ||
+    s.weirdness !== 50 ||
+    s.styleInfluence !== 50 ||
+    s.audioInfluence !== 25 ||
+    s.duration !== 0 ||
+    s.lora !== null ||
+    s.clips !== null ||
+    s.seed >= 0 ||
+    s.yue2Cot !== null ||
+    s.yue2Steps !== null ||
+    coverDirty(s.cover)
+  );
 }

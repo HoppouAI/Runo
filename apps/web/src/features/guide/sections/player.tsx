@@ -18,7 +18,7 @@ export function PlayerSection() {
           rows={[
             { term: "Left", body: "Art, title (click for the song page) and duration. Says Generating while the song is still rendering." },
             { term: "Middle", body: "Shuffle, previous, play or pause, next, repeat (off, all, one). The progress bar underneath is draggable and shows the exact time on hover." },
-            { term: "Right", body: "Queue toggle, like and dislike, volume (hover the speaker to reveal the slider) and the song details toggle." },
+            { term: "Right", body: "Queue toggle, like and dislike, the three dots (the full song menu for whatever is playing: Remix, Edit, Download, Manage, Play Next, Add to Queue, Add to Playlist, Move to Trash), volume (hover the speaker to reveal the slider) and the song details toggle." },
           ]}
         />
         <P>

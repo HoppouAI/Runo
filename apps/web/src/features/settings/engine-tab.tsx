@@ -11,6 +11,7 @@ import { useEngineAction } from "@/features/setup/use-setup";
 import { EngineLog } from "./engine-log";
 import { ResetButton } from "./reset-button";
 import { SettingsRow, SettingsSection } from "./settings-section";
+import { Yue2EngineCard } from "./yue2-engine-card";
 
 const dotColor: Record<string, string> = {
   ready: "bg-accent-success",
@@ -94,8 +95,10 @@ export function EngineTab({ settings, update, pending }: Props) {
         </div>
       </div>
 
-      <SettingsSection title="Behaviour" body="How OpenSuno manages the background music engine.">
-        <SettingsRow title="Hardware" body="Changing this restarts the engine.">
+      <Yue2EngineCard />
+
+      <SettingsSection title="Behaviour" body="How OpenSuno manages the background music engines.">
+        <SettingsRow title="Hardware" body="Changing this restarts the engines. YuE2 uses Vulkan, or the CPU when CPU is picked.">
           <Select
             ariaLabel="Hardware backend"
             value={settings.backend}
