@@ -15,8 +15,11 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { geminiModels } from "../gemini/client";
+import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath: string; edit?: { filter: string; bitrate: number } };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string } };
+
+const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
 export class Ingest {
   private queue: IngestItem[] = [];
@@ -50,7 +53,8 @@ export class Ingest {
       this.stage(item, "failed", message);
       this.events.toast("error", `${item.edit ? "Could not edit the audio" : "Could not import the audio"}: ${message}`);
     } finally {
-      if (!item.edit) await rm(item.sourcePath, { force: true });
+      if (item.youtube) await cleanupDownload(youtubeDir(item.songId));
+      else if (!item.edit && item.sourcePath) await rm(item.sourcePath, { force: true });
       this.progress.end(item.job.id);
       this.running = false;
       void this.pump();
@@ -58,7 +62,23 @@ export class Ingest {
   }
 
   private async run(item: IngestItem) {
-    const { songId, sourcePath, edit } = item;
+    const { songId, edit } = item;
+    let sourcePath = item.sourcePath ?? "";
+    if (item.youtube) {
+      this.stage(item, "encode");
+      this.progress.begin(item.job, ["encode", "analyze", "save"], 1, "Looking up the video");
+      this.setSong(songId, { status: "planning" });
+      const report = (ratio: number, detail: string) => this.progress.stepTo(item.job.id, "encode", detail, Math.round(ratio * 100), 100);
+      try {
+        await ensureYtdlp(report);
+        const downloaded = await downloadAudio(item.youtube.url, youtubeDir(songId), report);
+        sourcePath = downloaded.path;
+        item.sourcePath = downloaded.path;
+      } catch (err) {
+        await cleanupDownload(youtubeDir(songId));
+        throw err;
+      }
+    }
     this.stage(item, "encode");
     this.progress.begin(item.job, edit ? ["encode", "save"] : ["encode", "analyze", "save"], 1, edit ? "Processing the audio" : "Converting the audio");
     this.setSong(songId, { status: "planning" });
@@ -108,17 +128,17 @@ export class Ingest {
     const hints = { title: song?.title, duration, caption: song?.caption };
     let pending: Promise<TranscribeResult>;
     if (provider === "whisper") pending = this.transcribeWithWhisper(item, settings, hints);
-    else if (provider === "openai") pending = toMonoMp3(item.sourcePath).then((audio) => openaiTranscribe({ settings, local: this.local, audio, hints }));
+    else if (provider === "openai") pending = toMonoMp3(item.sourcePath as string).then((audio) => openaiTranscribe({ settings, local: this.local, audio, hints }));
     else {
       const apiKey = settings.geminiApiKey.trim();
-      pending = toMonoMp3(item.sourcePath).then((audio) => transcribeLyrics({ apiKey, audio, hints }));
+      pending = toMonoMp3(item.sourcePath as string).then((audio) => transcribeLyrics({ apiKey, audio, hints }));
     }
     pending.catch(() => undefined);
     return pending;
   }
 
   private async transcribeWithWhisper(item: IngestItem, settings: Settings, hints: { title?: string; duration?: number; caption?: string }): Promise<TranscribeResult> {
-    const wav = await toWav16k(item.sourcePath);
+    const wav = await toWav16k(item.sourcePath as string);
     if (settings.whisperMode === "server") {
       return whisperServerTranscribe({ settings, local: this.local, audio: wav, hints });
     }
