@@ -147,3 +147,8 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] stem separation and recombination of the source before a cover (drop the vocals, keep the band)
 - [ ] rescale noise method needs an engine change (HOT-Step fork has it, upstream acestep.cpp truncates only)
 - [ ] mastering pass on finished covers (loudness match to the source)
+
+## Phase 14: imports
+- [x] YouTube import: a YouTube entry in the Audio menu and on the Library upload button, paste a link, look up the title, uploader, length and thumbnail before importing, then a progress bar while yt-dlp downloads the audio. yt-dlp lands in `bin/yt-dlp` (about 17 MB, downloaded on first use, `OPENSUNO_YTDLP` overrides it), the file goes through the normal ingest path so it gets an mp3, a latent, tempo and key analysis and a transcription
+- [ ] playlists and channels (import a whole list at once)
+- [ ] cookies file setting for age restricted videos

@@ -2,48 +2,14 @@ import { extname, resolve } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import type { Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { paths } from "../config";
-import { newId, nowIso } from "../db/database";
+import { newId } from "../db/database";
 import { badRequest } from "./validate";
+import { importSong } from "./import-song";
 
 const maxBytes = 200 * 1024 * 1024;
 const allowed = new Set([".mp3", ".wav", ".flac", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".webm", ".mp4", ".aiff", ".aif", ".wma"]);
-
-function uploadSong(id: string, title: string, workspaceId: string): Song {
-  return {
-    id,
-    title,
-    caption: "",
-    lyrics: "",
-    instrumental: false,
-    kind: "upload",
-    taskType: "text2music",
-    status: "queued",
-    error: "",
-    parentId: null,
-    track: "",
-    workspaceId,
-    voiceId: null,
-    modelTier: null,
-    modelName: "",
-    duration: 0,
-    bpm: 0,
-    keyscale: "",
-    timesignature: "",
-    vocalLanguage: "",
-    seed: -1,
-    liked: false,
-    disliked: false,
-    playCount: 0,
-    hasLatent: false,
-    artSeed: id,
-    createdAt: nowIso(),
-    deletedAt: null,
-    requestJson: "{}",
-  };
-}
 
 export function uploadRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -60,7 +26,7 @@ export function uploadRoutes(ctx: AppContext) {
     const id = newId();
     const sourcePath = resolve(paths.uploads, `${id}${ext}`);
     await writeFile(sourcePath, Buffer.from(await file.arrayBuffer()));
-    const song = uploadSong(id, title, ctx.workspaces.get(workspaceId) ? workspaceId : "default");
+    const song = importSong(id, title, ctx.workspaces.get(workspaceId) ? workspaceId : "default");
     const job = ctx.jobs.insert(newId(), `Import ${title}`, { uploadId: id });
     ctx.songs.insert(song, job.id);
     ctx.events.emit({ type: "song", song });

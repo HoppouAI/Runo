@@ -32,6 +32,7 @@ export const paths = {
   engine: resolve(env.OPENSUNO_ENGINE ?? resolve(config.binDir, "acestep")),
   yue2Engine: resolve(env.OPENSUNO_YUE2_ENGINE ?? resolve(config.binDir, "yue2")),
   yue2Models: resolve(env.OPENSUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2")),
+  youtube: resolve(env.OPENSUNO_YTDLP ?? resolve(config.binDir, "yt-dlp")),
 };
 
 export function ensureDirs() {

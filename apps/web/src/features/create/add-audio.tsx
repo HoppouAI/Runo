@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Mic, Mic2, Plus, Search, Upload } from "lucide-react";
+import { Mic, Mic2, Plus, Search, SquarePlay, Upload } from "lucide-react";
 import type { Song } from "@opensuno/shared";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
+import { useUi } from "@/app/ui-store";
 import { useCreateStore } from "./create-store";
 import { LibraryPicker } from "./library-picker";
 import { RecordDialog } from "./record-dialog";
@@ -20,6 +21,7 @@ export function AddAudioRow() {
   const [record, setRecord] = useState(false);
   const [voice, setVoice] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const openYoutube = useUi((s) => s.setYoutubeOpen);
 
   const send = (file: Blob, name: string) => {
     setProgress(0);
@@ -53,6 +55,7 @@ export function AddAudioRow() {
             { label: "Browse", icon: <Search />, onClick: () => setBrowse(true) },
             { label: "Upload", icon: <Upload />, onClick: () => fileInput.current?.click() },
             { label: "Record", icon: <Mic />, onClick: () => setRecord(true) },
+            { label: "YouTube", icon: <SquarePlay />, onClick: () => openYoutube(true) },
           ]}
           trigger={
             <button type="button" className={segment} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>

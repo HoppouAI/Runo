@@ -12,3 +12,4 @@ export * from "./assist";
 export * from "./edits";
 export * from "./loras";
 export * from "./yue2";
+export * from "./youtube";
