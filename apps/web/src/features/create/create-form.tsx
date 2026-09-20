@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
+import { useUi } from "@/app/ui-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
@@ -17,6 +18,7 @@ import { DescriptionCard } from "./text-cards";
 import { LyricsCard } from "./lyrics-card";
 import { StylesCard } from "./styles-card";
 import { VoiceSlot } from "@/features/voices/voice-slot";
+import { YoutubeDialog } from "@/features/uploads/youtube-dialog";
 
 const modeTabs: { value: CreateMode; label: string }[] = [
   { value: "simple", label: "Simple" },
@@ -32,6 +34,8 @@ export function CreateForm() {
   const workspaces = useWorkspaces();
   const create = useCreate();
   const source = useSong(s.audio?.songId ?? null);
+  const youtubeOpen = useUi((st) => st.youtubeOpen);
+  const setYoutubeOpen = useUi((st) => st.setYoutubeOpen);
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
@@ -97,8 +101,7 @@ export function CreateForm() {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
           {s.audio ? <AudioCard /> : <AddAudioRow />}
-          <VoiceSlot />
-          {s.mode === "simple" ? (
+          <VoiceSlot />          {s.mode === "simple" ? (
             <DescriptionCard />
           ) : (
             <>
@@ -132,6 +135,7 @@ export function CreateForm() {
           </div>
         </div>
       </div>
+      <YoutubeDialog open={youtubeOpen} onOpenChange={setYoutubeOpen} workspaceId={s.workspaceId} onAccepted={(song) => s.attachAudio(song, "cover")} />
 
       <div className="relative z-2 flex flex-col gap-2 bg-background-primary p-4">
         <div className="flex items-center gap-4">

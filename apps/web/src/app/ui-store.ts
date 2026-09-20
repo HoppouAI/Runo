@@ -8,6 +8,7 @@ type UiState = {
   queueOpen: boolean;
   detailsOpen: boolean;
   detailsSong: Song | null;
+  youtubeOpen: boolean;
   createFormWidth: number;
   detailsWidth: number;
   toggleSidebar: () => void;
@@ -18,6 +19,7 @@ type UiState = {
   setDetailsOpen: (open: boolean) => void;
   showDetails: (song: Song) => void;
   clearDetailsSong: () => void;
+  setYoutubeOpen: (open: boolean) => void;
   setCreateFormWidth: (width: number) => void;
   setDetailsWidth: (width: number) => void;
 };
@@ -30,6 +32,7 @@ export const useUi = create<UiState>()(
       queueOpen: false,
       detailsOpen: true,
       detailsSong: null,
+      youtubeOpen: false,
       createFormWidth: 450,
       detailsWidth: 300,
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
@@ -40,6 +43,7 @@ export const useUi = create<UiState>()(
       setDetailsOpen: (detailsOpen) => set(detailsOpen ? { detailsOpen } : { detailsOpen, detailsSong: null }),
       showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, queueOpen: false }),
       clearDetailsSong: () => set({ detailsSong: null }),
+      setYoutubeOpen: (youtubeOpen) => set({ youtubeOpen }),
       setCreateFormWidth: (createFormWidth) => set({ createFormWidth }),
       setDetailsWidth: (detailsWidth) => set({ detailsWidth }),
     }),
