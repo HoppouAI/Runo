@@ -93,6 +93,7 @@ function friendly(message: string) {
   if (/private video/i.test(text)) return "That video is private";
   if (/age/i.test(text) && /restrict/i.test(text)) return "That video is age restricted, which needs a signed in account";
   if (/video unavailable|not available|removed/i.test(text)) return "That video is not available any more";
+  if (/http error 403|unable to download video data|forbidden/i.test(text)) return "YouTube refused to hand the video over this time, wait a minute and try the link again";
   if (/unsupported url|is not a valid url/i.test(text)) return "That link is not a video YouTube can give us";
   if (/no such file|not found|is not recognized/i.test(text)) return "The video downloader is missing, try again";
   const last = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? "";
