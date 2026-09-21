@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ExternalLink, Eye, EyeOff } from "lucide-react";
-import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider, type TranscribeProvider } from "@opensuno/shared";
+import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -12,6 +12,7 @@ import { SettingsRow, SettingsSection } from "./settings-section";
 import { useAssistState, useDownloadAssistModel, useDownloadWhisperModel } from "./use-assist";
 import { OpenAiSection } from "./openai-section";
 import { WhisperSection } from "./whisper-section";
+import { ResearchSection } from "./research-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
@@ -22,6 +23,11 @@ const providerOptions = ({ hasKey, localReady, openaiReady }: Readiness) => [
   { value: "gemini" as AssistProvider, label: "Gemini", description: hasKey ? "Follows your request much more closely." : "Needs a Gemini API key below.", disabled: !hasKey },
   { value: "openai" as AssistProvider, label: "OpenAI", description: openaiReady ? "OpenAI in the cloud, or your own server below." : "Needs the OpenAI setup below.", disabled: !openaiReady },
   { value: "local" as AssistProvider, label: "Local LLM", description: localReady ? "Runs right here on your machine, nothing leaves it." : "Needs the local model below.", disabled: !localReady },
+];
+
+const captionOptions = ({ hasKey }: Readiness) => [
+  { value: "engine" as CaptionProvider, label: "Built in analysis", description: "The engine's own listen, quick but often vague." },
+  { value: "gemini" as CaptionProvider, label: "Gemini", description: hasKey ? "Listens to the import and writes a proper style prompt." : "Needs a Gemini API key below.", disabled: !hasKey },
 ];
 
 const transcribeOptions = ({ hasKey, openaiReady, whisperReady }: Readiness & { whisperReady: boolean }) => [
@@ -75,6 +81,10 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
     const d = Settings.parse({});
     update({
       transcribeProvider: d.transcribeProvider,
+      captionProvider: d.captionProvider,
+      lyricsSearch: d.lyricsSearch,
+      searxngUrl: d.searxngUrl,
+      lyricsSearchSources: d.lyricsSearchSources,
       whisperModel: d.whisperModel,
       whisperMode: d.whisperMode,
       whisperEndpoint: d.whisperEndpoint,
@@ -95,8 +105,8 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SettingsSection title="Transcription" body="Who listens to imported songs and writes down their lyrics, also used by Retranscribe in Song Details.">
-        <SettingsRow title="Provider" body="Automatic keeps the usual behavior: Gemini with a key, the built in analysis without one.">
+      <SettingsSection title="Imported songs" body="Who listens to songs you upload or pull in from YouTube. The same choices drive Retranscribe and Redescribe in Song Details.">
+        <SettingsRow title="Lyrics" body="Automatic keeps the usual behavior: Gemini with a key, the built in analysis without one.">
           <Select
             ariaLabel="Transcription provider"
             value={settings.transcribeProvider}
@@ -104,7 +114,17 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
             options={transcribeOptions(readiness)}
           />
         </SettingsRow>
+        <SettingsRow title="Style description" body="Who writes the Styles text that covers, remasters and extends of the import start from.">
+          <Select
+            ariaLabel="Style description provider"
+            value={settings.captionProvider}
+            onChange={(captionProvider) => update({ captionProvider })}
+            options={captionOptions(readiness)}
+          />
+        </SettingsRow>
       </SettingsSection>
+
+      <ResearchSection settings={settings} update={update} />
 
       <SettingsSection title="Writing helpers" body="Who writes for you when you press Enhance on the Styles box or Write lyrics on the Lyrics box.">
         <SettingsRow title="Enhance style prompt" body="Turns a few words of style into a full description of the sound.">
