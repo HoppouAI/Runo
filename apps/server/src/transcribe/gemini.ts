@@ -44,7 +44,6 @@ export async function transcribeLyrics({ apiKey, audio, mimeType = "audio/mp3", 
   return { ...data, model };
 }
 
-
 export function formatLyrics(t: Transcript) {
   if (t.instrumental) return "[Instrumental]";
   const blocks = t.sections
@@ -60,4 +59,12 @@ export function formatLyrics(t: Transcript) {
 
 export function hasWords(t: Transcript) {
   return !t.instrumental && t.sections.some((s) => s.lines.some((l) => l.trim()));
+}
+
+export function recognizedTitle(t: Transcript) {
+  if (!t.song.recognized || t.confidence === "low") return "";
+  const title = t.song.title.trim();
+  if (!title) return "";
+  const artist = t.song.artist.trim();
+  return `${artist ? `${artist} - ` : ""}${title}`.slice(0, 120);
 }
