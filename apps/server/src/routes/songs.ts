@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, PeaksQuery, SongPatch, SongQuery, transcriptionProvider, type LyricsTranscript } from "@opensuno/shared";
+import { BulkSongBody, captionWriter, lyricsSearchReady, PeaksQuery, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
@@ -11,6 +11,9 @@ import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { describeAudio } from "../transcribe/caption";
+import { researchLyrics } from "../transcribe/research";
+import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -88,9 +91,41 @@ export function songRoutes(ctx: AppContext) {
     const apiKey = settings.geminiApiKey.trim();
     if (!apiKey) badRequest("Add a Gemini or OpenAI setup in Settings under Integrations first");
     const audio = await toMonoMp3(songMp3Path(id));
-    const t = await transcribeLyrics({ apiKey, audio, hints });
+    const signal = c.req.raw.signal;
+    const research = lyricsSearchReady(settings);
+    const extra = research ? { schema: researchTranscriptSchema, note: researchNote } : {};
+    const t = await transcribeLyrics({ apiKey, audio, hints, signal, ...extra });
     if (!t.instrumental && !hasWords(t)) badRequest("Gemini could not hear any lyrics in this song");
-    return c.json(transcriptResult(t));
+    if (!research) return c.json(transcriptResult(t));
+    const outcome = await researchLyrics({
+      apiKey,
+      baseUrl: settings.searxngUrl,
+      sources: settings.lyricsSearchSources,
+      audio,
+      first: t,
+      fileName: song.title,
+      hints: { title: song.title, duration: song.duration },
+      signal,
+    });
+    return c.json(transcriptResult(outcome.transcript));
+  });
+
+  app.post("/:id/describe", async (c) => {
+    const id = c.req.param("id");
+    const song = ctx.songs.get(id);
+    if (!song) return notFound("song");
+    if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
+    const settings = ctx.settings.get();
+    if (captionWriter(settings) !== "gemini") badRequest("Add a Gemini API key in Settings under Integrations first");
+    const audio = await toMonoMp3(songMp3Path(id));
+    const result = await describeAudio({
+      apiKey: settings.geminiApiKey.trim(),
+      audio,
+      hints: { title: song.title, duration: song.duration, lyrics: song.instrumental ? "" : song.lyrics },
+      signal: c.req.raw.signal,
+    });
+    if (!result.caption) badRequest("Gemini did not describe the sound, try again");
+    return c.json(result satisfies DescribeResult);
   });
 
   app.patch("/:id", async (c) => {
@@ -148,5 +183,6 @@ function transcriptResult(t: TranscribeResult): LyricsTranscript {
     title: t.song.recognized && t.confidence !== "low" ? t.song.title.trim().slice(0, 120) : "",
     confidence: t.confidence,
     model: t.model,
+    source: t.source ?? "",
   };
 }
