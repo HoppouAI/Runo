@@ -8,6 +8,7 @@ export * from "./library";
 export * from "./events";
 export * from "./storage";
 export * from "./transcribe";
+export * from "./research";
 export * from "./assist";
 export * from "./edits";
 export * from "./loras";

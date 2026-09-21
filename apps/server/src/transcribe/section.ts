@@ -47,7 +47,7 @@ function regroup(flat: FlatTranscript): Transcript {
     if (current && current.tag === entry.section) current.lines.push(entry.line);
     else sections.push({ tag: entry.section, lines: [entry.line] });
   }
-  return { song: flat.song, instrumental: flat.instrumental, language: flat.language, confidence: flat.confidence, sections };
+  return { song: flat.song, instrumental: flat.instrumental, language: flat.language, confidence: flat.confidence, sections, lookup: { wanted: false, query: "" } };
 }
 
 export async function sectionTranscript(input: SectionInput): Promise<TranscribeResult> {
@@ -75,7 +75,7 @@ export async function sectionTranscript(input: SectionInput): Promise<Transcribe
 }
 
 function instrumental(listened: string): TranscribeResult {
-  return { song: { recognized: false, title: "", artist: "" }, instrumental: true, language: "", confidence: "medium", sections: [], model: listened };
+  return { song: { recognized: false, title: "", artist: "" }, instrumental: true, language: "", confidence: "medium", sections: [], lookup: { wanted: false, query: "" }, model: listened };
 }
 
 async function sectionOnce(input: SectionInput, request: LocalJsonInput<FlatTranscript>): Promise<{ data: FlatTranscript; model: string } | null> {
