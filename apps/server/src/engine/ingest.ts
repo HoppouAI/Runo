@@ -1,6 +1,6 @@
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, transcriptionProvider, type Job, type ResolvedTranscribeProvider, type Settings, type Song } from "@opensuno/shared";
+import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ResolvedTranscribeProvider, type Settings, type Song } from "@opensuno/shared";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
@@ -14,10 +14,13 @@ import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { describeAudio } from "../transcribe/caption";
+import { researchLyrics } from "../transcribe/research";
+import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { geminiModels } from "../gemini/client";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string } };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer> };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
@@ -90,9 +93,11 @@ export class Ingest {
     this.setSong(songId, { duration, status: "generating" });
     const provider = edit ? null : transcriptionProvider(this.settings.get());
     const transcript = provider && provider !== "engine" ? this.startTranscription(item, duration, provider) : null;
+    const caption = edit ? null : this.startCaption(item, duration);
 
     if (!this.engine.isReady()) await this.engine.start();
     if (!this.engine.isReady()) {
+      await this.applyCaption(item, caption);
       await this.applyTranscript(item, transcript, provider);
       this.setSong(songId, { status: "done", error: "" });
       this.stage(item, "done");
@@ -116,6 +121,7 @@ export class Ingest {
     } finally {
       this.engine.setBusy(false);
     }
+    await this.applyCaption(item, caption);
     await this.applyTranscript(item, transcript, provider);
     this.progress.phase(item.job.id, "save", "Saving the song");
     this.setSong(songId, { status: "done", error: "" });
@@ -128,13 +134,59 @@ export class Ingest {
     const hints = { title: song?.title, duration, caption: song?.caption };
     let pending: Promise<TranscribeResult>;
     if (provider === "whisper") pending = this.transcribeWithWhisper(item, settings, hints);
-    else if (provider === "openai") pending = toMonoMp3(item.sourcePath as string).then((audio) => openaiTranscribe({ settings, local: this.local, audio, hints }));
-    else {
-      const apiKey = settings.geminiApiKey.trim();
-      pending = toMonoMp3(item.sourcePath as string).then((audio) => transcribeLyrics({ apiKey, audio, hints }));
-    }
+    else if (provider === "openai") pending = this.mono(item).then((audio) => openaiTranscribe({ settings, local: this.local, audio, hints }));
+    else pending = this.transcribeWithGemini(item, settings, hints);
     pending.catch(() => undefined);
     return pending;
+  }
+
+  private mono(item: IngestItem): Promise<Buffer> {
+    item.mono ??= toMonoMp3(item.sourcePath as string);
+    return item.mono;
+  }
+
+  private async transcribeWithGemini(item: IngestItem, settings: Settings, hints: { title?: string; duration?: number; caption?: string }): Promise<TranscribeResult> {
+    const apiKey = settings.geminiApiKey.trim();
+    const research = lyricsSearchReady(settings);
+    const audio = await this.mono(item);
+    const extra = research ? { schema: researchTranscriptSchema, note: researchNote } : {};
+    const first = await transcribeLyrics({ apiKey, audio, hints, ...extra });
+    if (!research) return first;
+    const outcome = await researchLyrics({
+      apiKey,
+      baseUrl: settings.searxngUrl,
+      sources: settings.lyricsSearchSources,
+      audio,
+      first,
+      fileName: hints.title ?? "",
+      hints: { title: hints.title, duration: hints.duration },
+      onStage: (detail) => this.progress.phase(item.job.id, "analyze", detail),
+    });
+    if (outcome.note) this.events.toast("info", `Lyric lookup: ${outcome.note}`);
+    return outcome.transcript;
+  }
+
+  private startCaption(item: IngestItem, duration: number): Promise<{ caption: string; model: string }> | null {
+    const settings = this.settings.get();
+    if (captionWriter(settings) !== "gemini") return null;
+    const song = this.songs.get(item.songId);
+    const pending = this.mono(item).then((audio) =>
+      describeAudio({ apiKey: settings.geminiApiKey.trim(), audio, hints: { title: song?.title, duration } }),
+    );
+    pending.catch(() => undefined);
+    return pending;
+  }
+
+  private async applyCaption(item: IngestItem, pending: Promise<{ caption: string; model: string }> | null) {
+    if (!pending) return;
+    this.progress.phase(item.job.id, "analyze", "Describing the sound with Gemini");
+    try {
+      const { caption } = await pending;
+      if (caption) this.setSong(item.songId, { caption });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.events.toast("error", `Kept the engine description, Gemini could not describe the sound: ${message}`);
+    }
   }
 
   private async transcribeWithWhisper(item: IngestItem, settings: Settings, hints: { title?: string; duration?: number; caption?: string }): Promise<TranscribeResult> {
@@ -164,6 +216,7 @@ export class Ingest {
       if (known && transcript.confidence !== "low") patch.title = transcript.song.title.trim().slice(0, 120);
       this.setSong(item.songId, patch);
       if (provider === "gemini" && transcript.model !== geminiModels[0]) this.events.toast("info", `Gemini was busy, transcribed the lyrics with ${transcript.model} instead`);
+      if (transcript.source) this.events.toast("info", `Checked the lyrics against the sheet on ${transcript.source}`);
       if (transcript.confidence === "low") {
         this.events.toast("info", provider === "gemini" ? "Gemini was not sure about some of the lyrics, give them a look" : "The transcription was not sure about some of the lyrics, give them a look");
       }
