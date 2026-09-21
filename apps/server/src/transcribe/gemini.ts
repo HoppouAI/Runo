@@ -21,9 +21,10 @@ export const TranscriptSchema = z.object({
       }),
     )
     .default([]),
+  lookup: z.object({ wanted: z.boolean().default(false), query: z.string().default("") }).prefault({}),
 });
 export type Transcript = z.infer<typeof TranscriptSchema>;
-export type TranscribeResult = Transcript & { model: string };
+export type TranscribeResult = Transcript & { model: string; source?: string };
 
 export type TranscribeInput = {
   apiKey: string;
@@ -31,12 +32,15 @@ export type TranscribeInput = {
   mimeType?: string;
   hints?: { title?: string; duration?: number; caption?: string };
   signal?: AbortSignal;
+  schema?: unknown;
+  note?: string;
 };
 
-export async function transcribeLyrics({ apiKey, audio, mimeType = "audio/mp3", hints = {}, signal }: TranscribeInput): Promise<TranscribeResult> {
+export async function transcribeLyrics({ apiKey, audio, mimeType = "audio/mp3", hints = {}, signal, schema, note }: TranscribeInput): Promise<TranscribeResult> {
   if (audio.length > 18 * 1024 * 1024) throw new GeminiError("The audio is too large to send inline");
-  const parts = [{ inlineData: { mimeType, data: audio.toString("base64") } }, { text: userPrompt(hints) }];
-  const { data, model } = await generateJson({ apiKey, system: systemPrompt, parts, schema: transcriptSchema, signal }, TranscriptSchema);
+  const ask = [userPrompt(hints), note?.trim()].filter(Boolean).join("\n");
+  const parts = [{ inlineData: { mimeType, data: audio.toString("base64") } }, { text: ask }];
+  const { data, model } = await generateJson({ apiKey, system: systemPrompt, parts, schema: schema ?? transcriptSchema, signal }, TranscriptSchema);
   return { ...data, model };
 }
 
