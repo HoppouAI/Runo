@@ -29,18 +29,32 @@ const blockedHosts = ["youtube.com", "youtu.be", "spotify.com", "apple.com", "ti
 
 const junk = /^(advertis|cookie|subscribe|sign in|log in|share|embed|copy|print|report a problem|you might also like|read more|translations?|more on genius|related|comments?|privacy|terms)\b/i;
 
-function score(hit: SearchHit, rank: number) {
+export type SongHint = { title?: string; artist?: string };
+
+function squeeze(text: string) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function mentions(page: string, needle: string) {
+  const target = squeeze(needle);
+  return target.length >= 4 && squeeze(page).includes(target);
+}
+
+function score(hit: SearchHit, rank: number, song?: SongHint) {
   const host = hostOf(hit.url);
   const known = lyricHosts.some((known) => host === known || host.endsWith(`.${known}`)) ? 3 : 0;
   const titled = /\blyric/i.test(`${hit.title} ${hit.url}`) ? 1 : 0;
   const translated = /english-translation|translations?\/|traducci|ubersetzung/i.test(`${hit.title} ${hit.url}`) ? 2.5 : 0;
-  return known + titled - translated - rank * 0.1;
+  const page = `${hit.title} ${hit.url}`;
+  const songHit = song?.title && mentions(page, song.title) ? 4 : 0;
+  const artistHit = song?.artist && mentions(page, song.artist) ? 2 : 0;
+  return known + titled - translated + songHit + artistHit - rank * 0.1;
 }
 
-export function rankCandidates(hits: SearchHit[]) {
+export function rankCandidates(hits: SearchHit[], song?: SongHint) {
   return hits
     .filter((hit) => !blockedHosts.some((bad) => hostOf(hit.url) === bad || hostOf(hit.url).endsWith(`.${bad}`)))
-    .map((hit, rank) => ({ hit, weight: score(hit, rank) }))
+    .map((hit, rank) => ({ hit, weight: score(hit, rank, song) }))
     .sort((a, b) => b.weight - a.weight)
     .map((entry) => entry.hit);
 }
@@ -85,11 +99,11 @@ export function buildQuery(title: string, artist: string, fileName: string) {
   return seed ? `${seed} lyrics` : "";
 }
 
-export type GatherInput = { baseUrl: string; query: string; limit: number; signal?: AbortSignal };
+export type GatherInput = { baseUrl: string; query: string; limit: number; signal?: AbortSignal; song?: SongHint };
 
-export async function gatherSheets({ baseUrl, query, limit, signal }: GatherInput): Promise<{ sheets: LyricSheet[]; hits: SearchHit[] }> {
+export async function gatherSheets({ baseUrl, query, limit, signal, song }: GatherInput): Promise<{ sheets: LyricSheet[]; hits: SearchHit[] }> {
   const hits = await searchWeb(baseUrl, query, signal);
-  const candidates = rankCandidates(hits).slice(0, Math.max(limit * 3, limit + 4));
+  const candidates = rankCandidates(hits, song).slice(0, Math.max(limit * 3, limit + 4));
   const sheets: LyricSheet[] = [];
   for (let at = 0; at < candidates.length && sheets.length < limit; at += 2) {
     const batch = candidates.slice(at, at + 2);

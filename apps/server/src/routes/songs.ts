@@ -10,7 +10,7 @@ import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
-import { formatLyrics, hasWords, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
+import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
@@ -180,7 +180,7 @@ function transcriptResult(t: TranscribeResult): LyricsTranscript {
     lyrics: formatLyrics(t),
     instrumental: t.instrumental,
     language: t.language.slice(0, 8).toLowerCase(),
-    title: t.song.recognized && t.confidence !== "low" ? t.song.title.trim().slice(0, 120) : "",
+    title: recognizedTitle(t),
     confidence: t.confidence,
     model: t.model,
     source: t.source ?? "",
