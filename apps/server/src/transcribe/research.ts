@@ -29,12 +29,14 @@ export async function researchLyrics(input: ResearchInput): Promise<ResearchOutc
   let best = first;
   let note = "";
   const audioPart = { inlineData: { mimeType: input.mimeType ?? "audio/mp3", data: input.audio.toString("base64") } };
+  const song = { title: first.song.title.trim() || input.fileName.trim(), artist: first.song.artist.trim() };
+  const recognized = [song.artist, first.song.title.trim()].filter(Boolean).join(" - ");
 
   for (let round = 0; round < maxRounds && query; round += 1) {
     input.onStage?.(round === 0 ? `Searching the web for "${query}"` : `Trying another search for "${query}"`);
     let sheets;
     try {
-      sheets = (await gatherSheets({ baseUrl: input.baseUrl, query, limit: input.sources, signal: input.signal })).sheets;
+      sheets = (await gatherSheets({ baseUrl: input.baseUrl, query, limit: input.sources, signal: input.signal, song })).sheets;
     } catch (err) {
       return { transcript: best, note: err instanceof Error ? err.message : String(err) };
     }
@@ -43,7 +45,7 @@ export async function researchLyrics(input: ResearchInput): Promise<ResearchOutc
       break;
     }
     input.onStage?.(`Checking ${sheets.length === 1 ? "the sheet" : `${sheets.length} sheets`} against the recording`);
-    const parts = [audioPart, { text: reconcileUser(formatLyrics(best), sheets, input.hints) }];
+    const parts = [audioPart, { text: reconcileUser(formatLyrics(best), sheets, { ...input.hints, recognized }) }];
     const { data, model } = await generateJson(
       { apiKey: input.apiKey, system: reconcileSystem, parts, schema: reconcileSchema, signal: input.signal },
       ReconcileAnswer,
