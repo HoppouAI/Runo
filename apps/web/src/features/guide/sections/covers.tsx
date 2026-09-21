@@ -24,7 +24,7 @@ export function CoversSection() {
           The attached card shows the waveform, a play button and a mode picker. While an upload is still importing the card says what it is doing (Converting the audio, Encoding for the engine, Listening for style and lyrics) and Create waits.
         </P>
         <Note kind="info" title="Uploads and lyrics">
-          Pick who listens under <Path parts={["Settings", "Integrations", "Transcription"]} />. Without a key or Whisper the engine guesses the lyrics of an upload and it is usually wrong. A Gemini key transcribes properly and recognized songs get their real title, Whisper and OpenAI do it without a Gemini key. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
+          Pick who listens under <Path parts={["Settings", "Integrations", "Imported songs"]} />. Without a key or Whisper the engine guesses the lyrics of an upload and it is usually wrong. A Gemini key transcribes properly and recognized songs get their real title, Whisper and OpenAI do it without a Gemini key. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
         </Note>
       </GuideSection>
 
