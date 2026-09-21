@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateRequestInput, Job, LyricsTranscript, Progress, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
+import type { CreateRequestInput, DescribeResult, Job, LyricsTranscript, Progress, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
 import { api, qs } from "@/lib/api";
 
 export const songKeys = {
@@ -83,6 +83,12 @@ export function usePatchSong() {
 export function useTranscribeSong() {
   return useMutation({
     mutationFn: (id: string) => api.post<LyricsTranscript>(`/songs/${id}/transcribe`),
+  });
+}
+
+export function useDescribeSong() {
+  return useMutation({
+    mutationFn: (id: string) => api.post<DescribeResult>(`/songs/${id}/describe`),
   });
 }
 
