@@ -6,6 +6,7 @@ Status: early development. See [ROADMAP.md](ROADMAP.md) for what is done and wha
 
 ## What it does
 - Create songs from a description or from your own lyrics and style tags
+- Import any song from a file or a YouTube link, with its lyrics and style description written for you
 - Covers, extensions, section replacement and remasters of any song in your library
 - Quick edits: crop, remove a section, reverse, speed, fades
 - Library with workspaces, playlists, likes, search and trash
@@ -51,6 +52,24 @@ cd acestep.cpp
 ./buildcuda.sh             # or buildvulkan.sh, buildcpu.sh, buildall.sh
 ```
 Everything lands in `build/`, point `OPENSUNO_ENGINE` at it. Upstream has more build scripts and options, see their README.
+
+## Importing songs
+
+Drop an audio file anywhere in the app, or paste a YouTube link, and the song lands in your library with its lyrics, style description, tempo and key filled in. Who does that listening is up to you, under `Settings`, `Integrations`, `Imported songs`.
+
+Lyrics come from the built in engine analysis, from Gemini, from Whisper on your own machine, or from OpenAI. The engine's own guess is rough and often wrong about the words, so a Gemini key or Whisper is worth setting up. You can rerun it on anything already in your library with `Retranscribe` in Song Details.
+
+The style description is the text that covers, remasters and extends of that song start from, so a vague one hurts everything you build on top of it. Set `Style description` to Gemini and it listens to the file and writes a real style prompt instead of the engine's guess, which is frequently wrong about the vocal and the instruments. `Redescribe` in Song Details rewrites it for a song you already have.
+
+### Lyric lookup
+
+Transcribing by ear gets a lot right and a few words wrong, usually the exact ones you would want to be right. Turn on `Lyric lookup` and Gemini also searches the web for the published lyric sheet while it listens: it picks the search itself, reads the best few pages, and uses them to fix words it could not make out and to get spellings, names and section order right. If the first search brings back the wrong song, it rewrites the query and tries once more.
+
+What is actually sung always wins. A sheet is one particular release, and an upload is often a cover, a live take, an edit, a sped up rip or a parody, so lines the recording changed stay as they are sung and verses the recording does not perform stay out. When nothing matches, it keeps what it heard and says so.
+
+It searches through your own [SearXNG](https://github.com/searxng/searxng) instance, so the searching stays yours. Open `Settings`, `Integrations`, `Lyric lookup`, switch it on, and paste the address of your instance, for example `http://127.0.0.1:8888`. Press `Test` to check it answers. SearXNG needs its JSON output enabled: open its `settings.yml`, add `json` to the `formats` list under `search`, and restart it. `Sheets to read` sets how many lyric pages it opens per search.
+
+It costs one extra Gemini call per import, and it runs on `Retranscribe` too. Turn it off if you would rather trust the ear alone.
 
 ## Development
 - `pnpm dev` runs the API server and the Vite dev server together

@@ -69,7 +69,8 @@ export function LibrarySection() {
             { term: "Title, Styles, Lyrics", body: "Free text. Styles is what a Remaster or Extend reads when you leave the Create box empty." },
             { term: "Instrumental", body: "Marks the song as having no vocals. Voices cannot be made from instrumentals." },
             { term: "Tempo, Key, Time sig, Language", body: "Musical metadata. Uploads get these from the engine's analysis, generated songs from the composer. Fix them if the analysis was off before covering." },
-            { term: <Ui>Retranscribe</Ui>, body: "Listens to the song again with the transcription provider from Settings, Integrations and rewrites the lyrics box. Review the result, then Save." },
+            { term: <Ui>Retranscribe</Ui>, body: "Listens to the song again with the transcription provider from Settings, Integrations and rewrites the lyrics box. With Lyric lookup on it also checks a published lyric sheet from the web against the recording. Review the result, then Save." },
+            { term: <Ui>Redescribe</Ui>, body: "Listens to the song again and rewrites the Styles box. Needs Style description set to Gemini under Settings, Integrations. Useful when the engine's own description of an import is vague or wrong. Review the result, then Save." },
           ]}
         />
       </GuideSection>

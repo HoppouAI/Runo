@@ -34,9 +34,10 @@ export function SettingsSection() {
 
       <GuideSection title="Integrations" body="Who listens and who writes, plus optional outside services. Nothing here is required.">
         <P>
-          The <Ui>Transcription</Ui> row picks who listens to imported songs and writes down their lyrics. The <Ui>Writing helpers</Ui>
-          rows pick who does the writing when you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics
-          box.
+          The <Ui>Imported songs</Ui> rows pick who listens to songs you upload and who writes down their lyrics and their style
+          description. <Ui>Lyric lookup</Ui> under it lets Gemini search your own SearXNG for a published lyric sheet while it
+          transcribes. The <Ui>Writing helpers</Ui> rows pick who does the writing when you press <Ui>Enhance</Ui> on the Styles
+          box or the sparkle button on the Lyrics box.
         </P>
         <Terms
           rows={[
@@ -45,6 +46,8 @@ export function SettingsSection() {
             { term: "OpenAI", body: "Runs the helpers with an official OpenAI key, or on your own OpenAI compatible server like LM Studio, Ollama or llama.cpp. Also transcribes uploads when you pick it under Transcription, with whisper-1 by default. Follows requests closely." },
             { term: "Local LLM", body: "Runs a language model right on your machine, nothing leaves your computer. Follows requests closely like Gemini. Pick one of the model cards and a quality, the file downloads into its own models folder next to the engine models, then loads onto your GPU the first time a helper needs it and frees its memory when a song renders or after five minutes idle. A helper refuses to run while a song is queued or rendering, so the two never share the memory." },
             { term: "Transcription providers", body: "Automatic keeps the usual behavior, Gemini with a key saved below and the built in analysis without one. The built in analysis alone is rough and often wrong about the words. Whisper runs the Whisper model on your machine, or a server that speaks the OpenAI transcription API. OpenAI sends the audio to OpenAI's cloud or your own server. The heard lines are always organized into sections by the Local LLM model card. A song render waits for a running transcription to finish before it starts." },
+            { term: "Style description", body: "Who writes the Styles text for an import. The built in analysis is the engine's own listen and is often vague or plain wrong about the instruments. Gemini listens to the file and writes a proper style prompt instead, in the same shape the Enhance button produces. Also powers Redescribe in Song Details." },
+            { term: "Lyric lookup", body: "Gemini searches your own SearXNG instance for a published lyric sheet, opens the best few pages and checks them against the recording while it transcribes. What is actually sung always wins, so covers, live takes, edits and parodies keep their real words and a sheet only fills in words that were hard to make out. If the first search brings back the wrong song it rewrites the query and tries once more. Needs the toggle on, a Gemini key and the address of a SearXNG whose JSON output is switched on. Costs one extra Gemini call per import, and it runs on Retranscribe too." },
             { term: "Whisper", body: "Turbo is the default, a 1.6 GB download that handles singing and many languages well. Small is fine for clean recordings. The voice activity detector rides along with either download and keeps the transcription from inventing lines in instrumental parts. Or point at your own server that speaks the OpenAI transcription API, like speaches, faster-whisper-server or Groq: save the address, an optional key and the model." },
             { term: "Gemini key", body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, with the real title when the song is recognised. Also powers Retranscribe in Song Details. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent." },
           ]}
