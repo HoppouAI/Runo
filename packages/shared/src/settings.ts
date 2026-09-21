@@ -3,6 +3,7 @@ import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
 import { Solver } from "./ace";
 import { AssistProvider } from "./assist";
 import { TranscribeProvider } from "./transcribe";
+import { CaptionProvider } from "./research";
 import { Yue2Cot } from "./yue2";
 
 export const Yue2Settings = z.object({
@@ -43,6 +44,10 @@ export const Settings = z.object({
   autoStartEngine: z.boolean().default(true),
   geminiApiKey: z.string().max(200).default(""),
   transcribeProvider: TranscribeProvider.default("auto"),
+  captionProvider: CaptionProvider.default("engine"),
+  lyricsSearch: z.boolean().default(false),
+  searxngUrl: z.string().max(300).default(""),
+  lyricsSearchSources: z.number().int().min(1).max(5).default(3),
   whisperModel: z.string().max(64).default("large-v3-turbo"),
   enhanceProvider: AssistProvider.default("engine"),
   lyricsProvider: AssistProvider.default("engine"),
@@ -78,6 +83,10 @@ export const SettingsPatch = z.object({
   autoStartEngine: z.boolean(),
   geminiApiKey: z.string().max(200),
   transcribeProvider: TranscribeProvider,
+  captionProvider: CaptionProvider,
+  lyricsSearch: z.boolean(),
+  searxngUrl: z.string().max(300),
+  lyricsSearchSources: z.number().int().min(1).max(5),
   whisperModel: z.string().max(64),
   enhanceProvider: AssistProvider,
   lyricsProvider: AssistProvider,

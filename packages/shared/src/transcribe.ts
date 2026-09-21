@@ -8,6 +8,7 @@ export type LyricsTranscript = {
   title: string;
   confidence: "high" | "medium" | "low";
   model: string;
+  source: string;
 };
 
 export const TranscribeProvider = z.enum(["auto", "engine", "gemini", "whisper", "openai"]);

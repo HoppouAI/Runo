@@ -17,6 +17,7 @@ import { styleRoutes } from "./styles";
 import { editRoutes } from "./edits";
 import { loraRoutes } from "./loras";
 import { youtubeRoutes } from "./youtube";
+import { researchRoutes } from "./research";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -35,6 +36,7 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/voices", voiceRoutes(ctx));
   api.route("/storage", storageRoutes(ctx));
   api.route("/assist", assistRoutes(ctx));
+  api.route("/research", researchRoutes());
   api.route("/styles", styleRoutes(ctx));
   api.route("/edits", editRoutes(ctx));
   api.route("/loras", loraRoutes(ctx));
