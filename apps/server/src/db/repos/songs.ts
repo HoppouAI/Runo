@@ -160,8 +160,12 @@ export class SongsRepo {
     }
     where.push(...flagClauses(query, params));
     if (query.search.trim()) {
-      where.push("(title LIKE $search OR caption LIKE $search OR lyrics LIKE $search)");
-      params.search = `%${query.search.trim()}%`;
+      const terms = query.search.trim().split(/\s+/).slice(0, 8);
+      terms.forEach((term, at) => {
+        const key = `search${at}`;
+        where.push(`(title LIKE $${key} ESCAPE '\\' OR caption LIKE $${key} ESCAPE '\\' OR lyrics LIKE $${key} ESCAPE '\\')`);
+        params[key] = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+      });
     }
     let from = "songs";
     if (query.playlistId) {
