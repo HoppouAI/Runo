@@ -1,11 +1,12 @@
 import { rmSync } from "node:fs";
-import { loraDisplayName, type Lora } from "@opensuno/shared";
+import { loraDisplayName, type Lora, type LoraMergeRequest } from "@opensuno/shared";
 import { config } from "../config";
 import type { LorasRepo } from "../db/repos/loras";
 import type { EngineSupervisor } from "../engine/supervisor";
 import type { Downloader } from "../setup/downloads";
 import { importUpload } from "./import";
 import { planLoraDownloads } from "./fetch";
+import { findUv, mergeLoras } from "./merge";
 import { scanLoras, type ScannedLora } from "./scan";
 
 export class LoraService {
@@ -83,5 +84,17 @@ export class LoraService {
     this.downloader.clearFinished();
     this.downloader.enqueue(items);
     return items;
+  }
+
+  canMerge() {
+    return !!findUv();
+  }
+
+  async merge(req: LoraMergeRequest) {
+    const result = await mergeLoras(req, (id) => this.find(id));
+    this.repo.ensure(result.id, loraDisplayName(result.id));
+    this.repo.update(result.id, { notes: `Merged from ${req.inputs.map((i) => loraDisplayName(i.id)).join(", ")}` });
+    this.engine.modelsChanged();
+    return result;
   }
 }

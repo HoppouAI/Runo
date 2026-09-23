@@ -54,3 +54,32 @@ export type LoraPick = z.infer<typeof LoraPick>;
 export function loraDisplayName(id: string) {
   return id.replace(/\.safetensors$/i, "");
 }
+
+export const mergeModes = ["concat", "svd"] as const;
+export const LoraMergeMode = z.enum(mergeModes);
+export type LoraMergeMode = z.infer<typeof LoraMergeMode>;
+
+export const mergeWeightMax = 200;
+
+export const LoraMergePart = z.object({
+  id: z.string().min(1),
+  weight: z.number().int().min(0).max(mergeWeightMax).default(100),
+});
+export type LoraMergePart = z.infer<typeof LoraMergePart>;
+
+export const LoraMergeRequest = z.object({
+  name: z.string().trim().min(1).max(80),
+  inputs: z.array(LoraMergePart).min(2).max(6),
+  mode: LoraMergeMode.default("concat"),
+  rank: z.number().int().min(1).max(512).nullable().default(null),
+});
+export type LoraMergeRequest = z.infer<typeof LoraMergeRequest>;
+
+export const LoraMergeResult = z.object({
+  id: z.string(),
+  modules: z.number().int(),
+  rank: z.number().int(),
+  skipped: z.array(z.string()).default([]),
+  skippedCount: z.number().int().default(0),
+});
+export type LoraMergeResult = z.infer<typeof LoraMergeResult>;

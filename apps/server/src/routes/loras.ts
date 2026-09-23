@@ -4,7 +4,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { LoraFetchRequest, LoraPatch, type LoraList } from "@opensuno/shared";
+import { LoraFetchRequest, LoraMergeRequest, LoraPatch, type LoraList } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { paths } from "../config";
 import { newId } from "../db/database";
@@ -48,6 +48,20 @@ export function loraRoutes(ctx: AppContext) {
     try {
       const items = await ctx.loras.fetch(body.source);
       return c.json({ items }, 202);
+    } catch (err) {
+      if (err instanceof LoraImportError) return badRequest(err.message);
+      throw err;
+    }
+  });
+
+  app.get("/merge", (c) => c.json({ available: ctx.loras.canMerge() }));
+
+  app.post("/merge", async (c) => {
+    const body = await parseBody(c, LoraMergeRequest);
+    if (new Set(body.inputs.map((i) => i.id)).size !== body.inputs.length) return badRequest("Pick a different LoRA for each slot");
+    try {
+      const result = await ctx.loras.merge(body);
+      return c.json({ ...result, ...listing() }, 201);
     } catch (err) {
       if (err instanceof LoraImportError) return badRequest(err.message);
       throw err;
