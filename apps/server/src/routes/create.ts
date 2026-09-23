@@ -6,7 +6,7 @@ import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
 import { hasSongAudio, readLatent, readVoiceRef } from "../audio/files";
 import { buildTimbreReference } from "../engine/timbre";
-import { resolveInstalledModel } from "../setup/manifest";
+import { bakedModel, resolveInstalledModel } from "../setup/manifest";
 import type { AudioParts } from "../engine/client";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
@@ -122,7 +122,16 @@ export function createRoutes(ctx: AppContext) {
 function resolvePlanModels(ctx: AppContext, plan: Plan): Plan {
   const synth = resolveInstalledModel(String(plan.base.synth_model));
   const lm = resolveInstalledModel(String(plan.base.lm_model));
-  if (synth === plan.base.synth_model && lm === plan.base.lm_model) return plan;
-  ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
-  return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
+  if (synth !== plan.base.synth_model || lm !== plan.base.lm_model) {
+    ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
+    plan = { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
+  }
+  return withBakedLora(plan);
+}
+
+function withBakedLora(plan: Plan): Plan {
+  const { adapter, adapter_scale, ...base } = plan.base;
+  if (!adapter || adapter_scale !== 1) return plan;
+  const baked = bakedModel(String(base.synth_model), String(adapter));
+  return baked ? { ...plan, base: { ...base, synth_model: baked } } : plan;
 }

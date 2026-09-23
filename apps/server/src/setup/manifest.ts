@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import {
   aceTiers,
   assistFileName,
@@ -192,4 +192,13 @@ export function resolveInstalledModel(file: string) {
   if (installed.length === 0) return file;
   const lower = installed.filter((quality) => rank(quality) <= rank(wanted));
   return `${family}-${lower.length > 0 ? lower[lower.length - 1] : installed[0]}.gguf`;
+}
+
+export function bakedModel(synth: string, adapter: string) {
+  const match = synth.match(/^(.+)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)\.gguf$/);
+  if (!match) return null;
+  const stem = basename(adapter.replaceAll("\\", "/"), ".safetensors");
+  if (!stem) return null;
+  const file = resolveInstalledModel(`${match[1]}+${stem}-${match[2]}.gguf`);
+  return existsSync(resolve(config.modelsDir, file)) ? file : null;
 }
