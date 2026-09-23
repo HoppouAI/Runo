@@ -7,6 +7,7 @@ import { lmOptions, QualityChips } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
+import { VaeSection } from "./vae-section";
 import { Yue2Models } from "./yue2-models";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
@@ -53,7 +54,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ modelTier: d.modelTier, lmSize: d.lmSize, modelQuality: d.modelQuality, lmQuality: d.lmQuality });
+    update({ modelTier: d.modelTier, lmSize: d.lmSize, modelQuality: d.modelQuality, lmQuality: d.lmQuality, vaeModel: d.vaeModel });
     toast.success("Reset models to default");
   };
 
@@ -150,6 +151,8 @@ export function ModelsTab({ settings, update, pending }: Props) {
         </div>
       </section>
 
+      <VaeSection settings={settings} update={update} />
+
       <Yue2Models settings={settings} update={update} />
 
       {hasDownloads && (
@@ -195,7 +198,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
       <ResetButton
         title="Reset model selections?"
-        description="This resets the sound model, composer size and both qualities back to default values."
+        description="This resets the sound model, composer size, both qualities and the decoder back to default values."
         onReset={reset}
         disabled={pending}
       />

@@ -1,0 +1,52 @@
+import { vaeFile, type Settings } from "@opensuno/shared";
+import { useEngineStatus } from "@/features/engine/use-engine";
+import { ModelCard } from "./model-card";
+
+type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
+
+const original = `${vaeFile}.gguf`;
+
+function vaeTitle(file: string) {
+  if (file === original) return "Original";
+  const name = file.replace(/\.gguf$/i, "").replace(/-(BF16|F16|F32|Q8_0)$/i, "");
+  return name.toLowerCase() === "scragvae" ? "ScragVAE" : name;
+}
+
+function vaeBlurb(file: string) {
+  if (file === original) return "The decoder ACE-Step ships with";
+  if (/scrag/i.test(file)) return "Community retrained decoder, aims for brighter highs and crisper transients";
+  return "Extra decoder found in your models folder";
+}
+
+export function VaeSection({ settings, update }: Props) {
+  const { data } = useEngineStatus();
+  const found = data?.models.vae ?? [];
+  const current = settings.vaeModel || original;
+  const files = [original, ...found.filter((f) => f !== original)];
+  if (!files.includes(current)) files.push(current);
+  if (files.length < 2) return null;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <h2 className="text-base font-medium text-foreground-primary">Decoder</h2>
+        <p className="text-xs text-foreground-tertiary">
+          Turns what the sound model makes into actual audio. Every model and LoRA works with any decoder, so you can swap freely and compare.
+        </p>
+      </header>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {files.map((file) => (
+          <ModelCard
+            key={file}
+            title={vaeTitle(file)}
+            blurb={vaeBlurb(file)}
+            meta={file}
+            selected={current === file}
+            installed={file === original || found.includes(file)}
+            onClick={() => update({ vaeModel: file === original ? "" : file })}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}

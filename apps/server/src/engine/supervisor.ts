@@ -1,4 +1,6 @@
-import type { EngineStatus, GpuBackend } from "@opensuno/shared";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { vaeFile, type EngineStatus, type GpuBackend } from "@opensuno/shared";
 import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
@@ -35,8 +37,13 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     private progress: ProgressTracker,
   ) {
     super(events, ring, "engine.log", "the engine");
-    this.client = new AceClient(`http://127.0.0.1:${config.enginePort}`);
+    this.client = new AceClient(`http://127.0.0.1:${config.enginePort}`, () => this.vaeModel());
     this.refreshInstallState();
+  }
+
+  vaeModel() {
+    const picked = this.settings.get().vaeModel;
+    return picked && existsSync(resolve(config.modelsDir, picked)) ? picked : `${vaeFile}.gguf`;
   }
 
   status(): EngineStatus {
