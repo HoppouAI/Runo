@@ -5,6 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSongs } from "@/features/songs/use-songs";
+import { useDebounced } from "@/lib/use-debounced";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string };
 
@@ -12,7 +13,8 @@ const kindLabel: Partial<Record<Song["kind"], string>> = { upload: "Upload", cov
 
 export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description = "Pick the song you want to cover, extend or edit." }: Props) {
   const [search, setSearch] = useState("");
-  const songs = useSongs({ search, sort: "newest", pageSize: 100 });
+  const query = useDebounced(search, search.trim() ? 180 : 0);
+  const songs = useSongs({ search: query, sort: "newest", pageSize: 100 });
   const items = (songs.data?.items ?? []).filter((s) => s.status === "done" && s.hasLatent);
 
   return (
