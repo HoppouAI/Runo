@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
@@ -15,7 +15,7 @@ import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 
-type Props = { song: Song; queue: Song[] };
+type Props = { song: Song; queue: Song[] | (() => Song[]) };
 
 const statusLabel: Record<Song["status"], string> = {
   queued: "Waiting in line",
@@ -50,10 +50,11 @@ const kindLabel: Partial<Record<Song["kind"], string>> = {
 
 const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", yue2: "yue2" };
 
-export function SongRow({ song, queue }: Props) {
+export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) {
   const navigate = useNavigate();
+  const queue = () => (typeof queueProp === "function" ? queueProp() : queueProp);
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
-  const playing = usePlayer((s) => s.playing);
+  const isPlaying = usePlayer((s) => s.playing && s.queue[s.index]?.id === song.id);
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
   const selected = useSelection((s) => s.ids.includes(song.id));
@@ -67,27 +68,26 @@ export function SongRow({ song, queue }: Props) {
   const [draft, setDraft] = useState(song.title);
   const ready = song.status === "done";
   const busy = !ready && song.status !== "failed" && song.status !== "cancelled";
-  const isPlaying = current && playing;
   const unplayed = ready && song.playCount === 0;
 
   const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, input, label, [role=menu]")) return;
     if (e.shiftKey && anySelected) {
-      rangeTo(song.id, queue.map((s) => s.id));
+      rangeTo(song.id, queue().map((s) => s.id));
       return;
     }
     showDetails(song);
   };
 
   const onSelectClick = (e: MouseEvent<HTMLInputElement>) => {
-    if (e.shiftKey) rangeTo(song.id, queue.map((s) => s.id));
+    if (e.shiftKey) rangeTo(song.id, queue().map((s) => s.id));
     else toggleSelected(song.id);
   };
 
   const onPlay = () => {
     if (!ready) return;
     if (current) toggle();
-    else play(song, queue.filter((s) => s.status === "done"));
+    else play(song, queue().filter((s) => s.status === "done"));
   };
 
   const commitTitle = () => {
@@ -115,7 +115,7 @@ export function SongRow({ song, queue }: Props) {
       <ContextMenu.Trigger
         role="group"
         aria-label={song.title}
-        className={cn("group flex h-27.5 items-center justify-between gap-4 rounded-[1.25rem] p-3 transition-colors hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", (current || inDetails) && "bg-background-fog-thin", song.disliked && "opacity-60")}
+        className={cn("group flex h-27.5 shrink-0 items-center justify-between gap-4 rounded-[1.25rem] p-3 transition-colors [contain-intrinsic-size:auto_110px] [content-visibility:auto] hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", (current || inDetails) && "bg-background-fog-thin", song.disliked && "opacity-60")}
         onClick={onRowClick}
         onDoubleClick={onPlay}
         onMouseDown={(e) => e.shiftKey && e.preventDefault()}
@@ -185,7 +185,7 @@ export function SongRow({ song, queue }: Props) {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !song.hasLatent} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100">
+        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !song.hasLatent} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40">
           <Wand2 size={16} strokeWidth={1.75} />
           Remix
         </Button>
@@ -194,4 +194,4 @@ export function SongRow({ song, queue }: Props) {
       </ContextMenu.Trigger>
     </ContextMenu.Root>
   );
-}
+});
