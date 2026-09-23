@@ -10,7 +10,7 @@ import { useSongs, useWorkspaces } from "@/features/songs/use-songs";
 import { useBulkSongs } from "./use-playlists";
 
 export function LibrarySongs({ trash = false }: { trash?: boolean }) {
-  const { state, update, setPage } = useSongListState(trash ? { filter: "trash", hideDisliked: false } : {});
+  const { state, extra, update, setPage, loadMore } = useSongListState(trash ? { filter: "trash", hideDisliked: false } : {});
   const workspaces = useWorkspaces();
   const [workspaceId, setWorkspaceId] = useState("all");
   const query = { ...state, workspaceId: workspaceId === "all" ? undefined : workspaceId, pageSize: 50 };
@@ -34,12 +34,14 @@ export function LibrarySongs({ trash = false }: { trash?: boolean }) {
           </Button>
         </div>
       )}
-      <SongToolbar state={state} onChange={update} onPage={setPage} quickFilters={trash ? [] : undefined} placeholder={trash ? "Search the trash" : "Search"}>
+      <SongToolbar state={state} onChange={update} onPage={setPage} shownPage={state.page + extra} quickFilters={trash ? [] : undefined} placeholder={trash ? "Search the trash" : "Search"}>
         <Select ariaLabel="Workspace" variant="standard" value={workspaceId} onChange={setWorkspaceId} options={workspaceOptions} icon={<Folder />} />
       </SongToolbar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SongList
           query={query}
+          extra={extra}
+          onLoadMore={loadMore}
           emptyTitle={trash ? "The trash is empty" : "No songs yet"}
           emptyBody={trash ? "Songs you move to the trash show up here." : "Head to Create and make something."}
           onPageOverflow={() => setPage(1)}

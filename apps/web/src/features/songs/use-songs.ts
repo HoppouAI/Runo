@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CreateRequestInput, DescribeResult, Job, LyricsTranscript, Progress, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
 import { api, qs } from "@/lib/api";
 
@@ -21,6 +21,17 @@ export function useSongs(query: Partial<SongQuery>) {
     queryFn: () => api.get<SongPage>(`/songs${qs(query as Record<string, string | number | boolean | undefined>)}`),
     placeholderData: (prev) => prev,
     refetchInterval: (q) => (q.state.data?.items.some((s) => !settled.has(s.status)) ? 3000 : false),
+  });
+}
+
+export function useSongFeed(query: Partial<SongQuery>) {
+  return useInfiniteQuery({
+    queryKey: ["songs", "feed", query] as const,
+    queryFn: ({ pageParam }) => api.get<SongPage>(`/songs${qs({ ...(query as Record<string, string | number | boolean | undefined>), page: pageParam })}`),
+    initialPageParam: query.page ?? 1,
+    getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => (q.state.data?.pages.some((p) => p.items.some((s) => !settled.has(s.status))) ? 3000 : false),
   });
 }
 
