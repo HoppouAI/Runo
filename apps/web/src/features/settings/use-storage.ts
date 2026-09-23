@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { StorageFolderKey, StorageReport } from "@opensuno/shared";
+import type { LocationKey, LocationsPatch, StorageFolderKey, StorageLocation, StorageReport } from "@opensuno/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 
@@ -23,6 +23,23 @@ export function useClearStorage() {
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : String(err));
+    },
+  });
+}
+
+export const locationKeys = { all: ["storage", "locations"] as const };
+
+export function useLocations() {
+  return useQuery({ queryKey: locationKeys.all, queryFn: () => api.get<StorageLocation[]>("/storage/locations") });
+}
+
+export function useSaveLocations() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: LocationsPatch) => api.put<{ locations: StorageLocation[]; changed: LocationKey[] }>("/storage/locations", patch),
+    onSuccess: (res) => {
+      client.setQueryData(locationKeys.all, res.locations);
+      for (const key of [["storage"], ["setup"], ["loras"], ["engine"]]) void client.invalidateQueries({ queryKey: key });
     },
   });
 }

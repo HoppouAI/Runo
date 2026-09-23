@@ -1,14 +1,15 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { ClearStorageRequest, type StorageFolder, type StorageFolderKey, type StorageReport } from "@opensuno/shared";
+import { ClearStorageRequest, LocationsPatch, type StorageFolder, type StorageFolderKey, type StorageReport } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { config, paths } from "../config";
-import { badRequest } from "./validate";
+import { applyLocations, listLocations, LocationError } from "../setup/locations";
+import { badRequest, parseBody } from "./validate";
 
 type FolderSpec = Omit<StorageFolder, "bytes" | "files">;
 
-const folders: FolderSpec[] = [
+const folderSpecs = (): FolderSpec[] => [
   { key: "songs", label: "Songs", body: "Playback mp3s and the latents that make songs editable", path: paths.songs, clearable: false },
   { key: "uploads", label: "Uploads", body: "Original files you added, kept until the import finishes", path: paths.uploads, clearable: true },
   { key: "voices", label: "Voices", body: "Saved singer references", path: paths.voices, clearable: false },
@@ -70,7 +71,7 @@ export function storageRoutes(ctx: AppContext) {
   const app = new Hono();
 
   app.get("/", async (c) => {
-    const measured = await Promise.all(folders.map(async (f) => ({ ...f, ...(await measure(f.path)) })));
+    const measured = await Promise.all(folderSpecs().map(async (f) => ({ ...f, ...(await measure(f.path)) })));
     const report: StorageReport = {
       dataDir: config.dataDir,
       modelsDir: config.modelsDir,
@@ -85,12 +86,28 @@ export function storageRoutes(ctx: AppContext) {
     const parsed = ClearStorageRequest.safeParse(body);
     if (!parsed.success) badRequest("key is required");
     const key: StorageFolderKey = parsed.data.key;
-    const spec = folders.find((f) => f.key === key);
+    const spec = folderSpecs().find((f) => f.key === key);
     if (!spec || !spec.clearable) badRequest("That folder cannot be cleared");
     if (key === "uploads" && ctx.jobs.active().length > 0) badRequest("Wait for the running import to finish first");
     if (key === "logs") await Promise.all([ctx.engine.closeLogFile(), ctx.yue2.closeLogFile()]);
     const removed = await clearFolder(spec.path);
     return c.json({ ok: true, removed });
+  });
+
+  app.get("/locations", (c) => c.json(listLocations()));
+
+  app.put("/locations", async (c) => {
+    const patch = await parseBody(c, LocationsPatch);
+    let changed;
+    try {
+      ({ changed } = applyLocations(patch));
+    } catch (err) {
+      if (err instanceof LocationError) badRequest(err.message);
+      throw err;
+    }
+    if (changed.some((k) => k === "models" || k === "adapters")) ctx.engine.modelsChanged();
+    if (changed.includes("models")) ctx.yue2.modelsChanged();
+    return c.json({ locations: listLocations(), changed });
   });
 
   return app;
