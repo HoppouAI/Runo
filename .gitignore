@@ -16,3 +16,4 @@ adapters/
 Thumbs.db
 result
 result-*
+__pycache__/
