@@ -22,3 +22,21 @@ export type StorageReport = {
 
 export const ClearStorageRequest = z.object({ key: StorageFolderKey });
 export type ClearStorageRequest = z.infer<typeof ClearStorageRequest>;
+
+export const locationKeys = ["models", "adapters", "assist", "whisper"] as const;
+export const LocationKey = z.enum(locationKeys);
+export type LocationKey = z.infer<typeof LocationKey>;
+
+export type StorageLocation = {
+  key: LocationKey;
+  label: string;
+  body: string;
+  path: string;
+  defaultPath: string;
+  custom: boolean;
+  locked: boolean;
+};
+
+const locationPath = z.string().trim().max(400).optional();
+export const LocationsPatch = z.object({ models: locationPath, adapters: locationPath, assist: locationPath, whisper: locationPath });
+export type LocationsPatch = z.infer<typeof LocationsPatch>;
