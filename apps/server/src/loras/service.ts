@@ -93,7 +93,8 @@ export class LoraService {
   async merge(req: LoraMergeRequest) {
     const result = await mergeLoras(req, (id) => this.find(id));
     this.repo.ensure(result.id, loraDisplayName(result.id));
-    this.repo.update(result.id, { notes: `Merged from ${req.inputs.map((i) => loraDisplayName(i.id)).join(", ")}` });
+    const recipe = req.inputs.map((i) => `${loraDisplayName(i.id)} at ${i.weight}%`).join(" + ");
+    this.repo.update(result.id, { notes: `${req.mode === "svd" ? "Compressed" : "Stacked"} merge of ${recipe}` });
     this.engine.modelsChanged();
     return result;
   }
