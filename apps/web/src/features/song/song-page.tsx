@@ -7,12 +7,12 @@ import { EmptyState } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
-import { useCreateStore } from "@/features/create/create-store";
 import { SongMenu } from "@/features/songs/song-menu";
 import { SongRow } from "@/features/songs/song-row";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { StemsList, stemsOf } from "@/features/stems/stems-list";
 import { SongMeta } from "./song-meta";
+import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of", edit: "Edit of", stem: "Stem of", layer: "Layered on" };
 
@@ -21,7 +21,6 @@ export function SongPage() {
   const navigate = useNavigate();
   const detail = useSong(id);
   const patch = usePatchSong();
-  const attachAudio = useCreateStore((s) => s.attachAudio);
   const current = usePlayer((s) => s.queue[s.index]?.id === id);
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
@@ -53,7 +52,7 @@ export function SongPage() {
     if (e.key === "Escape") setEditing(false);
   };
   const remix = () => {
-    attachAudio(song, "cover");
+    guardedAttach(song, "cover");
     void navigate("/create");
   };
 
