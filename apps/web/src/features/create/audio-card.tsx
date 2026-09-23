@@ -58,8 +58,10 @@ export function AudioCard() {
   const peaks = useSongPeaks(audio?.songId ?? null, !!song && song.status === "done");
   const current = usePlayer((s) => s.queue[s.index]?.id === audio?.songId);
   const playing = usePlayer((s) => s.playing);
+  const position = usePlayer((s) => (s.queue[s.index]?.id === audio?.songId ? s.position : null));
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
+  const seek = usePlayer((s) => s.seek);
   if (!audio) return null;
   const mode = (modeOptions.some((m) => m.value === audio.mode) ? audio.mode : "cover") as Mode;
   const duration = song?.duration || audio.duration;
@@ -73,6 +75,13 @@ export function AudioCard() {
     if (!song || song.status !== "done") return;
     if (current) toggle();
     else play(song);
+  };
+
+  const onSeek = (seconds: number) => {
+    if (!song || song.status !== "done") return;
+    if (!current) play(song);
+    else if (!playing) toggle();
+    seek(seconds);
   };
 
   return (
@@ -90,7 +99,7 @@ export function AudioCard() {
           <p className="truncate font-medium">{song?.title ?? audio.title}</p>
           <p className={cn("flex items-center gap-1 text-xs tabular-nums", failed ? "text-accent-error" : "text-foreground-tertiary")}>
             {status && <Loader2 size={12} className="animate-spin" />}
-            {failed ? song?.error || "Import failed" : status || formatDuration(duration)}
+            {failed ? song?.error || "Import failed" : status || (position !== null ? `${formatDuration(position)} / ${formatDuration(duration)}` : formatDuration(duration))}
           </p>
         </div>
         <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={(v) => update({ mode: v })} options={options} />
@@ -108,6 +117,9 @@ export function AudioCard() {
           extendBy={audio.extendBy}
           onRange={(rangeStart, rangeEnd) => update({ rangeStart, rangeEnd })}
           onExtend={(extendBy) => update({ extendBy })}
+          position={position}
+          playing={current && playing}
+          onSeek={song?.status === "done" ? onSeek : undefined}
         />
       ) : (
         <div className="h-16 w-full rounded-lg bg-background-primary" />

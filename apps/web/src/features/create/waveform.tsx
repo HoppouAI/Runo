@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 
@@ -13,6 +13,9 @@ type Props = {
   extendBy: number;
   onRange?: (start: number, end: number) => void;
   onExtend?: (seconds: number) => void;
+  position?: number | null;
+  playing?: boolean;
+  onSeek?: (seconds: number) => void;
   className?: string;
 };
 
@@ -23,9 +26,16 @@ function readColor(el: HTMLElement, name: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || "#a3a3a3";
 }
 
-export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy, onRange, onExtend, className }: Props) {
+export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy, onRange, onExtend, position = null, playing = false, onSeek, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const played = useRef<HTMLCanvasElement>(null);
+  const playedClip = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const scrub = useRef<number | null>(null);
+  const clock = useRef({ at: 0, pos: 0 });
+  const [hover, setHover] = useState<number | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
   const drag = useRef<"start" | "end" | "extend" | null>(null);
   const total = mode === "extend" ? duration + maxExtend : duration;
   const sourceFrac = total > 0 ? duration / total : 1;
@@ -38,12 +48,19 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
     const width = host.clientWidth;
     const height = host.clientHeight;
     const dpr = window.devicePixelRatio || 1;
-    el.width = Math.floor(width * dpr);
-    el.height = Math.floor(height * dpr);
+    const layers = [el, played.current].filter((c): c is HTMLCanvasElement => !!c);
+    for (const c of layers) {
+      c.width = Math.floor(width * dpr);
+      c.height = Math.floor(height * dpr);
+      c.style.width = `${width}px`;
+    }
     const ctx = el.getContext("2d");
+    const over = mode === "plain" ? (played.current?.getContext("2d") ?? null) : null;
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
+    played.current?.getContext("2d")?.clearRect(0, 0, played.current.width, played.current.height);
+    over?.scale(dpr, dpr);
     const barW = 2;
     const gap = 1;
     const sourceWidth = width * sourceFrac;
@@ -65,6 +82,12 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
       ctx.beginPath();
       ctx.roundRect(x, mid - h / 2, barW, h, 1);
       ctx.fill();
+      if (over) {
+        over.fillStyle = brand;
+        over.beginPath();
+        over.roundRect(x, mid - h / 2, barW, h, 1);
+        over.fill();
+      }
     }
     if (mode === "extend") {
       ctx.fillStyle = brand;
@@ -125,7 +148,53 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
 
   const grab = (which: "start" | "end" | "extend") => (e: ReactPointerEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     drag.current = which;
+  };
+
+  useEffect(() => {
+    clock.current = { at: performance.now(), pos: position ?? 0 };
+  }, [position]);
+
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const now = scrub.current ?? (position === null ? null : Math.min(duration, clock.current.pos + (playing ? (performance.now() - clock.current.at) / 1000 : 0)));
+      const frac = now === null || total <= 0 ? 0 : Math.min(1, now / total);
+      if (playedClip.current) playedClip.current.style.width = `${frac * 100}%`;
+      if (head.current) {
+        head.current.style.left = `${frac * 100}%`;
+        head.current.style.opacity = now === null ? "0" : "1";
+      }
+      if (playing || scrub.current !== null) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [position, playing, duration, total, scrubbing]);
+
+  const clampSource = (t: number) => Math.min(duration, Math.max(0, t));
+
+  const startScrub = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!onSeek || e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    scrub.current = clampSource(timeAt(e.clientX));
+    setScrubbing(true);
+  };
+
+  const moveScrub = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const t = clampSource(timeAt(e.clientX));
+    setHover(t);
+    if (scrub.current !== null) scrub.current = t;
+  };
+
+  const endScrub = () => {
+    if (scrub.current === null) return;
+    const t = scrub.current;
+    scrub.current = null;
+    clock.current = { at: performance.now(), pos: t };
+    setScrubbing(false);
+    onSeek?.(t);
   };
 
   const pct = (t: number) => `${(total > 0 ? t / total : 0) * 100}%`;
@@ -133,8 +202,25 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <div ref={box} className="relative h-16 w-full select-none overflow-hidden rounded-lg bg-background-primary">
-        <canvas ref={canvas} className="absolute inset-0 size-full" />
+      <div
+        ref={box}
+        onPointerDown={startScrub}
+        onPointerMove={moveScrub}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        onPointerLeave={() => setHover(null)}
+        className={cn("relative h-16 w-full touch-none select-none overflow-hidden rounded-lg bg-background-primary ring-1 ring-border-primary ring-inset", onSeek && "cursor-pointer")}
+      >
+        <canvas ref={canvas} className="absolute inset-0 h-full" />
+        <div ref={playedClip} className="pointer-events-none absolute inset-y-0 left-0 w-0 overflow-hidden">
+          <canvas ref={played} className="absolute inset-y-0 left-0 h-full max-w-none" />
+        </div>
+        {onSeek && hover !== null && !scrubbing && (
+          <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground-primary/40" style={{ left: pct(hover) }}>
+            <span className={cn("absolute top-1 rounded bg-black/60 px-1 font-mono text-[10px] text-foreground-primary tabular-nums", hover / Math.max(total, 1) > 0.85 ? "right-1.5" : "left-1.5")}>{formatDuration(hover)}</span>
+          </div>
+        )}
+        <div ref={head} className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground-primary opacity-0 shadow-[0_0_6px_rgba(0,0,0,0.6)]" />
         {mode === "range" && (
           <>
             <div className="pointer-events-none absolute inset-y-0 bg-accent-brand/10" style={{ left: pct(rangeStart), width: pct(rangeEnd - rangeStart) }} />
