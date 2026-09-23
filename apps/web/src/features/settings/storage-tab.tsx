@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
+import { LocationsSection } from "./locations-section";
 import { useClearStorage, useStorage } from "./use-storage";
 
 const folderColors: Record<StorageFolderKey, string> = {
@@ -97,6 +98,8 @@ export function StorageTab({ pending: _pending }: Props) {
           ))}
         </div>
       </div>
+
+      <LocationsSection />
 
       <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">
         <header className="flex items-center justify-between gap-4">

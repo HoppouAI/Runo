@@ -1,0 +1,66 @@
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
+import type { LocationKey, LocationsPatch, StorageLocation } from "@opensuno/shared";
+import { config, folderPath, folderSources, foldersFile, readSavedFolders } from "../config";
+
+const configKey: Record<LocationKey, "modelsDir" | "adaptersDir" | "assistModelsDir" | "whisperModelsDir"> = {
+  models: "modelsDir",
+  adapters: "adaptersDir",
+  assist: "assistModelsDir",
+  whisper: "whisperModelsDir",
+};
+
+const labels: Record<LocationKey, { label: string; body: string }> = {
+  models: { label: "Sound models", body: "The model, composer, text encoder and VAE files the engine loads" },
+  adapters: { label: "LoRAs", body: "Style adapters, including anything you merge in the LoRA Lab" },
+  assist: { label: "Writing helpers", body: "Local language models for the lyric and style helpers" },
+  whisper: { label: "Whisper", body: "Transcription models and the voice detector" },
+};
+
+export class LocationError extends Error {}
+
+export function listLocations(): StorageLocation[] {
+  const saved = readSavedFolders();
+  return (Object.keys(folderSources) as LocationKey[]).map((key) => ({
+    key,
+    ...labels[key],
+    path: config[configKey[key]],
+    defaultPath: resolve(folderSources[key].fallback),
+    custom: !!saved[key],
+    locked: process.env[folderSources[key].env] !== undefined,
+  }));
+}
+
+function checkFolder(key: LocationKey, raw: string) {
+  if (!isAbsolute(raw)) throw new LocationError(`${labels[key].label}: use a full path like C:\\OpenSuno\\${key}`);
+  const dir = resolve(raw);
+  try {
+    mkdirSync(dir, { recursive: true });
+    if (!statSync(dir).isDirectory()) throw new Error();
+  } catch {
+    throw new LocationError(`${labels[key].label}: ${dir} is not a folder OpenSuno can write to`);
+  }
+  return dir;
+}
+
+export function applyLocations(patch: LocationsPatch): { changed: LocationKey[] } {
+  const saved = readSavedFolders();
+  const next = { ...saved };
+  const changed: LocationKey[] = [];
+  for (const key of Object.keys(patch) as LocationKey[]) {
+    const raw = patch[key];
+    if (raw === undefined) continue;
+    if (process.env[folderSources[key].env] !== undefined) throw new LocationError(`${labels[key].label} is set by the ${folderSources[key].env} environment variable, change it there`);
+    if (raw === "") delete next[key];
+    else next[key] = checkFolder(key, raw);
+  }
+  writeFileSync(foldersFile, `${JSON.stringify(next, null, 2)}\n`);
+  for (const key of Object.keys(folderSources) as LocationKey[]) {
+    const dir = folderPath(key, next);
+    if (dir === config[configKey[key]]) continue;
+    mkdirSync(dir, { recursive: true });
+    config[configKey[key]] = dir;
+    changed.push(key);
+  }
+  return { changed };
+}
