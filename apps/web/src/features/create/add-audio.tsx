@@ -9,11 +9,11 @@ import { LibraryPicker } from "./library-picker";
 import { RecordDialog } from "./record-dialog";
 import { useUploadAudio } from "./use-audio-source";
 import { VoicePickerDialog } from "@/features/voices/voice-slot";
+import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const segment = "flex h-full w-full items-center justify-center gap-1 bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick disabled:text-foreground-inactive disabled:hover:bg-background-fog-thin";
 
 export function AddAudioRow() {
-  const attachAudio = useCreateStore((s) => s.attachAudio);
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const upload = useUploadAudio();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -28,7 +28,7 @@ export function AddAudioRow() {
     upload.mutate(
       { file, name, workspaceId, onProgress: setProgress },
       {
-        onSuccess: ({ song }) => attachAudio(song, "cover"),
+        onSuccess: ({ song }) => guardedAttach(song, "cover"),
         onError: (err) => toast.error(err.message),
         onSettled: () => setProgress(null),
       },
@@ -41,7 +41,7 @@ export function AddAudioRow() {
     if (fileInput.current) fileInput.current.value = "";
   };
 
-  const pick = (song: Song) => attachAudio(song, "cover");
+  const pick = (song: Song) => guardedAttach(song, "cover");
 
   return (
     <>

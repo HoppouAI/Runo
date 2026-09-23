@@ -5,6 +5,7 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { useUploadAudio } from "@/features/create/use-audio-source";
+import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
 
@@ -21,15 +22,14 @@ type Progress = { name: string; index: number; total: number; ratio: number };
 export function DropUpload() {
   const upload = useUploadAudio();
   const workspaceId = useCreateStore((s) => s.workspaceId);
-  const attachAudio = useCreateStore((s) => s.attachAudio);
   const location = useLocation();
   const onCreate = location.pathname === "/" || location.pathname.startsWith("/create");
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const timer = useRef<number | null>(null);
   const busy = useRef(false);
-  const latest = useRef({ send: upload.mutateAsync, workspaceId, attachAudio, onCreate });
-  latest.current = { send: upload.mutateAsync, workspaceId, attachAudio, onCreate };
+  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate });
+  latest.current = { send: upload.mutateAsync, workspaceId, onCreate };
 
   useEffect(() => {
     const stop = () => {
@@ -58,14 +58,14 @@ export function DropUpload() {
       }
       if (audio.length < files.length) toast.error(`Skipped ${files.length - audio.length} file${files.length - audio.length === 1 ? "" : "s"} that ${files.length - audio.length === 1 ? "is" : "are"} not audio`);
       busy.current = true;
-      const { send, workspaceId, attachAudio, onCreate } = latest.current;
+      const { send, workspaceId, onCreate } = latest.current;
       let attached = false;
       for (const [index, file] of audio.entries()) {
         setProgress({ name: file.name, index, total: audio.length, ratio: 0 });
         try {
           const { song } = await send({ file, name: file.name, workspaceId, onProgress: (ratio) => setProgress({ name: file.name, index, total: audio.length, ratio }) });
           if (onCreate && !attached) {
-            attachAudio(song, "cover");
+            guardedAttach(song, "cover");
             attached = true;
           } else {
             toast.success(`Importing ${song.title}, it shows up under Uploads when ready`);

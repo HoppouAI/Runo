@@ -19,6 +19,7 @@ import { LyricsCard } from "./lyrics-card";
 import { StylesCard } from "./styles-card";
 import { VoiceSlot } from "@/features/voices/voice-slot";
 import { YoutubeDialog } from "@/features/uploads/youtube-dialog";
+import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const modeTabs: { value: CreateMode; label: string }[] = [
   { value: "simple", label: "Simple" },
@@ -135,7 +136,7 @@ export function CreateForm() {
           </div>
         </div>
       </div>
-      <YoutubeDialog open={youtubeOpen} onOpenChange={setYoutubeOpen} workspaceId={s.workspaceId} onAccepted={(song) => s.attachAudio(song, "cover")} />
+      <YoutubeDialog open={youtubeOpen} onOpenChange={setYoutubeOpen} workspaceId={s.workspaceId} onAccepted={(song) => guardedAttach(song, "cover")} />
 
       <div className="relative z-2 flex flex-col gap-2 bg-background-primary p-4">
         <div className="flex items-center gap-4">

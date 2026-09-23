@@ -9,11 +9,11 @@ import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "@/features/player/player-store";
-import { useCreateStore } from "@/features/create/create-store";
 import { VoiceChip } from "@/features/voices/voice-chip";
 import { usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
+import { guardedAttach } from "@/features/create/overwrite-guard";
 
 type Props = { song: Song; queue: Song[] };
 
@@ -56,7 +56,6 @@ export function SongRow({ song, queue }: Props) {
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
-  const attachAudio = useCreateStore((s) => s.attachAudio);
   const selected = useSelection((s) => s.ids.includes(song.id));
   const anySelected = useSelection((s) => s.ids.length > 0);
   const toggleSelected = useSelection((s) => s.toggle);
@@ -107,7 +106,7 @@ export function SongRow({ song, queue }: Props) {
   };
 
   const remix = () => {
-    attachAudio(song, "cover");
+    guardedAttach(song, "cover");
     void navigate("/create");
   };
 
