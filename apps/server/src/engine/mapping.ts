@@ -1,4 +1,4 @@
-import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, maxCoverSteps, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -34,7 +34,7 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
     const shift = adv.shift > 0 ? adv.shift : 3;
     const level = 1 - base.cover_noise_strength;
     const kept = level / (shift - (shift - 1) * level);
-    base.inference_steps = Math.min(20, Math.ceil(wanted / kept));
+    base.inference_steps = Math.min(maxCoverSteps, Math.ceil(wanted / kept));
     return;
   }
   if (adv.guidance <= 0) base.guidance_scale = round4(5 + 5 * style);
