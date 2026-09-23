@@ -7,11 +7,11 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
-import { useCreateStore } from "@/features/create/create-store";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 import { StemsCard } from "@/features/stems/stems-list";
+import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", yue2: "YuE2" };
 
@@ -39,7 +39,6 @@ function StatPill({ icon, value, label, active, onClick, filled }: { icon: typeo
 function Details({ song }: { song: Song }) {
   const navigate = useNavigate();
   const patch = usePatchSong();
-  const attachAudio = useCreateStore((s) => s.attachAudio);
   const [stylesOpen, setStylesOpen] = useState(false);
   const ready = song.status === "done";
   const lyrics = song.instrumental ? "[Instrumental]" : song.lyrics;
@@ -48,7 +47,7 @@ function Details({ song }: { song: Song }) {
   const expandable = longStyles || knobs.length > 0;
 
   const remix = () => {
-    attachAudio(song, "cover");
+    guardedAttach(song, "cover");
     void navigate("/create");
   };
 

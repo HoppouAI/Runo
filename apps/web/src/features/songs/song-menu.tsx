@@ -8,7 +8,6 @@ import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu"
 import { toast } from "@/components/ui/toaster";
 import { songAudioUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
-import { useCreateStore } from "@/features/create/create-store";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
 import { CreateVoiceDialog } from "@/features/voices/create-voice-dialog";
@@ -17,6 +16,7 @@ import { AddStemDialog } from "@/features/stems/add-stem-dialog";
 import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
+import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
 
 function download(href: string, name: string) {
   const a = document.createElement("a");
@@ -31,8 +31,6 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const bulk = useBulkSongs();
   const workspaces = useWorkspaces();
   const { playNext, enqueue } = usePlayer.getState();
-  const prefill = useCreateStore((s) => s.prefill);
-  const attachAudio = useCreateStore((s) => s.attachAudio);
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -44,7 +42,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
   const remix = (mode: "cover" | "remaster" | "extend" | "replace") => () => {
-    attachAudio(song, mode);
+    guardedAttach(song, mode);
     void navigate("/create");
   };
 
@@ -74,7 +72,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
               label: "Reuse Prompt",
               icon: <Sparkles />,
               onClick: () => {
-                prefill(song);
+                guardedPrefill(song);
                 void navigate("/create");
               },
             },
