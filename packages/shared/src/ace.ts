@@ -84,6 +84,7 @@ export const AceRequest = z.object({
   mp3_bitrate: z.number().int().default(192),
   synth_model: z.string().default(""),
   lm_model: z.string().default(""),
+  vae_model: z.string().optional(),
   adapter: z.string().default(""),
   adapter_scale: z.number().default(1),
 });
