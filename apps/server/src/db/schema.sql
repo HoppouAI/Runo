@@ -40,7 +40,9 @@ CREATE TABLE IF NOT EXISTS songs (
   request_json TEXT NOT NULL DEFAULT '{}',
   job_id TEXT,
   created_at TEXT NOT NULL,
-  deleted_at TEXT
+  deleted_at TEXT,
+  search_title TEXT NOT NULL DEFAULT '',
+  search_body TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS songs_workspace_idx ON songs(workspace_id, created_at);
 CREATE INDEX IF NOT EXISTS songs_parent_idx ON songs(parent_id);
