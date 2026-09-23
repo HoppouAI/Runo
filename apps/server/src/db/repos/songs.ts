@@ -1,5 +1,6 @@
 import { Song, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@opensuno/shared";
 import { bool, nowIso, num, str, type Db, type Row } from "../database";
+import { refreshSearch, searchClauses, searchColumns } from "../search";
 
 const columns = [
   "id",
@@ -126,8 +127,10 @@ export class SongsRepo {
   insert(song: Song, jobId: string | null) {
     const values: Record<string, string | number | null> = { job_id: jobId };
     for (const [key, value] of Object.entries(song)) values[snake(key)] = toParam(value);
-    const names = columns.join(", ");
-    const params = columns.map((c) => `$${c}`).join(", ");
+    Object.assign(values, searchColumns(song));
+    const all = [...columns, "search_title", "search_body"];
+    const names = all.join(", ");
+    const params = all.map((c) => `$${c}`).join(", ");
     this.db.prepare(`INSERT INTO songs (${names}) VALUES (${params})`).run(values);
     return song;
   }
@@ -144,6 +147,7 @@ export class SongsRepo {
     const params: Record<string, string | number | null> = { id };
     for (const [k, v] of entries) params[k] = toParam(v);
     this.db.prepare(`UPDATE songs SET ${sets} WHERE id = $id`).run(params);
+    if (entries.some(([k]) => k === "title" || k === "caption" || k === "lyrics")) refreshSearch(this.db, id);
     return this.get(id);
   }
 
@@ -159,26 +163,22 @@ export class SongsRepo {
       params.workspaceId = query.workspaceId;
     }
     where.push(...flagClauses(query, params));
-    if (query.search.trim()) {
-      const terms = query.search.trim().split(/\s+/).slice(0, 8);
-      terms.forEach((term, at) => {
-        const key = `search${at}`;
-        where.push(`(title LIKE $${key} ESCAPE '\\' OR caption LIKE $${key} ESCAPE '\\' OR lyrics LIKE $${key} ESCAPE '\\')`);
-        params[key] = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
-      });
-    }
+    const search = searchClauses(query.search, params);
+    if (search) where.push(...search.where);
     let from = "songs";
     if (query.playlistId) {
       from = "songs JOIN playlist_songs ps ON ps.song_id = songs.id";
       where.push("ps.playlist_id = $playlistId");
       params.playlistId = query.playlistId;
     }
-    const order = query.playlistId ? "ps.position ASC" : sortSql[query.sort];
+    const sorted = query.playlistId ? "ps.position ASC" : sortSql[query.sort];
+    const ranked = !!search && !query.playlistId && query.sort === "newest";
+    const order = ranked ? `${search.rank}, ${sorted}` : sorted;
     const clause = where.join(" AND ");
     const total = num((this.db.prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${clause}`).get(params) as Row).n);
     const rows = this.db
       .prepare(`SELECT songs.* FROM ${from} WHERE ${clause} ORDER BY ${order} LIMIT $limit OFFSET $offset`)
-      .all({ ...params, limit: query.pageSize, offset: (query.page - 1) * query.pageSize }) as Row[];
+      .all({ ...(ranked ? search.rankParams : params), limit: query.pageSize, offset: (query.page - 1) * query.pageSize }) as Row[];
     return { items: rows.map(rowToSong), total, page: query.page, pageSize: query.pageSize };
   }
 

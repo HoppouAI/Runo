@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { backfillSearch } from "./search";
 
 export type Db = DatabaseSync;
 export type Row = Record<string, string | number | bigint | null | Uint8Array>;
@@ -17,6 +18,11 @@ const migrations: ((db: Db) => void)[] = [
   },
   (db) => addColumn(db, "voices", "favorite", "INTEGER NOT NULL DEFAULT 0"),
   (db) => addColumn(db, "songs", "track", "TEXT NOT NULL DEFAULT ''"),
+  (db) => {
+    addColumn(db, "songs", "search_title", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "songs", "search_body", "TEXT NOT NULL DEFAULT ''");
+    backfillSearch(db);
+  },
 ];
 
 export function openDatabase(file: string): Db {
