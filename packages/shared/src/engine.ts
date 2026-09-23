@@ -182,6 +182,9 @@ export const coverRanges = {
   noise: { min: 0.1, span: 0.15 },
 };
 
+// high Source Retention needs 4x the requested steps to still run 8 of them, so the ceiling has to clear 32 or covers quietly lose steps
+export const maxCoverSteps = 32;
+
 export const vaeFile = "vae-BF16";
 
 export const EngineState = z.enum(["missing", "stopped", "starting", "ready", "busy", "error"]);
