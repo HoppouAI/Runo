@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { Blend, ChevronDown, X } from "lucide-react";
+import { Link } from "react-router";
 import { loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
@@ -101,6 +102,10 @@ export function LoraRows() {
                 Use none
               </Button>
             )}
+            <Link to="/lora-lab" onClick={() => setOpen(false)} className={buttonClass("secondary", "sm", "pill")}>
+              <Blend size={14} strokeWidth={1.75} />
+              LoRA Lab
+            </Link>
             <DialogClose />
           </div>
         </div>

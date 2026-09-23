@@ -5,6 +5,7 @@ import { LibraryPage } from "@/features/library/library-page";
 import { GuidePage } from "@/features/guide/guide-page";
 import { SongPage } from "@/features/song/song-page";
 import { PlaylistPage } from "@/features/playlist/playlist-page";
+import { LoraLabPage } from "@/features/loras/lora-lab-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { SetupPage } from "@/features/setup/setup-page";
 
@@ -21,6 +22,8 @@ export const router = createBrowserRouter([
       { path: "guide/:tab", Component: GuidePage },
       { path: "song/:id", Component: SongPage },
       { path: "playlist/:id", Component: PlaylistPage },
+      { path: "lora-lab", Component: LoraLabPage },
+      { path: "lora-lab/:tab", Component: LoraLabPage },
       { path: "settings", Component: SettingsPage },
       { path: "settings/:tab", Component: SettingsPage },
       { path: "setup", Component: SetupPage },

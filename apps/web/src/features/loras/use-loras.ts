@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DownloadItem, LoraList, LoraPatch } from "@opensuno/shared";
+import type { DownloadItem, LoraList, LoraMergeRequest, LoraMergeResult, LoraPatch } from "@opensuno/shared";
 import { api, ApiError } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { useSetupState } from "@/features/setup/use-setup";
@@ -48,5 +48,10 @@ export function useLoraMutations() {
   const fetchLora = useMutation({ mutationFn: (source: string) => api.post<{ items: DownloadItem[] }>("/loras/fetch", { source }), onSuccess: () => void client.invalidateQueries({ queryKey: ["setup", "state"] }) });
   const patch = useMutation({ mutationFn: ({ id, ...body }: LoraPatch & { id: string }) => api.patch(`/loras/${encodeURIComponent(id)}`, body), onSuccess: invalidate });
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/loras/${encodeURIComponent(id)}`), onSuccess: invalidate });
-  return { rescan, upload, fetchLora, patch, remove };
+  const merge = useMutation({ mutationFn: (body: LoraMergeRequest) => api.post<LoraMergeResult & LoraList>("/loras/merge", body), onSuccess: invalidate });
+  return { rescan, upload, fetchLora, patch, remove, merge };
+}
+
+export function useMergeAvailable() {
+  return useQuery({ queryKey: ["loras", "merge"], queryFn: () => api.get<{ available: boolean }>("/loras/merge"), staleTime: 60_000 });
 }
