@@ -23,7 +23,10 @@ export type WaitOptions = {
 };
 
 export class AceClient {
-  constructor(private baseUrl: string) {}
+  constructor(
+    private baseUrl: string,
+    private vae: () => string = () => "",
+  ) {}
 
   async health(signal?: AbortSignal) {
     const res = await fetch(`${this.baseUrl}/health`, { signal });
@@ -41,17 +44,17 @@ export class AceClient {
   }
 
   submitSynth(request: AceRequestInput | AceRequestInput[], parts?: AudioParts) {
-    if (!parts || Object.values(parts).every((v) => !v)) return this.submitJson("/synth", request);
+    if (!parts || Object.values(parts).every((v) => !v)) return this.submitJson("/synth", Array.isArray(request) ? request.map((r) => this.withVae(r)) : this.withVae(request));
     if (Array.isArray(request)) throw new EngineError("multipart synth takes a single request");
-    return this.submitForm("/synth", request, parts);
+    return this.submitForm("/synth", this.withVae(request), parts);
   }
 
   submitUnderstand(parts: AudioParts, request: AceRequestInput = {}) {
-    return this.submitForm("/understand", request, parts);
+    return this.submitForm("/understand", this.withVae(request), parts);
   }
 
   submitVae(parts: AudioParts, request: AceRequestInput = {}) {
-    return this.submitForm("/vae", request, parts);
+    return this.submitForm("/vae", this.withVae(request), parts);
   }
 
   async status(id: string, signal?: AbortSignal): Promise<AceJobStatus> {
@@ -100,6 +103,11 @@ export class AceClient {
 
   async resultTracks(id: string): Promise<TrackResult[]> {
     return pairTracks(await this.resultParts(id));
+  }
+
+  private withVae(request: AceRequestInput): AceRequestInput {
+    const vae = this.vae();
+    return vae && !request.vae_model ? { ...request, vae_model: vae } : request;
   }
 
   private async submitJson(path: string, request: unknown) {
