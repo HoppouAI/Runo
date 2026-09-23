@@ -13,7 +13,7 @@ export function SongsPanel({ workspaceId }: { workspaceId: string }) {
   const workspaces = useWorkspaces();
   const setCreate = useCreateStore((s) => s.set);
   const [view, setView] = useState<"songs" | "workspaces">("songs");
-  const { state, update, setPage } = useSongListState();
+  const { state, extra, update, setPage, loadMore } = useSongListState();
   const workspaceName = workspaces.data?.find((w) => w.id === workspaceId)?.name ?? "My Workspace";
 
   const pick = (w: Workspace) => {
@@ -47,9 +47,9 @@ export function SongsPanel({ workspaceId }: { workspaceId: string }) {
         <WorkspaceList currentId={workspaceId} onSelect={pick} />
       ) : (
         <>
-          <SongToolbar state={state} onChange={update} onPage={setPage} className="-mt-4" />
+          <SongToolbar state={state} onChange={update} onPage={setPage} shownPage={state.page + extra} className="-mt-4" />
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <SongList query={{ workspaceId, ...state, pageSize: 50 }} emptyBody="Describe a song on the left and press Create." onPageOverflow={() => setPage(1)} />
+            <SongList query={{ workspaceId, ...state, pageSize: 50 }} extra={extra} onLoadMore={loadMore} emptyBody="Describe a song on the left and press Create." onPageOverflow={() => setPage(1)} />
           </div>
           <BulkBar />
         </>
