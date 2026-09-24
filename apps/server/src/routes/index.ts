@@ -16,6 +16,7 @@ import { assistRoutes } from "./assist";
 import { styleRoutes } from "./styles";
 import { editRoutes } from "./edits";
 import { loraRoutes } from "./loras";
+import { customModelRoutes } from "./custom-models";
 import { youtubeRoutes } from "./youtube";
 import { researchRoutes } from "./research";
 
@@ -40,5 +41,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/styles", styleRoutes(ctx));
   api.route("/edits", editRoutes(ctx));
   api.route("/loras", loraRoutes(ctx));
+  api.route("/custom-models", customModelRoutes(ctx));
   return api;
 }
