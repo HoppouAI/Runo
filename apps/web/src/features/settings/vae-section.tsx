@@ -9,12 +9,16 @@ const original = `${vaeFile}.gguf`;
 function vaeTitle(file: string) {
   if (file === original) return "Original";
   const name = file.replace(/\.gguf$/i, "").replace(/-(BF16|F16|F32|Q8_0)$/i, "");
-  return name.toLowerCase() === "scragvae" ? "ScragVAE" : name;
+  if (name.toLowerCase() === "scragvae") return "ScragVAE";
+  const regrind = name.match(/regrind_v(\w+?)(_blend50)?$/i);
+  if (regrind) return `Regrind v${regrind[1]!.toLowerCase()}${regrind[2] ? ", half strength" : ""}`;
+  return name;
 }
 
 function vaeBlurb(file: string) {
   if (file === original) return "The decoder ACE-Step ships with";
   if (/scrag/i.test(file)) return "Community retrained decoder, aims for brighter highs and crisper transients";
+  if (/regrind/i.test(file)) return /blend50/i.test(file) ? "Regrind mixed half and half with the original, gentler cleanup" : "Community retrained decoder that goes after the background hum and fizz";
   return "Extra decoder found in your models folder";
 }
 
