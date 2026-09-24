@@ -14,3 +14,4 @@ export * from "./edits";
 export * from "./loras";
 export * from "./yue2";
 export * from "./youtube";
+export * from "./custom-models";

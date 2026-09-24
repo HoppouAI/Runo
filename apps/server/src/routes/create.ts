@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { Hono } from "hono";
 import { CreateRequest, tierInfo, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
@@ -6,7 +7,8 @@ import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
 import { hasSongAudio, readLatent, readVoiceRef } from "../audio/files";
 import { buildTimbreReference } from "../engine/timbre";
-import { bakedModel, resolveInstalledModel } from "../setup/manifest";
+import { resolveInstalledModel } from "../setup/manifest";
+import { findCustomModel } from "../setup/custom-models";
 import type { AudioParts } from "../engine/client";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
@@ -120,18 +122,18 @@ export function createRoutes(ctx: AppContext) {
 }
 
 function resolvePlanModels(ctx: AppContext, plan: Plan): Plan {
-  const synth = resolveInstalledModel(String(plan.base.synth_model));
+  const custom = findCustomModel(ctx.settings.get().customModel);
+  const useCustom = !!custom && custom.tier === plan.tier;
+  const synth = useCustom ? custom.file : resolveInstalledModel(String(plan.base.synth_model));
   const lm = resolveInstalledModel(String(plan.base.lm_model));
-  if (synth !== plan.base.synth_model || lm !== plan.base.lm_model) {
+  if ((!useCustom && synth !== plan.base.synth_model) || lm !== plan.base.lm_model) {
     ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
-    plan = { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
   }
-  return withBakedLora(plan);
+  plan = { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
+  return useCustom ? dropBakedLora(plan, custom.lora) : plan;
 }
 
-function withBakedLora(plan: Plan): Plan {
-  const { adapter, adapter_scale, ...base } = plan.base;
-  if (!adapter || adapter_scale !== 1) return plan;
-  const baked = bakedModel(String(base.synth_model), String(adapter));
-  return baked ? { ...plan, base: { ...base, synth_model: baked } } : plan;
+function dropBakedLora(plan: Plan, lora: string): Plan {
+  const { adapter, adapter_scale: _scale, ...base } = plan.base;
+  return adapter && basename(String(adapter), ".safetensors") === lora ? { ...plan, base } : plan;
 }

@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { tierInfo, type CreateMode, type CreateRequestInput, type ModelTier } from "@opensuno/shared";
+import { tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
+import { useSettings } from "@/features/setup/use-setup";
 import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { isDirty, useCreateStore } from "./create-store";
 import { AddAudioRow } from "./add-audio";
@@ -17,6 +17,7 @@ import { MoreOptionsCard } from "./more-options";
 import { DescriptionCard } from "./text-cards";
 import { LyricsCard } from "./lyrics-card";
 import { StylesCard } from "./styles-card";
+import { ModelPicker } from "./model-picker";
 import { VoiceSlot } from "@/features/voices/voice-slot";
 import { YoutubeDialog } from "@/features/uploads/youtube-dialog";
 import { guardedAttach } from "@/features/create/overwrite-guard";
@@ -30,7 +31,6 @@ export function CreateForm() {
   const s = useCreateStore();
   const navigate = useNavigate();
   const settings = useSettings();
-  const updateSettings = useUpdateSettings();
   const engine = useEngineStatus();
   const workspaces = useWorkspaces();
   const create = useCreate();
@@ -41,12 +41,6 @@ export function CreateForm() {
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
   const yue2 = tierInfo[tier].engine === "yue2";
-  const tierOptions = (Object.keys(tierInfo) as ModelTier[]).map((t) => ({
-    value: t,
-    label: tierInfo[t].label,
-    description: installed.includes(t) ? tierInfo[t].blurb : "Not installed, add it in Settings",
-    disabled: !installed.includes(t),
-  }));
   const wsList = (workspaces.data ?? []).filter((w) => !w.archived);
   const workspaceOptions = wsList.map((w) => ({ value: w.id, label: w.name }));
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
@@ -96,7 +90,7 @@ export function CreateForm() {
     <div className="flex h-full min-w-0 flex-col">
       <div className="flex h-17 shrink-0 items-center justify-between gap-2 border-b border-border-primary px-4">
         <SegmentedTabs ariaLabel="Create form mode" value={s.mode} onChange={(v) => s.set({ mode: v })} tabs={modeTabs} />
-        <Select ariaLabel="Model" size="sm" variant="outline" value={tier} onChange={(v) => updateSettings.mutate({ modelTier: v })} options={tierOptions} />
+        <ModelPicker />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
