@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { ChevronDown, Copy, Download, Music2, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import type { Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -46,6 +46,13 @@ export function Details({ song }: { song: Song }) {
   const longStyles = song.caption.length > 90;
   const knobs = songKnobs(song);
   const expandable = longStyles || knobs.length > 0;
+  const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
+  const playing = usePlayer((s) => s.playing);
+  const onPlay = () => {
+    const player = usePlayer.getState();
+    if (current) player.toggle();
+    else player.play(song);
+  };
 
   const remix = () => {
     guardedAttach(song, "cover");
@@ -58,7 +65,7 @@ export function Details({ song }: { song: Song }) {
         <img src={songArtUrl(song.artSeed)} alt="" className="size-full object-cover" />
       </div>
       <div className="grid grid-cols-[60px_60px_60px_28px] gap-1">
-        <StatPill icon={Play} value={String(song.playCount)} label="Plays" />
+        <StatPill icon={current && playing ? Pause : Play} value={String(song.playCount)} label={current && playing ? "Pause" : "Play"} onClick={ready ? onPlay : undefined} />
         <StatPill icon={ThumbsUp} value={song.liked ? "1" : "0"} label="Like" active={song.liked} onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} />
         <StatPill icon={ThumbsDown} value={song.disliked ? "1" : "0"} label="Dislike" active={song.disliked} filled onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} />
         <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className={cn("flex size-7 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200", !ready && "pointer-events-none opacity-40")}>
