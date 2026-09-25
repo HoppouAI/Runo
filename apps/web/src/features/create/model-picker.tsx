@@ -9,6 +9,7 @@ import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useCustomModels, useDeleteCustomModel } from "./use-custom-models";
+import { useIsStaff } from "@/features/auth/use-auth";
 
 const itemClass = "group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-disabled:opacity-40 data-highlighted:bg-background-glass-thick";
 
@@ -23,6 +24,7 @@ export function ModelPicker() {
   const customs = useCustomModels();
   const remove = useDeleteCustomModel();
   const [confirm, setConfirm] = useState<CustomModel | null>(null);
+  const staff = useIsStaff();
   const [open, setOpen] = useState(false);
 
   const installed = engine.data?.installedTiers ?? [];
@@ -59,6 +61,7 @@ export function ModelPicker() {
                           Built on {tierInfo[m.tier].label}, {m.quality}
                         </span>
                       </span>
+                      {staff && (
                       <button
                         type="button"
                         aria-label={`Delete ${m.name}`}
@@ -71,6 +74,7 @@ export function ModelPicker() {
                       >
                         <Trash2 size={14} strokeWidth={1.75} />
                       </button>
+                      )}
                     </Menu.Item>
                   ))}
                   <GroupLabel>All models</GroupLabel>

@@ -21,6 +21,7 @@ import { ModelPicker } from "./model-picker";
 import { VoiceSlot } from "@/features/voices/voice-slot";
 import { YoutubeDialog } from "@/features/uploads/youtube-dialog";
 import { guardedAttach } from "@/features/create/overwrite-guard";
+import { useIsStaff } from "@/features/auth/use-auth";
 
 const modeTabs: { value: CreateMode; label: string }[] = [
   { value: "simple", label: "Simple" },
@@ -30,6 +31,7 @@ const modeTabs: { value: CreateMode; label: string }[] = [
 export function CreateForm() {
   const s = useCreateStore();
   const navigate = useNavigate();
+  const staff = useIsStaff();
   const settings = useSettings();
   const engine = useEngineStatus();
   const workspaces = useWorkspaces();
@@ -53,7 +55,8 @@ export function CreateForm() {
 
   const submit = () => {
     if (engineMissing) {
-      void navigate(yue2 ? "/settings/models" : "/setup");
+      if (staff) void navigate(yue2 ? "/settings/models" : "/setup");
+      else toast.error("That model is not installed on this server yet, ask staff to set it up");
       return;
     }
     const body: CreateRequestInput = {

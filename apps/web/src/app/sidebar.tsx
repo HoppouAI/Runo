@@ -4,12 +4,13 @@ import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
 import { UserMenu } from "@/features/auth/user-menu";
+import { useIsStaff } from "@/features/auth/use-auth";
 import { OpenSunoLogo } from "./logo";
 
 const nav = [
   { to: "/create", label: "Create", icon: Sparkles },
   { to: "/library", label: "Library", icon: Library },
-  { to: "/lora-lab", label: "LoRA Lab", icon: Blend },
+  { to: "/lora-lab", label: "LoRA Lab", icon: Blend, staff: true },
   { to: "/guide", label: "Guide", icon: BookOpen },
 ];
 
@@ -24,6 +25,7 @@ const linkClass = (collapsed: boolean, active: boolean) =>
 export function Sidebar() {
   const collapsed = useUi((s) => s.sidebarCollapsed);
   const toggle = useUi((s) => s.toggleSidebar);
+  const staff = useIsStaff();
   return (
     <aside className={cn("relative flex h-full shrink-0 flex-col gap-1 overflow-x-hidden border-r border-border-secondary bg-background-primary transition-[width] duration-200", collapsed ? "w-18" : "w-62")}>
       <div className={cn("flex h-18 items-center p-4 pl-6", collapsed && "justify-center pl-4")}>
@@ -40,7 +42,7 @@ export function Sidebar() {
         {collapsed ? <ChevronRight size={20} strokeWidth={2} /> : <ChevronLeft size={20} strokeWidth={2} />}
       </button>
       <nav className="flex flex-col gap-px px-3">
-        {nav.map((item) => (
+        {nav.filter((item) => staff || !item.staff).map((item) => (
           <NavLink key={item.to} to={item.to} className={({ isActive }) => linkClass(collapsed, isActive)}>
             <span className="relative z-1 flex items-center gap-3">
               <item.icon size={18} strokeWidth={1.75} className="shrink-0" />
