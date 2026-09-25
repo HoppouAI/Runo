@@ -1,8 +1,5 @@
 import { NavLink } from "react-router";
 import { cn } from "@/lib/cn";
-import { useJobs } from "@/features/songs/use-songs";
-import { ProgressPill } from "./progress-pill";
-import { useProgress } from "./progress-store";
 import { useEngineStatus } from "./use-engine";
 
 const colors: Record<string, string> = {
@@ -25,14 +22,6 @@ const labels: Record<string, string> = {
 
 export function EngineBadge({ collapsed }: { collapsed: boolean }) {
   const { data, isError } = useEngineStatus();
-  const jobs = useJobs();
-  const live = useProgress((s) => s.progress);
-  const synced = useProgress((s) => s.synced);
-  const progress = synced ? live : (jobs.data?.progress ?? null);
-  if (progress) {
-    const queued = Math.max(0, (jobs.data?.active.length ?? 1) - 1);
-    return <ProgressPill progress={progress} collapsed={collapsed} queued={queued} />;
-  }
   const state = isError ? "error" : (data?.state ?? "stopped");
   const to = state === "missing" ? "/setup" : "/settings/engine";
   return (

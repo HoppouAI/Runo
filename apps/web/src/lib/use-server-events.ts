@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ServerEvent } from "@opensuno/shared";
 import { toast } from "@/components/ui/toaster";
 import { engineKeys } from "@/features/engine/use-engine";
 import { useProgress } from "@/features/engine/progress-store";
+import { api } from "@/lib/api";
+import type { Progress, QueueSnapshot, ServerEvent } from "@opensuno/shared";
 
 type Handler = (event: ServerEvent) => void;
 const handlers = new Set<Handler>();
@@ -45,10 +46,14 @@ export function useServerEvents() {
           useProgress.getState().reset();
           refreshAll();
         }
+        void api
+          .get<{ progress: Progress | null; queue: QueueSnapshot }>("/jobs")
+          .then((data) => useProgress.getState().seed(data.progress, data.queue))
+          .catch(() => undefined);
       };
       source.onmessage = () => undefined;
       for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));
-      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "toast"]) {
+      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "queue", "toast"]) {
         source.addEventListener(type, (raw) => {
           lastSeen = Date.now();
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
@@ -73,6 +78,7 @@ export function useServerEvents() {
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
     if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
       if (event.type === "progress") useProgress.getState().set(event.progress);
+      if (event.type === "queue") useProgress.getState().setQueue(event.queue);
       if (event.type === "song" || event.type === "songRemoved") {
         void client.invalidateQueries({ queryKey: ["songs"] });
         void client.invalidateQueries({ queryKey: ["playlists"] });

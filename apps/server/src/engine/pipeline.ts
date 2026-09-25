@@ -1,4 +1,4 @@
-import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type Song } from "@opensuno/shared";
+import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueSnapshot, type Song } from "@opensuno/shared";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
@@ -9,6 +9,7 @@ import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
+import type { QueueEta } from "./queue-eta";
 import { latentDuration, writeSongFiles } from "../audio/files";
 import { toMp3 } from "../audio/ffmpeg";
 import { titleFrom, type Plan } from "./mapping";
@@ -32,12 +33,13 @@ export type PipelineDeps = {
   progress: ProgressTracker;
   settings: SettingsRepo;
   assist: Assist;
+  eta: QueueEta;
   release: () => Promise<void>;
 };
 
 export class Pipeline {
   private queue: QueuedJob[] = [];
-  private running: { id: string; abort: AbortController } | null = null;
+  private running: { id: string; abort: AbortController; item: QueuedJob; startedAt: number } | null = null;
   private engine: EngineSupervisor;
   private events: EventBus;
   private songs: SongsRepo;
@@ -54,7 +56,20 @@ export class Pipeline {
 
   enqueue(item: QueuedJob) {
     this.queue.push(item);
+    this.emitQueue();
     void this.pump();
+  }
+
+  snapshot(): QueueSnapshot {
+    const r = this.running;
+    return {
+      running: r ? { jobId: r.id, estimate: this.deps.eta.estimate(r.item.plan), elapsed: (Date.now() - r.startedAt) / 1000 } : null,
+      waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(q.plan) })),
+    };
+  }
+
+  private emitQueue() {
+    this.events.emit({ type: "queue", queue: this.snapshot() });
   }
 
   cancel(jobId: string) {
@@ -62,6 +77,7 @@ export class Pipeline {
     if (queued >= 0) {
       const [item] = this.queue.splice(queued, 1);
       this.finish(item as QueuedJob, "cancelled", "Cancelled before it started");
+      this.emitQueue();
       return true;
     }
     if (this.running?.id === jobId) {
@@ -80,7 +96,8 @@ export class Pipeline {
     const item = this.queue.shift();
     if (!item) return;
     const abort = new AbortController();
-    this.running = { id: item.job.id, abort };
+    this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
+    this.emitQueue();
     await this.deps.release();
     const owner = item.plan.engine === "yue2" ? this.deps.yue2 : this.engine;
     owner.setBusy(true);
@@ -91,6 +108,7 @@ export class Pipeline {
         const job = this.jobs.setStage(item.job.id, "done");
         if (job) this.events.emit({ type: "job", job });
       } else await this.run(item, abort.signal);
+      if (this.running) this.deps.eta.record(item.plan, (Date.now() - this.running.startedAt) / 1000);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
@@ -98,6 +116,7 @@ export class Pipeline {
       owner.setBusy(false);
       this.progress.end(item.job.id);
       this.running = null;
+      this.emitQueue();
       void this.pump();
     }
   }

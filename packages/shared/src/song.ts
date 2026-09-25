@@ -49,6 +49,7 @@ export const Song = z.object({
   createdAt: z.string(),
   deletedAt: z.string().nullable(),
   requestJson: z.string(),
+  jobId: z.string().nullable().default(null),
 });
 export type Song = z.infer<typeof Song>;
 

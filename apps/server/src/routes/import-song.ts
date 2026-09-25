@@ -32,6 +32,7 @@ export function importSong(id: string, title: string, workspaceId: string): Song
     createdAt: nowIso(),
     deletedAt: null,
     requestJson: "{}",
+    jobId: null,
   };
 }
 
