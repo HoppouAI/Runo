@@ -120,7 +120,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     const oom = /failed to allocate \w+ buffer of size (\d+)|ErrorOutOfDeviceMemory|CUDA error: out of memory|cudaMalloc failed/.exec(line);
     if (!oom || this.crashHint) return;
     const gb = oom[1] ? ` (it asked for ${(Number(oom[1]) / 1024 ** 3).toFixed(1)} GB)` : "";
-    const decoding = this.progress.snapshot()?.phase === "decode";
+    const decoding = this.progress.anyIn("decode");
     const fix = decoding ? "Pick a smaller Decode tile under Settings, Engine" : "Turn off Keep models loaded, pick a smaller model quality or a 2B model";
     this.crashHint = `The GPU ran out of memory${gb}. ${fix}, then try again`;
   }

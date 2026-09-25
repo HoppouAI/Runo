@@ -1,4 +1,4 @@
-import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueSnapshot, type Song, type User } from "@opensuno/shared";
+import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@opensuno/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
@@ -10,7 +10,7 @@ import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
-import type { QueueEta } from "./queue-eta";
+import { planWorkload, type QueueEta } from "./queue-eta";
 import { latentDuration, writeSongFiles } from "../audio/files";
 import { toMp3 } from "../audio/ffmpeg";
 import { titleFrom, type Plan } from "./mapping";
@@ -24,6 +24,8 @@ export type QueuedJob = {
   songIds: string[];
   parts: AudioParts | null;
   owner?: User;
+  sourceSeconds?: number;
+  seconds?: number;
 };
 
 export type PipelineDeps = {
@@ -43,6 +45,7 @@ export class Pipeline {
   private queue: QueuedJob[] = [];
   private turn = 0;
   private lastServed = new Map<string, number>();
+  imports: () => QueueLane = () => ({ running: null, waiting: [] });
   private running: { id: string; abort: AbortController; item: QueuedJob; startedAt: number } | null = null;
   private engine: EngineSupervisor;
   private events: EventBus;
@@ -66,12 +69,23 @@ export class Pipeline {
     void this.pump();
   }
 
+  private workload(item: QueuedJob) {
+    const w = planWorkload(item.plan, { vae: this.deps.settings.server().vaeModel, lm: "", sourceSeconds: item.sourceSeconds ?? 0 });
+    return item.seconds ? { ...w, seconds: item.seconds } : w;
+  }
+
   snapshot(): QueueSnapshot {
     const r = this.running;
+    const phases = r ? this.deps.eta.phases(this.workload(r.item)) : [];
     return {
-      running: r ? { jobId: r.id, estimate: this.deps.eta.estimate(r.item.plan), elapsed: (Date.now() - r.startedAt) / 1000 } : null,
-      waiting: this.order().map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(q.plan) })),
+      running: r ? { jobId: r.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases } : null,
+      waiting: this.order().map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.workload(q)) })),
+      imports: this.imports(),
     };
+  }
+
+  emitQueueNow() {
+    this.emitQueue();
   }
 
   private order() {
@@ -141,7 +155,7 @@ export class Pipeline {
         const job = this.jobs.setStage(item.job.id, "done");
         if (job) this.events.emit({ type: "job", job });
       } else await this.run(item, abort.signal);
-      if (this.running) this.deps.eta.record(item.plan, (Date.now() - this.running.startedAt) / 1000);
+      this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
@@ -182,6 +196,10 @@ export class Pipeline {
         if (i === 0) first = parsed;
         requests.push(parsed);
         this.applyMetadata(songId, parsed, plan);
+        if (parsed.duration > 0 && item.seconds !== parsed.duration) {
+          item.seconds = parsed.duration;
+          this.emitQueue();
+        }
       }
     } else if (plan.tracks) {
       requests = plan.tracks.map((track) => ({ ...plan.base, track }));
@@ -199,6 +217,7 @@ export class Pipeline {
       parts = { ...parts, srcLatents };
       const duration = latentDuration(srcLatents.length);
       requests = requests.map((r) => ({ ...r, duration }));
+      item.seconds = duration;
     }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
     const tracks = await this.synth(requests, parts, jobId, signal, labels);

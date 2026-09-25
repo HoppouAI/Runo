@@ -117,7 +117,7 @@ export function createRoutes(ctx: AppContext) {
     }
     const fullJob = ctx.jobs.get(jobId) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
-    ctx.pipeline.enqueue({ job: fullJob, plan, request: req, songIds: songs.map((s) => s.id), parts });
+    ctx.pipeline.enqueue({ job: fullJob, plan, request: req, songIds: songs.map((s) => s.id), parts, sourceSeconds: source?.duration ?? 0 });
     return c.json({ job: fullJob, songs }, 201);
   });
 

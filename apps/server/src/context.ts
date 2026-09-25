@@ -67,11 +67,13 @@ export function createContext(): AppContext {
   const yue2 = new Yue2Supervisor(events, ring, settings);
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
-  const pipeline: Pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist, eta: new QueueEta(db), release: async () => {
+  const eta = new QueueEta(db);
+  const pipeline: Pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist, eta, release: async () => {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   } });
-  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local);
+  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow());
+  pipeline.imports = () => ingest.snapshot();
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   const auth = new AuthService(db, settings);

@@ -1,7 +1,8 @@
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
+import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
 import { currentUser, runAs } from "../auth/scope";
+import type { QueueEta, Workload } from "./queue-eta";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
@@ -21,13 +22,14 @@ import { researchNote, researchTranscriptSchema } from "../transcribe/research-p
 import { geminiModels } from "../gemini/client";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
 export class Ingest {
   private queue: IngestItem[] = [];
   private running = false;
+  private current: { item: IngestItem; startedAt: number } | null = null;
 
   constructor(
     private engine: EngineSupervisor,
@@ -37,12 +39,33 @@ export class Ingest {
     private progress: ProgressTracker,
     private settings: SettingsRepo,
     private local: LocalLlama,
+    private eta: QueueEta,
+    private onQueue: () => void,
   ) {}
+
+  private workload(item: IngestItem): Workload {
+    const s = this.settings.server();
+    const light = !!item.edit || !!item.skipAnalysis;
+    const phases: ProgressPhase[] = light ? ["encode", "save"] : ["encode", "analyze", "save"];
+    const kind = item.youtube ? "youtube" : item.edit ? "edit" : "upload";
+    const seconds = item.seconds ?? 0;
+    return { phases, kind, model: "import", lm: "", vae: s.vaeModel || "default", analyzer: `${transcriptionProvider(s)}+${captionWriter(s)}`, steps: 0, clips: 1, seconds, sourceSeconds: seconds };
+  }
+
+  snapshot(): QueueLane {
+    const r = this.current;
+    const phases = r ? this.eta.phases(this.workload(r.item)) : [];
+    return {
+      running: r ? { jobId: r.item.job.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases } : null,
+      waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.eta.estimate(this.workload(q)) })),
+    };
+  }
 
   enqueue(item: IngestItem) {
     item.owner ??= currentUser() ?? undefined;
     if (item.owner) this.events.own(item.job.id, item.owner.id);
     this.queue.push(item);
+    this.onQueue();
     void this.pump();
   }
 
@@ -51,12 +74,15 @@ export class Ingest {
     const item = this.queue.shift();
     if (!item) return;
     this.running = true;
+    this.current = { item, startedAt: Date.now() };
+    this.onQueue();
     await (item.owner ? runAs(item.owner, () => this.process(item)) : this.process(item));
   }
 
   private async process(item: IngestItem) {
     try {
       await this.run(item);
+      this.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.setSong(item.songId, { status: "failed", error: message });
@@ -67,12 +93,15 @@ export class Ingest {
       else if (!item.edit && item.sourcePath) await rm(item.sourcePath, { force: true });
       this.progress.end(item.job.id);
       this.running = false;
+      this.current = null;
+      this.onQueue();
       void this.pump();
     }
   }
 
   private async run(item: IngestItem) {
     const { songId, edit } = item;
+    const light = !!edit || !!item.skipAnalysis;
     let sourcePath = item.sourcePath ?? "";
     if (item.youtube) {
       this.stage(item, "encode");
@@ -90,7 +119,7 @@ export class Ingest {
       }
     }
     this.stage(item, "encode");
-    this.progress.begin(item.job, edit ? ["encode", "save"] : ["encode", "analyze", "save"], 1, edit ? "Processing the audio" : "Converting the audio");
+    this.progress.begin(item.job, light ? ["encode", "save"] : ["encode", "analyze", "save"], 1, edit ? "Processing the audio" : "Converting the audio");
     this.setSong(songId, { status: "planning" });
     const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, edit?.filter), toWav48k(sourcePath, edit?.filter)]);
     await writeFile(songMp3Path(songId), mp3);
@@ -98,9 +127,11 @@ export class Ingest {
     if (duration < 1) throw new Error("The file is shorter than a second");
     if (duration > 600) throw new Error("Audio longer than 10 minutes cannot be used as a source");
     this.setSong(songId, { duration, status: "generating" });
-    const provider = edit ? null : transcriptionProvider(this.settings.get());
+    item.seconds = duration;
+    this.onQueue();
+    const provider = light ? null : transcriptionProvider(this.settings.get());
     const transcript = provider && provider !== "engine" ? this.startTranscription(item, duration, provider) : null;
-    const caption = edit ? null : this.startCaption(item, duration);
+    const caption = light ? null : this.startCaption(item, duration);
 
     if (!this.engine.isReady()) await this.engine.start();
     if (!this.engine.isReady()) {
@@ -121,7 +152,7 @@ export class Ingest {
       const { body: latent } = await client.resultRaw(encodeId);
       await writeFile(songVaePath(songId), latent);
       this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
-      if (!edit) {
+      if (!light) {
         this.progress.phase(item.job.id, "analyze", "Listening for lyrics, tempo and key");
         await this.understand(songId, latent);
       }
