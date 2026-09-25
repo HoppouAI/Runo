@@ -1,4 +1,5 @@
-import { NavLink } from "react-router";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation } from "react-router";
 import { Blend, BookOpen, ChevronLeft, ChevronRight, Library, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
@@ -6,6 +7,7 @@ import { EngineBadge } from "@/features/engine/engine-badge";
 import { UserMenu } from "@/features/auth/user-menu";
 import { useIsStaff } from "@/features/auth/use-auth";
 import { OpenSunoLogo } from "./logo";
+import { useIsCompact } from "@/lib/use-mobile";
 
 const nav = [
   { to: "/create", label: "Create", icon: Sparkles },
@@ -24,11 +26,17 @@ const linkClass = (collapsed: boolean, active: boolean) =>
   );
 
 export function Sidebar() {
-  const collapsed = useUi((s) => s.sidebarCollapsed);
-  const toggle = useUi((s) => s.toggleSidebar);
+  const compact = useIsCompact();
+  const saved = useUi((s) => s.sidebarCollapsed);
+  const toggleSaved = useUi((s) => s.toggleSidebar);
+  const [floating, setFloating] = useState(false);
+  const location = useLocation();
+  useEffect(() => setFloating(false), [location.key, compact]);
+  const collapsed = compact ? !floating : saved;
+  const toggle = compact ? () => setFloating((v) => !v) : toggleSaved;
   const staff = useIsStaff();
-  return (
-    <aside className={cn("relative flex h-full shrink-0 flex-col gap-1 overflow-x-hidden border-r border-border-secondary bg-background-primary transition-[width] duration-200", collapsed ? "w-18" : "w-62")}>
+  const panel = (
+    <aside className={cn("relative flex h-full shrink-0 flex-col gap-1 overflow-x-hidden border-r border-border-secondary bg-background-primary transition-[width] duration-200", collapsed ? "w-18" : "w-62", compact && floating && "absolute inset-y-0 left-0 z-40 shadow-[8px_0_32px_rgba(0,0,0,0.45)] animate-fade-in")}>
       <div className={cn("flex h-18 items-center p-4 pl-6", collapsed && "justify-center pl-4")}>
         <NavLink to="/create" className={cn("flex items-center gap-2 text-foreground-primary transition-opacity", collapsed && "invisible w-0 opacity-0")}>
           <OpenSunoLogo className="h-[18px] w-auto" />
@@ -63,5 +71,12 @@ export function Sidebar() {
         <UserMenu collapsed={collapsed} />
       </div>
     </aside>
+  );
+  if (!compact) return panel;
+  return (
+    <div className="relative h-full w-18 shrink-0">
+      {floating && <div aria-hidden className="fixed inset-0 z-39 bg-black/30" onClick={() => setFloating(false)} />}
+      {panel}
+    </div>
   );
 }

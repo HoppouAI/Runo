@@ -9,6 +9,7 @@ import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
+import { useIsNarrow } from "@/lib/use-mobile";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 import { StemsCard } from "@/features/stems/stems-list";
 import { guardedAttach } from "@/features/create/overwrite-guard";
@@ -160,7 +161,8 @@ function ResizeHandle({ width, onWidthChange }: { width: number; onWidthChange: 
 }
 
 export function DetailsPanel() {
-  const open = useUi((s) => s.detailsOpen);
+  const narrow = useIsNarrow();
+  const open = useUi((s) => (narrow ? s.detailsDrawer && s.detailsOpen : s.detailsOpen));
   const queueOpen = useUi((s) => s.queueOpen);
   const setOpen = useUi((s) => s.setDetailsOpen);
   const width = useUi((s) => s.detailsWidth);
@@ -176,9 +178,15 @@ export function DetailsPanel() {
     clearSelected();
   }, [playing?.id, clearSelected]);
   const song = selected ? (fresh.data?.song ?? selected) : playing;
+  useEffect(() => {
+    if (!narrow || !open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector('[role="dialog"],[role="menu"]') && setOpen(false);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [narrow, open, setOpen]);
   if (!open || queueOpen || !song) return null;
   return (
-    <aside className="relative isolate h-full shrink-0 overflow-hidden bg-background-primary" style={{ width }}>
+    <aside className={cn("relative isolate h-full shrink-0 overflow-hidden bg-background-primary", narrow && "absolute inset-y-0 right-0 z-20 shadow-[-8px_0_32px_rgba(0,0,0,0.45)] animate-fade-in")} style={{ width: narrow ? Math.min(width, 360) : width }}>
       <ResizeHandle width={width} onWidthChange={setWidth} />
       <div className="absolute inset-y-0 left-0 w-full overflow-y-scroll py-4 pr-4 scrollbar-hide">
         <div className="relative min-h-full">

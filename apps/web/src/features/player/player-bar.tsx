@@ -10,6 +10,7 @@ import { useSongMenu } from "@/features/songs/song-menu";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
 import { ProgressBar } from "./progress-bar";
+import { useIsNarrow } from "@/lib/use-mobile";
 
 const dotsButton = (disabled: boolean) => (
   <Button variant="inherit" size="icon-xs" aria-label="More options" disabled={disabled}>
@@ -41,7 +42,8 @@ export function PlayerBar() {
   const patch = usePatchSong();
   const queueOpen = useUi((s) => s.queueOpen);
   const toggleQueue = useUi((s) => s.toggleQueue);
-  const detailsOpen = useUi((s) => s.detailsOpen);
+  const narrow = useIsNarrow();
+  const detailsOpen = useUi((s) => (narrow ? s.detailsDrawer && s.detailsOpen : s.detailsOpen));
   const toggleDetails = useUi((s) => s.toggleDetails);
 
   const ready = !!song && song.status === "done";
