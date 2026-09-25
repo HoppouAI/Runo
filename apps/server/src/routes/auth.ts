@@ -3,14 +3,16 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppContext } from "../context";
 import { discordAuthorizeUrl, discordProfile, type DiscordApp } from "../auth/discord";
-import { requestHost, sessionCookie } from "../auth/middleware";
+import { isRemote, requestHost, sessionCookie } from "../auth/middleware";
 import { currentUser } from "../auth/scope";
 
 const stateCookie = "os_oauth";
 
+const remote = (c: Context) => isRemote((n) => c.req.header(n));
+
 function baseUrl(ctx: AppContext, c: Context) {
   const configured = ctx.settings.server().publicUrl.trim().replace(/\/+$/, "");
-  if (configured) return configured;
+  if (configured && remote(c)) return configured;
   const proto = (c.req.header("x-forwarded-proto") ?? new URL(c.req.url).protocol.replace(":", "")).split(",")[0]?.trim() || "http";
   return `${proto}://${requestHost((n) => c.req.header(n))}`;
 }
@@ -30,7 +32,7 @@ export function authRoutes(ctx: AppContext) {
   const app = new Hono();
   const secure = (c: Context) => baseUrl(ctx, c).startsWith("https://");
 
-  app.get("/me", (c) => c.json(ctx.auth.state(currentUser())));
+  app.get("/me", (c) => c.json(ctx.auth.state(currentUser(), remote(c))));
 
   app.get("/discord", (c) => {
     if (!ctx.auth.discordReady()) return c.redirect("/?login_error=Discord+login+is+not+set+up+yet");
@@ -47,7 +49,7 @@ export function authRoutes(ctx: AppContext) {
     if (c.req.query("error")) return c.redirect("/?login_error=Login+was+cancelled");
     if (!code || !expected || !same(state, expected)) return c.redirect("/?login_error=That+login+link+expired,+try+again");
     try {
-      const user = ctx.auth.signIn(await discordProfile(discordApp(ctx, c), code));
+      const user = ctx.auth.signIn(await discordProfile(discordApp(ctx, c), code), remote(c));
       if (user.role === "banned") return c.redirect("/?login_error=This+account+is+banned");
       const old = getCookie(c, sessionCookie);
       if (old) ctx.auth.sessions.revoke(old);

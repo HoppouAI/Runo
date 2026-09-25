@@ -24,12 +24,14 @@ export function AccountsTab({ settings, update }: Props) {
   const me = auth?.user;
   const users = useUsers(me?.role === "staff");
   const setRole = useSetRole();
-  const base = settings.publicUrl.trim().replace(/\/+$/, "") || window.location.origin;
-  const redirect = `${base}/api/auth/discord/callback`;
+  const callback = (base: string) => `${base}/api/auth/discord/callback`;
+  const publicBase = settings.publicUrl.trim().replace(/\/+$/, "");
+  const redirects = [...new Set([callback(window.location.origin), ...(publicBase ? [callback(publicBase)] : [])])];
+  const redirect = redirects.join("\n");
   const ready = !!auth?.discordReady;
 
   const copy = () => {
-    void navigator.clipboard.writeText(redirect).then(() => toast.success("Copied the redirect address"));
+    void navigator.clipboard.writeText(redirect).then(() => toast.success(redirects.length > 1 ? "Copied both, add each one on its own line in Discord" : "Copied the redirect address"));
   };
 
   const changeRole = (id: string, role: UserRole) =>
@@ -38,7 +40,7 @@ export function AccountsTab({ settings, update }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <SettingsSection title="Discord login" body="Make an application at discord.com/developers, open OAuth2, paste the redirect address below into Redirects, then copy the client id and secret here.">
-        <SettingsRow title="Redirect address" body={redirect}>
+        <SettingsRow title={redirects.length > 1 ? "Redirect addresses" : "Redirect address"} body={redirects.join(" and ")}>
           <Button variant="tertiary" size="sm" onClick={copy}>
             <Copy size={14} />
             Copy

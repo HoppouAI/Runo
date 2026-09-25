@@ -20,6 +20,14 @@ export function requestHost(headers: (name: string) => string | undefined) {
   return (headers("x-forwarded-host") ?? headers("host") ?? "").split(",")[0]?.trim().toLowerCase() ?? "";
 }
 
+const loopback = /^(127\.|::1$|::ffff:127\.|localhost$)/;
+
+export function isRemote(headers: (name: string) => string | undefined) {
+  if (headers("cf-connecting-ip") || headers("cf-ray")) return true;
+  const forwarded = (headers("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return forwarded.some((ip) => !loopback.test(ip));
+}
+
 export function authMiddleware(auth: AuthService, publicUrl: () => string): MiddlewareHandler {
   return async (c, next) => {
     if (!safeMethods.has(c.req.method)) {
@@ -28,7 +36,7 @@ export function authMiddleware(auth: AuthService, publicUrl: () => string): Midd
       if (c.req.header("sec-fetch-site") === "cross-site" || (origin && !allowed.includes(hostOf(origin)))) return c.json({ error: "Blocked a request from another site" }, 403);
     }
     const path = c.req.path;
-    if (auth.mode() === "local") return runAs(auth.localUser(), next);
+    if (auth.mode(isRemote((n) => c.req.header(n))) === "local") return runAs(auth.localUser(), next);
     const user = auth.fromToken(getCookie(c, sessionCookie));
     if (open.some((re) => re.test(path))) return user ? runAs(user, next) : next();
     if (!user) return c.json({ error: "Sign in first" }, 401);
