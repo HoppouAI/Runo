@@ -21,7 +21,8 @@ export function statusLine(song: Song, eta: JobEta | null) {
   if (eta.state === "queued") return `#${eta.position} in queue, ${waitText(eta.startsIn)}`;
   const p = eta.progress;
   const parts: string[] = [];
-  if (p) {
+  if (p && song.kind === "upload") parts.push(p.total > 0 ? `${p.detail || phaseWord[p.phase]} ${Math.round((p.step / p.total) * 100)}%` : p.detail || phaseWord[p.phase]);
+  else if (p) {
     const clip = p.clips > 1 && p.phase !== "decode" ? `, clip ${p.clip} of ${p.clips}` : "";
     parts.push(p.total > 0 ? `${phaseWord[p.phase]} ${p.step}/${p.total} ${unitFor[p.phase] ?? "steps"}${clip}` : `${phaseWord[p.phase]}${clip}`);
   } else parts.push(song.status === "planning" ? "Writing the song" : "Starting");
