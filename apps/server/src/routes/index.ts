@@ -21,12 +21,14 @@ import { youtubeRoutes } from "./youtube";
 import { researchRoutes } from "./research";
 import { authRoutes } from "./auth";
 import { userRoutes } from "./users";
+import { staffRoutes } from "./staff";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
   api.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
   api.route("/auth", authRoutes(ctx));
   api.route("/users", userRoutes(ctx));
+  api.route("/staff", staffRoutes(ctx));
   api.route("/settings", settingsRoutes(ctx));
   api.route("/events", eventRoutes(ctx));
   api.route("/engine", engineRoutes(ctx));

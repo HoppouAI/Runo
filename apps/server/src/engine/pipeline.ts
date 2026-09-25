@@ -42,6 +42,7 @@ export type PipelineDeps = {
 };
 
 export class Pipeline {
+  onFailed: (label: string, message: string) => void = () => undefined;
   private queue: QueuedJob[] = [];
   private turn = 0;
   private lastServed = new Map<string, number>();
@@ -312,6 +313,9 @@ export class Pipeline {
     }
     const job = this.jobs.setStage(item.job.id, stage, stage === "failed" ? message : "");
     if (job) this.events.emit({ type: "job", job });
-    if (stage === "failed") this.events.toast("error", message);
+    if (stage === "failed") {
+      this.events.toast("error", message);
+      this.onFailed(item.job.label, message);
+    }
   }
 }
