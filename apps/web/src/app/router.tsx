@@ -29,6 +29,7 @@ export const router = createBrowserRouter([
       { path: "settings", Component: SettingsPage },
       { path: "settings/:tab", Component: SettingsPage },
       { path: "staff", element: <StaffOnly><StaffPage /></StaffOnly> },
+      { path: "staff/:tab", element: <StaffOnly><StaffPage /></StaffOnly> },
       { path: "setup", element: <StaffOnly><SetupPage /></StaffOnly> },
       { path: "*", element: <Navigate to="/create" replace /> },
     ],
