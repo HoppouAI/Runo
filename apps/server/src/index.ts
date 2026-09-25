@@ -16,6 +16,7 @@ const app = new Hono();
 app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
   console.error(err);
+  ctx.incidents.record("server", "request error", `${c.req.method} ${c.req.path}: ${err.message || "internal error"}`, err.stack ?? "");
   return c.json({ error: err.message || "internal error" }, 500);
 });
 
@@ -42,5 +43,10 @@ if (config.host === "127.0.0.1") serve({ fetch: app.fetch, port: config.port, ho
 const shutdown = () => {
   void Promise.all([ctx.engine.stop(), ctx.yue2.stop()]).finally(() => process.exit(0));
 };
+process.on("unhandledRejection", (err) => {
+  console.error(err);
+  ctx.incidents.record("server", "unhandled error", err instanceof Error ? err.message : String(err), err instanceof Error ? (err.stack ?? "") : "");
+});
+process.on("uncaughtExceptionMonitor", (err) => ctx.incidents.record("server", "server crash", err.message, err.stack ?? ""));
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);

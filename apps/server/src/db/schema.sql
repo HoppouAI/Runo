@@ -143,3 +143,14 @@ VALUES ('local', 'local', 'You', 'staff', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 
 INSERT OR IGNORE INTO workspaces (id, name, archived, created_at)
 VALUES ('default', 'My Workspace', 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+CREATE TABLE IF NOT EXISTS incidents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  source TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  message TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS incidents_at_idx ON incidents(at);
