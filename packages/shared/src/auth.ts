@@ -19,10 +19,34 @@ export type User = z.infer<typeof User>;
 export const AuthState = z.object({
   mode: z.enum(["local", "discord"]),
   user: User.nullable(),
+  actor: User.nullable().default(null),
   discordReady: z.boolean(),
   forcedLocal: z.boolean(),
 });
 export type AuthState = z.infer<typeof AuthState>;
+
+export const UserStats = z.object({
+  user: User,
+  songs: z.number(),
+  covers: z.number(),
+  remasters: z.number(),
+  extends: z.number(),
+  edits: z.number(),
+  stems: z.number(),
+  uploads: z.number(),
+  liked: z.number(),
+  failed: z.number(),
+  trashed: z.number(),
+  minutes: z.number(),
+  playlists: z.number(),
+  voices: z.number(),
+  activeJobs: z.number(),
+  lastSongAt: z.string().nullable(),
+  storageBytes: z.number(),
+});
+export type UserStats = z.infer<typeof UserStats>;
+
+export const ImpersonateRequest = z.object({ userId: z.string().min(1).max(64) });
 
 export const UserPatch = z.object({ role: UserRole });
 export type UserPatch = z.infer<typeof UserPatch>;
