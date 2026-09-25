@@ -189,6 +189,12 @@ export const vaeFile = "vae-BF16";
 export const EngineState = z.enum(["missing", "stopped", "starting", "ready", "busy", "error"]);
 export type EngineState = z.infer<typeof EngineState>;
 
+export const EngineFeatures = z.object({
+  flowEdit: z.boolean(),
+  vramBudget: z.boolean(),
+});
+export type EngineFeatures = z.infer<typeof EngineFeatures>;
+
 export const EngineStatus = z.object({
   state: EngineState,
   message: z.string().default(""),
@@ -203,6 +209,7 @@ export const EngineStatus = z.object({
   adapters: z.array(z.string()),
   installedTiers: z.array(ModelTier),
   installedLm: z.array(LmSize),
+  features: EngineFeatures.default({ flowEdit: false, vramBudget: false }),
 });
 export type EngineStatus = z.infer<typeof EngineStatus>;
 

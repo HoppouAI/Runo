@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { vaeFile, type EngineStatus, type GpuBackend } from "@opensuno/shared";
+import { vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend } from "@opensuno/shared";
 import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
@@ -25,10 +25,13 @@ const backendAdvice: Record<string, string> = {
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false };
+
 export class EngineSupervisor extends EngineProcess<EngineStatus> {
   readonly client: AceClient;
   private models: EngineStatus["models"] = emptyModels();
   private adapters: string[] = [];
+  private featureCache: { key: string; features: EngineFeatures } | null = null;
 
   constructor(
     events: EventBus,
@@ -56,7 +59,23 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       adapters: this.adapters,
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
+      features: this.features(),
     };
+  }
+
+  features(): EngineFeatures {
+    const bin = engineBinary();
+    try {
+      const st = statSync(bin);
+      const key = `${bin}:${st.size}:${st.mtimeMs}`;
+      if (this.featureCache?.key === key) return this.featureCache.features;
+      const text = readFileSync(bin).toString("latin1");
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget") };
+      this.featureCache = { key, features };
+      return features;
+    } catch {
+      return noFeatures;
+    }
   }
 
   protected binary() {
@@ -71,7 +90,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     const s = this.settings.get();
     const args = ["--host", "127.0.0.1", "--port", String(config.enginePort), "--models", config.modelsDir, "--adapters", config.adaptersDir, "--max-batch", "1"];
     if (s.modelMemory === "all") args.push("--keep-loaded");
-    else if (s.modelMemory === "fit") args.push("--vram-budget", "auto");
+    else if (s.modelMemory === "fit" && this.features().vramBudget) args.push("--vram-budget", "auto");
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));
     return args;
@@ -122,7 +141,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     if (!oom || this.crashHint) return;
     const gb = oom[1] ? ` (it asked for ${(Number(oom[1]) / 1024 ** 3).toFixed(1)} GB)` : "";
     const decoding = this.progress.anyIn("decode");
-    const fix = decoding ? "Pick a smaller Decode tile under Settings, Engine" : "Turn off Keep models loaded, pick a smaller model quality or a 2B model";
+    const fix = decoding ? "Pick a smaller Decode tile under Settings, Engine" : "Set Model memory to Unload after each step under Settings, Engine, pick a smaller model quality or a 2B model";
     this.crashHint = `The GPU ran out of memory${gb}. ${fix}, then try again`;
   }
 }
