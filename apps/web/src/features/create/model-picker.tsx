@@ -41,7 +41,7 @@ export function ModelPicker() {
       <Menu.Root open={open} onOpenChange={setOpen}>
         <Menu.Trigger
           aria-label="Model"
-          className="inline-flex h-10 max-w-52 items-center gap-2 rounded-full bg-transparent px-4 text-xs font-medium text-foreground-primary glass-border outline-none select-none hover:bg-background-glass-thin focus-visible:ring-2 focus-visible:ring-border-focus/60"
+          className="inline-flex h-10 max-w-52 min-w-0 items-center gap-2 rounded-full bg-transparent px-4 text-xs max-md:px-3 font-medium text-foreground-primary glass-border outline-none select-none hover:bg-background-glass-thin focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
           <span className="truncate">{label}</span>
           <ChevronDown size={14} className="shrink-0 text-foreground-tertiary" />
