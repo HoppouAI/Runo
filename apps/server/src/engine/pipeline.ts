@@ -172,7 +172,7 @@ export class Pipeline {
   private async run(item: QueuedJob, signal: AbortSignal) {
     const { plan, songIds } = item;
     const jobId = item.job.id;
-    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine");
+    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine", true);
     if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     if (!this.engine.isReady()) {
       await this.engine.start();
@@ -205,11 +205,12 @@ export class Pipeline {
     } else if (plan.tracks) {
       requests = plan.tracks.map((track) => ({ ...plan.base, track }));
     } else {
-      requests = [{ ...plan.base, synth_batch_size: songIds.length }];
+      const base = Number(plan.base.seed ?? -1);
+      requests = songIds.map((_, i) => ({ ...plan.base, seed: base >= 0 ? base + i : -1 }));
     }
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
-    for (const songId of songIds) this.setSongStatus(songId, "generating");
+    for (const songId of songIds) this.setSongStatus(songId, "queued");
     let parts = item.parts;
     const sourceId = item.request.audio?.source.songId;
     if (plan.transform && parts?.srcLatents && sourceId) {
@@ -221,62 +222,60 @@ export class Pipeline {
       item.seconds = duration;
     }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
-    const tracks = await this.synth(requests, parts, jobId, signal, labels);
-    const seeds = this.progress.takeSeeds();
-    const seedFor = (i: number, request: AceRequestInput) => {
-      const requested = Number(request.seed ?? -1);
-      if (requested >= 0) return requested + (plan.needsLm ? 0 : i);
-      if (seeds.length === songIds.length) return seeds[i] ?? -1;
-      if (seeds.length > 0) return (seeds[0] ?? -1) + i;
-      return -1;
-    };
-    this.stage(item, "post");
-    this.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the songs" : "Encoding the song");
-    for (const songId of songIds) this.setSongStatus(songId, "finishing");
-    const bitrate = Number(plan.base.mp3_bitrate ?? 192);
-    const audios = await Promise.all(tracks.map((t) => (t.audioType.includes("wav") ? toMp3(t.audio, bitrate) : Promise.resolve(t.audio))));
-    this.progress.phase(jobId, "save", "Saving the songs");
-    for (const [i, songId] of songIds.entries()) {
-      const track = tracks[i];
-      const audio = audios[i];
-      if (!track || !audio) {
-        this.setSongStatus(songId, "failed", "The engine returned fewer tracks than expected");
-        continue;
+    const saves: Promise<void>[] = [];
+    try {
+      for (const [i, songId] of songIds.entries()) {
+        const request = requests[i] as AceRequestInput;
+        this.setSongStatus(songId, "generating");
+        if (songIds.length > 1) {
+          const detail = labels?.[i] ?? (plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
+          this.progress.clip(jobId, i + 1, detail);
+          this.progress.phase(jobId, plan.needsLm ? "render" : "encode", detail);
+        }
+        this.progress.takeSeeds();
+        const [track] = await this.synthOne(request, parts, signal);
+        const seed = this.progress.takeSeeds().at(-1);
+        if (!track) {
+          this.setSongStatus(songId, "failed", "The engine did not return a track");
+          continue;
+        }
+        this.setSongStatus(songId, "finishing");
+        saves.push(this.saveClip(songId, track, request, seed ?? -1, plan).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
       }
-      await writeSongFiles(songId, audio, track.latent);
-      const request = requests[plan.needsLm || plan.tracks ? i : 0] as AceRequestInput;
-      const duration = track.latent ? latentDuration(track.latent.length) : Number(request.duration ?? 0);
-      const song = this.songs.update(songId, {
-        status: "done",
-        error: "",
-        duration,
-        hasLatent: !!track.latent,
-        seed: seedFor(i, request),
-        requestJson: JSON.stringify({ ...request, ...plan.extras }),
-      });
-      if (song) this.events.emit({ type: "song", song });
+    } finally {
+      if (saves.length) {
+        this.stage(item, "post");
+        this.progress.phase(jobId, "save", songIds.length > 1 ? "Saving the songs" : "Saving the song");
+      }
+      await Promise.allSettled(saves);
     }
     const job = this.jobs.setStage(item.job.id, "done");
     if (job) this.events.emit({ type: "job", job });
   }
 
-  private async synth(requests: AceRequestInput[], parts: AudioParts | null, jobId: string, signal: AbortSignal, labels?: string[]): Promise<TrackResult[]> {
+  private async synthOne(request: AceRequestInput, parts: AudioParts | null, signal: AbortSignal): Promise<TrackResult[]> {
     const client = this.engine.client;
-    const runOne = async (request: AceRequestInput | AceRequestInput[]) => {
-      const id = parts ? await client.submitSynth(request, parts) : await client.submitSynth(request);
-      const status = await client.wait(id, { signal });
-      if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
-      return client.resultTracks(id);
-    };
-    if (!parts || requests.length === 1) return runOne(parts ? (requests[0] as AceRequestInput) : requests);
-    const tracks: TrackResult[] = [];
-    for (const [i, request] of requests.entries()) {
-      const label = labels?.[i] ? `${labels[i]} (${i + 1} of ${requests.length})` : `Rendering clip ${i + 1} of ${requests.length}`;
-      this.progress.phase(jobId, "render", label);
-      this.progress.clip(jobId, i + 1, label);
-      tracks.push(...(await runOne(request)));
-    }
-    return tracks;
+    const id = parts ? await client.submitSynth(request, parts) : await client.submitSynth(request);
+    const status = await client.wait(id, { signal });
+    if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
+    return client.resultTracks(id);
+  }
+
+  private async saveClip(songId: string, track: TrackResult, request: AceRequestInput, engineSeed: number, plan: Plan) {
+    const bitrate = Number(plan.base.mp3_bitrate ?? 192);
+    const audio = track.audioType.includes("wav") ? await toMp3(track.audio, bitrate) : track.audio;
+    await writeSongFiles(songId, audio, track.latent);
+    const requested = Number(request.seed ?? -1);
+    const duration = track.latent ? latentDuration(track.latent.length) : Number(request.duration ?? 0);
+    const song = this.songs.update(songId, {
+      status: "done",
+      error: "",
+      duration,
+      hasLatent: !!track.latent,
+      seed: requested >= 0 ? requested : engineSeed,
+      requestJson: JSON.stringify({ ...request, ...plan.extras }),
+    });
+    if (song) this.events.emit({ type: "song", song });
   }
 
   private applyMetadata(songId: string, filled: AceRequest, plan: Plan) {

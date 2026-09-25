@@ -141,7 +141,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
           className="relative size-18 shrink-0 overflow-hidden rounded-xl @lg:size-21.5 outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
           <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && !eta && "animate-shimmer")} />
-          {busy && eta && <ProgressRing eta={eta} />}
+          {busy && eta && <ProgressRing eta={eta} song={song} />}
           {ready && (
             <span className={cn("absolute inset-0 z-2 flex items-center justify-center bg-black/50 transition-opacity", isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
               {isPlaying ? <Pause size={28} fill="currentColor" strokeWidth={0} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
