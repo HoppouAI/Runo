@@ -75,7 +75,7 @@ export function StaffPage() {
           <Stat label="Storage" value={formatBytes(sum((s) => s.storageBytes))} />
         </div>
 
-        <div className="flex flex-col gap-2 md:hidden">
+        <div className="grid gap-2 md:grid-cols-2 xl:hidden">
           {rows.map((s) => {
             const self = s.user.id === me?.id;
             return (
@@ -110,7 +110,7 @@ export function StaffPage() {
           })}
         </div>
 
-        <div className="overflow-x-auto rounded-xl bg-background-glass-thin max-md:hidden">
+        <div className="overflow-x-auto rounded-xl bg-background-glass-thin max-xl:hidden">
           <div className="min-w-[60rem]">
             <div className={`${grid} border-b border-border-primary px-4 py-2.5 text-xs text-foreground-tertiary`}>
               <span>Person</span>

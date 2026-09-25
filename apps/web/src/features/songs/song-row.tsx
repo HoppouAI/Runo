@@ -121,12 +121,12 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
       <ContextMenu.Trigger
         role="group"
         aria-label={song.title}
-        className={cn("group flex shrink-0 items-center justify-between gap-2 rounded-[1.25rem] p-3 max-md:py-2.5 md:h-27.5 md:gap-4 transition-colors [contain-intrinsic-size:auto_110px] [content-visibility:auto] hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", (current || inDetails) && "bg-background-fog-thin", song.disliked && "opacity-60")}
+        className={cn("@container group flex shrink-0 items-center justify-between gap-2 rounded-[1.25rem] p-3 max-md:py-2.5 transition-colors [contain-intrinsic-size:auto_110px] [content-visibility:auto] hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", (current || inDetails) && "bg-background-fog-thin", song.disliked && "opacity-60")}
         onClick={onRowClick}
         onDoubleClick={onPlay}
         onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       >
-      <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-initial md:gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3 @lg:gap-4">
         <div className="relative -mr-3 -ml-2 size-4 shrink-0">
           {unplayed && <span aria-label="Not played yet" role="img" className={cn("absolute inset-0 m-auto size-2 rounded-full bg-accent-brand transition-opacity group-hover:opacity-0", anySelected && "opacity-0")} />}
           <label className={cn("absolute inset-0 flex items-center justify-center transition-opacity", anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100")}>
@@ -138,7 +138,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
           onClick={onPlay}
           disabled={!ready}
           aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
-          className="relative size-18 shrink-0 overflow-hidden rounded-xl md:size-21.5 outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
+          className="relative size-18 shrink-0 overflow-hidden rounded-xl @lg:size-21.5 outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
           <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && !eta && "animate-shimmer")} />
           {busy && eta && <ProgressRing eta={eta} />}
@@ -168,7 +168,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
                 </button>
               </div>
             )}
-            {song.modelTier && <span className="shrink-0 font-mono text-[10px] uppercase text-foreground-primary max-md:hidden">{tierLabel[song.modelTier] ?? song.modelTier}</span>}
+            {song.modelTier && <span className="shrink-0 font-mono text-[10px] uppercase text-foreground-primary @max-xl:hidden">{tierLabel[song.modelTier] ?? song.modelTier}</span>}
             {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{kindLabel[song.kind]}</span>}
           </div>
           <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
@@ -179,7 +179,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             <Button variant="standard" size="icon-xs" aria-label="Like" onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
               <ThumbsUp size={14} strokeWidth={1.75} fill={song.liked ? "currentColor" : "none"} />
             </Button>
-            <Button variant="standard" size="icon-xs" aria-label="Dislike" onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} className={cn("max-md:hidden", song.disliked && "text-accent-brand")}>
+            <Button variant="standard" size="icon-xs" aria-label="Dislike" onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} className={cn("@max-lg:hidden", song.disliked && "text-accent-brand")}>
               <ThumbsDown size={14} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
             </Button>
             {busy && song.jobId && (
@@ -188,7 +188,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
               </Button>
             )}
             {ready && (
-              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-8 max-md:hidden items-center justify-center rounded-full bg-background-tertiary text-foreground-primary hover:bg-dumbo-200">
+              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-8 items-center @max-lg:hidden justify-center rounded-full bg-background-tertiary text-foreground-primary hover:bg-dumbo-200">
                 <Download size={14} strokeWidth={1.75} />
               </a>
             )}
@@ -197,7 +197,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !song.hasLatent} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40 max-lg:hidden">
+        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !song.hasLatent} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40 @max-3xl:hidden">
           <Wand2 size={16} strokeWidth={1.75} />
           Remix
         </Button>
