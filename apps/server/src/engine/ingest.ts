@@ -1,6 +1,7 @@
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ResolvedTranscribeProvider, type Settings, type Song } from "@opensuno/shared";
+import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
+import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
@@ -20,7 +21,7 @@ import { researchNote, researchTranscriptSchema } from "../transcribe/research-p
 import { geminiModels } from "../gemini/client";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer> };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
@@ -39,6 +40,8 @@ export class Ingest {
   ) {}
 
   enqueue(item: IngestItem) {
+    item.owner ??= currentUser() ?? undefined;
+    if (item.owner) this.events.own(item.job.id, item.owner.id);
     this.queue.push(item);
     void this.pump();
   }
@@ -48,6 +51,10 @@ export class Ingest {
     const item = this.queue.shift();
     if (!item) return;
     this.running = true;
+    await (item.owner ? runAs(item.owner, () => this.process(item)) : this.process(item));
+  }
+
+  private async process(item: IngestItem) {
     try {
       await this.run(item);
     } catch (err) {

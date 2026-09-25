@@ -1,6 +1,7 @@
 import { Song, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@opensuno/shared";
 import { bool, nowIso, num, str, type Db, type Row } from "../database";
 import { refreshSearch, searchClauses, searchColumns } from "../search";
+import { currentUserId } from "../../auth/scope";
 
 const columns = [
   "id",
@@ -126,10 +127,10 @@ export class SongsRepo {
   constructor(private db: Db) {}
 
   insert(song: Song, jobId: string | null) {
-    const values: Record<string, string | number | null> = { job_id: jobId };
+    const values: Record<string, string | number | null> = { job_id: jobId, user_id: currentUserId() };
     for (const [key, value] of Object.entries(song)) if (key !== "jobId") values[snake(key)] = toParam(value);
     Object.assign(values, searchColumns(song));
-    const all = [...columns, "search_title", "search_body"];
+    const all = [...columns, "search_title", "search_body", "user_id"];
     const names = all.join(", ");
     const params = all.map((c) => `$${c}`).join(", ");
     this.db.prepare(`INSERT INTO songs (${names}) VALUES (${params})`).run(values);
@@ -137,7 +138,7 @@ export class SongsRepo {
   }
 
   get(id: string): Song | null {
-    const row = this.db.prepare("SELECT * FROM songs WHERE id = $id").get({ id }) as Row | undefined;
+    const row = this.db.prepare("SELECT * FROM songs WHERE id = $id AND user_id = $uid").get({ id, uid: currentUserId() }) as Row | undefined;
     return row ? rowToSong(row) : null;
   }
 
@@ -145,9 +146,9 @@ export class SongsRepo {
     const entries = Object.entries(patch).filter(([, v]) => v !== undefined);
     if (entries.length === 0) return this.get(id);
     const sets = entries.map(([k]) => `${snake(k)} = $${k}`).join(", ");
-    const params: Record<string, string | number | null> = { id };
+    const params: Record<string, string | number | null> = { id, uid: currentUserId() };
     for (const [k, v] of entries) params[k] = toParam(v);
-    this.db.prepare(`UPDATE songs SET ${sets} WHERE id = $id`).run(params);
+    this.db.prepare(`UPDATE songs SET ${sets} WHERE id = $id AND user_id = $uid`).run(params);
     if (entries.some(([k]) => k === "title" || k === "caption" || k === "lyrics")) refreshSearch(this.db, id);
     return this.get(id);
   }
@@ -157,8 +158,8 @@ export class SongsRepo {
   }
 
   list(query: SongQuery): SongPage {
-    const where = [filterSql[query.filter]];
-    const params: Record<string, string | number> = {};
+    const where = [filterSql[query.filter], "songs.user_id = $uid"];
+    const params: Record<string, string | number> = { uid: currentUserId() };
     if (query.workspaceId) {
       where.push("workspace_id = $workspaceId");
       params.workspaceId = query.workspaceId;
@@ -184,12 +185,12 @@ export class SongsRepo {
   }
 
   byJob(jobId: string): Song[] {
-    const rows = this.db.prepare("SELECT * FROM songs WHERE job_id = $jobId ORDER BY created_at ASC").all({ jobId }) as Row[];
+    const rows = this.db.prepare("SELECT * FROM songs WHERE job_id = $jobId AND user_id = $uid ORDER BY created_at ASC").all({ jobId, uid: currentUserId() }) as Row[];
     return rows.map(rowToSong);
   }
 
   children(parentId: string): Song[] {
-    const rows = this.db.prepare("SELECT * FROM songs WHERE parent_id = $parentId AND deleted_at IS NULL ORDER BY created_at DESC").all({ parentId }) as Row[];
+    const rows = this.db.prepare("SELECT * FROM songs WHERE parent_id = $parentId AND user_id = $uid AND deleted_at IS NULL ORDER BY created_at DESC").all({ parentId, uid: currentUserId() }) as Row[];
     return rows.map(rowToSong);
   }
 
@@ -202,12 +203,13 @@ export class SongsRepo {
   }
 
   hardDelete(id: string) {
+    if (!this.get(id)) return;
     this.db.prepare("DELETE FROM playlist_songs WHERE song_id = $id").run({ id });
     this.db.prepare("DELETE FROM songs WHERE id = $id").run({ id });
   }
 
   incrementPlay(id: string) {
-    this.db.prepare("UPDATE songs SET play_count = play_count + 1 WHERE id = $id").run({ id });
+    this.db.prepare("UPDATE songs SET play_count = play_count + 1 WHERE id = $id AND user_id = $uid").run({ id, uid: currentUserId() });
   }
 
   markStaleAsFailed() {

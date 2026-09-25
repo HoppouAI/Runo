@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { AppContext } from "../context";
-import { paths } from "../config";
+import { userDir } from "../auth/folders";
 import { newId } from "../db/database";
 import { badRequest } from "./validate";
 import { importSong } from "./import-song";
@@ -24,7 +24,7 @@ export function uploadRoutes(ctx: AppContext) {
     const title = (requestedTitle || file.name.replace(/\.[^.]+$/, "").trim() || "Upload").slice(0, 120);
     const workspaceId = String(form?.get("workspaceId") ?? "default");
     const id = newId();
-    const sourcePath = resolve(paths.uploads, `${id}${ext}`);
+    const sourcePath = resolve(userDir("uploads"), `${id}${ext}`);
     await writeFile(sourcePath, Buffer.from(await file.arrayBuffer()));
     const song = importSong(id, title, ctx.workspaces.get(workspaceId) ? workspaceId : "default");
     const job = ctx.jobs.insert(newId(), `Import ${title}`, { uploadId: id });

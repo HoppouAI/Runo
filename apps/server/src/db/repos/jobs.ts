@@ -1,5 +1,6 @@
 import { Job, type JobStage } from "@opensuno/shared";
 import { nowIso, str, type Db, type Row } from "../database";
+import { currentUserId } from "../../auth/scope";
 
 const activeStages = "('queued', 'lm', 'encode', 'synth', 'decode', 'post')";
 
@@ -9,18 +10,18 @@ export class JobsRepo {
   insert(id: string, label: string, payload: unknown): Job {
     const createdAt = nowIso();
     this.db
-      .prepare("INSERT INTO jobs (id, stage, label, payload_json, created_at) VALUES ($id, 'queued', $label, $payload, $createdAt)")
-      .run({ id, label, payload: JSON.stringify(payload), createdAt });
+      .prepare("INSERT INTO jobs (id, stage, label, payload_json, created_at, user_id) VALUES ($id, 'queued', $label, $payload, $createdAt, $uid)")
+      .run({ id, label, payload: JSON.stringify(payload), createdAt, uid: currentUserId() });
     return this.get(id) as Job;
   }
 
   get(id: string): Job | null {
-    const row = this.db.prepare("SELECT * FROM jobs WHERE id = $id").get({ id }) as Row | undefined;
+    const row = this.db.prepare("SELECT * FROM jobs WHERE id = $id AND user_id = $uid").get({ id, uid: currentUserId() }) as Row | undefined;
     return row ? this.toJob(row) : null;
   }
 
   payload<T>(id: string): T | null {
-    const row = this.db.prepare("SELECT payload_json FROM jobs WHERE id = $id").get({ id }) as Row | undefined;
+    const row = this.db.prepare("SELECT payload_json FROM jobs WHERE id = $id AND user_id = $uid").get({ id, uid: currentUserId() }) as Row | undefined;
     return row ? (JSON.parse(str(row.payload_json)) as T) : null;
   }
 
@@ -29,19 +30,19 @@ export class JobsRepo {
     const finished = stage === "done" || stage === "failed" || stage === "cancelled";
     this.db
       .prepare(
-        "UPDATE jobs SET stage = $stage, error = $error, started_at = COALESCE(started_at, $now), finished_at = CASE WHEN $finished = 1 THEN $now ELSE finished_at END WHERE id = $id",
+        "UPDATE jobs SET stage = $stage, error = $error, started_at = COALESCE(started_at, $now), finished_at = CASE WHEN $finished = 1 THEN $now ELSE finished_at END WHERE id = $id AND user_id = $uid",
       )
-      .run({ id, stage, error, now, finished: finished ? 1 : 0 });
+      .run({ id, stage, error, now, finished: finished ? 1 : 0, uid: currentUserId() });
     return this.get(id);
   }
 
   active(): Job[] {
-    const rows = this.db.prepare(`SELECT * FROM jobs WHERE stage IN ${activeStages} ORDER BY created_at ASC`).all() as Row[];
+    const rows = this.db.prepare(`SELECT * FROM jobs WHERE stage IN ${activeStages} AND user_id = $uid ORDER BY created_at ASC`).all({ uid: currentUserId() }) as Row[];
     return rows.map((r) => this.toJob(r));
   }
 
   recent(limit = 20): Job[] {
-    const rows = this.db.prepare("SELECT * FROM jobs ORDER BY created_at DESC LIMIT $limit").all({ limit }) as Row[];
+    const rows = this.db.prepare("SELECT * FROM jobs WHERE user_id = $uid ORDER BY created_at DESC LIMIT $limit").all({ limit, uid: currentUserId() }) as Row[];
     return rows.map((r) => this.toJob(r));
   }
 
