@@ -20,6 +20,7 @@ export function settingsRoutes(ctx: AppContext) {
   app.put("/", async (c) => {
     const patch = await parseBody(c, SettingsPatch);
     const staff = isStaff();
+    if (patch.loginRequired && !ctx.settings.server().loginRequired && !ctx.auth.localUser().discordLinked) throw new HTTPException(400, { message: "Link your Discord first so you keep staff once sign in is on" });
     if (!staff && ctx.settings.changesServer(patch)) throw new HTTPException(403, { message: "Only staff can change server settings" });
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);

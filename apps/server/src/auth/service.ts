@@ -26,13 +26,14 @@ export class AuthService {
     return !!s.discordClientId.trim() && !!s.discordClientSecret.trim();
   }
 
-  mode(): "local" | "discord" {
+  mode(remote = false): "local" | "discord" {
+    if (remote) return "discord";
     const s = this.settings.server();
     return s.loginRequired && this.discordReady(s) && !this.forcedLocal() ? "discord" : "local";
   }
 
-  state(user: User | null): AuthState {
-    return { mode: this.mode(), user, discordReady: this.discordReady(), forcedLocal: this.forcedLocal() };
+  state(user: User | null, remote = false): AuthState {
+    return { mode: this.mode(remote), user, discordReady: this.discordReady(), forcedLocal: this.forcedLocal() };
   }
 
   user(id: string): User | null {
@@ -59,11 +60,11 @@ export class AuthService {
     return user;
   }
 
-  signIn(profile: DiscordProfile): User {
+  signIn(profile: DiscordProfile, remote: boolean): User {
     const existing = this.users.byDiscord(profile.id);
     let user: User;
     if (existing) user = this.users.linkDiscord(existing.id, profile);
-    else if (!this.users.get(localUserId)?.discordLinked) user = this.users.linkDiscord(localUserId, profile);
+    else if (!remote && !this.users.get(localUserId)?.discordLinked) user = this.users.linkDiscord(localUserId, profile);
     else user = this.users.create(profile, this.settings.server().approveNewUsers ? "pending" : "user");
     this.cache.delete(user.id);
     return user;

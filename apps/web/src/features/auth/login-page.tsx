@@ -24,8 +24,18 @@ function Frame({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function LoginPage() {
+export function LoginPage({ ready }: { ready: boolean }) {
   const error = new URLSearchParams(window.location.search).get("login_error");
+  if (!ready) {
+    return (
+      <Frame>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-lg font-medium">Sign in is not set up yet</h1>
+          <p className="text-sm text-foreground-tertiary">The owner of this server has to connect Discord login first. Check back later.</p>
+        </div>
+      </Frame>
+    );
+  }
   return (
     <Frame>
       <div className="flex flex-col gap-1.5">
