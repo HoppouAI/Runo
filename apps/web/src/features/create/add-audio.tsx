@@ -7,7 +7,8 @@ import { useUi } from "@/app/ui-store";
 import { useCreateStore } from "./create-store";
 import { LibraryPicker } from "./library-picker";
 import { RecordDialog } from "./record-dialog";
-import { useUploadAudio } from "./use-audio-source";
+import { transferText, useUploadAudio, type Transfer } from "./use-audio-source";
+import { useAskAnalysis } from "@/features/uploads/upload-choice";
 import { VoicePickerDialog } from "@/features/voices/voice-slot";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 
@@ -20,13 +21,16 @@ export function AddAudioRow() {
   const [browse, setBrowse] = useState(false);
   const [record, setRecord] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState<Transfer | null>(null);
+  const askAnalysis = useAskAnalysis();
   const openYoutube = useUi((s) => s.setYoutubeOpen);
 
-  const send = (file: Blob, name: string) => {
-    setProgress(0);
+  const send = async (file: Blob, name: string) => {
+    const skipAnalysis = await askAnalysis(name);
+    if (skipAnalysis === null) return;
+    setProgress({ ratio: 0, eta: null });
     upload.mutate(
-      { file, name, workspaceId, onProgress: setProgress },
+      { file, name, workspaceId, skipAnalysis, onProgress: setProgress },
       {
         onSuccess: ({ song }) => guardedAttach(song, "cover"),
         onError: (err) => toast.error(err.message),
@@ -37,7 +41,7 @@ export function AddAudioRow() {
 
   const onFile = (list: FileList | null) => {
     const file = list?.[0];
-    if (file) send(file, file.name);
+    if (file) void send(file, file.name);
     if (fileInput.current) fileInput.current.value = "";
   };
 
@@ -60,7 +64,7 @@ export function AddAudioRow() {
           trigger={
             <button type="button" className={segment} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>
               <Plus size={16} strokeWidth={2} />
-              {progress === null ? "Audio" : `Uploading ${Math.round(progress * 100)}%`}
+              {progress === null ? "Audio" : transferText(progress)}
             </button>
           }
         />
@@ -71,7 +75,7 @@ export function AddAudioRow() {
       </div>
       <input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" className="hidden" onChange={(e) => onFile(e.target.files)} />
       <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} />
-      <RecordDialog open={record} onOpenChange={setRecord} onDone={send} />
+      <RecordDialog open={record} onOpenChange={setRecord} onDone={(file, name) => void send(file, name)} />
       <VoicePickerDialog open={voice} onOpenChange={setVoice} />
     </>
   );

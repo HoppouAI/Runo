@@ -4,7 +4,8 @@ import { Upload } from "lucide-react";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
-import { useUploadAudio } from "@/features/create/use-audio-source";
+import { transferText, useUploadAudio } from "@/features/create/use-audio-source";
+import { useAskAnalysis } from "./upload-choice";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
@@ -17,10 +18,11 @@ function hasFiles(e: DragEvent) {
   return !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
 }
 
-type Progress = { name: string; index: number; total: number; ratio: number };
+type Progress = { name: string; index: number; total: number; ratio: number; eta: number | null };
 
 export function DropUpload() {
   const upload = useUploadAudio();
+  const askAnalysis = useAskAnalysis();
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const location = useLocation();
   const onCreate = location.pathname === "/" || location.pathname.startsWith("/create");
@@ -28,8 +30,8 @@ export function DropUpload() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const timer = useRef<number | null>(null);
   const busy = useRef(false);
-  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate });
-  latest.current = { send: upload.mutateAsync, workspaceId, onCreate };
+  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate, askAnalysis });
+  latest.current = { send: upload.mutateAsync, workspaceId, onCreate, askAnalysis };
 
   useEffect(() => {
     const stop = () => {
@@ -58,12 +60,17 @@ export function DropUpload() {
       }
       if (audio.length < files.length) toast.error(`Skipped ${files.length - audio.length} file${files.length - audio.length === 1 ? "" : "s"} that ${files.length - audio.length === 1 ? "is" : "are"} not audio`);
       busy.current = true;
-      const { send, workspaceId, onCreate } = latest.current;
+      const { send, workspaceId, onCreate, askAnalysis } = latest.current;
+      const skipAnalysis = await askAnalysis(audio.length === 1 ? (audio[0]?.name ?? "") : `${audio.length} files`);
+      if (skipAnalysis === null) {
+        busy.current = false;
+        return;
+      }
       let attached = false;
       for (const [index, file] of audio.entries()) {
-        setProgress({ name: file.name, index, total: audio.length, ratio: 0 });
+        setProgress({ name: file.name, index, total: audio.length, ratio: 0, eta: null });
         try {
-          const { song } = await send({ file, name: file.name, workspaceId, onProgress: (ratio) => setProgress({ name: file.name, index, total: audio.length, ratio }) });
+          const { song } = await send({ file, name: file.name, workspaceId, skipAnalysis, onProgress: (t) => setProgress({ name: file.name, index, total: audio.length, ...t }) });
           if (onCreate && !attached) {
             guardedAttach(song, "cover");
             attached = true;
@@ -100,7 +107,7 @@ export function DropUpload() {
             <p className="max-w-xs truncate text-sm text-foreground-secondary">{progress.name}</p>
             <p className="text-xs tabular-nums text-foreground-tertiary">
               {progress.total > 1 ? `${progress.index + 1} of ${progress.total}, ` : ""}
-              {Math.round(progress.ratio * 100)}%
+              {transferText(progress)}
             </p>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-background-glass-thick">
               <div style={{ width: `${Math.max(3, Math.round(progress.ratio * 100))}%` }} className="h-full bg-accent-brand transition-[width] duration-200" />

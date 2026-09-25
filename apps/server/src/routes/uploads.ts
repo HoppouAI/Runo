@@ -34,7 +34,7 @@ export function uploadRoutes(ctx: AppContext) {
     ctx.events.emit({ type: "song", song });
     const fullJob = ctx.jobs.get(job.id) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
-    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath });
+    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath, skipAnalysis: form?.get("skipAnalysis") === "1" });
     return c.json({ song, job: fullJob }, 201);
   });
 

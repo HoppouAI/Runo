@@ -1,4 +1,4 @@
-import { Settings } from "@opensuno/shared";
+import { Settings, type UploadAnalysis } from "@opensuno/shared";
 import { toast } from "@/components/ui/toaster";
 import { Select } from "@/components/ui/select";
 import { NumberSetting, TextSetting } from "./setting-input";
@@ -15,6 +15,7 @@ export function GeneralTab({ settings, update, pending }: Props) {
       vocalLanguage: d.vocalLanguage,
       extendSeconds: d.extendSeconds,
       mp3Bitrate: d.mp3Bitrate,
+      uploadAnalysis: d.uploadAnalysis,
     });
     toast.success("Reset general settings");
   };
@@ -62,9 +63,24 @@ export function GeneralTab({ settings, update, pending }: Props) {
         </SettingsRow>
       </SettingsSection>
 
+      <SettingsSection title="Uploads" body="What happens when you upload audio or import from YouTube.">
+        <SettingsRow title="When uploading audio" body="Processing listens to the song to fill in the lyrics, tempo, key and a description. Skipping it just converts the audio so it is ready right away.">
+          <Select
+            ariaLabel="When uploading audio"
+            value={settings.uploadAnalysis}
+            onChange={(uploadAnalysis: UploadAnalysis) => update({ uploadAnalysis })}
+            options={[
+              { value: "ask", label: "Ask every time" },
+              { value: "full", label: "Always process" },
+              { value: "skip", label: "Always skip" },
+            ]}
+          />
+        </SettingsRow>
+      </SettingsSection>
+
       <ResetButton
         title="Reset general settings?"
-        description="This resets songs per create, lyrics language, extend length and MP3 quality back to default values."
+        description="This resets songs per create, lyrics language, extend length, MP3 quality and the upload choice back to default values."
         onReset={reset}
         disabled={pending}
       />
