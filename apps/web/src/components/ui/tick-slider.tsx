@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
 type Props = {
@@ -16,8 +17,18 @@ type Props = {
 
 export function TickSlider({ label, value, onChange, min = 0, max = 100, step = 1, ticks = 11, thresholdLabel, disabled, className }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
+  const thumb = useRef<HTMLSpanElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [bubble, setBubble] = useState<{ x: number; y: number } | null>(null);
   const pct = ((value - min) / (max - min)) * 100;
+  const showBubble = !!thresholdLabel && !disabled && (dragging || hover);
+
+  useLayoutEffect(() => {
+    if (!showBubble || !thumb.current) return setBubble(null);
+    const r = thumb.current.getBoundingClientRect();
+    setBubble({ x: r.left + r.width / 2, y: r.top });
+  }, [showBubble, pct]);
 
   const fromPointer = useCallback(
     (clientX: number) => {
@@ -76,6 +87,8 @@ export function TickSlider({ label, value, onChange, min = 0, max = 100, step = 
       aria-valuemax={max}
       aria-disabled={disabled}
       onPointerDown={onDown}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
       onKeyDown={onKey}
       className={cn("group/slider relative h-5 w-full cursor-ew-resize outline-none select-none", disabled && "cursor-default opacity-40", className)}
     >
@@ -83,20 +96,21 @@ export function TickSlider({ label, value, onChange, min = 0, max = 100, step = 
         <span key={i} className="absolute top-0 h-full w-0.5 -ml-px rounded-xl bg-foreground-tertiary" style={{ left: `${(i / (ticks - 1)) * 100}%` }} />
       ))}
       <span
+        ref={thumb}
         className={cn("absolute -top-1 -bottom-1 w-2.5 -ml-1.25 rounded-full bg-accent-brand transition-[filter] group-focus-visible/slider:ring-2 group-focus-visible/slider:ring-accent-brand/40", dragging && "brightness-110")}
         style={{ left: `${pct}%` }}
-      >
-        {thresholdLabel && (
+      />
+      {thresholdLabel &&
+        bubble &&
+        createPortal(
           <span
-            className={cn(
-              "pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-background-tertiary px-3 py-2 text-sm font-medium text-foreground-primary shadow-card transition-opacity",
-              dragging ? "opacity-100" : "opacity-0 group-hover/slider:opacity-100",
-            )}
+            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-background-tertiary px-3 py-2 text-sm font-medium text-foreground-primary shadow-card animate-fade-in"
+            style={{ left: bubble.x, top: bubble.y - 8 }}
           >
             {thresholdLabel(value)}
-          </span>
+          </span>,
+          document.body,
         )}
-      </span>
     </div>
   );
 }
