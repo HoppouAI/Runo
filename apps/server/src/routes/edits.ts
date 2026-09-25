@@ -4,6 +4,7 @@ import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { hasSongAudio, songMp3Path } from "../audio/files";
+import { checkQueueLimit } from "../auth/limits";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -27,6 +28,7 @@ export function editRoutes(ctx: AppContext) {
 
   app.post("/", async (c) => {
     const edit = await parseBody(c, SongEditRequest);
+    checkQueueLimit(ctx);
     const source = ctx.songs.get(edit.songId);
     if (!source || source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The source song is not ready");
     if (edit.kind !== "reverse" && edit.kind !== "speed" && edit.fadeSeconds >= source.duration) return badRequest("The fade is longer than the song");

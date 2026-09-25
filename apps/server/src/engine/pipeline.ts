@@ -41,6 +41,8 @@ export type PipelineDeps = {
 
 export class Pipeline {
   private queue: QueuedJob[] = [];
+  private turn = 0;
+  private lastServed = new Map<string, number>();
   private running: { id: string; abort: AbortController; item: QueuedJob; startedAt: number } | null = null;
   private engine: EngineSupervisor;
   private events: EventBus;
@@ -68,8 +70,25 @@ export class Pipeline {
     const r = this.running;
     return {
       running: r ? { jobId: r.id, estimate: this.deps.eta.estimate(r.item.plan), elapsed: (Date.now() - r.startedAt) / 1000 } : null,
-      waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(q.plan) })),
+      waiting: this.order().map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(q.plan) })),
     };
+  }
+
+  private order() {
+    const served = new Map(this.lastServed);
+    const left = [...this.queue];
+    const out: QueuedJob[] = [];
+    let turn = this.turn;
+    while (left.length) {
+      let best = 0;
+      for (let i = 1; i < left.length; i++) {
+        if ((served.get(left[i]?.owner?.id ?? "") ?? -1) < (served.get(left[best]?.owner?.id ?? "") ?? -1)) best = i;
+      }
+      const [next] = left.splice(best, 1) as [QueuedJob];
+      served.set(next.owner?.id ?? "", turn++);
+      out.push(next);
+    }
+    return out;
   }
 
   private emitQueue() {
@@ -101,8 +120,10 @@ export class Pipeline {
 
   private async pump() {
     if (this.running) return;
-    const item = this.queue.shift();
+    const item = this.order()[0];
     if (!item) return;
+    this.queue.splice(this.queue.indexOf(item), 1);
+    this.lastServed.set(item.owner?.id ?? "", this.turn++);
     await this.as(item, () => this.process(item));
   }
 
