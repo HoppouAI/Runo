@@ -55,7 +55,7 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
     const args = ["--host", "127.0.0.1", "--port", String(config.yue2Port), "--models", paths.yue2Models];
     const yue2 = this.settings.get().yue2;
     if (yue2.kvQ8) args.push("--kv-type", "q8_0");
-    if (this.settings.get().keepLoaded) args.push("--keep-loaded");
+    if (this.settings.get().modelMemory === "all") args.push("--keep-loaded");
     return args;
   }
 

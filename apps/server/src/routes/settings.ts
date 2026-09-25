@@ -25,7 +25,7 @@ export function settingsRoutes(ctx: AppContext) {
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);
     const after = ctx.settings.server();
-    const engineChanged = before.backend !== after.backend || before.keepLoaded !== after.keepLoaded || before.decodeTile !== after.decodeTile;
+    const engineChanged = before.backend !== after.backend || before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile;
     if (engineChanged && ctx.engine.isReady()) void ctx.engine.restart();
     const yue2Changed = engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8;
     if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();
