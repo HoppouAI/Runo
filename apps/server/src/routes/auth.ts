@@ -3,8 +3,11 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppContext } from "../context";
 import { discordAuthorizeUrl, discordProfile, type DiscordApp } from "../auth/discord";
-import { isRemote, requestHost, sessionCookie } from "../auth/middleware";
-import { currentUser } from "../auth/scope";
+import { actAsCookie, isRemote, requestHost, sessionCookie } from "../auth/middleware";
+import { ImpersonateRequest } from "@opensuno/shared";
+import { HTTPException } from "hono/http-exception";
+import { parseBody } from "./validate";
+import { currentActor, currentUser } from "../auth/scope";
 
 const stateCookie = "os_oauth";
 
@@ -32,7 +35,7 @@ export function authRoutes(ctx: AppContext) {
   const app = new Hono();
   const secure = (c: Context) => baseUrl(ctx, c).startsWith("https://");
 
-  app.get("/me", (c) => c.json(ctx.auth.state(currentUser(), remote(c))));
+  app.get("/me", (c) => c.json(ctx.auth.state(currentUser(), remote(c), currentActor())));
 
   app.get("/discord", (c) => {
     if (!ctx.auth.discordReady()) return c.redirect("/create?login_error=Discord+login+is+not+set+up+yet");
@@ -61,10 +64,27 @@ export function authRoutes(ctx: AppContext) {
     }
   });
 
+  app.post("/impersonate", async (c) => {
+    const { userId } = await parseBody(c, ImpersonateRequest);
+    const real = currentActor() ?? currentUser();
+    if (real?.role !== "staff") throw new HTTPException(403, { message: "Only staff can view as someone else" });
+    if (userId === real.id) throw new HTTPException(400, { message: "That is you" });
+    const target = ctx.auth.user(userId);
+    if (!target) throw new HTTPException(404, { message: "No such user" });
+    setCookie(c, actAsCookie, target.id, { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/", maxAge: 12 * 3600 });
+    return c.json(ctx.auth.state(target, remote(c), real));
+  });
+
+  app.delete("/impersonate", (c) => {
+    deleteCookie(c, actAsCookie, { path: "/" });
+    return c.json({ ok: true });
+  });
+
   app.post("/logout", (c) => {
     const token = getCookie(c, sessionCookie);
     if (token) ctx.auth.sessions.revoke(token);
     deleteCookie(c, sessionCookie, { path: "/" });
+    deleteCookie(c, actAsCookie, { path: "/" });
     return c.json({ ok: true });
   });
 

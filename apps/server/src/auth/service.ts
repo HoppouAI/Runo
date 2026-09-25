@@ -32,8 +32,8 @@ export class AuthService {
     return s.loginRequired && this.discordReady(s) && !this.forcedLocal() ? "discord" : "local";
   }
 
-  state(user: User | null, remote = false): AuthState {
-    return { mode: this.mode(remote), user, discordReady: this.discordReady(), forcedLocal: this.forcedLocal() };
+  state(user: User | null, remote = false, actor: User | null = null): AuthState {
+    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal() };
   }
 
   user(id: string): User | null {

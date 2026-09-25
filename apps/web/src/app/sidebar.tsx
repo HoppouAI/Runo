@@ -1,5 +1,5 @@
 import { NavLink } from "react-router";
-import { Blend, BookOpen, ChevronLeft, ChevronRight, Library, Settings, Sparkles } from "lucide-react";
+import { Blend, BookOpen, ChevronLeft, ChevronRight, Library, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
@@ -12,6 +12,7 @@ const nav = [
   { to: "/library", label: "Library", icon: Library },
   { to: "/lora-lab", label: "LoRA Lab", icon: Blend, staff: true },
   { to: "/guide", label: "Guide", icon: BookOpen },
+  { to: "/staff", label: "Staff", icon: ShieldCheck, staff: true },
 ];
 
 const linkClass = (collapsed: boolean, active: boolean) =>

@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AuthState, User, UserRole } from "@opensuno/shared";
+import type { AuthState, User, UserRole, UserStats } from "@opensuno/shared";
 import { api, authLostEvent } from "@/lib/api";
 
-export const authKeys = { me: ["auth", "me"] as const, users: ["auth", "users"] as const };
+export const authKeys = { me: ["auth", "me"] as const, users: ["auth", "users"] as const, stats: ["auth", "stats"] as const };
 
 export function useAuth() {
   const client = useQueryClient();
@@ -38,6 +38,27 @@ export function useSetRole() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, role }: { id: string; role: UserRole }) => api.patch<User>(`/users/${id}`, { role }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: authKeys.users }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: authKeys.users });
+      void client.invalidateQueries({ queryKey: authKeys.stats });
+    },
+  });
+}
+
+export function useUserStats() {
+  return useQuery({ queryKey: authKeys.stats, queryFn: () => api.get<UserStats[]>("/users/stats"), refetchInterval: 30_000 });
+}
+
+export function useImpersonate() {
+  return useMutation({
+    mutationFn: (userId: string) => api.post<AuthState>("/auth/impersonate", { userId }),
+    onSuccess: () => window.location.assign("/create"),
+  });
+}
+
+export function useStopImpersonating() {
+  return useMutation({
+    mutationFn: () => api.del<{ ok: boolean }>("/auth/impersonate"),
+    onSettled: () => window.location.assign("/staff"),
   });
 }
