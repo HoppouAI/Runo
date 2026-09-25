@@ -1,4 +1,4 @@
-import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, maxCoverSteps, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -41,13 +41,13 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
 }
 
 function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
-  base.task_type = "cover-nofsq";
-  base.audio_cover_strength = 0;
+  base.task_type = "cover";
+  base.audio_cover_strength = 1;
   base.flow_edit = true;
   base.cover_noise_strength = 0;
   base.flow_edit_source_caption = source.caption;
   base.flow_edit_source_lyrics = source.lyrics.trim() ? source.lyrics : "[Instrumental]";
-  base.flow_edit_n_min = round4(req.cover.melody === null ? 0 : (req.cover.melody / 100) * coverV2KeepMax);
+  base.flow_edit_n_min = round4(((req.cover.melody ?? coverV2AutoRetention) / 100) * coverV2KeepMax);
   base.flow_edit_n_max = 0.5;
   const style = req.styleInfluence / 100;
   base.flow_edit_strength = round4(style <= 0.5 ? 1 + style : 1.5 + (style - 0.5) * 0.5);
@@ -135,9 +135,9 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const tempo = tempoPercent / 100;
       base.duration = Math.round((source.duration / tempo) * 100) / 100;
       const meta = { bpm: scaledBpm(source.bpm, tempoPercent), keyscale: transposeKey(source.keyscale, req.cover.pitch), timesignature: source.timesignature };
-      base.bpm = settings.advanced.coverTempo ? meta.bpm : 0;
-      base.keyscale = settings.advanced.coverKey ? meta.keyscale : "";
-      base.timesignature = settings.advanced.coverTempo ? meta.timesignature : "";
+      base.bpm = settings.advanced.coverTempo && !v2 ? meta.bpm : 0;
+      base.keyscale = settings.advanced.coverKey && !v2 ? meta.keyscale : "";
+      base.timesignature = settings.advanced.coverTempo && !v2 ? meta.timesignature : "";
       if (!base.caption) base.caption = source.caption;
       const reuseLyrics = !base.lyrics && !req.instrumental;
       if (reuseLyrics) base.lyrics = source.lyrics;
