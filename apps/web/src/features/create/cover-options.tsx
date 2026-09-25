@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { autoMelody, coverPitchRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@opensuno/shared";
+import { autoMelody, coverPitchRange, coverV2AutoRetention, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@opensuno/shared";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
@@ -18,10 +18,11 @@ function melodyLabel(v: number, autoPercent: number) {
 }
 
 function retentionLabel(v: number) {
-  if (v < 0) return "Auto, edits the whole song";
-  if (v === 0) return "Edits the whole song";
-  if (v < 50) return "Holds some of the arrangement";
-  return "Holds most of the arrangement";
+  if (v < 0) return `Auto, keeps the melody (${coverV2AutoRetention}%)`;
+  if (v < 30) return "Loose, the melody can drift";
+  if (v < 65) return "Keeps the melody, restyles the sound";
+  if (v < 85) return "Mostly the original sound";
+  return "Barely changes the original";
 }
 
 const melodyAuto = -10;
@@ -71,7 +72,7 @@ export function CoverSliderRows() {
   const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
     <>
-      <Row label="Source Retention" hint={v2 ? "How much of the original arrangement stays locked in before the edit starts. Auto edits the whole song and usually sounds best, higher values keep more of the original but the new vocals flow less naturally" : "How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place"} onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
+      <Row label="Source Retention" hint={v2 ? "How much of the original stays locked in before the edit starts. Around 50 keeps the melody and vocal line while Style Influence restyles the sound. Lower lets the melody drift, higher keeps more of the original sound and less of your style" : "How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place"} onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
         <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => (v2 ? retentionLabel(v) : melodyLabel(v, autoPercent))} />
         <EditableValue
           label="Source Retention"

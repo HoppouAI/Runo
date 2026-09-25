@@ -25,6 +25,7 @@ export function melodyFromPercent(percent: number) {
 }
 
 export const coverV2KeepMax = 0.5;
+export const coverV2AutoRetention = 50;
 
 export function melodyToPercent(noise: number) {
   return Math.round((noise / coverMelodyMax) * 100);
