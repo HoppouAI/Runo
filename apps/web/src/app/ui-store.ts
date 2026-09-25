@@ -2,7 +2,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Song } from "@opensuno/shared";
 
+export type MobileSheet = "player" | "queue" | "details" | "more" | null;
+
 type UiState = {
+  mobileSheet: MobileSheet;
+  createView: "form" | "songs";
+  setMobileSheet: (sheet: MobileSheet) => void;
+  setCreateView: (view: "form" | "songs") => void;
   sidebarCollapsed: boolean;
   workspacesCollapsed: boolean;
   queueOpen: boolean;
@@ -27,6 +33,10 @@ type UiState = {
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
+      mobileSheet: null,
+      createView: "form",
+      setMobileSheet: (mobileSheet) => set({ mobileSheet }),
+      setCreateView: (createView) => set({ createView }),
       sidebarCollapsed: false,
       workspacesCollapsed: false,
       queueOpen: false,
@@ -41,7 +51,7 @@ export const useUi = create<UiState>()(
       setQueueOpen: (queueOpen) => set({ queueOpen }),
       toggleDetails: () => set((s) => ({ detailsOpen: !s.detailsOpen, queueOpen: false })),
       setDetailsOpen: (detailsOpen) => set(detailsOpen ? { detailsOpen } : { detailsOpen, detailsSong: null }),
-      showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, queueOpen: false }),
+      showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, queueOpen: false, mobileSheet: window.matchMedia("(max-width: 767px)").matches ? "details" : null }),
       clearDetailsSong: () => set({ detailsSong: null }),
       setYoutubeOpen: (youtubeOpen) => set({ youtubeOpen }),
       setCreateFormWidth: (createFormWidth) => set({ createFormWidth }),

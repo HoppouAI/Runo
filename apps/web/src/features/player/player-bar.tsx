@@ -9,7 +9,6 @@ import { usePatchSong } from "@/features/songs/use-songs";
 import { useSongMenu } from "@/features/songs/song-menu";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
-import { useAudioElement } from "./use-audio-element";
 import { ProgressBar } from "./progress-bar";
 
 const dotsButton = (disabled: boolean) => (
@@ -30,7 +29,6 @@ function PlayerBarMenu({ song }: { song: Song }) {
 }
 
 export function PlayerBar() {
-  useAudioElement();
   const song = usePlayer((s) => s.queue[s.index] ?? null);
   const playing = usePlayer((s) => s.playing);
   const position = usePlayer((s) => s.position);

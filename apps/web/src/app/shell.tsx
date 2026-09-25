@@ -1,4 +1,6 @@
-import { Outlet } from "react-router";
+import { useEffect } from "react";
+import { Outlet, useLocation } from "react-router";
+import { useUi } from "./ui-store";
 import { Sidebar } from "./sidebar";
 import { PlayerBar } from "@/features/player/player-bar";
 import { QueuePanel } from "@/features/player/queue-panel";
@@ -10,6 +12,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { OverwriteDialog } from "@/features/create/overwrite-guard";
 import { useServerEvents } from "@/lib/use-server-events";
 import { AuthGate } from "@/features/auth/auth-gate";
+import { useAudioElement } from "@/features/player/use-audio-element";
+import { MiniPlayer, MobileSheets } from "@/features/player/mobile-player";
+import { useIsMobile } from "@/lib/use-mobile";
+import { MobileNav, MoreSheet } from "./mobile-nav";
 
 export function Shell() {
   return (
@@ -22,6 +28,9 @@ export function Shell() {
 function SignedInShell() {
   useServerEvents();
   useKeyboardShortcuts();
+  useAudioElement();
+  const mobile = useIsMobile();
+  if (mobile) return <MobileShell />;
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary text-foreground-primary">
       <div className="flex min-h-0 flex-1">
@@ -33,6 +42,27 @@ function SignedInShell() {
         <DetailsPanel />
       </div>
       <PlayerBar />
+      <DropUpload />
+      <UploadChoiceDialog />
+      <Toaster />
+      <OverwriteDialog />
+    </div>
+  );
+}
+
+function MobileShell() {
+  const location = useLocation();
+  const setSheet = useUi((s) => s.setMobileSheet);
+  useEffect(() => setSheet(null), [location.key, setSheet]);
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-background-primary pt-[env(safe-area-inset-top)] text-foreground-primary">
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <Outlet />
+      </main>
+      <MiniPlayer />
+      <MobileNav />
+      <MobileSheets />
+      <MoreSheet />
       <DropUpload />
       <UploadChoiceDialog />
       <Toaster />
