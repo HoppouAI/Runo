@@ -23,7 +23,10 @@ export type Plan = {
   tracks?: StemTrack[];
   transform?: SourceTransform;
   extras?: PlanExtras;
+  meta?: SongMeta;
 };
+
+export type SongMeta = { bpm: number; keyscale: string; timesignature: string };
 
 export class PlanError extends Error {}
 
