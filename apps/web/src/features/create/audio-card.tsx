@@ -17,7 +17,7 @@ type Mode = Extract<AudioMode, "cover" | "cover-v2" | "remaster" | "extend" | "r
 
 const modeOptions: { value: Mode; label: string; description: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles" },
-  { value: "cover-v2", label: "Cover v2", description: "Keep the melody and vocal line, restyle the rest" },
+  { value: "cover-v2", label: "Cover V2", description: "Keep the melody and vocal line, restyle the rest" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render" },
   { value: "extend", label: "Extend", description: "Continue the song from the end" },
   { value: "replace", label: "Replace Section", description: "Regenerate a time range" },
@@ -35,7 +35,7 @@ const hint: Record<Mode, string> = {
 
 const yue2Hint: Record<Mode, string> = {
   cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
-  "cover-v2": "YuE2 cannot do Cover v2, pick an ACE-Step model or use Cover.",
+  "cover-v2": "YuE2 cannot do Cover V2, pick an ACE-Step model or use Cover.",
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
   extend: "YuE2 cannot extend, pick an ACE-Step model.",
   replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
@@ -135,7 +135,7 @@ export function AudioCard() {
         <CoverGoalRow />
       ) : (
         <p className="text-xs text-foreground-tertiary">
-          {ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover v2 yet, use Cover." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "The source is still being prepared, Create unlocks when it is done."}
+          {ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover V2 yet, use Cover." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "The source is still being prepared, Create unlocks when it is done."}
         </p>
       )}
     </section>

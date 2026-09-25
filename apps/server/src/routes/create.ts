@@ -61,7 +61,7 @@ export function createRoutes(ctx: AppContext) {
     const yue2 = tierInfo[req.modelTier ?? settings.modelTier].engine === "yue2";
     if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
     if (!yue2 && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
-    if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover v2 needs a newer engine build than the one installed, use Cover for now");
+    if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
     let parts: AudioParts | null = null;

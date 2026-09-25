@@ -53,6 +53,10 @@ export const Song = z.object({
 });
 export type Song = z.infer<typeof Song>;
 
+export function isCoverV2(song: Pick<Song, "kind" | "requestJson">) {
+  return song.kind === "cover" && /"flow_edit"\s*:\s*true/.test(song.requestJson);
+}
+
 export const SongPatch = z
   .object({
     title: z.string().min(1).max(120),

@@ -3,6 +3,7 @@ import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 import type { SongFlag } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { chevronFlip, MenuArrow } from "@/components/ui/menu";
 import type { SongListState } from "./song-toolbar";
 
 const flagItems: { value: SongFlag; label: string }[] = [
@@ -38,16 +39,17 @@ export function FilterMenu({ state, onChange }: { state: SongListState; onChange
     <BaseMenu.Root>
       <BaseMenu.Trigger
         render={
-          <Button variant={count > 0 ? "primary" : "standard"} size="md" className="whitespace-nowrap">
+          <Button variant={count > 0 ? "primary" : "standard"} size="md" className="group whitespace-nowrap">
             <SlidersHorizontal size={16} strokeWidth={1.75} />
             {count > 0 ? `Filters (${count})` : "Filters"}
-            <ChevronDown size={14} strokeWidth={2} className="-mr-1" />
+            <ChevronDown size={14} strokeWidth={2} className={cn("-mr-1", chevronFlip)} />
           </Button>
         }
       />
       <BaseMenu.Portal>
-        <BaseMenu.Positioner align="start" side="bottom" sideOffset={6} className="z-50 outline-none">
+        <BaseMenu.Positioner align="start" side="bottom" sideOffset={10} className="z-50 outline-none">
           <BaseMenu.Popup className={cn("popup min-w-52 p-1")}>
+            <MenuArrow />
             {flagItems.map((f) => (
               <Row key={f.value} checked={state.flags.includes(f.value)} label={f.label} onChange={toggle(f.value)} />
             ))}

@@ -2,6 +2,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { arrowClass, chevronFlip, Nub } from "./menu";
 
 export type SelectOption<T extends string> = { value: T; label: string; description?: string; disabled?: boolean };
 
@@ -30,7 +31,7 @@ export function Select<T extends string>({ value, onChange, options, ariaLabel, 
       <BaseSelect.Trigger
         aria-label={ariaLabel}
         className={cn(
-          "inline-flex items-center justify-between gap-2 rounded-full font-medium text-foreground-primary outline-none select-none focus-visible:ring-2 focus-visible:ring-border-focus/60 data-disabled:opacity-40",
+          "group inline-flex items-center justify-between gap-2 rounded-full font-medium text-foreground-primary outline-none select-none focus-visible:ring-2 focus-visible:ring-border-focus/60 data-disabled:opacity-40",
           variants[variant],
           size === "sm" ? "h-10 px-4 text-xs" : "h-10 px-4 text-[15px]",
           className,
@@ -38,13 +39,16 @@ export function Select<T extends string>({ value, onChange, options, ariaLabel, 
       >
         {icon && <span className="text-foreground-primary [&>svg]:size-4">{icon}</span>}
         <BaseSelect.Value />
-        <BaseSelect.Icon className="text-foreground-tertiary">
+        <BaseSelect.Icon className={cn("text-foreground-tertiary", chevronFlip)}>
           <ChevronDown size={14} />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner sideOffset={6} alignItemWithTrigger={false} className="z-50 outline-none">
+        <BaseSelect.Positioner sideOffset={10} alignItemWithTrigger={false} className="z-50 outline-none">
           <BaseSelect.Popup className="popup min-w-(--anchor-width) p-1">
+            <BaseSelect.Arrow className={arrowClass}>
+              <Nub />
+            </BaseSelect.Arrow>
             <BaseSelect.List className="max-h-(--available-height) overflow-y-auto">
               {options.map((o) => (
                 <BaseSelect.Item
