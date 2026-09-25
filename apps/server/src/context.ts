@@ -23,6 +23,7 @@ import { Assist } from "./assist/assist";
 import { LocalLlama } from "./assist/local";
 import { whisperIdle } from "./transcribe/whisper";
 import { LoraService } from "./loras/service";
+import { AuthService } from "./auth/service";
 
 export type AppContext = {
   db: Db;
@@ -43,6 +44,7 @@ export type AppContext = {
   local: LocalLlama;
   assist: Assist;
   loras: LoraService;
+  auth: AuthService;
 };
 
 export function createContext(): AppContext {
@@ -72,7 +74,8 @@ export function createContext(): AppContext {
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local);
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
+  const auth = new AuthService(db, settings);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, local, assist, loras };
+  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, local, assist, loras, auth };
 }

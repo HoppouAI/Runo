@@ -8,6 +8,7 @@ import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
+import { AccountsTab } from "./accounts-tab";
 import { AdvancedTab } from "./advanced-tab";
 import { EngineTab } from "./engine-tab";
 import { GeneralTab } from "./general-tab";
@@ -21,6 +22,7 @@ const tabs = [
   { value: "engine", label: "Engine" },
   { value: "integrations", label: "Integrations" },
   { value: "storage", label: "Storage" },
+  { value: "accounts", label: "Accounts" },
   { value: "advanced", label: "Advanced" },
 ] as const;
 
@@ -93,6 +95,7 @@ export function SettingsPage() {
             {activeTab === "engine" && <EngineTab settings={settings.data} update={update} pending={mutation.isPending} />}
             {activeTab === "integrations" && <IntegrationsTab settings={settings.data} update={update} pending={mutation.isPending} />}
             {activeTab === "storage" && <StorageTab settings={settings.data} update={update} pending={mutation.isPending} />}
+            {activeTab === "accounts" && <AccountsTab settings={settings.data} update={update} pending={mutation.isPending} />}
             {activeTab === "advanced" && <AdvancedTab settings={settings.data} update={update} pending={mutation.isPending} />}
           </div>
         )}

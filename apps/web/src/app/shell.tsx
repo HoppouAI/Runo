@@ -8,8 +8,17 @@ import { DropUpload } from "@/features/uploads/drop-upload";
 import { Toaster } from "@/components/ui/toaster";
 import { OverwriteDialog } from "@/features/create/overwrite-guard";
 import { useServerEvents } from "@/lib/use-server-events";
+import { AuthGate } from "@/features/auth/auth-gate";
 
 export function Shell() {
+  return (
+    <AuthGate>
+      <SignedInShell />
+    </AuthGate>
+  );
+}
+
+function SignedInShell() {
   useServerEvents();
   useKeyboardShortcuts();
   return (
