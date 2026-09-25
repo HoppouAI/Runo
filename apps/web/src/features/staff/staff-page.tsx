@@ -75,7 +75,42 @@ export function StaffPage() {
           <Stat label="Storage" value={formatBytes(sum((s) => s.storageBytes))} />
         </div>
 
-        <div className="overflow-x-auto rounded-xl bg-background-glass-thin">
+        <div className="flex flex-col gap-2 md:hidden">
+          {rows.map((s) => {
+            const self = s.user.id === me?.id;
+            return (
+              <div key={s.user.id} className="flex flex-col gap-3 rounded-xl bg-background-glass-thin p-4">
+                <div className="flex items-center gap-3">
+                  <UserAvatar user={s.user} className="size-10" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium text-foreground-primary">
+                      {s.user.displayName}
+                      {self && <span className="ml-1.5 text-xs font-normal text-foreground-tertiary">(you)</span>}
+                    </span>
+                    <span className="truncate text-xs text-foreground-tertiary">
+                      {s.user.discordLinked ? `@${s.user.username}` : "Not linked"}
+                      {s.user.lastSeenAt ? `, seen ${formatRelative(s.user.lastSeenAt)}` : ""}
+                    </span>
+                  </div>
+                  <span className="font-mono text-sm text-foreground-primary">{formatBytes(s.storageBytes)}</span>
+                </div>
+                <p className="text-xs text-foreground-tertiary">
+                  {s.songs.toLocaleString()} songs, {s.covers.toLocaleString()} covers, {s.uploads.toLocaleString()} uploads, {other(s).toLocaleString()} other, {s.minutes.toLocaleString()} min
+                  {s.activeJobs > 0 ? `, ${s.activeJobs} in queue` : ""}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Select size="sm" ariaLabel={`Role for ${s.user.displayName}`} value={s.user.role} options={roleOptions} disabled={self || s.user.id === "local" || setRole.isPending} onChange={(role) => changeRole(s.user.id, role)} className="flex-1" />
+                  <Button variant="secondary" size="sm" disabled={self || impersonate.isPending} onClick={() => viewAs(s.user.id)}>
+                    <Eye size={14} />
+                    View as
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-background-glass-thin max-md:hidden">
           <div className="min-w-[60rem]">
             <div className={`${grid} border-b border-border-primary px-4 py-2.5 text-xs text-foreground-tertiary`}>
               <span>Person</span>

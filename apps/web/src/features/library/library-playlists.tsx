@@ -100,7 +100,7 @@ export function LibraryPlaylists() {
         {playlists.isError ? (
           <EmptyState title="Could not load playlists" body={playlists.error.message} />
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] md:gap-4">
             <button
               type="button"
               onClick={() => setOpen(true)}

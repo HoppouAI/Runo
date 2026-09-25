@@ -74,7 +74,7 @@ function SearchBox({ value, onCommit, placeholder }: { value: string; onCommit: 
   }, [draft, commit]);
 
   return (
-    <label className="flex h-10 min-w-40 flex-1 items-center gap-2 rounded-full bg-background-fog-thin px-4 py-2 text-sm focus-within:bg-background-fog-thick">
+    <label className="flex h-10 min-w-40 flex-1 shrink-0 items-center gap-2 rounded-full bg-background-fog-thin px-4 py-2 text-sm focus-within:bg-background-fog-thick">
       <Search size={16} strokeWidth={1.75} className="shrink-0 text-foreground-tertiary" />
       <input
         value={draft}
@@ -114,8 +114,9 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
   const page = shownPage ?? state.page;
   const onSearch = useCallback((search: string) => onChange({ search }), [onChange]);
   return (
-    <div className={cn("flex h-18 shrink-0 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide", className)}>
+    <div className={cn("flex h-18 shrink-0 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide max-md:h-auto max-md:flex-col max-md:items-stretch max-md:overflow-visible max-md:pb-2", className)}>
       <SearchBox value={state.search} onCommit={onSearch} placeholder={placeholder} />
+      <div className="flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:scrollbar-hide md:contents">
       <FilterMenu state={state} onChange={onChange} />
       <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} />
       {quickFilters.map((f) => {
@@ -140,6 +141,7 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
         <Button variant="standard" size="icon" aria-label="Next page" onClick={() => onPage(page + 1)} className="p-2.5">
           <ChevronRight size={16} strokeWidth={2} />
         </Button>
+      </div>
       </div>
     </div>
   );
