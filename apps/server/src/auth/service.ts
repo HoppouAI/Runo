@@ -22,12 +22,12 @@ export class AuthService {
     return process.env.OPENSUNO_AUTH === "off";
   }
 
-  discordReady(s: Settings = this.settings.get()) {
+  discordReady(s: Settings = this.settings.server()) {
     return !!s.discordClientId.trim() && !!s.discordClientSecret.trim();
   }
 
   mode(): "local" | "discord" {
-    const s = this.settings.get();
+    const s = this.settings.server();
     return s.loginRequired && this.discordReady(s) && !this.forcedLocal() ? "discord" : "local";
   }
 
@@ -64,7 +64,7 @@ export class AuthService {
     let user: User;
     if (existing) user = this.users.linkDiscord(existing.id, profile);
     else if (!this.users.get(localUserId)?.discordLinked) user = this.users.linkDiscord(localUserId, profile);
-    else user = this.users.create(profile, this.settings.get().approveNewUsers ? "pending" : "user");
+    else user = this.users.create(profile, this.settings.server().approveNewUsers ? "pending" : "user");
     this.cache.delete(user.id);
     return user;
   }

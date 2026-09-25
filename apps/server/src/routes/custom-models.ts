@@ -20,7 +20,7 @@ export function customModelRoutes(ctx: AppContext) {
     try {
       unlinkSync(resolve(config.modelsDir, model.file));
     } finally {
-      if (ctx.settings.get().customModel === model.file) ctx.settings.update({ customModel: "" });
+      ctx.settings.clearEverywhere("customModel", model.file);
       ctx.engine.modelsChanged();
     }
     return c.json(listCustomModels(names()));

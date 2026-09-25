@@ -8,7 +8,7 @@ import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";
 import { mediaRoutes } from "./routes/media";
-import { authMiddleware } from "./auth/middleware";
+import { authMiddleware, staffGuard } from "./auth/middleware";
 
 const ctx = createContext();
 const app = new Hono();
@@ -19,8 +19,9 @@ app.onError((err, c) => {
   return c.json({ error: err.message || "internal error" }, 500);
 });
 
-const guard = authMiddleware(ctx.auth, () => ctx.settings.get().publicUrl);
+const guard = authMiddleware(ctx.auth, () => ctx.settings.server().publicUrl);
 app.use("/api/*", guard);
+app.use("/api/*", staffGuard);
 app.use("/media/*", guard);
 app.route("/api", apiRoutes(ctx));
 app.route("/media", mediaRoutes(ctx));
@@ -33,7 +34,7 @@ if (existsSync(config.webDist)) {
 
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
   console.log(`opensuno server on http://${config.host}:${info.port}`);
-  if (ctx.settings.get().autoStartEngine && ctx.engine.status().state === "stopped") void ctx.engine.start();
+  if (ctx.settings.server().autoStartEngine && ctx.engine.status().state === "stopped") void ctx.engine.start();
 });
 
 const shutdown = () => {
