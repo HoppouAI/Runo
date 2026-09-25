@@ -60,7 +60,6 @@ function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now:
   const current = run.phases[index];
   const later = run.phases.slice(index + 1).reduce((t, ph) => t + ph.estimate, 0);
   const inPhase = p && tracked ? p.phaseElapsed + since : elapsed;
-  // steps reset per clip on multi clip jobs so they dont say how much of the whole phase is done
   const within = p && p.total > 0 && p.clips <= 1 ? Math.min(1, p.step / p.total) : null;
   let currentLeft = Math.max(0, (current?.estimate ?? 0) - inPhase);
   if (within !== null && current && within > 0.05) {
@@ -74,7 +73,6 @@ function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now:
 type Shown = { remaining: number; at: number; fraction: number };
 const shown = new Map<string, Shown>();
 
-// counts down on its own and only jumps back up when the real estimate is way off
 function steady(jobId: string | null, raw: { remaining: number; elapsed: number }, now: number) {
   const prev = jobId ? shown.get(jobId) : undefined;
   if (prev && now < prev.at) return { remaining: prev.remaining + (prev.at - now) / 1000, fraction: prev.fraction };
