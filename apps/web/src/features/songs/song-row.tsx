@@ -1,7 +1,7 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
+import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
 import { ShinyText } from "@/components/ui/shiny-text";
@@ -10,10 +10,12 @@ import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "@/features/player/player-store";
 import { VoiceChip } from "@/features/voices/voice-chip";
-import { usePatchSong } from "./use-songs";
+import { useCancelJob, usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
 import { guardedAttach } from "@/features/create/overwrite-guard";
+import { useJobEta } from "@/features/engine/progress-store";
+import { ProgressRing, statusLine } from "./song-progress";
 
 type Props = { song: Song; queue: Song[] | (() => Song[]) };
 
@@ -64,11 +66,13 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   const showDetails = useUi((s) => s.showDetails);
   const inDetails = useUi((s) => s.detailsOpen && !s.queueOpen && (s.detailsSong ? s.detailsSong.id === song.id : current));
   const patch = usePatchSong();
+  const cancel = useCancelJob();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(song.title);
   const ready = song.status === "done";
   const busy = !ready && song.status !== "failed" && song.status !== "cancelled";
   const unplayed = ready && song.playCount === 0;
+  const eta = useJobEta(song.jobId, busy && song.kind !== "upload");
 
   const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, input, label, [role=menu]")) return;
@@ -134,7 +138,8 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
           aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
           className="relative size-21.5 shrink-0 overflow-hidden rounded-xl outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
-          <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && "animate-shimmer")} />
+          <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && !eta && "animate-shimmer")} />
+          {busy && eta && <ProgressRing eta={eta} />}
           {ready && (
             <span className={cn("absolute inset-0 z-2 flex items-center justify-center bg-black/50 transition-opacity", isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
               {isPlaying ? <Pause size={28} fill="currentColor" strokeWidth={0} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
@@ -165,7 +170,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{kindLabel[song.kind]}</span>}
           </div>
           <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
-            {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status]}
+            {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (statusLine(song, eta) ?? (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status])}
           </p>
           <div className="mt-1 flex items-center gap-2">
             <VoiceChip voiceId={song.voiceId} />
@@ -175,6 +180,11 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             <Button variant="standard" size="icon-xs" aria-label="Dislike" onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} className={cn(song.disliked && "text-accent-brand")}>
               <ThumbsDown size={14} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
             </Button>
+            {busy && song.jobId && (
+              <Button variant="standard" size="icon-xs" aria-label="Cancel" title="Cancel" disabled={cancel.isPending} onClick={() => song.jobId && cancel.mutate(song.jobId)}>
+                <X size={14} strokeWidth={2} />
+              </Button>
+            )}
             {ready && (
               <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-8 items-center justify-center rounded-full bg-background-tertiary text-foreground-primary hover:bg-dumbo-200">
                 <Download size={14} strokeWidth={1.75} />
