@@ -3,6 +3,7 @@ import { resolveYue2Model } from "../../setup/yue2-manifest";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
 const modeLabels: Record<string, string> = {
+  "cover-v2": "Cover v2",
   remaster: "Remaster",
   extend: "Extend",
   replace: "Replace Section",
