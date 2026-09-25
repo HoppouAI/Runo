@@ -176,6 +176,23 @@ export function AdvancedTab({ settings, update, pending }: Props) {
         />
       </SettingsSection>
 
+      <SettingsSection title="Experimental" body="Covers already follow the tempo and key of the original audio. These also tell the model the original's detected values, which can help or hurt depending on how accurate they are.">
+        <SwitchRow
+          title="Send the original's key to covers"
+          body="Passes the detected key, shifted if you change the pitch. A wrong detected key can pull the ending off key."
+          label="Send key to covers"
+          checked={adv.coverKey}
+          onChange={(coverKey) => setAdv({ coverKey })}
+        />
+        <SwitchRow
+          title="Send the original's tempo to covers"
+          body="Passes the detected BPM and time signature, scaled if you change the tempo."
+          label="Send tempo to covers"
+          checked={adv.coverTempo}
+          onChange={(coverTempo) => setAdv({ coverTempo })}
+        />
+      </SettingsSection>
+
       <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override above applies to it too.">
         <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
           <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => setYue2({ cot })} options={cotOptions} />
