@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
+import { useEngineStatus } from "@/features/engine/use-engine";
 import { useModelEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
@@ -55,6 +56,7 @@ export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const yue2 = useModelEngine() === "yue2";
+  const flowEdit = useEngineStatus().data?.features?.flowEdit ?? false;
   const detail = useSong(audio?.songId ?? null);
   const song = detail.data?.song;
   const ready = sourceReady(song, yue2);
@@ -72,7 +74,9 @@ export function AudioCard() {
   const failed = song?.status === "failed";
   const status = song ? preparing[song.status] : "";
   const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
-  const options = yue2 ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" })) : modeOptions;
+  const options = yue2
+    ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" }))
+    : modeOptions.map((m) => (m.value === "cover-v2" && !flowEdit ? { ...m, disabled: true, description: "Needs a newer engine build" } : m));
 
   const onPlay = () => {
     if (!song || song.status !== "done") return;
@@ -131,7 +135,7 @@ export function AudioCard() {
         <CoverGoalRow />
       ) : (
         <p className="text-xs text-foreground-tertiary">
-          {ready ? (yue2 ? yue2Hint[mode] : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "The source is still being prepared, Create unlocks when it is done."}
+          {ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover v2 yet, use Cover." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "The source is still being prepared, Create unlocks when it is done."}
         </p>
       )}
     </section>
