@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import { SplitPane } from "@/components/ui/split-pane";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { useUi } from "@/app/ui-store";
-import { useIsMobile } from "@/lib/use-mobile";
+import { useElementWidth, useIsMobile } from "@/lib/use-mobile";
 import { CreateForm } from "./create-form";
 import { useCreateStore } from "./create-store";
 import { SongsPanel } from "./songs-panel";
@@ -13,22 +13,35 @@ const views = [
   { value: "songs" as const, label: "Songs" },
 ];
 
+const minForm = 368;
+const minSongs = 400;
+
 export function CreatePage() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const width = useUi((s) => s.createFormWidth);
   const setWidth = useUi((s) => s.setCreateFormWidth);
   const view = useUi((s) => s.createView);
   const setView = useUi((s) => s.setCreateView);
+  const setTabbed = useUi((s) => s.setCreateTabbed);
   const mobile = useIsMobile();
   const location = useLocation();
+  const box = useRef<HTMLDivElement>(null);
+  const room = useElementWidth(box);
+  const tabbed = mobile || (room > 0 && room < minForm + minSongs);
+  const formWidth = room > 0 ? Math.max(minForm, Math.min(width, room - minSongs)) : width;
   useEffect(() => setView("form"), [location.key, setView]);
-  if (mobile) {
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        <SegmentedTabs ariaLabel="Create or songs" value={view} onChange={setView} tabs={views} variant="underline" className="shrink-0 [&>div]:justify-center [&>div>button]:flex-1" />
-        <div className="flex min-h-0 flex-1 flex-col">{view === "form" ? <CreateForm /> : <SongsPanel workspaceId={workspaceId} />}</div>
-      </div>
-    );
-  }
-  return <SplitPane width={width} minWidth={368} maxWidth={720} onWidthChange={setWidth} left={<CreateForm />} right={<SongsPanel workspaceId={workspaceId} />} />;
+  useEffect(() => setTabbed(tabbed), [tabbed, setTabbed]);
+
+  return (
+    <div ref={box} className="flex h-full min-h-0 flex-col">
+      {tabbed ? (
+        <>
+          <SegmentedTabs ariaLabel="Create or songs" value={view} onChange={setView} tabs={views} variant="underline" className="shrink-0 [&>div]:justify-center [&>div>button]:flex-1" />
+          <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <CreateForm /> : <SongsPanel workspaceId={workspaceId} />}</div>
+        </>
+      ) : (
+        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<CreateForm />} right={<SongsPanel workspaceId={workspaceId} />} />
+      )}
+    </div>
+  );
 }

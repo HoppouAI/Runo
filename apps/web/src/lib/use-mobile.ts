@@ -1,15 +1,41 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
-const query = "(max-width: 767px)";
+const mobileQuery = "(max-width: 767px)";
 
-const subscribe = (cb: () => void) => {
-  const mq = window.matchMedia(query);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
+export function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
 
-export const isMobile = () => window.matchMedia(query).matches;
+export const isMobile = () => window.matchMedia(mobileQuery).matches;
 
 export function useIsMobile() {
-  return useSyncExternalStore(subscribe, isMobile, () => false);
+  return useMediaQuery(mobileQuery);
+}
+
+export function useIsCompact() {
+  return useMediaQuery("(max-width: 1439px)");
+}
+
+export function useIsNarrow() {
+  return useMediaQuery("(max-width: 1199px)");
+}
+
+export function useElementWidth(ref: RefObject<HTMLElement | null>) {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => entry && setWidth(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return width;
 }

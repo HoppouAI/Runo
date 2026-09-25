@@ -33,7 +33,7 @@ function SignedInShell() {
   if (mobile) return <MobileShell />;
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary text-foreground-primary">
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <Sidebar />
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Outlet />

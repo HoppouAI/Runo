@@ -2,10 +2,15 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Song } from "@opensuno/shared";
 
+const narrow = () => window.matchMedia("(max-width: 1199px)").matches;
+
 export type MobileSheet = "player" | "queue" | "details" | "more" | null;
 
 type UiState = {
   mobileSheet: MobileSheet;
+  detailsDrawer: boolean;
+  createTabbed: boolean;
+  setCreateTabbed: (tabbed: boolean) => void;
   createView: "form" | "songs";
   setMobileSheet: (sheet: MobileSheet) => void;
   setCreateView: (view: "form" | "songs") => void;
@@ -34,6 +39,9 @@ export const useUi = create<UiState>()(
   persist(
     (set) => ({
       mobileSheet: null,
+      detailsDrawer: false,
+      createTabbed: false,
+      setCreateTabbed: (createTabbed) => set({ createTabbed }),
       createView: "form",
       setMobileSheet: (mobileSheet) => set({ mobileSheet }),
       setCreateView: (createView) => set({ createView }),
@@ -49,9 +57,9 @@ export const useUi = create<UiState>()(
       toggleWorkspaces: () => set((s) => ({ workspacesCollapsed: !s.workspacesCollapsed })),
       toggleQueue: () => set((s) => ({ queueOpen: !s.queueOpen })),
       setQueueOpen: (queueOpen) => set({ queueOpen }),
-      toggleDetails: () => set((s) => ({ detailsOpen: !s.detailsOpen, queueOpen: false })),
-      setDetailsOpen: (detailsOpen) => set(detailsOpen ? { detailsOpen } : { detailsOpen, detailsSong: null }),
-      showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, queueOpen: false, mobileSheet: window.matchMedia("(max-width: 767px)").matches ? "details" : null }),
+      toggleDetails: () => set((s) => (narrow() ? { detailsDrawer: !s.detailsDrawer, detailsOpen: true, queueOpen: false } : { detailsOpen: !s.detailsOpen, queueOpen: false })),
+      setDetailsOpen: (detailsOpen) => set(detailsOpen ? { detailsOpen } : narrow() ? { detailsDrawer: false, detailsSong: null } : { detailsOpen, detailsSong: null }),
+      showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, detailsDrawer: true, queueOpen: false, mobileSheet: window.matchMedia("(max-width: 767px)").matches ? "details" : null }),
       clearDetailsSong: () => set({ detailsSong: null }),
       setYoutubeOpen: (youtubeOpen) => set({ youtubeOpen }),
       setCreateFormWidth: (createFormWidth) => set({ createFormWidth }),
