@@ -8,12 +8,13 @@ export const coverMelodyMax = 0.5;
 export const CoverOptions = z.object({
   melody: z.number().min(0).max(100).nullable().default(null),
   detail: z.boolean().default(false),
+  remix: z.boolean().default(false),
   pitch: z.number().int().min(coverPitchRange.min).max(coverPitchRange.max).default(0),
   tempo: z.number().int().min(coverTempoRange.min).max(coverTempoRange.max).nullable().default(null),
 });
 export type CoverOptions = z.infer<typeof CoverOptions>;
 
-export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, pitch: 0, tempo: null };
+export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, remix: false, pitch: 0, tempo: null };
 
 export function autoMelody(audioInfluence: number) {
   const influence = audioInfluence / 100;
@@ -23,6 +24,8 @@ export function autoMelody(audioInfluence: number) {
 export function melodyFromPercent(percent: number) {
   return (percent / 100) * coverMelodyMax;
 }
+
+export const remixKeepMax = 0.5;
 
 export function melodyToPercent(noise: number) {
   return Math.round((noise / coverMelodyMax) * 100);
