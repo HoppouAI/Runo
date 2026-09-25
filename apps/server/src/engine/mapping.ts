@@ -115,9 +115,10 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const tempoPercent = req.cover.tempo ?? 100;
       const tempo = tempoPercent / 100;
       base.duration = Math.round((source.duration / tempo) * 100) / 100;
-      base.bpm = scaledBpm(source.bpm, tempoPercent);
-      base.keyscale = transposeKey(source.keyscale, req.cover.pitch);
-      base.timesignature = source.timesignature;
+      const meta = { bpm: scaledBpm(source.bpm, tempoPercent), keyscale: transposeKey(source.keyscale, req.cover.pitch), timesignature: source.timesignature };
+      base.bpm = settings.advanced.coverTempo ? meta.bpm : 0;
+      base.keyscale = settings.advanced.coverKey ? meta.keyscale : "";
+      base.timesignature = settings.advanced.coverTempo ? meta.timesignature : "";
       if (!base.caption) base.caption = source.caption;
       const reuseLyrics = !base.lyrics && !req.instrumental;
       if (reuseLyrics) base.lyrics = source.lyrics;
@@ -126,7 +127,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       if (req.cover.pitch !== 0) extras.pitch_shift = req.cover.pitch;
       if (tempoPercent !== 100) extras.tempo_scale = tempo;
       const transform = req.cover.pitch !== 0 || tempoPercent !== 100 ? { pitch: req.cover.pitch, tempo } : undefined;
-      return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras };
+      return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras, meta };
     }
     case "remaster":
       base.task_type = "cover-nofsq";

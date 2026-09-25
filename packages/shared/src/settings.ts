@@ -22,6 +22,8 @@ export const AdvancedOverrides = z.object({
   lmTemperature: z.number().min(0).max(2).default(0),
   lmCfg: z.number().min(0).max(10).default(0),
   useCotCaption: z.boolean().default(true),
+  coverKey: z.boolean().default(false),
+  coverTempo: z.boolean().default(false),
 });
 export type AdvancedOverrides = z.infer<typeof AdvancedOverrides>;
 
@@ -132,6 +134,8 @@ export const SettingsPatch = z.object({
       lmTemperature: z.number().min(0).max(2),
       lmCfg: z.number().min(0).max(10),
       useCotCaption: z.boolean(),
+      coverKey: z.boolean(),
+      coverTempo: z.boolean(),
     })
     .partial(),
   yue2: z
