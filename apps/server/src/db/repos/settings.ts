@@ -10,6 +10,7 @@ function migrate(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const s = { ...(raw as Record<string, unknown>) };
   if (s.transcribeProvider === "local") s.transcribeProvider = "whisper";
+  if (s.keepLoaded === true && s.modelMemory === undefined) s.modelMemory = "all";
   if (s.localMode === "external") {
     s.openaiMode = "custom";
     s.openaiEndpoint = s.localEndpoint;

@@ -114,7 +114,7 @@ function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, clip: nu
 
 async function claimYue2(deps: PipelineDeps) {
   const ace = deps.engine;
-  if (deps.settings.get().keepLoaded && ace.isRunning() && !ace.isBusy()) await ace.stop();
+  if (deps.settings.get().modelMemory !== "unload" && ace.isRunning() && !ace.isBusy()) await ace.stop();
   if (!deps.yue2.isReady()) {
     await deps.yue2.start();
     if (!deps.yue2.isReady()) throw new Error(deps.yue2.status().message || "YuE2 is not running");

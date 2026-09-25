@@ -70,7 +70,8 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
   protected args() {
     const s = this.settings.get();
     const args = ["--host", "127.0.0.1", "--port", String(config.enginePort), "--models", config.modelsDir, "--adapters", config.adaptersDir, "--max-batch", "1"];
-    if (s.keepLoaded) args.push("--keep-loaded");
+    if (s.modelMemory === "all") args.push("--keep-loaded");
+    else if (s.modelMemory === "fit") args.push("--vram-budget", "auto");
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));
     return args;
