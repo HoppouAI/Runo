@@ -45,6 +45,7 @@ function stepOf(p: Progress, step: number, total: number) {
 }
 
 function decodeClip(p: Progress, done: number) {
+  if (p.perClip) return reset(p, "Decoding audio");
   p.step = done;
   p.total = p.clips;
   p.detail = p.clips > 1 ? `Decoding audio, clip ${Math.min(done + 1, p.clips)} of ${p.clips}` : "Decoding audio";
@@ -86,11 +87,11 @@ export class ProgressTracker {
     return out;
   }
 
-  begin(job: Job, steps: ProgressPhase[], clips: number, detail = "") {
+  begin(job: Job, steps: ProgressPhase[], clips: number, detail = "", perClip = false) {
     const phase = steps[0] ?? "queued";
     this.timing.set(job.id, { phaseAt: Date.now(), durations: this.timing.get(job.id)?.durations ?? {} });
     this.seeds = [];
-    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0 });
+    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip });
   }
 
   phase(jobId: string, phase: ProgressPhase, detail = "") {
