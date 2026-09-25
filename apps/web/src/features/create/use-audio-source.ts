@@ -18,18 +18,34 @@ export function useSongPeaks(id: string | null, enabled = true, detail: PeaksDet
   });
 }
 
-export type UploadInput = { file: Blob; name: string; title?: string; workspaceId: string; onProgress?: (ratio: number) => void };
+export type Transfer = { ratio: number; eta: number | null };
 
-function uploadWithProgress({ file, name, title, workspaceId, onProgress }: UploadInput) {
+export type UploadInput = { file: Blob; name: string; title?: string; workspaceId: string; skipAnalysis?: boolean; onProgress?: (transfer: Transfer) => void };
+
+export function transferText(t: Transfer) {
+  const percent = `Uploading ${Math.round(t.ratio * 100)}%`;
+  if (t.ratio >= 1) return "Finishing upload";
+  if (t.eta === null) return percent;
+  const s = Math.round(t.eta);
+  return `${percent}, ${s < 90 ? `${Math.max(1, s)}s` : `${Math.round(s / 60)}m`} left`;
+}
+
+function uploadWithProgress({ file, name, title, workspaceId, skipAnalysis, onProgress }: UploadInput) {
   return new Promise<{ song: Song; job: Job }>((resolve, reject) => {
     const form = new FormData();
     form.append("file", file, name);
     if (title) form.append("title", title);
     form.append("workspaceId", workspaceId);
+    if (skipAnalysis) form.append("skipAnalysis", "1");
+    const started = performance.now();
+    let speed = 0;
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/uploads");
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress?.(e.loaded / e.total);
+      if (!e.lengthComputable) return;
+      const secs = (performance.now() - started) / 1000;
+      if (secs > 0.3) speed = speed ? speed * 0.7 + (e.loaded / secs) * 0.3 : e.loaded / secs;
+      onProgress?.({ ratio: e.loaded / e.total, eta: speed > 0 && secs > 1 ? (e.total - e.loaded) / speed : null });
     };
     xhr.onerror = () => reject(new ApiError(0, "The upload failed, check that the server is running"));
     xhr.onload = () => {

@@ -29,6 +29,9 @@ export const decodeTiles = [0, 1024, 512, 256] as const;
 export type DecodeTile = (typeof decodeTiles)[number];
 export const DecodeTile = z.union([z.literal(0), z.literal(1024), z.literal(512), z.literal(256)]);
 
+export const UploadAnalysis = z.enum(["ask", "full", "skip"]);
+export type UploadAnalysis = z.infer<typeof UploadAnalysis>;
+
 export const Settings = z.object({
   modelTier: ModelTier.default("fast"),
   lmSize: LmSize.default("1.7B"),
@@ -42,6 +45,7 @@ export const Settings = z.object({
   loginRequired: z.boolean().default(false),
   approveNewUsers: z.boolean().default(true),
   maxQueuedPerUser: z.number().int().min(0).max(50).default(3),
+  uploadAnalysis: UploadAnalysis.default("ask"),
   backend: GpuBackend.default("auto"),
   decodeTile: DecodeTile.default(0),
   clipsPerCreate: z.number().int().min(1).max(4).default(2),
@@ -89,6 +93,7 @@ export const SettingsPatch = z.object({
   loginRequired: z.boolean(),
   approveNewUsers: z.boolean(),
   maxQueuedPerUser: z.number().int().min(0).max(50),
+  uploadAnalysis: UploadAnalysis,
   backend: GpuBackend,
   decodeTile: DecodeTile,
   clipsPerCreate: z.number().int().min(1).max(4),
@@ -141,7 +146,7 @@ export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 export const defaultSettings: Settings = Settings.parse({});
 
-export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "advanced"] as const;
+export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "advanced"] as const;
 export const userYue2Keys = ["cot", "steps"] as const;
 export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret"] as const;
 export const maskedSecret = "********";

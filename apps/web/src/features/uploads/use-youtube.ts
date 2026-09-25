@@ -11,7 +11,7 @@ export function useYoutubeStatus() {
   });
 }
 
-export type YoutubeImportInput = { url: string; title: string; workspaceId: string };
+export type YoutubeImportInput = { url: string; title: string; workspaceId: string; skipAnalysis?: boolean };
 
 export function useYoutube() {
   const client = useQueryClient();
