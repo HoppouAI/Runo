@@ -4,6 +4,7 @@ import type { AuthService } from "./service";
 import { isStaff, runAs } from "./scope";
 
 export const sessionCookie = "os_session";
+export const actAsCookie = "os_as";
 
 const open = [/^\/api\/auth(\/|$)/, /^\/api\/health$/, /^\/media\/art(\/|$)/];
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -36,13 +37,16 @@ export function authMiddleware(auth: AuthService, publicUrl: () => string): Midd
       if (c.req.header("sec-fetch-site") === "cross-site" || (origin && !allowed.includes(hostOf(origin)))) return c.json({ error: "Blocked a request from another site" }, 403);
     }
     const path = c.req.path;
-    if (auth.mode(isRemote((n) => c.req.header(n))) === "local") return runAs(auth.localUser(), next);
-    const user = auth.fromToken(getCookie(c, sessionCookie));
-    if (open.some((re) => re.test(path))) return user ? runAs(user, next) : next();
+    const real = auth.mode(isRemote((n) => c.req.header(n))) === "local" ? auth.localUser() : auth.fromToken(getCookie(c, sessionCookie));
+    const target = real?.role === "staff" ? getCookie(c, actAsCookie) : undefined;
+    const acting = target && target !== real?.id ? auth.user(target) : null;
+    const user = acting ?? real;
+    const run = () => runAs(user as NonNullable<typeof user>, next, acting ? real : null);
+    if (open.some((re) => re.test(path))) return user ? run() : next();
     if (!user) return c.json({ error: "Sign in first" }, 401);
     if (user.role === "banned") return c.json({ error: "This account is banned" }, 403);
     if (user.role === "pending") return c.json({ error: "Your account is waiting for approval" }, 403);
-    return runAs(user, next);
+    return run();
   };
 }
 

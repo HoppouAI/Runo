@@ -4,9 +4,11 @@ import type { AppContext } from "../context";
 import { HTTPException } from "hono/http-exception";
 import { currentUserId, localUserId, requireStaff } from "../auth/scope";
 import { notFound, parseBody } from "./validate";
+import { StatsRepo } from "../db/repos/stats";
 
 export function userRoutes(ctx: AppContext) {
   const app = new Hono();
+  const stats = new StatsRepo(ctx.db);
 
   app.use("*", async (_c, next) => {
     requireStaff();
@@ -14,6 +16,8 @@ export function userRoutes(ctx: AppContext) {
   });
 
   app.get("/", (c) => c.json(ctx.auth.users.list()));
+
+  app.get("/stats", async (c) => c.json(await stats.all(ctx.auth.users.list())));
 
   app.patch("/:id", async (c) => {
     const id = c.req.param("id");

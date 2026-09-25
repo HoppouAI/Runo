@@ -9,6 +9,7 @@ import { LoraLabPage } from "@/features/loras/lora-lab-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { SetupPage } from "@/features/setup/setup-page";
 import { StaffOnly } from "@/features/auth/staff-only";
+import { StaffPage } from "@/features/staff/staff-page";
 
 export const router = createBrowserRouter([
   {
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
       { path: "lora-lab/:tab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
       { path: "settings", Component: SettingsPage },
       { path: "settings/:tab", Component: SettingsPage },
+      { path: "staff", element: <StaffOnly><StaffPage /></StaffOnly> },
       { path: "setup", element: <StaffOnly><SetupPage /></StaffOnly> },
       { path: "*", element: <Navigate to="/create" replace /> },
     ],

@@ -2,12 +2,13 @@ import { useEffect, type ReactNode } from "react";
 import { toast } from "@/components/ui/toaster";
 import { useAuth } from "./use-auth";
 import { LoginPage, WaitingPage } from "./login-page";
+import { ImpersonationPill } from "@/features/staff/impersonation-pill";
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const state = auth.data;
   const refetch = auth.refetch;
-  const waiting = state?.user && (state.user.role === "pending" || state.user.role === "banned") && state.mode === "discord";
+  const waiting = state?.user && (state.user.role === "pending" || state.user.role === "banned") && (state.mode === "discord" || !!state.actor);
 
   useEffect(() => {
     if (!waiting) return;
@@ -26,6 +27,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (!state) return <div className="h-dvh bg-background-primary" />;
   if (state.mode === "discord" && !state.user) return <LoginPage ready={state.discordReady} />;
-  if (waiting && state.user) return <WaitingPage user={state.user} />;
-  return children;
+  return (
+    <>
+      {waiting && state.user ? <WaitingPage user={state.user} /> : children}
+      <ImpersonationPill />
+    </>
+  );
 }
