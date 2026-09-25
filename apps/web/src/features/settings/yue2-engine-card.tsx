@@ -68,7 +68,7 @@ export function Yue2EngineCard() {
         <span className="rounded-md bg-background-glass-thick px-2 py-0.5 font-mono text-[11px] text-foreground-secondary">{loadedNames.length > 0 ? `loaded: ${loadedNames.join(", ")}` : "nothing loaded"}</span>
       </div>
       <p className="text-xs text-foreground-tertiary">
-        YuE2 keeps its weights in video memory once it has rendered something. An ACE-Step song stops it first to make room, and with Keep models loaded on the reverse is true as well.
+        YuE2 keeps its weights in video memory once it has rendered something. An ACE-Step song stops it first to make room, and unless Model memory is on Unload after each step the reverse is true as well.
       </p>
     </div>
   );

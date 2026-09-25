@@ -31,6 +31,9 @@ export const decodeTiles = [0, 1024, 512, 256] as const;
 export type DecodeTile = (typeof decodeTiles)[number];
 export const DecodeTile = z.union([z.literal(0), z.literal(1024), z.literal(512), z.literal(256)]);
 
+export const ModelMemory = z.enum(["unload", "fit", "all"]);
+export type ModelMemory = z.infer<typeof ModelMemory>;
+
 export const UploadAnalysis = z.enum(["ask", "full", "skip"]);
 export type UploadAnalysis = z.infer<typeof UploadAnalysis>;
 
@@ -52,7 +55,7 @@ export const Settings = z.object({
   decodeTile: DecodeTile.default(0),
   clipsPerCreate: z.number().int().min(1).max(4).default(2),
   mp3Bitrate: z.number().int().min(96).max(320).default(192),
-  keepLoaded: z.boolean().default(false),
+  modelMemory: ModelMemory.default("fit"),
   extendSeconds: z.number().int().min(5).max(300).default(60),
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
@@ -100,7 +103,7 @@ export const SettingsPatch = z.object({
   decodeTile: DecodeTile,
   clipsPerCreate: z.number().int().min(1).max(4),
   mp3Bitrate: z.number().int().min(96).max(320),
-  keepLoaded: z.boolean(),
+  modelMemory: ModelMemory,
   extendSeconds: z.number().int().min(5).max(300),
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),

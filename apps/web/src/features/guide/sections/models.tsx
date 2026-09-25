@@ -73,7 +73,7 @@ export function ModelsSection() {
         <Bullets
           items={[
             <>A 100 second song lands in about 90 seconds on a 12 GB card with Q8_0. The sidebar shows the score being written (notes so far), the performance being composed (music so far) and the render steps.</>,
-            <>YuE2 keeps its weights in video memory after the first song. Starting an ACE-Step song stops it to make room, and with Keep models loaded on, a YuE2 song stops the ACE-Step engine first. Both restart on their own when needed.</>,
+            <>YuE2 keeps its weights in video memory after the first song. Starting an ACE-Step song stops it to make room, and unless Model memory is set to Unload after each step, a YuE2 song stops the ACE-Step engine first. Both restart on their own when needed.</>,
             <>Finished YuE2 songs get ACE-Step latents right after the render when that engine is installed, so they can be covered, extended, remastered and turned into voices like any other song. The details panel shows the planning mode, render steps and seed that made them.</>,
             <>Q8_0 is the file for 12 GB cards. BF16 is twice the size and evicts the transcriber while composing, which costs a reload on every cover.</>,
           ]}
@@ -134,7 +134,7 @@ export function ModelsSection() {
               Every model card in <Path parts={["Settings", "Models"]} /> has a download button that fetches the picked quality. Downloads run in parallel chunks and resume if you close the app, progress shows on the card.
             </>,
             <>When a download finishes the engine restarts on its own so it can see the new file. A song you start during the restart just waits for it.</>,
-            <>Switching the sound model in the Create picker is instant, the engine loads the new model on the first song that uses it. Only one sound model is in memory at a time unless Keep models loaded is on.</>,
+            <>Switching the sound model in the Create picker is instant, the engine loads the new model on the first song that uses it. With Model memory on Keep what fits, the last used models stay loaded while they fit in about half the card, so back to back songs on the same model skip reloading and switching models swaps the old one out.</>,
             <>
               <Path parts={["Settings", "Storage"]} /> shows how much space models take. Delete a model file from the models folder and it goes back to Not installed.
             </>,
@@ -148,12 +148,12 @@ export function ModelsSection() {
           rows={[
             ["6 GB", "Fast plus the 0.6B composer. Quality works but is slow."],
             ["8 GB", "Fast or Quality plus 1.7B. Studio for stems."],
-            ["12 GB", "Any XL model plus 1.7B, or 2B models plus 4B. Turn off Keep models loaded if you hit out of memory errors."],
-            ["16 GB and up", "Everything, including XL Quality with the 4B composer and Keep models loaded on."],
+            ["12 GB", "Any XL model plus 1.7B, or 2B models plus 4B. Set Model memory to Unload after each step if you hit out of memory errors."],
+            ["16 GB and up", "Everything, including XL Quality with the 4B composer and Model memory on Keep everything."],
           ]}
         />
         <P>
-          Out of memory errors show up as a failed song with an engine error. Open <Path parts={["Settings", "Engine"]} /> to read the log, then step down a size or turn Keep models loaded off.
+          Out of memory errors show up as a failed song with an engine error. Open <Path parts={["Settings", "Engine"]} /> to read the log, then step down a size or set Model memory to Unload after each step.
         </P>
       </GuideSection>
     </>
