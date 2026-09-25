@@ -11,7 +11,7 @@ export function LibraryVoices() {
       <p className="mb-3 px-4 text-sm text-foreground-tertiary">A voice keeps the singer of one song so new songs can use it. Pick one to load it into Create.</p>
       <VoiceBrowser
         selectedId={voiceId}
-        columns="grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
+        columns="grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] md:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
         className="flex-1"
         onSelect={(v) => {
           set({ voiceId: v.id });
