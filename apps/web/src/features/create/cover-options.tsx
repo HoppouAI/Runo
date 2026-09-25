@@ -17,6 +17,13 @@ function melodyLabel(v: number, autoPercent: number) {
   return "Almost the same take";
 }
 
+function retentionLabel(v: number) {
+  if (v < 0) return "Auto, edits the whole song";
+  if (v === 0) return "Edits the whole song";
+  if (v < 50) return "Holds some of the arrangement";
+  return "Holds most of the arrangement";
+}
+
 const melodyAuto = -10;
 
 function pitchText(pitch: number) {
@@ -52,11 +59,11 @@ function useCoverOptions() {
   const source = useSong(s.audio?.songId ?? null).data?.song;
   const cover = s.cover;
   const patch = (p: Partial<CoverOptions>) => s.set({ cover: { ...cover, ...p } });
-  return { cover, patch, source, audioInfluence: s.audioInfluence };
+  return { cover, patch, source, audioInfluence: s.audioInfluence, v2: s.audio?.mode === "cover-v2" };
 }
 
 export function CoverSliderRows() {
-  const { cover, patch, source, audioInfluence } = useCoverOptions();
+  const { cover, patch, source, audioInfluence, v2 } = useCoverOptions();
   const autoPercent = melodyToPercent(autoMelody(audioInfluence));
   const sourceBpm = source?.bpm ?? 0;
   const bpm = cover.tempo !== null && sourceBpm > 0 ? scaledBpm(sourceBpm, cover.tempo) : 0;
@@ -64,8 +71,8 @@ export function CoverSliderRows() {
   const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
     <>
-      <Row label="Source Retention" hint="How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place" onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
-        <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => melodyLabel(v, autoPercent)} />
+      <Row label="Source Retention" hint={v2 ? "How much of the original arrangement stays locked in before the edit starts. Auto edits the whole song and usually sounds best, higher values keep more of the original but the new vocals flow less naturally" : "How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place"} onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
+        <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => (v2 ? retentionLabel(v) : melodyLabel(v, autoPercent))} />
         <EditableValue
           label="Source Retention"
           value={cover.melody ?? 0}
@@ -94,7 +101,7 @@ export function CoverSliderRows() {
 }
 
 export function CoverToggleRows() {
-  const { cover, patch, source } = useCoverOptions();
+  const { cover, patch, source, v2 } = useCoverOptions();
   const key = source?.keyscale ? transposeKey(source.keyscale, cover.pitch) : "";
   return (
     <>
@@ -106,18 +113,14 @@ export function CoverToggleRows() {
           </button>
         </Stepper>
       </Row>
-      <Row label="Remix" hint="Keeps the original song, its melody, vocal line and structure, and edits it toward your style and lyrics instead of re-rendering it. Style Influence sets how hard it pushes toward your style, the top end can start dropping a few words. Source Retention locks in more of the original arrangement but the vocals flow less naturally, Auto usually sounds best. Audio Influence works best at 0 here. Works best on the 8 step models">
-        <div className="flex flex-1 items-center justify-end gap-3">
-          <span className="text-xs text-foreground-tertiary">{cover.remix ? "Edit the original" : "Off"}</span>
-          <Switch checked={cover.remix} onChange={(v) => patch({ remix: v })} label="Remix" />
-        </div>
-      </Row>
-      <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step, the Remaster path. Keeps textures, transients and mix details, so the cover stays close to the recording, including its singer. Turn it off when you want a new voice or new lyrics">
-        <div className="flex flex-1 items-center justify-end gap-3">
-          <span className="text-xs text-foreground-tertiary">{cover.detail ? "Keep the source texture" : "Standard"}</span>
-          <Switch checked={cover.detail} onChange={(v) => patch({ detail: v })} label="Fine Detail" />
-        </div>
-      </Row>
+      {!v2 && (
+        <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step, the Remaster path. Keeps textures, transients and mix details, so the cover stays close to the recording, including its singer. Turn it off when you want a new voice or new lyrics">
+          <div className="flex flex-1 items-center justify-end gap-3">
+            <span className="text-xs text-foreground-tertiary">{cover.detail ? "Keep the source texture" : "Standard"}</span>
+            <Switch checked={cover.detail} onChange={(v) => patch({ detail: v })} label="Fine Detail" />
+          </div>
+        </Row>
+      )}
     </>
   );
 }

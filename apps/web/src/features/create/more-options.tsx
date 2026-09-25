@@ -69,7 +69,8 @@ export function MoreOptionsCard() {
   const yue2 = useModelEngine() === "yue2";
   const collapsed = s.collapsed.more;
   const dirty = optionsDirty(s);
-  const showAudio = s.audio?.mode === "cover" && !yue2;
+  const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2;
+  const coverV2 = s.audio?.mode === "cover-v2";
   const showDuration = !s.audio && !yue2;
   const showPlanning = yue2 && !s.audio;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
@@ -88,8 +89,8 @@ export function MoreOptionsCard() {
     >
       <div className="flex flex-col gap-3 px-3 pb-3">
         <SliderRow label="Weirdness" hint={yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : "How adventurous the composer gets with structure and lyrics"} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
-        <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
-        {showAudio && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
+        <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover v2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
+        {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
         {showAudio && <CoverSliderRows />}
         {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
         <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />

@@ -12,19 +12,21 @@ import { CoverGoalRow } from "./cover-goals";
 import { useSongPeaks } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
-type Mode = Extract<AudioMode, "cover" | "remaster" | "extend" | "replace">;
+type Mode = Extract<AudioMode, "cover" | "cover-v2" | "remaster" | "extend" | "replace">;
 
 const modeOptions: { value: Mode; label: string; description: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles" },
+  { value: "cover-v2", label: "Cover v2", description: "Keep the melody and vocal line, restyle the rest" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render" },
   { value: "extend", label: "Extend", description: "Continue the song from the end" },
   { value: "replace", label: "Replace Section", description: "Regenerate a time range" },
 ];
 
-const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", remaster: "plain", extend: "extend", replace: "range" };
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", remaster: "plain", extend: "extend", replace: "range" };
 
 const hint: Record<Mode, string> = {
   cover: "",
+  "cover-v2": "",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   replace: "Drag the handles around the part you want regenerated.",
@@ -32,6 +34,7 @@ const hint: Record<Mode, string> = {
 
 const yue2Hint: Record<Mode, string> = {
   cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
+  "cover-v2": "YuE2 cannot do Cover v2, pick an ACE-Step model or use Cover.",
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
   extend: "YuE2 cannot extend, pick an ACE-Step model.",
   replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
@@ -124,7 +127,7 @@ export function AudioCard() {
       ) : (
         <div className="h-16 w-full rounded-lg bg-background-primary" />
       )}
-      {ready && mode === "cover" && !yue2 ? (
+      {ready && (mode === "cover" || mode === "cover-v2") && !yue2 ? (
         <CoverGoalRow />
       ) : (
         <p className="text-xs text-foreground-tertiary">

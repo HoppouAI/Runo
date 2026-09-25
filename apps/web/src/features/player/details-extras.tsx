@@ -38,8 +38,10 @@ export function songKnobs(song: Song): Knob[] {
   const cover = num("audio_cover_strength");
   if (temp !== null && Math.abs(temp - 0.85) > 0.001) knobs.push({ label: "Weirdness", value: pct((temp - 0.5) / 0.7) });
   if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
-  if (song.kind === "cover" && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
-  if (song.kind === "cover") knobs.push(...coverKnobs(request, num, cover));
+  const coverV2 = request.flow_edit === true;
+  if (coverV2) knobs.push({ label: "Mode", value: "Cover v2" });
+  if (song.kind === "cover" && !coverV2 && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
+  if (song.kind === "cover" && !coverV2) knobs.push(...coverKnobs(request, num, cover));
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
   const reference = typeof request.reference_song_id === "string" ? request.reference_song_id : "";

@@ -1,4 +1,4 @@
-import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, maxCoverSteps, melodyFromPercent, remixKeepMax, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, maxCoverSteps, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -40,12 +40,14 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   if (adv.guidance <= 0) base.guidance_scale = round4(5 + 5 * style);
 }
 
-function applyRemix(base: AceRequestInput, req: CreateRequest, source: Song) {
+function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
+  base.task_type = "cover-nofsq";
+  base.audio_cover_strength = 0;
   base.flow_edit = true;
   base.cover_noise_strength = 0;
   base.flow_edit_source_caption = source.caption;
   base.flow_edit_source_lyrics = source.lyrics.trim() ? source.lyrics : "[Instrumental]";
-  base.flow_edit_n_min = round4(req.cover.melody === null ? 0 : (req.cover.melody / 100) * remixKeepMax);
+  base.flow_edit_n_min = round4(req.cover.melody === null ? 0 : (req.cover.melody / 100) * coverV2KeepMax);
   base.flow_edit_n_max = 0.5;
   const style = req.styleInfluence / 100;
   base.flow_edit_strength = round4(style <= 0.5 ? 1 + style : 1.5 + (style - 0.5) * 0.5);
@@ -120,13 +122,15 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
     base.vocal_language = source.vocalLanguage;
   };
   switch (audio.mode) {
-    case "cover": {
-      const taskType = req.cover.detail ? "cover-nofsq" : "cover";
-      base.task_type = taskType;
-      if (req.cover.remix) {
-        base.audio_cover_strength = round4(0.5 * (req.audioInfluence / 100));
-        applyRemix(base, req, source);
-      } else applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+    case "cover":
+    case "cover-v2": {
+      const v2 = audio.mode === "cover-v2";
+      if (v2) applyCoverV2(base, req, source);
+      else {
+        base.task_type = req.cover.detail ? "cover-nofsq" : "cover";
+        applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+      }
+      const taskType = base.task_type ?? "cover";
       const tempoPercent = req.cover.tempo ?? 100;
       const tempo = tempoPercent / 100;
       base.duration = Math.round((source.duration / tempo) * 100) / 100;
