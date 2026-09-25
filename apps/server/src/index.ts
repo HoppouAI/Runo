@@ -8,6 +8,7 @@ import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";
 import { mediaRoutes } from "./routes/media";
+import { authMiddleware } from "./auth/middleware";
 
 const ctx = createContext();
 const app = new Hono();
@@ -18,6 +19,9 @@ app.onError((err, c) => {
   return c.json({ error: err.message || "internal error" }, 500);
 });
 
+const guard = authMiddleware(ctx.auth, () => ctx.settings.get().publicUrl);
+app.use("/api/*", guard);
+app.use("/media/*", guard);
 app.route("/api", apiRoutes(ctx));
 app.route("/media", mediaRoutes(ctx));
 

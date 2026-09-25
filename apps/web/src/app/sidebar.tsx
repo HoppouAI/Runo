@@ -3,6 +3,7 @@ import { Blend, BookOpen, ChevronLeft, ChevronRight, Library, Settings, Sparkles
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
+import { UserMenu } from "@/features/auth/user-menu";
 import { OpenSunoLogo } from "./logo";
 
 const nav = [
@@ -56,6 +57,7 @@ export function Sidebar() {
             {!collapsed && <span className="whitespace-nowrap">Settings</span>}
           </span>
         </NavLink>
+        <UserMenu collapsed={collapsed} />
       </div>
     </aside>
   );
