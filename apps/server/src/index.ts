@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
@@ -28,9 +28,15 @@ app.route("/api", apiRoutes(ctx));
 app.route("/media", mediaRoutes(ctx));
 
 if (existsSync(config.webDist)) {
-  const index = readFileSync(resolve(config.webDist, "index.html"), "utf8");
+  const indexPath = resolve(config.webDist, "index.html");
+  let index = { mtime: 0, html: "" };
+  const indexHtml = () => {
+    const mtime = statSync(indexPath, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+    if (mtime !== index.mtime) index = { mtime, html: readFileSync(indexPath, "utf8") };
+    return index.html;
+  };
   app.use("/*", serveStatic({ root: config.webDist }));
-  app.get("/*", (c) => c.html(index));
+  app.get("/*", (c) => c.html(indexHtml()));
 }
 
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {

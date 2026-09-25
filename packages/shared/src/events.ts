@@ -18,6 +18,7 @@ export const Progress = z.object({
   clips: z.number().default(1),
   startedAt: z.string(),
   phaseElapsed: z.number().default(0),
+  perClip: z.boolean().default(false),
 });
 export type Progress = z.infer<typeof Progress>;
 

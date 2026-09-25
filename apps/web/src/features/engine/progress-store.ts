@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { progressFraction, type Progress, type QueueLane, type QueueSnapshot } from "@opensuno/shared";
+import { progressFraction, type Progress, type ProgressPhase, type QueueLane, type QueueSnapshot } from "@opensuno/shared";
 
 type Tracked = { progress: Progress; at: number };
 
@@ -37,16 +37,52 @@ export const useProgress = create<ProgressState>((set, get) => ({
   reset: () => set({ jobs: {}, queue: null, queueAt: 0, synced: false }),
 }));
 
+export type ClipEta = { remaining: number; fraction: number };
+
 export type JobEta =
-  | { state: "running"; fraction: number; remaining: number; progress: Progress | null }
+  | { state: "running"; fraction: number; remaining: number; progress: Progress | null; clip: ClipEta | null }
   | { state: "queued"; position: number; startsIn: number };
 
 type Running = NonNullable<QueueLane["running"]>;
 
-function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now: number) {
+const oncePhases: ProgressPhase[] = ["compose", "analyze", "save"];
+
+export function splitClips(p: Progress | null | undefined) {
+  return !!p && p.perClip && p.clips > 1 && p.phase !== "compose" && p.phase !== "analyze";
+}
+
+function perClipEta(run: Running, p: Progress, inPhase: number) {
+  const idx = Math.max(0, run.phases.findIndex((ph) => ph.phase === p.phase));
+  let job = 0;
+  let clip = 0;
+  let clipTotal = 0;
+  for (const [i, ph] of run.phases.entries()) {
+    if (oncePhases.includes(ph.phase)) {
+      const left = i === idx ? Math.max(0, ph.estimate - inPhase) : i > idx ? ph.estimate : 0;
+      job += left;
+      if (ph.phase === "save" && p.clip >= p.clips) {
+        clip += left;
+        clipTotal += ph.estimate;
+      }
+      continue;
+    }
+    const share = ph.estimate / p.clips;
+    const mine = i === idx ? Math.max(0, share * p.clip - inPhase) : i > idx ? share : 0;
+    clipTotal += share;
+    clip += mine;
+    job += mine + share * (p.clips - p.clip);
+  }
+  return { job, clip: { remaining: clip, fraction: clipTotal > 0 ? Math.min(0.99, Math.max(0, 1 - clip / clipTotal)) : 0 } };
+}
+
+function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now: number): { remaining: number; elapsed: number; clip?: ClipEta } {
   const elapsed = run.elapsed + (now - queueAt) / 1000;
   const p = tracked?.progress ?? null;
   const since = tracked ? (now - tracked.at) / 1000 : 0;
+  if (p && run.phases.length > 0 && splitClips(p)) {
+    const r = perClipEta(run, p, p.phaseElapsed + since);
+    return { remaining: r.job, elapsed, clip: r.clip };
+  }
   if (run.phases.length === 0) {
     const fraction = p ? progressFraction(p) : 0;
     const fromEstimate = Math.max(0, run.estimate - elapsed);
@@ -93,8 +129,9 @@ function steady(jobId: string | null, raw: { remaining: number; elapsed: number 
 function laneEta(jobId: string, lane: QueueLane, queueAt: number, jobs: Record<string, Tracked>, now: number): JobEta | null {
   const run = lane.running;
   const runTracked = run?.jobId ? (jobs[run.jobId] ?? null) : null;
-  const current = run ? steady(run.jobId, runningEta(run, queueAt, runTracked, now), now) : null;
-  if (run && current && run.jobId === jobId) return { state: "running", fraction: current.fraction, remaining: current.remaining, progress: runTracked?.progress ?? null };
+  const raw = run ? runningEta(run, queueAt, runTracked, now) : null;
+  const current = run && raw ? steady(run.jobId, raw, now) : null;
+  if (run && current && run.jobId === jobId) return { state: "running", fraction: current.fraction, remaining: current.remaining, progress: runTracked?.progress ?? null, clip: raw?.clip ?? null };
   let startsIn = current?.remaining ?? 0;
   for (const [i, entry] of lane.waiting.entries()) {
     if (entry.jobId === jobId) return { state: "queued", position: i + 1, startsIn };
