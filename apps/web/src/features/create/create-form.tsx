@@ -4,7 +4,6 @@ import { tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/sh
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
-import { isMobile } from "@/lib/use-mobile";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
@@ -87,7 +86,7 @@ export function CreateForm() {
     create.mutate(body, {
       onSuccess: () => {
         s.set({ title: "" });
-        if (isMobile()) useUi.getState().setCreateView("songs");
+        if (useUi.getState().createTabbed) useUi.getState().setCreateView("songs");
       },
       onError: (err) => toast.error(err.message),
     });

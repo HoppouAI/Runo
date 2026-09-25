@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
+import { useIsNarrow } from "@/lib/use-mobile";
 
 function QueueRow({ song, index, active }: { song: Song; index: number; active: boolean }) {
   const playing = usePlayer((s) => s.playing);
@@ -80,10 +81,11 @@ export function QueuePanel() {
   const setOpen = useUi((s) => s.setQueueOpen);
   const queue = usePlayer((s) => s.queue);
   const clear = usePlayer((s) => s.clear);
+  const narrow = useIsNarrow();
   if (!open) return null;
 
   return (
-    <aside className="flex w-90 shrink-0 flex-col overflow-hidden rounded-xl bg-background-secondary animate-fade-in">
+    <aside className={cn("flex w-90 shrink-0 flex-col overflow-hidden rounded-xl bg-background-secondary animate-fade-in", narrow && "absolute inset-y-2 right-2 z-20 max-w-[calc(100%-1rem)] shadow-[-8px_0_32px_rgba(0,0,0,0.45)]")}>
       <div className="flex h-17 shrink-0 items-center justify-between px-4">
         <h2 className="text-base font-medium">Queue</h2>
         <div className="flex items-center gap-1">
