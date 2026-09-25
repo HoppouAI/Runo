@@ -1,4 +1,5 @@
-import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueSnapshot, type Song } from "@opensuno/shared";
+import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueSnapshot, type Song, type User } from "@opensuno/shared";
+import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
@@ -22,6 +23,7 @@ export type QueuedJob = {
   request: CreateRequest;
   songIds: string[];
   parts: AudioParts | null;
+  owner?: User;
 };
 
 export type PipelineDeps = {
@@ -55,6 +57,8 @@ export class Pipeline {
   }
 
   enqueue(item: QueuedJob) {
+    item.owner ??= currentUser() ?? undefined;
+    if (item.owner) this.events.own(item.job.id, item.owner.id);
     this.queue.push(item);
     this.emitQueue();
     void this.pump();
@@ -75,8 +79,8 @@ export class Pipeline {
   cancel(jobId: string) {
     const queued = this.queue.findIndex((q) => q.job.id === jobId);
     if (queued >= 0) {
-      const [item] = this.queue.splice(queued, 1);
-      this.finish(item as QueuedJob, "cancelled", "Cancelled before it started");
+      const [item] = this.queue.splice(queued, 1) as [QueuedJob];
+      this.as(item, () => this.finish(item, "cancelled", "Cancelled before it started"));
       this.emitQueue();
       return true;
     }
@@ -91,10 +95,18 @@ export class Pipeline {
     return this.running !== null || this.queue.length > 0;
   }
 
+  private as<T>(item: QueuedJob, fn: () => T): T {
+    return item.owner ? runAs(item.owner, fn) : fn();
+  }
+
   private async pump() {
     if (this.running) return;
     const item = this.queue.shift();
     if (!item) return;
+    await this.as(item, () => this.process(item));
+  }
+
+  private async process(item: QueuedJob) {
     const abort = new AbortController();
     this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
     this.emitQueue();
