@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import type { AuthService } from "./service";
-import { runAs } from "./scope";
+import { isStaff, runAs } from "./scope";
 
 export const sessionCookie = "os_session";
 
@@ -37,3 +37,16 @@ export function authMiddleware(auth: AuthService, publicUrl: () => string): Midd
     return runAs(user, next);
   };
 }
+
+const staffRules: [RegExp, RegExp][] = [
+  [/^(POST|PUT|PATCH|DELETE)$/, /^\/api\/(engine|setup|loras|custom-models)(\/|$)/],
+  [/^GET$/, /^\/api\/engine\/logs$/],
+  [/^POST$/, /^\/api\/assist\/(models|whisper)$/],
+  [/^GET$/, /^\/api\/assist\/remote-models$/],
+  [/./, /^\/api\/(storage|research|users)(\/|$)/],
+];
+
+export const staffGuard: MiddlewareHandler = async (c, next) => {
+  if (!isStaff() && staffRules.some(([method, path]) => method.test(c.req.method) && path.test(c.req.path))) return c.json({ error: "Only staff can do that" }, 403);
+  await next();
+};

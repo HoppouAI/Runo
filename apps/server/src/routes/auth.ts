@@ -9,14 +9,14 @@ import { currentUser } from "../auth/scope";
 const stateCookie = "os_oauth";
 
 function baseUrl(ctx: AppContext, c: Context) {
-  const configured = ctx.settings.get().publicUrl.trim().replace(/\/+$/, "");
+  const configured = ctx.settings.server().publicUrl.trim().replace(/\/+$/, "");
   if (configured) return configured;
   const proto = (c.req.header("x-forwarded-proto") ?? new URL(c.req.url).protocol.replace(":", "")).split(",")[0]?.trim() || "http";
   return `${proto}://${requestHost((n) => c.req.header(n))}`;
 }
 
 function discordApp(ctx: AppContext, c: Context): DiscordApp {
-  const s = ctx.settings.get();
+  const s = ctx.settings.server();
   return { clientId: s.discordClientId.trim(), clientSecret: s.discordClientSecret.trim(), redirectUri: `${baseUrl(ctx, c)}/api/auth/discord/callback` };
 }
 

@@ -8,6 +8,7 @@ import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
+import { useIsStaff } from "@/features/auth/use-auth";
 import { AccountsTab } from "./accounts-tab";
 import { AdvancedTab } from "./advanced-tab";
 import { EngineTab } from "./engine-tab";
@@ -16,23 +17,25 @@ import { IntegrationsTab } from "./integrations-tab";
 import { ModelsTab } from "./models-tab";
 import { StorageTab } from "./storage-tab";
 
-const tabs = [
-  { value: "general", label: "General" },
-  { value: "models", label: "Models" },
-  { value: "engine", label: "Engine" },
-  { value: "integrations", label: "Integrations" },
-  { value: "storage", label: "Storage" },
-  { value: "accounts", label: "Accounts" },
-  { value: "advanced", label: "Advanced" },
+const allTabs = [
+  { value: "general", label: "General", staff: false },
+  { value: "models", label: "Models", staff: true },
+  { value: "engine", label: "Engine", staff: true },
+  { value: "integrations", label: "Integrations", staff: true },
+  { value: "storage", label: "Storage", staff: true },
+  { value: "accounts", label: "Accounts", staff: true },
+  { value: "advanced", label: "Advanced", staff: false },
 ] as const;
 
-type SettingsTab = (typeof tabs)[number]["value"];
+type SettingsTab = (typeof allTabs)[number]["value"];
 
 export function SettingsPage() {
   const params = useParams<{ tab?: string }>();
   const navigate = useNavigate();
   const settings = useSettings();
   const mutation = useUpdateSettings();
+  const staff = useIsStaff();
+  const tabs = allTabs.filter((t) => staff || !t.staff).map(({ value, label }) => ({ value, label }));
   const [savedAt, setSavedAt] = useState(0);
   const [showSaved, setShowSaved] = useState(false);
 
@@ -81,12 +84,14 @@ export function SettingsPage() {
               </span>
             </p>
           </div>
-          <Link to="/setup" className={buttonClass("tertiary", "sm")}>
-            Open setup
-          </Link>
+          {staff && (
+            <Link to="/setup" className={buttonClass("tertiary", "sm")}>
+              Open setup
+            </Link>
+          )}
         </header>
 
-        <SegmentedTabs variant="underline" ariaLabel="Settings sections" value={activeTab} onChange={go} tabs={[...tabs]} />
+        <SegmentedTabs variant="underline" ariaLabel="Settings sections" value={activeTab} onChange={go} tabs={tabs} />
 
         {settings.data && (
           <div key={activeTab} className="animate-fade-in">

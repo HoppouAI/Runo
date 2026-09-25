@@ -8,6 +8,7 @@ import { PlaylistPage } from "@/features/playlist/playlist-page";
 import { LoraLabPage } from "@/features/loras/lora-lab-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { SetupPage } from "@/features/setup/setup-page";
+import { StaffOnly } from "@/features/auth/staff-only";
 
 export const router = createBrowserRouter([
   {
@@ -22,11 +23,11 @@ export const router = createBrowserRouter([
       { path: "guide/:tab", Component: GuidePage },
       { path: "song/:id", Component: SongPage },
       { path: "playlist/:id", Component: PlaylistPage },
-      { path: "lora-lab", Component: LoraLabPage },
-      { path: "lora-lab/:tab", Component: LoraLabPage },
+      { path: "lora-lab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
+      { path: "lora-lab/:tab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
       { path: "settings", Component: SettingsPage },
       { path: "settings/:tab", Component: SettingsPage },
-      { path: "setup", Component: SetupPage },
+      { path: "setup", element: <StaffOnly><SetupPage /></StaffOnly> },
       { path: "*", element: <Navigate to="/create" replace /> },
     ],
   },

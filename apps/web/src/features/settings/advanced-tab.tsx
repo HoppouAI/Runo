@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/toaster";
 import { NumberSetting } from "./setting-input";
 import { SettingsRow, SettingsSection } from "./settings-section";
 import { ResetButton } from "./reset-button";
+import { useIsStaff } from "@/features/auth/use-auth";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
@@ -77,6 +78,7 @@ function OverrideRow({
 }
 
 export function AdvancedTab({ settings, update, pending }: Props) {
+  const staff = useIsStaff();
   const adv = settings.advanced;
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
   const yue2 = settings.yue2;
@@ -181,13 +183,15 @@ export function AdvancedTab({ settings, update, pending }: Props) {
         <SettingsRow title="Render quality" body="Flow matching steps for the final audio. The planning and composing time stays the same.">
           <Select ariaLabel="YuE2 render quality" value={stepValue} onChange={(v) => setYue2({ steps: Number(v) })} options={yue2StepOptions} />
         </SettingsRow>
-        <SwitchRow
-          title="Compact memory"
-          body="Halves the video memory the composing stage needs for long songs. Restarts YuE2 when changed."
-          label="Compact YuE2 memory"
-          checked={yue2.kvQ8}
-          onChange={(kvQ8) => setYue2({ kvQ8 })}
-        />
+        {staff && (
+          <SwitchRow
+            title="Compact memory"
+            body="Halves the video memory the composing stage needs for long songs. Restarts YuE2 when changed."
+            label="Compact YuE2 memory"
+            checked={yue2.kvQ8}
+            onChange={(kvQ8) => setYue2({ kvQ8 })}
+          />
+        )}
       </SettingsSection>
 
       <ResetButton

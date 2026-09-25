@@ -138,3 +138,12 @@ export const SettingsPatch = z.object({
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 export const defaultSettings: Settings = Settings.parse({});
+
+export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "advanced"] as const;
+export const userYue2Keys = ["cot", "steps"] as const;
+export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret"] as const;
+export const maskedSecret = "********";
+
+export function isUserPrefKey(key: string) {
+  return (userPrefKeys as readonly string[]).includes(key);
+}

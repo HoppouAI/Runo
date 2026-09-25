@@ -4,6 +4,7 @@ import type { AppContext } from "../context";
 import { parseBody } from "./validate";
 import { coreModelsInstalled, embeddingInstalled, engineInstalled, installedLmSizes, installedQualities, installedTiers, modelInstalled, planItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
+import { currentUserId } from "../auth/scope";
 
 export function setupRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -29,7 +30,8 @@ export function setupRoutes(ctx: AppContext) {
     const items = planItems(plan);
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(items);
-    ctx.settings.update({
+    ctx.settings.resetPrefs(currentUserId(), ["modelTier"]);
+    ctx.settings.updateServer({
       backend: plan.backend,
       lmSize: plan.lm,
       modelTier: pickDefaultTier(plan.tiers),
