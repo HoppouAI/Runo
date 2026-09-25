@@ -46,35 +46,56 @@ type Running = NonNullable<QueueLane["running"]>;
 function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now: number) {
   const elapsed = run.elapsed + (now - queueAt) / 1000;
   const p = tracked?.progress ?? null;
+  const since = tracked ? (now - tracked.at) / 1000 : 0;
   if (run.phases.length === 0) {
     const fraction = p ? progressFraction(p) : 0;
     const fromEstimate = Math.max(0, run.estimate - elapsed);
-    if (fraction < 0.05) return { remaining: fromEstimate, fraction };
+    if (fraction < 0.05) return { remaining: fromEstimate, elapsed };
+    const at = elapsed - since;
     const trust = Math.min(1, fraction * 1.5);
-    return { remaining: Math.max(0, trust * ((elapsed * (1 - fraction)) / fraction) + (1 - trust) * fromEstimate), fraction };
+    return { remaining: Math.max(0, trust * ((at * (1 - fraction)) / fraction) - trust * since + (1 - trust) * fromEstimate), elapsed };
   }
-  const index = Math.max(0, p ? run.phases.findIndex((ph) => ph.phase === p.phase) : 0);
+  const found = p ? run.phases.findIndex((ph) => ph.phase === p.phase) : 0;
+  const index = Math.max(0, found);
   const current = run.phases[index];
   const later = run.phases.slice(index + 1).reduce((t, ph) => t + ph.estimate, 0);
-  const inPhase = p && tracked ? p.phaseElapsed + (now - tracked.at) / 1000 : elapsed;
-  const within = p && p.total > 0 ? Math.min(1, p.step / p.total) : null;
+  const inPhase = p && tracked ? p.phaseElapsed + since : elapsed;
+  // steps reset per clip on multi clip jobs so they dont say how much of the whole phase is done
+  const within = p && p.total > 0 && p.clips <= 1 ? Math.min(1, p.step / p.total) : null;
   let currentLeft = Math.max(0, (current?.estimate ?? 0) - inPhase);
-  if (within !== null && current) {
-    const byEstimate = current.estimate * (1 - within);
-    if (within > 0.05) {
-      const trust = Math.min(1, within * 1.5);
-      currentLeft = trust * ((inPhase * (1 - within)) / within) + (1 - trust) * byEstimate;
-    } else currentLeft = Math.max(byEstimate - inPhase * 0.5, 0);
+  if (within !== null && current && within > 0.05) {
+    const atUpdate = inPhase - since;
+    const trust = Math.min(1, within * 1.5);
+    currentLeft = Math.max(0, trust * ((atUpdate * (1 - within)) / within) + (1 - trust) * current.estimate * (1 - within) - since);
   }
-  const remaining = Math.max(0, currentLeft + later);
-  const fraction = Math.min(0.99, elapsed / Math.max(1, elapsed + remaining));
+  return { remaining: Math.max(0, currentLeft + later), elapsed };
+}
+
+type Shown = { remaining: number; at: number; fraction: number };
+const shown = new Map<string, Shown>();
+
+// counts down on its own and only jumps back up when the real estimate is way off
+function steady(jobId: string | null, raw: { remaining: number; elapsed: number }, now: number) {
+  const prev = jobId ? shown.get(jobId) : undefined;
+  if (prev && now < prev.at) return { remaining: prev.remaining + (prev.at - now) / 1000, fraction: prev.fraction };
+  let remaining = raw.remaining;
+  if (prev) {
+    const expected = Math.max(0, prev.remaining - (now - prev.at) / 1000);
+    const gap = raw.remaining - expected;
+    remaining = gap > 0 && gap < Math.max(15, expected * 0.3) ? expected : raw.remaining;
+  }
+  const fraction = Math.max(prev?.fraction ?? 0, Math.min(0.99, raw.elapsed / Math.max(1, raw.elapsed + remaining)));
+  if (jobId) {
+    if (shown.size > 50) shown.clear();
+    shown.set(jobId, { remaining, at: now, fraction });
+  }
   return { remaining, fraction };
 }
 
 function laneEta(jobId: string, lane: QueueLane, queueAt: number, jobs: Record<string, Tracked>, now: number): JobEta | null {
   const run = lane.running;
   const runTracked = run?.jobId ? (jobs[run.jobId] ?? null) : null;
-  const current = run ? runningEta(run, queueAt, runTracked, now) : null;
+  const current = run ? steady(run.jobId, runningEta(run, queueAt, runTracked, now), now) : null;
   if (run && current && run.jobId === jobId) return { state: "running", fraction: current.fraction, remaining: current.remaining, progress: runTracked?.progress ?? null };
   let startsIn = current?.remaining ?? 0;
   for (const [i, entry] of lane.waiting.entries()) {
