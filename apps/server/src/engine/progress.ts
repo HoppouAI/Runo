@@ -153,6 +153,6 @@ export class ProgressTracker {
 
   private withElapsed(p: Progress): Progress {
     const t = this.timing.get(p.jobId);
-    return { ...p, phaseElapsed: t ? (Date.now() - t.phaseAt) / 1000 : 0 };
+    return { ...p, phaseElapsed: t ? (t.durations[p.phase] ?? 0) + (Date.now() - t.phaseAt) / 1000 : 0 };
   }
 }
