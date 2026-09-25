@@ -106,6 +106,12 @@ export function CoverToggleRows() {
           </button>
         </Stepper>
       </Row>
+      <Row label="Remix" hint="Keeps the original song, its melody, vocal line and structure, and edits it toward your style and lyrics instead of re-rendering it. Style Influence sets how hard it pushes toward your style, past about 75 the audio can start to smear. Source Retention sets how much of the original arrangement stays locked in, Auto edits the whole way. Audio Influence works best at 0 here. Works best on the 8 step models">
+        <div className="flex flex-1 items-center justify-end gap-3">
+          <span className="text-xs text-foreground-tertiary">{cover.remix ? "Edit the original" : "Off"}</span>
+          <Switch checked={cover.remix} onChange={(v) => patch({ remix: v })} label="Remix" />
+        </div>
+      </Row>
       <Row label="Fine Detail" hint="Feeds the source to the model without the usual tokenizer step, the Remaster path. Keeps textures, transients and mix details, so the cover stays close to the recording, including its singer. Turn it off when you want a new voice or new lyrics">
         <div className="flex flex-1 items-center justify-end gap-3">
           <span className="text-xs text-foreground-tertiary">{cover.detail ? "Keep the source texture" : "Standard"}</span>
