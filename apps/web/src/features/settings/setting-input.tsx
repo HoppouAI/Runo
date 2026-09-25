@@ -67,5 +67,24 @@ export function TextSetting({ value, ariaLabel, maxLength, placeholder, classNam
     }
   };
 
-  return <Input type={type} aria-label={ariaLabel} maxLength={maxLength} placeholder={placeholder} className={cn("w-24 text-right", className)} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKey} />;
+  const secret = type === "password";
+  return (
+    <Input
+      type="text"
+      name={secret ? `secret-${ariaLabel.replace(/\W+/g, "-").toLowerCase()}` : undefined}
+      autoComplete="off"
+      spellCheck={secret ? false : undefined}
+      data-1p-ignore={secret || undefined}
+      data-lpignore={secret || undefined}
+      data-bwignore={secret || undefined}
+      aria-label={ariaLabel}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      className={cn("w-24 text-right", secret && "[-webkit-text-security:disc]", className)}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={onKey}
+    />
+  );
 }
