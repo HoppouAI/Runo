@@ -5,6 +5,7 @@ import { QueuePanel } from "@/features/player/queue-panel";
 import { DetailsPanel } from "@/features/player/details-panel";
 import { useKeyboardShortcuts } from "@/features/player/use-keyboard-shortcuts";
 import { DropUpload } from "@/features/uploads/drop-upload";
+import { UploadChoiceDialog } from "@/features/uploads/upload-choice";
 import { Toaster } from "@/components/ui/toaster";
 import { OverwriteDialog } from "@/features/create/overwrite-guard";
 import { useServerEvents } from "@/lib/use-server-events";
@@ -33,6 +34,7 @@ function SignedInShell() {
       </div>
       <PlayerBar />
       <DropUpload />
+      <UploadChoiceDialog />
       <Toaster />
       <OverwriteDialog />
     </div>

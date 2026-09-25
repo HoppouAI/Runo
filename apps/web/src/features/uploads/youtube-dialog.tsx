@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
 import { formatDuration } from "@/lib/format";
 import { useYoutube, useYoutubeStatus } from "./use-youtube";
+import { useAskAnalysis } from "./upload-choice";
 
 type Stage = "input" | "ready";
 
@@ -16,6 +17,7 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
   const [url, setUrl] = useState("");
   const [stage, setStage] = useState<Stage>("input");
   const [error, setError] = useState("");
+  const askAnalysis = useAskAnalysis();
 
   useEffect(() => {
     if (!open) return;
@@ -31,10 +33,12 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
     });
   };
 
-  const send = () => {
+  const send = async () => {
     onOpenChange(false);
+    const skipAnalysis = await askAnalysis(info.data?.title ?? url.trim());
+    if (skipAnalysis === null) return;
     start.mutate(
-      { url: url.trim(), title: info.data?.title ?? "", workspaceId },
+      { url: url.trim(), title: info.data?.title ?? "", workspaceId, skipAnalysis },
       {
         onSuccess: ({ song }) => onAccepted?.(song),
         onError: (err) => toast.error(err.message),
@@ -56,7 +60,7 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
             <Button variant="tertiary" size="md" onClick={() => setStage("input")}>
               Another link
             </Button>
-            <Button variant="primary" size="md" onClick={send}>
+            <Button variant="primary" size="md" onClick={() => void send()}>
               <SquarePlay size={16} strokeWidth={1.75} />
               Import this
             </Button>
@@ -72,7 +76,7 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && url.trim() && stage === "input") look();
-              if (e.key === "Enter" && stage === "ready") send();
+              if (e.key === "Enter" && stage === "ready") void send();
             }}
             placeholder="https://www.youtube.com/watch?v=..."
             aria-label="YouTube link"

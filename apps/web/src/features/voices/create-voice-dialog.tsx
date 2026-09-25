@@ -75,7 +75,7 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
   const send = (file: Blob, fileName: string) => {
     setProgress(0);
     upload.mutate(
-      { file, name: fileName, workspaceId, onProgress: setProgress },
+      { file, name: fileName, workspaceId, onProgress: (t) => setProgress(t.ratio) },
       {
         onSuccess: ({ song }) => setSource(song),
         onError: (err) => toast.error(err.message),
