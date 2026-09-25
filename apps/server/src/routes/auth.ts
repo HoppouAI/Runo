@@ -35,7 +35,7 @@ export function authRoutes(ctx: AppContext) {
   app.get("/me", (c) => c.json(ctx.auth.state(currentUser(), remote(c))));
 
   app.get("/discord", (c) => {
-    if (!ctx.auth.discordReady()) return c.redirect("/?login_error=Discord+login+is+not+set+up+yet");
+    if (!ctx.auth.discordReady()) return c.redirect("/create?login_error=Discord+login+is+not+set+up+yet");
     const state = randomBytes(24).toString("base64url");
     setCookie(c, stateCookie, state, { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/api/auth", maxAge: 600 });
     return c.redirect(discordAuthorizeUrl(discordApp(ctx, c), state));
@@ -46,18 +46,18 @@ export function authRoutes(ctx: AppContext) {
     deleteCookie(c, stateCookie, { path: "/api/auth" });
     const code = c.req.query("code") ?? "";
     const state = c.req.query("state") ?? "";
-    if (c.req.query("error")) return c.redirect("/?login_error=Login+was+cancelled");
-    if (!code || !expected || !same(state, expected)) return c.redirect("/?login_error=That+login+link+expired,+try+again");
+    if (c.req.query("error")) return c.redirect("/create?login_error=Login+was+cancelled");
+    if (!code || !expected || !same(state, expected)) return c.redirect("/create?login_error=That+login+link+expired,+try+again");
     try {
       const user = ctx.auth.signIn(await discordProfile(discordApp(ctx, c), code), remote(c));
-      if (user.role === "banned") return c.redirect("/?login_error=This+account+is+banned");
+      if (user.role === "banned") return c.redirect("/create?login_error=This+account+is+banned");
       const old = getCookie(c, sessionCookie);
       if (old) ctx.auth.sessions.revoke(old);
       const session = ctx.auth.sessions.create(user.id, c.req.header("user-agent") ?? "");
       setCookie(c, sessionCookie, session.token, { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/", maxAge: session.maxAge });
       return c.redirect("/");
     } catch (err) {
-      return c.redirect(`/?login_error=${encodeURIComponent(err instanceof Error ? err.message : "Login failed")}`);
+      return c.redirect(`/create?login_error=${encodeURIComponent(err instanceof Error ? err.message : "Login failed")}`);
     }
   });
 
