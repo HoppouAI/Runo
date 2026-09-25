@@ -81,6 +81,7 @@ export const AceRequest = z.object({
   flow_edit_n_max: z.number().min(0).max(1).optional(),
   flow_edit_n_avg: z.number().int().min(1).max(8).optional(),
   flow_edit_strength: z.number().min(0).max(8).optional(),
+  flow_edit_renorm: z.number().min(0).max(1).optional(),
   repainting_start: z.number().default(0),
   repainting_end: z.number().default(-1),
   task_type: TaskType.default("text2music"),
