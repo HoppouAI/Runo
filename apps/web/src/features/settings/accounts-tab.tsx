@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toaster";
 import { formatRelative } from "@/lib/format";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth, useSetRole, useUsers } from "@/features/auth/use-auth";
-import { TextSetting } from "./setting-input";
+import { NumberSetting, TextSetting } from "./setting-input";
 import { SettingsRow, SettingsSection } from "./settings-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
@@ -68,6 +68,9 @@ export function AccountsTab({ settings, update }: Props) {
       </SettingsSection>
 
       <SettingsSection title="People" body="Staff can change models, the engine and server settings. Users get their own library and can use every model and LoRA on the server.">
+        <SettingsRow title="Queue limit per person" body="How many creates one person can have waiting at once, staff are never limited. 0 means no limit.">
+          <NumberSetting ariaLabel="Queue limit per person" value={settings.maxQueuedPerUser} min={0} max={50} onCommit={(v) => update({ maxQueuedPerUser: v })} />
+        </SettingsRow>
         {(users.data ?? []).map((user) => (
           <div key={user.id} className="flex items-center justify-between gap-4 py-3">
             <div className="flex min-w-0 items-center gap-3">

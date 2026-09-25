@@ -5,6 +5,7 @@ import { badRequest, parseBody } from "./validate";
 import { newId } from "../db/database";
 import { importSong } from "./import-song";
 import { YoutubeError, youtubeInfo, youtubeVersion, ytdlpInstalled } from "../youtube/ytdlp";
+import { checkQueueLimit } from "../auth/limits";
 
 export function youtubeRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -27,6 +28,7 @@ export function youtubeRoutes(ctx: AppContext) {
 
   app.post("/", async (c) => {
     const req = await parseBody(c, YoutubeImportRequest);
+    checkQueueLimit(ctx);
     if (!isYoutubeUrl(req.url)) return badRequest("That does not look like a YouTube link");
     const workspaceId = ctx.workspaces.get(req.workspaceId) ? req.workspaceId : "default";
     const id = newId();

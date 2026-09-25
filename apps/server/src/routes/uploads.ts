@@ -7,6 +7,7 @@ import { userDir } from "../auth/folders";
 import { newId } from "../db/database";
 import { badRequest } from "./validate";
 import { importSong } from "./import-song";
+import { checkQueueLimit } from "../auth/limits";
 
 const maxBytes = 200 * 1024 * 1024;
 const allowed = new Set([".mp3", ".wav", ".flac", ".ogg", ".oga", ".opus", ".m4a", ".aac", ".webm", ".mp4", ".aiff", ".aif", ".wma"]);
@@ -15,6 +16,7 @@ export function uploadRoutes(ctx: AppContext) {
   const app = new Hono();
 
   app.post("/", bodyLimit({ maxSize: maxBytes, onError: (c) => c.json({ error: "That file is over 200 MB" }, 413) }), async (c) => {
+    checkQueueLimit(ctx);
     const form = await c.req.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File) || file.size === 0) return badRequest("Pick an audio file first");

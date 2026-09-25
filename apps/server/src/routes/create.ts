@@ -10,6 +10,7 @@ import { buildTimbreReference } from "../engine/timbre";
 import { resolveInstalledModel } from "../setup/manifest";
 import { findCustomModel } from "../setup/custom-models";
 import type { AudioParts } from "../engine/client";
+import { checkQueueLimit } from "../auth/limits";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
 
@@ -55,6 +56,7 @@ export function createRoutes(ctx: AppContext) {
 
   app.post("/", async (c) => {
     const req = await parseBody(c, CreateRequest);
+    checkQueueLimit(ctx);
     const settings = ctx.settings.get();
     const yue2 = tierInfo[req.modelTier ?? settings.modelTier].engine === "yue2";
     if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
