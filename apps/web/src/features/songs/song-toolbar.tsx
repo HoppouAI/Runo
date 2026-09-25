@@ -114,9 +114,10 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
   const page = shownPage ?? state.page;
   const onSearch = useCallback((search: string) => onChange({ search }), [onChange]);
   return (
-    <div className={cn("flex h-18 shrink-0 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide max-md:h-auto max-md:flex-col max-md:items-stretch max-md:overflow-visible max-md:pb-2", className)}>
+    <div className={cn("@container shrink-0", className)}>
+    <div className="flex h-18 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide @max-3xl:h-auto @max-3xl:flex-col @max-3xl:items-stretch @max-3xl:overflow-visible @max-3xl:pb-2">
       <SearchBox value={state.search} onCommit={onSearch} placeholder={placeholder} />
-      <div className="flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:scrollbar-hide md:contents">
+      <div className="flex items-center gap-2 @max-3xl:-mx-4 @max-3xl:overflow-x-auto @max-3xl:px-4 @max-3xl:scrollbar-hide @3xl:contents">
       <FilterMenu state={state} onChange={onChange} />
       <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} />
       {quickFilters.map((f) => {
@@ -143,6 +144,7 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
         </Button>
       </div>
       </div>
+    </div>
     </div>
   );
 }
