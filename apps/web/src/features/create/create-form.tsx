@@ -95,8 +95,8 @@ export function CreateForm() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div className="flex min-h-17 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-primary px-4 py-3 md:py-0">
-        <SegmentedTabs ariaLabel="Create form mode" value={s.mode} onChange={(v) => s.set({ mode: v })} tabs={modeTabs} />
+      <div className="flex h-17 shrink-0 items-center justify-between gap-2 border-b border-border-primary px-4">
+        <SegmentedTabs className="shrink-0" ariaLabel="Create form mode" value={s.mode} onChange={(v) => s.set({ mode: v })} tabs={modeTabs} />
         <ModelPicker />
       </div>
 
