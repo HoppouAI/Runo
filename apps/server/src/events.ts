@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import type { Progress, QueueSnapshot, ServerEvent, User } from "@opensuno/shared";
+import type { Progress, QueueLane, QueueSnapshot, ServerEvent, User } from "@opensuno/shared";
 import { currentUser } from "./auth/scope";
 
 type Envelope = { event: ServerEvent; owner: string | null };
@@ -44,14 +44,19 @@ export class EventBus {
 
   queueFor(user: User, queue: QueueSnapshot): QueueSnapshot {
     const mine = (jobId: string | null) => (jobId && this.jobOwners.get(jobId) === user.id ? jobId : null);
-    return {
-      running: queue.running ? { ...queue.running, jobId: mine(queue.running.jobId) } : null,
-      waiting: queue.waiting.map((w) => ({ ...w, jobId: mine(w.jobId) })),
-    };
+    const lane = (l: QueueLane): QueueLane => ({
+      running: l.running ? { ...l.running, jobId: mine(l.running.jobId) } : null,
+      waiting: l.waiting.map((w) => ({ ...w, jobId: mine(w.jobId) })),
+    });
+    return { ...lane(queue), imports: lane(queue.imports) };
   }
 
   progressFor(user: User, progress: Progress | null) {
     return progress && this.jobOwners.get(progress.jobId) === user.id ? progress : null;
+  }
+
+  progressListFor(user: User, list: Progress[]) {
+    return list.filter((p) => this.jobOwners.get(p.jobId) === user.id);
   }
 
   private viewFor(user: User, { event, owner }: Envelope): ServerEvent | null {
@@ -65,9 +70,10 @@ export class EventBus {
         return staff ? event : null;
       case "queue":
         return { type: "queue", queue: this.queueFor(user, event.queue) };
-      case "progress":
-        if (!event.progress) return event;
-        return this.progressFor(user, event.progress) ? event : null;
+      case "progress": {
+        const jobId = event.progress?.jobId ?? event.jobId;
+        return jobId && this.jobOwners.get(jobId) === user.id ? event : null;
+      }
       case "toast":
         return owner === user.id || (owner === null && staff) ? event : null;
       default:

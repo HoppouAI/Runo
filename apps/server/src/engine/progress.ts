@@ -50,14 +50,25 @@ function decodeClip(p: Progress, done: number) {
   p.detail = p.clips > 1 ? `Decoding audio, clip ${Math.min(done + 1, p.clips)} of ${p.clips}` : "Decoding audio";
 }
 
+type Timing = { phaseAt: number; durations: Partial<Record<ProgressPhase, number>> };
+
 export class ProgressTracker {
-  private current: Progress | null = null;
+  private jobs = new Map<string, Progress>();
+  private timing = new Map<string, Timing>();
   private seeds: number[] = [];
 
   constructor(private events: EventBus) {}
 
-  snapshot() {
-    return this.current;
+  snapshot(): Progress[] {
+    return [...this.jobs.values()].map((p) => this.withElapsed(p));
+  }
+
+  anyIn(phase: ProgressPhase) {
+    return [...this.jobs.values()].some((p) => p.phase === phase);
+  }
+
+  get(jobId: string) {
+    return this.jobs.get(jobId) ?? null;
   }
 
   takeSeeds() {
@@ -66,59 +77,82 @@ export class ProgressTracker {
     return seeds;
   }
 
+  durations(jobId: string): Partial<Record<ProgressPhase, number>> {
+    const t = this.timing.get(jobId);
+    const p = this.jobs.get(jobId);
+    if (!t || !p) return {};
+    const out = { ...t.durations };
+    out[p.phase] = (out[p.phase] ?? 0) + (Date.now() - t.phaseAt) / 1000;
+    return out;
+  }
+
   begin(job: Job, steps: ProgressPhase[], clips: number, detail = "") {
-    this.current = { jobId: job.id, label: job.label, steps, phase: steps[0] ?? "queued", detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso() };
+    const phase = steps[0] ?? "queued";
+    this.timing.set(job.id, { phaseAt: Date.now(), durations: this.timing.get(job.id)?.durations ?? {} });
     this.seeds = [];
-    this.emit();
+    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0 });
   }
 
   phase(jobId: string, phase: ProgressPhase, detail = "") {
-    const p = this.current;
-    if (!p || p.jobId !== jobId) return;
-    if (p.phase === phase && p.detail === detail) return;
-    this.current = { ...p, phase, detail, step: 0, total: 0 };
-    this.emit();
+    const p = this.jobs.get(jobId);
+    if (!p || (p.phase === phase && p.detail === detail)) return;
+    this.put({ ...p, phase, detail, step: 0, total: 0 });
   }
 
   stepTo(jobId: string, phase: ProgressPhase, detail: string, step: number, total: number) {
-    const p = this.current;
-    if (!p || p.jobId !== jobId) return;
-    if (p.phase === phase && p.detail === detail && p.step === step && p.total === total) return;
-    this.current = { ...p, phase, detail, step, total };
-    this.emit();
+    const p = this.jobs.get(jobId);
+    if (!p || (p.phase === phase && p.detail === detail && p.step === step && p.total === total)) return;
+    this.put({ ...p, phase, detail, step, total });
   }
 
   clip(jobId: string, clip: number, detail?: string) {
-    const p = this.current;
-    if (!p || p.jobId !== jobId) return;
-    this.current = { ...p, clip, detail: detail ?? (p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail), step: 0, total: 0 };
-    this.emit();
+    const p = this.jobs.get(jobId);
+    if (!p) return;
+    this.put({ ...p, clip, detail: detail ?? (p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail), step: 0, total: 0 });
   }
 
   end(jobId: string) {
-    if (!this.current || this.current.jobId !== jobId) return;
-    this.current = null;
-    this.emit();
+    this.timing.delete(jobId);
+    if (!this.jobs.delete(jobId)) return;
+    this.events.emit({ type: "progress", progress: null, jobId });
   }
 
   parseLine(line: string) {
-    const p = this.current;
-    if (!p) return;
+    if (this.jobs.size === 0) return;
     const seed = /\[Resolve-T\] seed=(\d+)/.exec(line);
     if (seed) this.seeds.push(Number(seed[1]));
     for (const rule of rules) {
       const m = rule.match.exec(line);
       if (!m) continue;
-      if (rule.phase && !p.steps.includes(rule.phase)) return;
+      const p = this.target(rule.phase);
+      if (!p) return;
       const next: Progress = { ...p, phase: rule.phase ?? p.phase };
       rule.apply(next, m, p);
-      this.current = next;
-      this.emit();
+      this.put(next);
       return;
     }
   }
 
-  private emit() {
-    this.events.emit({ type: "progress", progress: this.current });
+  private target(phase?: ProgressPhase) {
+    const all = [...this.jobs.values()].reverse();
+    if (!phase) return all[0] ?? null;
+    return all.find((p) => p.phase === phase) ?? all.find((p) => p.steps.includes(phase)) ?? null;
+  }
+
+  private put(next: Progress) {
+    const prev = this.jobs.get(next.jobId);
+    const t = this.timing.get(next.jobId);
+    if (t && prev && prev.phase !== next.phase) {
+      const now = Date.now();
+      t.durations[prev.phase] = (t.durations[prev.phase] ?? 0) + (now - t.phaseAt) / 1000;
+      t.phaseAt = now;
+    }
+    this.jobs.set(next.jobId, next);
+    this.events.emit({ type: "progress", progress: this.withElapsed(next), jobId: next.jobId });
+  }
+
+  private withElapsed(p: Progress): Progress {
+    const t = this.timing.get(p.jobId);
+    return { ...p, phaseElapsed: t ? (Date.now() - t.phaseAt) / 1000 : 0 };
   }
 }

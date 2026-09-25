@@ -48,7 +48,7 @@ export function useJobs() {
   return useQuery({
     queryKey: jobKeys.all,
     queryFn: async () => {
-      const data = await api.get<{ active: Job[]; recent: Job[]; progress: Progress | null; queue: QueueSnapshot }>("/jobs");
+      const data = await api.get<{ active: Job[]; recent: Job[]; progress: Progress[]; queue: QueueSnapshot }>("/jobs");
       useProgress.getState().seed(data.progress, data.queue);
       return data;
     },

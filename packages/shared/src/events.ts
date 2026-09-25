@@ -17,6 +17,7 @@ export const Progress = z.object({
   clip: z.number().default(1),
   clips: z.number().default(1),
   startedAt: z.string(),
+  phaseElapsed: z.number().default(0),
 });
 export type Progress = z.infer<typeof Progress>;
 
@@ -26,10 +27,16 @@ export function progressFraction(p: Progress) {
   return Math.min(1, (index + within) / Math.max(1, p.steps.length));
 }
 
-export const QueueSnapshot = z.object({
-  running: z.object({ jobId: z.string().nullable(), estimate: z.number(), elapsed: z.number() }).nullable(),
+export const PhaseEstimate = z.object({ phase: ProgressPhase, estimate: z.number() });
+export type PhaseEstimate = z.infer<typeof PhaseEstimate>;
+
+export const QueueLane = z.object({
+  running: z.object({ jobId: z.string().nullable(), estimate: z.number(), elapsed: z.number(), phases: z.array(PhaseEstimate).default([]) }).nullable(),
   waiting: z.array(z.object({ jobId: z.string().nullable(), estimate: z.number() })),
 });
+export type QueueLane = z.infer<typeof QueueLane>;
+
+export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }) });
 export type QueueSnapshot = z.infer<typeof QueueSnapshot>;
 
 export const ServerEvent = z.discriminatedUnion("type", [
@@ -40,7 +47,7 @@ export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("yue2"), status: Yue2Status }),
   z.object({ type: z.literal("download"), item: DownloadItem }),
   z.object({ type: z.literal("log"), line: z.string() }),
-  z.object({ type: z.literal("progress"), progress: Progress.nullable() }),
+  z.object({ type: z.literal("progress"), progress: Progress.nullable(), jobId: z.string().optional() }),
   z.object({ type: z.literal("queue"), queue: QueueSnapshot }),
   z.object({ type: z.literal("toast"), level: z.enum(["info", "error"]), message: z.string() }),
 ]);

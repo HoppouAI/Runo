@@ -72,7 +72,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   const ready = song.status === "done";
   const busy = !ready && song.status !== "failed" && song.status !== "cancelled";
   const unplayed = ready && song.playCount === 0;
-  const eta = useJobEta(song.jobId, busy && song.kind !== "upload");
+  const eta = useJobEta(song.jobId, busy);
 
   const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, input, label, [role=menu]")) return;
