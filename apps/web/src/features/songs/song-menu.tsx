@@ -17,6 +17,7 @@ import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
+import { useEngineStatus } from "@/features/engine/use-engine";
 
 function download(href: string, name: string) {
   const a = document.createElement("a");
@@ -41,6 +42,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
+  const flowEdit = useEngineStatus().data?.features?.flowEdit ?? false;
   const remix = (mode: "cover" | "cover-v2" | "remaster" | "extend" | "replace") => () => {
     guardedAttach(song, mode);
     void navigate("/create");
@@ -68,7 +70,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
           icon: <WandSparkles />,
           items: [
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
-            { label: "Cover v2", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover-v2") },
+            { label: "Cover v2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
             {
               label: "Reuse Prompt",
               icon: <Sparkles />,

@@ -50,6 +50,7 @@ type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; p
 
 export function EngineTab({ settings, update, pending }: Props) {
   const engine = useEngineStatus();
+  const vramBudget = engine.data?.features?.vramBudget ?? true;
   const start = useEngineAction("start");
   const stop = useEngineAction("stop");
   const restart = useEngineAction("restart");
@@ -125,7 +126,7 @@ export function EngineTab({ settings, update, pending }: Props) {
           <Select ariaLabel="Decode tile" value={String(settings.decodeTile)} onChange={(v) => update({ decodeTile: toTile(v) })} options={tileOptions} />
         </SettingsRow>
         <SettingsRow title="Model memory" body="What stays in video memory between songs. Keep what fits skips most reloading on a 12 GB card. Pick Unload after each step if you get out of memory errors. Changing this restarts the engine.">
-          <Select ariaLabel="Model memory" value={settings.modelMemory} onChange={(v) => update({ modelMemory: v })} options={memoryOptions} />
+          <Select ariaLabel="Model memory" value={settings.modelMemory} onChange={(v) => update({ modelMemory: v })} options={vramBudget ? memoryOptions : memoryOptions.map((o) => (o.value === "fit" ? { ...o, description: "Needs a newer engine build, works like Unload after each step until then" } : o))} />
         </SettingsRow>
         <SwitchRow
           title="Start the engine with OpenSuno"
