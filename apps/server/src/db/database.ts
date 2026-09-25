@@ -23,6 +23,27 @@ const migrations: ((db: Db) => void)[] = [
     addColumn(db, "songs", "search_body", "TEXT NOT NULL DEFAULT ''");
     backfillSearch(db);
   },
+  (db) => {
+    for (const table of ["songs", "jobs", "playlists", "voices", "saved_styles"]) addColumn(db, table, "user_id", "TEXT NOT NULL DEFAULT 'local'");
+    db.exec(`
+      CREATE TABLE workspaces_owned (
+        user_id TEXT NOT NULL DEFAULT 'local',
+        id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        archived INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, id)
+      );
+      INSERT INTO workspaces_owned (user_id, id, name, archived, created_at) SELECT 'local', id, name, archived, created_at FROM workspaces;
+      DROP TABLE workspaces;
+      ALTER TABLE workspaces_owned RENAME TO workspaces;
+      CREATE INDEX IF NOT EXISTS songs_user_idx ON songs(user_id, created_at);
+      CREATE INDEX IF NOT EXISTS jobs_user_idx ON jobs(user_id, created_at);
+      CREATE INDEX IF NOT EXISTS playlists_user_idx ON playlists(user_id);
+      CREATE INDEX IF NOT EXISTS voices_user_idx ON voices(user_id);
+      CREATE INDEX IF NOT EXISTS styles_user_idx ON saved_styles(user_id);
+    `);
+  },
 ];
 
 export function openDatabase(file: string): Db {

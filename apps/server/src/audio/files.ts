@@ -2,20 +2,21 @@ import { existsSync, statSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { paths } from "../config";
+import { userDir } from "../auth/folders";
 
 export const latentFrameBytes = 64 * 4;
 export const latentHz = 25;
 
 export function songMp3Path(id: string) {
-  return resolve(paths.songs, `${id}.mp3`);
+  return resolve(userDir("songs"), `${id}.mp3`);
 }
 
 export function songVaePath(id: string) {
-  return resolve(paths.songs, `${id}.vae`);
+  return resolve(userDir("songs"), `${id}.vae`);
 }
 
 export function songYue2LatentPath(id: string) {
-  return resolve(paths.songs, `${id}.yue2.vae`);
+  return resolve(userDir("songs"), `${id}.yue2.vae`);
 }
 
 export function hasSongAudio(id: string) {
@@ -42,7 +43,7 @@ export async function readLatent(id: string) {
 }
 
 export function voiceRefPath(id: string) {
-  return resolve(paths.voices, `${id}.vae`);
+  return resolve(userDir("voices"), `${id}.vae`);
 }
 
 export async function readVoiceRef(id: string) {

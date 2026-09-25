@@ -1,11 +1,15 @@
 import { Hono } from "hono";
 import type { AppContext } from "../context";
 import { notFound } from "./validate";
+import { currentUser } from "../auth/scope";
 
 export function jobRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/", (c) => c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20), progress: ctx.progress.snapshot(), queue: ctx.pipeline.snapshot() }));
+  app.get("/", (c) => {
+    const user = currentUser() ?? ctx.auth.localUser();
+    return c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20), progress: ctx.events.progressFor(user, ctx.progress.snapshot()), queue: ctx.events.queueFor(user, ctx.pipeline.snapshot()) });
+  });
 
   app.get("/:id", (c) => {
     const job = ctx.jobs.get(c.req.param("id"));
