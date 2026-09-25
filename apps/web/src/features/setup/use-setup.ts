@@ -41,7 +41,10 @@ export function useUpdateSettings() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (patch: Partial<Settings>) => api.put<Settings>("/settings", patch),
-    onSuccess: (data) => client.setQueryData(settingsKeys.all, data),
+    onSuccess: (data, patch) => {
+      client.setQueryData(settingsKeys.all, data);
+      if (Object.keys(patch).some((k) => k.startsWith("discord") || k === "loginRequired")) void client.invalidateQueries({ queryKey: ["auth"] });
+    },
   });
 }
 
