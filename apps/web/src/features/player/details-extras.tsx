@@ -39,7 +39,7 @@ export function songKnobs(song: Song): Knob[] {
   if (temp !== null && Math.abs(temp - 0.85) > 0.001) knobs.push({ label: "Weirdness", value: pct((temp - 0.5) / 0.7) });
   if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
   const coverV2 = request.flow_edit === true;
-  if (coverV2) knobs.push({ label: "Mode", value: "Cover v2" });
+  if (coverV2) knobs.push({ label: "Mode", value: "Cover V2" });
   if (song.kind === "cover" && !coverV2 && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
   if (song.kind === "cover" && !coverV2) knobs.push(...coverKnobs(request, num, cover));
   const adapter = typeof request.adapter === "string" ? request.adapter : "";

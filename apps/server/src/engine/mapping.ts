@@ -146,7 +146,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       if (req.cover.pitch !== 0) extras.pitch_shift = req.cover.pitch;
       if (tempoPercent !== 100) extras.tempo_scale = tempo;
       const transform = req.cover.pitch !== 0 || tempoPercent !== 100 ? { pitch: req.cover.pitch, tempo } : undefined;
-      return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (Cover)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras, meta };
+      return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (${v2 ? "Cover V2" : "Cover"})`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras, meta };
     }
     case "remaster":
       base.task_type = "cover-nofsq";

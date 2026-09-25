@@ -5,6 +5,7 @@ import { tierInfo, type CustomModel, type ModelTier } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
+import { chevronFlip, MenuArrow } from "@/components/ui/menu";
 import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
@@ -42,14 +43,15 @@ export function ModelPicker() {
       <Menu.Root open={open} onOpenChange={setOpen}>
         <Menu.Trigger
           aria-label="Model"
-          className="inline-flex h-10 max-w-52 min-w-0 items-center gap-2 rounded-full bg-transparent px-4 text-xs max-md:px-3 font-medium text-foreground-primary glass-border outline-none select-none hover:bg-background-glass-thin focus-visible:ring-2 focus-visible:ring-border-focus/60"
+          className="group inline-flex h-10 max-w-52 min-w-0 items-center gap-2 rounded-full bg-transparent px-4 text-xs max-md:px-3 font-medium text-foreground-primary glass-border outline-none select-none hover:bg-background-glass-thin focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
           <span className="truncate">{label}</span>
-          <ChevronDown size={14} className="shrink-0 text-foreground-tertiary" />
+          <ChevronDown size={14} className={cn("shrink-0 text-foreground-tertiary", chevronFlip)} />
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Positioner align="end" sideOffset={6} className="z-50 outline-none">
+          <Menu.Positioner align="end" sideOffset={10} className="z-50 outline-none">
             <Menu.Popup className="popup max-h-(--available-height) w-76 overflow-y-auto p-1">
+              <MenuArrow />
               {mine.length > 0 && (
                 <>
                   <GroupLabel>My models</GroupLabel>

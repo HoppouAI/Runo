@@ -70,7 +70,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
           icon: <WandSparkles />,
           items: [
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
-            { label: "Cover v2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
+            { label: "Cover V2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
             {
               label: "Reuse Prompt",
               icon: <Sparkles />,

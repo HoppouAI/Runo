@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { Song } from "@opensuno/shared";
+import { isCoverV2, type Song } from "@opensuno/shared";
 import { ChevronLeft, Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
@@ -92,7 +92,7 @@ export function SongPage() {
           <SongMeta song={song} />
           {parent && kindLabel[song.kind] && (
             <div className="max-w-55 rounded-lg bg-background-tertiary px-3 py-3">
-              <p className="mb-1 text-xs leading-4 text-foreground-tertiary">{kindLabel[song.kind]}</p>
+              <p className="mb-1 text-xs leading-4 text-foreground-tertiary">{isCoverV2(song) ? "Cover V2 of" : kindLabel[song.kind]}</p>
               <Link to={`/song/${parent.id}`} className="flex items-center gap-3">
                 <img src={songArtUrl(parent.artSeed)} alt="" className="size-10 rounded-md object-cover" />
                 <span className="flex min-w-0 flex-col text-xs leading-4">
