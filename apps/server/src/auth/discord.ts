@@ -14,7 +14,12 @@ export function discordAuthorizeUrl(app: DiscordApp, state: string) {
 export async function discordProfile(app: DiscordApp, code: string): Promise<DiscordProfile> {
   const body = new URLSearchParams({ client_id: app.clientId, client_secret: app.clientSecret, grant_type: "authorization_code", code, redirect_uri: app.redirectUri });
   const tokenRes = await fetch(tokenUrl, { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(10_000) });
-  if (!tokenRes.ok) throw new Error(`Discord said no (${tokenRes.status}), check the client id, secret and redirect url`);
+  if (!tokenRes.ok) {
+    const reason = ((await tokenRes.json().catch(() => ({}))) as { error?: string }).error ?? "";
+    if (reason === "invalid_client" || tokenRes.status === 401) throw new Error("Discord rejected the client secret, reset it in the Discord developer portal and paste the new one in Accounts");
+    if (reason === "invalid_grant") throw new Error("That login link expired or the redirect address is missing in Discord, try again");
+    throw new Error(`Discord said no (${tokenRes.status}${reason ? ` ${reason}` : ""})`);
+  }
   const token = (await tokenRes.json()) as { access_token?: string; token_type?: string };
   if (!token.access_token) throw new Error("Discord did not send a login token");
   const meRes = await fetch(meUrl, { headers: { Authorization: `${token.token_type ?? "Bearer"} ${token.access_token}` }, signal: AbortSignal.timeout(10_000) });
