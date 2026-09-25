@@ -35,6 +35,7 @@ export abstract class EngineProcess<S> {
   private busyCount = 0;
   private pending: Promise<S> | null = null;
   private restartWanted = false;
+  onIncident: (kind: string, message: string, detail: string) => void = () => undefined;
 
   constructor(
     protected events: EventBus,
@@ -59,6 +60,10 @@ export abstract class EngineProcess<S> {
 
   recentLogs() {
     return this.ring.recent();
+  }
+
+  tail(lines = 120) {
+    return this.ring.recent().slice(-lines).join("\n");
   }
 
   isReady() {
@@ -146,6 +151,7 @@ export abstract class EngineProcess<S> {
     child.on("exit", (code) => this.onExit(child, code));
     child.on("error", (err) => {
       this.pushLog(`[OpenSuno] spawn failed: ${err.message}`);
+      this.onIncident("start failed", err.message, this.tail());
       this.setState("error", err.message);
       this.child = null;
     });
@@ -187,6 +193,7 @@ export abstract class EngineProcess<S> {
       await new Promise((r) => setTimeout(r, 400));
     }
     this.pushLog(`[OpenSuno] ${this.label} did not answer in time`);
+    this.onIncident("start timeout", `${this.label} did not start in time`, this.tail());
     await this.stop();
     this.setState("error", `${this.label} did not start in time`);
   }
@@ -241,6 +248,7 @@ export abstract class EngineProcess<S> {
     const hint = this.crashHint;
     const reason = hint || `${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`;
     this.pushLog(`[OpenSuno] ${new Date().toISOString()} ${reason}`);
+    this.onIncident("crash", reason, this.tail());
     this.setState("error", reason);
     this.events.toast("error", hint ? reason : `${reason}. The full log is in data/logs/${this.logName}`);
     if (!hint && this.crashes <= 2 && this.autoStart()) {

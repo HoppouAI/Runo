@@ -27,6 +27,7 @@ export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?:
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
 export class Ingest {
+  onFailed: (label: string, message: string) => void = () => undefined;
   private queue: IngestItem[] = [];
   private running = false;
   private current: { item: IngestItem; startedAt: number } | null = null;
@@ -87,6 +88,7 @@ export class Ingest {
       const message = err instanceof Error ? err.message : String(err);
       this.setSong(item.songId, { status: "failed", error: message });
       this.stage(item, "failed", message);
+      this.onFailed(item.job.label, message);
       this.events.toast("error", `${item.edit ? "Could not edit the audio" : "Could not import the audio"}: ${message}`);
     } finally {
       if (item.youtube) await cleanupDownload(youtubeDir(item.songId));
