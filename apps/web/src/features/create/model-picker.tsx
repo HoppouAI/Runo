@@ -29,8 +29,9 @@ export function ModelPicker() {
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
-  const mine = customs.data ?? [];
-  const active = mine.find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
+  const mine = (customs.data ?? []).filter((m) => installed.includes(m.tier));
+  const tiers = (Object.keys(tierInfo) as ModelTier[]).filter((t) => installed.includes(t));
+  const active = (customs.data ?? []).find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
   const label = active ? active.name : tierInfo[tier].label;
 
   const pickTier = (t: ModelTier) => update.mutate({ modelTier: t, customModel: "" });
@@ -53,7 +54,7 @@ export function ModelPicker() {
                 <>
                   <GroupLabel>My models</GroupLabel>
                   {mine.map((m) => (
-                    <Menu.Item key={m.file} onClick={() => pickCustom(m)} disabled={!installed.includes(m.tier)} className={itemClass}>
+                    <Menu.Item key={m.file} onClick={() => pickCustom(m)} className={itemClass}>
                       <Check size={14} className={cn("mt-0.5 shrink-0 text-accent-brand", active?.file !== m.file && "invisible")} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-foreground-primary">{m.name}</span>
@@ -77,15 +78,16 @@ export function ModelPicker() {
                       )}
                     </Menu.Item>
                   ))}
-                  <GroupLabel>All models</GroupLabel>
+                  {tiers.length > 0 && <GroupLabel>All models</GroupLabel>}
                 </>
               )}
-              {(Object.keys(tierInfo) as ModelTier[]).map((t) => (
-                <Menu.Item key={t} onClick={() => pickTier(t)} disabled={!installed.includes(t)} className={itemClass}>
+              {tiers.length === 0 && mine.length === 0 && <p className="px-2.5 py-3 text-sm text-foreground-tertiary">{engine.isLoading ? "Checking which models are installed" : "No models are installed yet"}</p>}
+              {tiers.map((t) => (
+                <Menu.Item key={t} onClick={() => pickTier(t)} className={itemClass}>
                   <Check size={14} className={cn("mt-0.5 shrink-0 text-accent-brand", (active || tier !== t) && "invisible")} />
                   <span className="flex min-w-0 flex-col">
                     <span className="text-foreground-primary">{tierInfo[t].label}</span>
-                    <span className="text-xs text-foreground-tertiary">{installed.includes(t) ? tierInfo[t].blurb : "Not installed, add it in Settings"}</span>
+                    <span className="text-xs text-foreground-tertiary">{tierInfo[t].blurb}</span>
                   </span>
                 </Menu.Item>
               ))}
