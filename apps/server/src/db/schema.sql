@@ -117,5 +117,29 @@ CREATE TABLE IF NOT EXISTS uploads (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  discord_id TEXT UNIQUE,
+  username TEXT NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
+  avatar TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT 'user',
+  prefs_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  user_agent TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
+
+INSERT OR IGNORE INTO users (id, username, display_name, role, created_at)
+VALUES ('local', 'local', 'You', 'staff', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
 INSERT OR IGNORE INTO workspaces (id, name, archived, created_at)
 VALUES ('default', 'My Workspace', 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));

@@ -7,6 +7,8 @@ export class ApiError extends Error {
   }
 }
 
+export const authLostEvent = "opensuno:auth-lost";
+
 async function request<T>(method: string, path: string, body?: unknown, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
@@ -22,6 +24,7 @@ async function request<T>(method: string, path: string, body?: unknown, init?: R
     } catch {
       message = res.statusText;
     }
+    if (res.status === 401) window.dispatchEvent(new Event(authLostEvent));
     throw new ApiError(res.status, message);
   }
   if (res.status === 204) return undefined as T;

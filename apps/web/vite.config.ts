@@ -8,6 +8,7 @@ const apiTarget = process.env.OPENSUNO_API ?? "http://127.0.0.1:8787";
 const proxy: ProxyOptions = {
   target: apiTarget,
   changeOrigin: true,
+  xfwd: true,
   configure: (server) => {
     server.on("proxyRes", (proxyRes, _req, res) => {
       proxyRes.on("close", () => {
