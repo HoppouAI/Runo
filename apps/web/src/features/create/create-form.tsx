@@ -4,6 +4,7 @@ import { tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/sh
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
+import { isMobile } from "@/lib/use-mobile";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
@@ -84,14 +85,17 @@ export function CreateForm() {
         : null,
     };
     create.mutate(body, {
-      onSuccess: () => s.set({ title: "" }),
+      onSuccess: () => {
+        s.set({ title: "" });
+        if (isMobile()) useUi.getState().setCreateView("songs");
+      },
       onError: (err) => toast.error(err.message),
     });
   };
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div className="flex h-17 shrink-0 items-center justify-between gap-2 border-b border-border-primary px-4">
+      <div className="flex min-h-17 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border-primary px-4 py-3 md:py-0">
         <SegmentedTabs ariaLabel="Create form mode" value={s.mode} onChange={(v) => s.set({ mode: v })} tabs={modeTabs} />
         <ModelPicker />
       </div>
