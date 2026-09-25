@@ -68,6 +68,7 @@ function rowToSong(row: Row): Song {
     createdAt: str(row.created_at),
     deletedAt: row.deleted_at == null ? null : str(row.deleted_at),
     requestJson: str(row.request_json),
+    jobId: row.job_id == null ? null : str(row.job_id),
   });
 }
 
@@ -126,7 +127,7 @@ export class SongsRepo {
 
   insert(song: Song, jobId: string | null) {
     const values: Record<string, string | number | null> = { job_id: jobId };
-    for (const [key, value] of Object.entries(song)) values[snake(key)] = toParam(value);
+    for (const [key, value] of Object.entries(song)) if (key !== "jobId") values[snake(key)] = toParam(value);
     Object.assign(values, searchColumns(song));
     const all = [...columns, "search_title", "search_body"];
     const names = all.join(", ");

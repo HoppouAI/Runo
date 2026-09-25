@@ -15,6 +15,7 @@ import { Yue2Supervisor } from "./engine/yue2/supervisor";
 import { Pipeline } from "./engine/pipeline";
 import { Ingest } from "./engine/ingest";
 import { ProgressTracker } from "./engine/progress";
+import { QueueEta } from "./engine/queue-eta";
 import { Downloader } from "./setup/downloads";
 import { refreshAvailability } from "./setup/availability";
 import { relocateLocalModels } from "./setup/relocate";
@@ -64,7 +65,7 @@ export function createContext(): AppContext {
   const yue2 = new Yue2Supervisor(events, ring, settings);
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
-  const pipeline: Pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist, release: async () => {
+  const pipeline: Pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist, eta: new QueueEta(db), release: async () => {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   } });

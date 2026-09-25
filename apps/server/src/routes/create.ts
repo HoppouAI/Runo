@@ -13,7 +13,7 @@ import type { AudioParts } from "../engine/client";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
 
-function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index: number): Song {
+function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index: number, jobId: string): Song {
   const id = newId();
   const track = plan.tracks?.[index];
   return {
@@ -46,6 +46,7 @@ function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index:
     createdAt: nowIso(),
     deletedAt: null,
     requestJson: JSON.stringify({ ...(plan.yue2 ?? plan.base), ...plan.extras }),
+    jobId,
   };
 }
 
@@ -106,7 +107,7 @@ export function createRoutes(ctx: AppContext) {
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     const jobId = newId();
-    const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i));
+    const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i, jobId));
     const job = ctx.jobs.insert(jobId, label, req);
     for (const song of songs) {
       ctx.songs.insert(song, jobId);
