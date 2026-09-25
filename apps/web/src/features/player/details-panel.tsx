@@ -36,7 +36,7 @@ function StatPill({ icon, value, label, active, onClick, filled }: { icon: typeo
   );
 }
 
-function Details({ song }: { song: Song }) {
+export function Details({ song }: { song: Song }) {
   const navigate = useNavigate();
   const patch = usePatchSong();
   const [stylesOpen, setStylesOpen] = useState(false);
