@@ -28,11 +28,12 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="The four modes">
+      <GuideSection title="The five modes">
         <Table
           head={["Mode", "What it does", "Length", "Uses"]}
           rows={[
             ["Cover", "Keeps the song's structure, melody and rhythm, rebuilds everything else from your Styles and Lyrics.", "Same as source", "Genre swaps, new lyrics on a known tune, reinterpretations."],
+            ["Cover v2", "Edits the original recording toward your Styles and Lyrics instead of rebuilding it, so the melody, vocal line and timing stay put. Style Influence sets how hard it pushes, Audio Influence and Fine Detail do not apply.", "Same as source", "Parodies and remixes where the tune has to stay exact but the sound and words change."],
             ["Remaster", "Same song, cleaner render. Feeds the untouched source detail to the model and uses the source as its own timbre reference.", "Same as source", "Fixing a rough take, upgrading an old generation to a better model."],
             ["Extend", "Continues the song after its end. Drag the marker on the waveform to choose how much to add, 10 seconds to 5 minutes.", "Source plus the extension", "Songs that stopped early, adding an outro or another verse."],
             ["Replace Section", "Regenerates only the range between the two handles and keeps the rest untouched.", "Same as source", "A weak intro, a flubbed line, a section that needs different lyrics."],
@@ -174,7 +175,7 @@ export function CoversSection() {
             <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
             <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
             <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
-            <>Remaster, Extend, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
+            <>Cover v2, Remaster, Extend, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
           ]}
         />
       </GuideSection>

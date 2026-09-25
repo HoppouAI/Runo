@@ -26,13 +26,14 @@ export function StylesCard() {
   const enhance = useEnhanceStyles();
   const attached = useSong(audio?.songId ?? null).data?.song;
   const goal = coverGoalOf(audio);
-  const placeholder = audio?.mode === "cover" ? coverGoalFor(goal).placeholder : "dreamy synthpop, warm analog bass, breathy female vocals";
+  const isCover = audio?.mode === "cover" || audio?.mode === "cover-v2";
+  const placeholder = isCover ? coverGoalFor(goal).placeholder : "dreamy synthpop, warm analog bass, breathy female vocals";
   const chips = [...styleSuggestions.slice(seed % styleSuggestions.length), ...styleSuggestions.slice(0, seed % styleSuggestions.length)];
 
   const runEnhance = () => {
     const source = styles.trim();
     if (!source) return;
-    const remake = audio && attached ? { mode: audio.mode, goal: audio.mode === "cover" ? goal : null, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
+    const remake = audio && attached ? { mode: audio.mode, goal: isCover ? goal : null, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
     enhance.mutate(
       { styles: source, lyrics, instrumental, source: remake },
       {

@@ -41,7 +41,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
-  const remix = (mode: "cover" | "remaster" | "extend" | "replace") => () => {
+  const remix = (mode: "cover" | "cover-v2" | "remaster" | "extend" | "replace") => () => {
     guardedAttach(song, mode);
     void navigate("/create");
   };
@@ -68,6 +68,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
           icon: <WandSparkles />,
           items: [
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
+            { label: "Cover v2", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover-v2") },
             {
               label: "Reuse Prompt",
               icon: <Sparkles />,
