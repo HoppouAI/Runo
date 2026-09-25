@@ -13,21 +13,21 @@ if errorlevel 1 (
   exit /b 1
 )
 
-set "PNPM=pnpm"
 where pnpm >nul 2>nul
 if errorlevel 1 (
   where pnpm.cmd >nul 2>nul
   if errorlevel 1 (
-    if exist "%NODE_DIR%\pnpm.cmd" (
-      set "PNPM=%NODE_DIR%\pnpm.cmd"
-    ) else (
-      echo pnpm was not found. Run "corepack enable" once, then run this again.
-      pause
-      exit /b 1
-    )
-  ) else (
-    set "PNPM=pnpm.cmd"
+    echo pnpm was not found. Run "corepack enable" once, then run this again.
+    pause
+    exit /b 1
   )
+)
+
+set "URL=http://localhost:8787"
+set "RUN=npm start"
+if /i "%~1"=="dev" (
+  set "URL=http://localhost:5173"
+  set "RUN=npm run dev"
 )
 
 where curl >nul 2>nul
@@ -37,37 +37,45 @@ if not defined NOWAIT (
   curl.exe -s -o NUL --max-time 2 http://127.0.0.1:8787/api/health
   if not errorlevel 1 (
     echo OpenSuno is already running, opening the browser.
-    start "" http://localhost:5173
+    start "" %URL%
     exit /b 0
   )
 )
 
 if not exist "node_modules" (
   echo Installing dependencies, this only happens once...
-  call "%PNPM%" install || (echo Install failed. & pause & exit /b 1)
+  call pnpm install || (echo Install failed. & pause & exit /b 1)
+)
+
+if /i not "%~1"=="dev" (
+  echo Building the web app...
+  call npm run build >nul || (echo The web build failed, run "npm run build" to see why. & pause & exit /b 1)
 )
 
 if not defined NOWAIT (
   echo Starting OpenSuno in a new window, the server log lives there.
-  start "OpenSuno server" /d "%~dp0" cmd /k ""%PNPM%" dev"
+  start "OpenSuno server" /d "%~dp0" cmd /k "%RUN%"
   echo Waiting for it to come up...
   for /l %%i in (1,1,60) do (
     curl.exe -s -o NUL --max-time 2 http://127.0.0.1:8787/api/health && goto ready
     timeout /t 1 /nobreak >nul
   )
+  echo OpenSuno did not answer after a minute, check the server window for errors.
+  pause
+  exit /b 1
 ) else (
   echo.
   echo OpenSuno is starting. Leave this window open while you use it.
   echo Press Ctrl+C to stop.
   echo.
-  start "" http://localhost:5173
-  call "%PNPM%" dev
+  start "" %URL%
+  call %RUN%
   pause
   exit /b 0
 )
 
 :ready
-echo Opening http://localhost:5173
-start "" http://localhost:5173
+echo Opening %URL%
+start "" %URL%
 timeout /t 3 /nobreak >nul
 exit /b 0
