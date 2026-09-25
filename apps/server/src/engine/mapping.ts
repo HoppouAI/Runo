@@ -46,8 +46,9 @@ function applyRemix(base: AceRequestInput, req: CreateRequest, source: Song) {
   base.flow_edit_source_caption = source.caption;
   base.flow_edit_source_lyrics = source.lyrics.trim() ? source.lyrics : "[Instrumental]";
   base.flow_edit_n_min = round4(req.cover.melody === null ? 0 : (req.cover.melody / 100) * remixKeepMax);
-  base.flow_edit_n_max = 1;
-  base.flow_edit_strength = round4(1 + 2 * (req.styleInfluence / 100));
+  base.flow_edit_n_max = 0.5;
+  const style = req.styleInfluence / 100;
+  base.flow_edit_strength = round4(style <= 0.5 ? 1 + style : 1.5 + (style - 0.5) * 0.5);
   if (base.guidance_scale && base.guidance_scale > 1) base.guidance_scale = 0;
 }
 
