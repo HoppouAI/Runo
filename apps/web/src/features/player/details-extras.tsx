@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverRanges, loraDisplayName, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
+import { autoMelody, coverRanges, coverV2AutoRetention, coverV2KeepMax, loraDisplayName, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -40,6 +40,11 @@ export function songKnobs(song: Song): Knob[] {
   if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
   const coverV2 = request.flow_edit === true;
   if (coverV2) knobs.push({ label: "Mode", value: "Cover V2" });
+  const keep = num("flow_edit_n_min");
+  if (coverV2 && keep !== null) {
+    const retention = Math.round((keep / coverV2KeepMax) * 100);
+    if (retention !== coverV2AutoRetention) knobs.push({ label: "Source Retention", value: `${retention}%` });
+  }
   if (song.kind === "cover" && !coverV2 && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
   if (song.kind === "cover" && !coverV2) knobs.push(...coverKnobs(request, num, cover));
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
