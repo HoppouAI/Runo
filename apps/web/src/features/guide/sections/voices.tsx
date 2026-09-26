@@ -39,7 +39,7 @@ export function VoicesSection() {
           items={[
             <>Sing in the style and language you want the results in. A recording of you rapping will not give you an opera voice.</>,
             <>At least 10 seconds of clear vocals, a quiet room, and no music bed if you can manage it. A built in laptop mic is fine.</>,
-            <>The engine squeezes the whole reference into one tonal fingerprint, so what you pick matters more than how much. Skip intros, breakdowns and solos, aim the parts at the lead vocal, and for the cleanest result make the voice from a Vocals stem (song menu, Edit, Get Stems) instead of the full mix.</>,
+            <>The engine squeezes the whole reference into one tonal fingerprint, so what you pick matters more than how much. Skip intros, breakdowns and solos, aim the parts at the lead vocal, and for the cleanest result make the voice from a Vocals stem (song menu, Edit, Extract Stems) instead of the full mix.</>,
             <>Instrumental songs cannot become voices. If the menu entry is greyed out, that is why.</>,
             <>
               The fastest way to a voice from a generation you like: song menu, <Path parts={["Remix", "Voice"]} />. It opens the same dialog with the song already picked.

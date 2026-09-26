@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateRequestInput, DescribeResult, Job, LyricsTranscript, Progress, QueueSnapshot, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
+import type { CreateRequestInput, DescribeResult, SeparateRequest, Job, LyricsTranscript, Progress, QueueSnapshot, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
 import { api, qs } from "@/lib/api";
 import { useProgress } from "@/features/engine/progress-store";
 
@@ -75,6 +75,17 @@ export function useWorkspaceMutations() {
   });
   const remove = useMutation({ mutationFn: (id: string) => api.del(`/workspaces/${id}`), onSuccess: invalidate });
   return { create, patch, remove };
+}
+
+export function useSeparate() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Partial<SeparateRequest> & Pick<SeparateRequest, "mode"> }) => api.post<{ job: Job; songs: Song[] }>(`/songs/${id}/separate`, body),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: songKeys.all });
+      void client.invalidateQueries({ queryKey: jobKeys.all });
+    },
+  });
 }
 
 export function useCreate() {

@@ -1,55 +1,62 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Check, Layers, X } from "lucide-react";
-import { stemLabels, stemPresets, stemTracks, tierInfo, modelTiers, type ModelTier, type Song, type StemTrack } from "@opensuno/shared";
+import { Popover } from "@base-ui/react/popover";
+import { Check, ChevronDown, Pause, Play, Plus, Search, X } from "lucide-react";
+import { autoParts, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type Song, type SplitTarget } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
-import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { songArtUrl } from "@/lib/format";
+import { formatDuration, songArtUrl } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { useSettings } from "@/features/setup/use-setup";
-import { useCreate } from "@/features/songs/use-songs";
+import { useSongPeaks } from "@/features/create/use-audio-source";
+import { Waveform } from "@/features/create/waveform";
+import { usePlayer } from "@/features/player/player-store";
+import { useSeparate } from "@/features/songs/use-songs";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
 
-const sameSet = (a: StemTrack[], b: StemTrack[]) => a.length === b.length && a.every((t) => b.includes(t));
+const tabs: { value: SeparateMode; label: string }[] = [
+  { value: "auto", label: "Auto split" },
+  { value: "split", label: "Split from mix" },
+  { value: "advanced", label: "Advanced split" },
+];
 
-export function useStemTiers() {
-  const status = useEngineStatus();
-  const settings = useSettings();
-  const installed = status.data?.installedTiers ?? [];
-  const tiers = modelTiers.filter((t) => tierInfo[t].stems && installed.includes(t));
-  const current = settings.data?.modelTier;
-  const preferred = current && tiers.includes(current) ? current : tiers[0] ?? null;
-  return { tiers, preferred, loading: status.isLoading || settings.isLoading };
-}
+const vocalParts = new Set<SepPart>(["vocals", "lead_vocal", "backing_vocals"]);
 
 export function GetStemsDialog({ song, open, onOpenChange }: Props) {
-  const [tracks, setTracks] = useState<StemTrack[]>(["vocals"]);
-  const [tier, setTier] = useState<ModelTier | null>(null);
-  const { tiers, preferred, loading } = useStemTiers();
-  const create = useCreate();
+  const [mode, setMode] = useState<SeparateMode>("auto");
+  const [target, setTarget] = useState<SplitTarget>("lead_vocal");
+  const [parts, setParts] = useState<SepPart[]>(["vocals", "instrumental"]);
+  const [dry, setDry] = useState(false);
+  const status = useEngineStatus();
+  const separate = useSeparate();
+  const ready = status.data?.stemsReady ?? false;
 
   useEffect(() => {
     if (!open) return;
-    setTracks(["vocals"]);
-    setTier(null);
+    setMode("auto");
+    setTarget("lead_vocal");
+    setParts(["vocals", "instrumental"]);
+    setDry(false);
   }, [open]);
 
-  const chosen = tier && tiers.includes(tier) ? tier : preferred;
-  const ordered = useMemo(() => stemTracks.filter((t) => tracks.includes(t)), [tracks]);
+  const ordered = useMemo(() => sepParts.filter((p) => parts.includes(p)), [parts]);
+  const hasVocal = ordered.some((p) => vocalParts.has(p));
+  const count = mode === "auto" ? autoParts.length : mode === "split" ? 2 : ordered.length + (dry && hasVocal ? 1 : 0);
+  const canSubmit = ready && !separate.isPending && (mode !== "advanced" || ordered.length > 0);
 
-  const toggle = (t: StemTrack) => setTracks((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
+  const toggle = (p: SepPart) => setParts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
 
   const submit = () => {
-    if (!chosen || ordered.length === 0) return;
-    create.mutate(
-      { mode: "advanced", workspaceId: song.workspaceId, modelTier: chosen, audio: { source: { songId: song.id }, mode: "stems", tracks: ordered } },
+    if (!canSubmit) return;
+    const body = mode === "split" ? { mode, target } : mode === "advanced" ? { mode, parts: ordered, dry: dry && hasVocal } : { mode };
+    separate.mutate(
+      { id: song.id, body },
       {
-        onSuccess: () => {
-          toast.success(`Splitting ${song.title} into ${ordered.length} ${ordered.length === 1 ? "stem" : "stems"}`);
+        onSuccess: (r) => {
+          toast.success(`Extracting ${r.songs.length} ${r.songs.length === 1 ? "stem" : "stems"} from ${song.title}`);
           onOpenChange(false);
         },
         onError: (err) => toast.error(err.message),
@@ -58,92 +65,222 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
   };
 
   return (
-    <DialogShell open={open} onOpenChange={onOpenChange} label="Get Stems" className="max-w-xl rounded-2xl border border-border-primary">
-      <div className="flex items-start justify-between gap-4 p-5 pb-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={songArtUrl(song.artSeed)} alt="" className="size-14 shrink-0 rounded-xl object-cover ring-1 ring-border-primary" />
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <h2 className="flex items-center gap-2 text-lg font-medium text-foreground-primary">
-              <Layers size={18} strokeWidth={1.75} />
-              Get Stems
-            </h2>
-            <p className="truncate text-sm text-foreground-tertiary">Pull separate tracks out of {song.title}</p>
-          </div>
-        </div>
+    <DialogShell open={open} onOpenChange={onOpenChange} label="Extract Stems" className="max-w-xl rounded-2xl border border-border-primary">
+      <div className="flex items-center justify-between gap-4 p-5 pb-4">
+        <h2 className="text-2xl font-medium text-foreground-primary">Extract Stems</h2>
         <Button variant="tertiary" size="icon-xs" aria-label="Close" onClick={() => onOpenChange(false)}>
           <X size={16} strokeWidth={1.75} />
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-medium text-foreground-tertiary">Quick picks</span>
-          {stemPresets.map((p) => {
-            const active = sameSet(p.tracks, tracks);
-            return (
-              <Button key={p.id} variant={active ? "primary" : "standard"} size="xs" aria-pressed={active} onClick={() => setTracks([...p.tracks])}>
-                {p.label}
-                <span className={cn("text-[10px] tabular-nums", active ? "text-background-primary/70" : "text-foreground-tertiary")}>{p.tracks.length}</span>
-              </Button>
-            );
-          })}
-        </div>
+      <div className="flex min-h-0 flex-col overflow-y-auto px-5 pb-5">
+        <div className="rounded-xl bg-background-glass-thin pt-4">
+          <SourceRows song={song} />
 
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Stems to extract">
-          {stemTracks.map((t) => {
-            const on = tracks.includes(t);
-            return (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={on}
-                onClick={() => toggle(t)}
-                className={cn(
-                  "flex h-11 items-center gap-2.5 rounded-xl px-3 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
-                  on ? "bg-background-tertiary text-foreground-primary ring-1 ring-accent-brand/70 ring-inset" : "bg-background-glass-thin text-foreground-secondary hover:bg-background-glass-thick",
-                )}
-              >
-                <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors", on ? "border-accent-brand bg-accent-brand text-white" : "border-border-primary")}>{on && <Check size={12} strokeWidth={3} />}</span>
-                <span className="truncate">{stemLabels[t]}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {tiers.length > 0 ? (
-          <div className="flex items-center justify-between gap-4 rounded-xl bg-background-glass-thin px-4 py-3">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium text-foreground-primary">Model</span>
-              <span className="text-xs text-foreground-tertiary">Only the Studio models can pull stems apart. XL Studio is cleaner and roughly twice as slow.</span>
+          <div className="mt-3 border-t border-border-primary px-4 pt-3 pb-3">
+            <div className="flex gap-1.5" role="tablist" aria-label="Split mode">
+              {tabs.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === t.value}
+                  onClick={() => setMode(t.value)}
+                  className={cn(
+                    "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full text-xs leading-4 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                    mode === t.value ? "bg-foreground-primary text-background-primary" : "bg-background-glass-thick text-foreground-secondary hover:text-foreground-primary",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
-            <Select ariaLabel="Stems model" value={chosen ?? tiers[0]!} onChange={setTier} variant="standard" size="sm" options={tiers.map((t) => ({ value: t, label: tierInfo[t].label }))} />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-3 text-sm">
-            <span className="font-medium text-foreground-primary">{loading ? "Checking installed models" : "Stems need a Studio model"}</span>
-            {!loading && (
-              <span className="text-foreground-secondary">
-                Download <Link to="/settings/models" className="text-accent-brand hover:underline" onClick={() => onOpenChange(false)}>Studio</Link> ({tierInfo.studio.sizeGb} GB) or XL Studio under Settings, Models, then come back here.
-              </span>
-            )}
-          </div>
-        )}
 
-        <div className="flex items-center justify-between gap-4 pt-1">
-          <span className="text-xs text-foreground-tertiary">
-            {ordered.length === 0 ? "Pick at least one stem" : `${ordered.length} ${ordered.length === 1 ? "stem" : "stems"}, each one is a full ${chosen ? tierInfo[chosen].label : "Studio"} render of the whole song`}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button variant="tertiary" size="md" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button variant="aura" size="md" onClick={submit} disabled={!chosen || ordered.length === 0 || create.isPending}>
-              <Layers size={16} strokeWidth={2} />
-              {create.isPending ? "Starting" : ordered.length > 1 ? `Get ${ordered.length} stems` : "Get stem"}
-            </Button>
+            {mode === "advanced" && <AdvancedPicker parts={parts} onToggle={toggle} dry={dry} onDry={setDry} hasVocal={hasVocal} />}
+
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                {!ready ? (
+                  <span className="text-xs text-accent-warning">{status.isLoading ? "Checking the stem models" : "The stem models are missing from the models folder"}</span>
+                ) : mode === "auto" ? (
+                  <span className="text-xs text-foreground-primary/40">Auto extract from a list of {autoParts.length} instruments. Silent ones are skipped.</span>
+                ) : mode === "split" ? (
+                  <>
+                    <TargetPicker value={target} onChange={setTarget} />
+                    <Plus size={12} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
+                    <span className="truncate rounded-full border border-border-secondary bg-background-glass-thick px-3 py-1 text-xs font-medium text-foreground-secondary">Everything but {sepLabels[target]}</span>
+                  </>
+                ) : (
+                  <span className="text-xs text-foreground-primary/40">{ordered.length === 0 ? "Pick at least one stem" : `${count} ${count === 1 ? "stem" : "stems"}`}</span>
+                )}
+              </div>
+              <Button variant="aura" size="sm" onClick={submit} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
+                {separate.isPending ? "Starting" : "Extract"}
+              </Button>
+            </div>
           </div>
         </div>
+        {!ready && !status.isLoading && (
+          <p className="mt-3 text-xs text-foreground-tertiary">Stems use four BS-RoFormer models. Put the files in the models folder, then restart OpenSuno.</p>
+        )}
       </div>
     </DialogShell>
+  );
+}
+
+function SourceRows({ song }: { song: Song }) {
+  const peaks = useSongPeaks(song.id, song.status === "done");
+  const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
+  const playing = usePlayer((s) => s.playing);
+  const position = usePlayer((s) => (s.queue[s.index]?.id === song.id ? s.position : null));
+  const play = usePlayer((s) => s.play);
+  const toggle = usePlayer((s) => s.toggle);
+  const seek = usePlayer((s) => s.seek);
+  const active = current && playing;
+
+  const onPlay = () => {
+    if (current) toggle();
+    else play(song);
+  };
+
+  const onSeek = (seconds: number) => {
+    if (!current) play(song);
+    else if (!playing) toggle();
+    seek(seconds);
+  };
+
+  return (
+    <>
+      <div className="flex items-center gap-3 px-4">
+        <img src={songArtUrl(song.artSeed)} alt="" className="h-[3.1875rem] w-[2.375rem] shrink-0 rounded object-cover" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Link to={`/song/${song.id}`} className="truncate text-sm text-foreground-primary hover:underline">
+            {song.title}
+          </Link>
+          {song.caption && <span className="line-clamp-1 text-xs text-foreground-tertiary">{song.caption}</span>}
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between px-4">
+        <button type="button" onClick={onPlay} className="flex items-center gap-1.5 text-xs text-foreground-tertiary hover:text-foreground-primary">
+          {active ? <Pause size={10} strokeWidth={0} fill="currentColor" /> : <Play size={10} strokeWidth={0} fill="currentColor" />}
+          Full Song
+        </button>
+        <span className="font-mono text-[10px] text-foreground-tertiary tabular-nums">
+          {position !== null ? `${formatDuration(position)} / ` : ""}
+          {formatDuration(song.duration)}
+        </span>
+      </div>
+      <div className="mt-1.5 px-4">
+        {peaks.data ? (
+          <Waveform compact peaks={peaks.data.peaks} duration={song.duration} mode="plain" rangeStart={0} rangeEnd={song.duration} extendBy={0} position={position} playing={active} onSeek={onSeek} />
+        ) : (
+          <div className="h-[2.6875rem] rounded-md bg-background-glass-thin" />
+        )}
+      </div>
+    </>
+  );
+}
+
+function TargetPicker({ value, onChange }: { value: SplitTarget; onChange: (t: SplitTarget) => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const list = splitTargets.filter((t) => !q || sepLabels[t].toLowerCase().includes(q));
+
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setQuery("");
+      }}
+    >
+      <Popover.Trigger
+        render={
+          <button type="button" className="flex shrink-0 items-center gap-1 rounded-full border border-border-secondary bg-background-glass-thick px-3 py-1 text-xs font-medium text-foreground-primary outline-none hover:bg-background-tertiary focus-visible:ring-2 focus-visible:ring-border-focus/60">
+            {sepLabels[value]}
+            <ChevronDown size={12} strokeWidth={2} className="text-foreground-tertiary" />
+          </button>
+        }
+      />
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50 outline-none">
+          <Popover.Popup aria-label="Stem to split out" className="popup flex w-48 flex-col overflow-hidden rounded-xl bg-background-secondary/90 p-1 backdrop-blur-lg">
+            <div className="flex items-center gap-1.5 px-2 py-1.5">
+              <Search size={12} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && list[0]) {
+                    onChange(list[0]);
+                    setOpen(false);
+                    setQuery("");
+                  }
+                }}
+                placeholder="Search..."
+                className="min-w-0 flex-1 bg-transparent text-xs text-foreground-primary outline-none placeholder:text-foreground-tertiary"
+              />
+            </div>
+            <div className="flex max-h-48 flex-col overflow-y-auto" role="listbox">
+              {list.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="option"
+                  aria-selected={t === value}
+                  title={splitHints[t]}
+                  onClick={() => {
+                    onChange(t);
+                    setOpen(false);
+                    setQuery("");
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground-primary hover:bg-background-glass-thick"
+                >
+                  {sepLabels[t]}
+                  {t === value && <Check size={12} strokeWidth={2.5} className="shrink-0 text-accent-brand" />}
+                </button>
+              ))}
+              {list.length === 0 && <span className="px-2 py-1.5 text-xs text-foreground-tertiary">No match</span>}
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+function AdvancedPicker({ parts, onToggle, dry, onDry, hasVocal }: { parts: SepPart[]; onToggle: (p: SepPart) => void; dry: boolean; onDry: (v: boolean) => void; hasVocal: boolean }) {
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Stems to extract">
+        {sepParts.map((p) => {
+          const on = parts.includes(p);
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(p)}
+              className={cn(
+                "flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                on ? "border-accent-brand/70 bg-accent-brand/15 text-foreground-primary" : "border-border-secondary bg-background-glass-thick text-foreground-secondary hover:text-foreground-primary",
+              )}
+            >
+              {on && <Check size={11} strokeWidth={2.5} />}
+              {sepLabels[p]}
+            </button>
+          );
+        })}
+      </div>
+      <label className={cn("flex items-center justify-between gap-4", !hasVocal && "opacity-40")}>
+        <span className="flex flex-col">
+          <span className="text-xs font-medium text-foreground-primary">Remove reverb</span>
+          <span className="text-xs text-foreground-primary/40">Dry vocals, plus the reverb on its own track</span>
+        </span>
+        <Switch checked={dry && hasVocal} onChange={onDry} disabled={!hasVocal} label="Remove reverb from vocals" />
+      </label>
+    </div>
   );
 }

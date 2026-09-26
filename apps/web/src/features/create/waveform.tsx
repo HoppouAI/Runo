@@ -16,6 +16,7 @@ type Props = {
   position?: number | null;
   playing?: boolean;
   onSeek?: (seconds: number) => void;
+  compact?: boolean;
   className?: string;
 };
 
@@ -26,7 +27,7 @@ function readColor(el: HTMLElement, name: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || "#a3a3a3";
 }
 
-export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy, onRange, onExtend, position = null, playing = false, onSeek, className }: Props) {
+export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy, onRange, onExtend, position = null, playing = false, onSeek, compact = false, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const played = useRef<HTMLCanvasElement>(null);
@@ -209,7 +210,7 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
         onPointerUp={endScrub}
         onPointerCancel={endScrub}
         onPointerLeave={() => setHover(null)}
-        className={cn("relative h-16 w-full touch-none select-none overflow-hidden rounded-lg bg-background-primary ring-1 ring-border-primary ring-inset", onSeek && "cursor-pointer")}
+        className={cn("relative w-full touch-none select-none overflow-hidden", compact ? "h-[2.6875rem] rounded-md bg-background-glass-thin" : "h-16 rounded-lg bg-background-primary ring-1 ring-border-primary ring-inset", onSeek && "cursor-pointer")}
       >
         <canvas ref={canvas} className="absolute inset-0 h-full" />
         <div ref={playedClip} className="pointer-events-none absolute inset-y-0 left-0 w-0 overflow-hidden">
@@ -244,16 +245,18 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
           </>
         )}
       </div>
-      <div className="flex justify-between font-mono text-[10px] text-foreground-tertiary tabular-nums">
-        <span>0:00</span>
-        {mode === "range" && (
-          <span className="text-accent-brand">
-            {formatDuration(rangeStart)} to {formatDuration(rangeEnd)}
-          </span>
-        )}
-        {mode === "extend" && <span className="text-accent-brand">+{formatDuration(extendBy)}</span>}
-        <span>{formatDuration(mode === "extend" ? duration + extendBy : total)}</span>
-      </div>
+      {!compact && (
+        <div className="flex justify-between font-mono text-[10px] text-foreground-tertiary tabular-nums">
+          <span>0:00</span>
+          {mode === "range" && (
+            <span className="text-accent-brand">
+              {formatDuration(rangeStart)} to {formatDuration(rangeEnd)}
+            </span>
+          )}
+          {mode === "extend" && <span className="text-accent-brand">+{formatDuration(extendBy)}</span>}
+          <span>{formatDuration(mode === "extend" ? duration + extendBy : total)}</span>
+        </div>
+      )}
     </div>
   );
 }

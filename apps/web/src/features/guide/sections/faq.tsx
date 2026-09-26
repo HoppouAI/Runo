@@ -54,7 +54,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="How do I get vocals only, no instruments?">
           <p>
-            The model does not follow no instruments or a cappella well, it was trained on mixes. Generate the song you want, then pull the vocal out: song menu, <Path parts={["Edit", "Get Stems"]} />, Vocals, on Studio or XL Studio. That stem is also the best source for a Voice.
+            The model does not follow no instruments or a cappella well, it was trained on mixes. Generate the song you want, then pull the vocal out: song menu, <Path parts={["Edit", "Extract Stems"]} />, Split from mix, Vocals. That stem is also the best source for a Voice.
           </p>
         </Qa>
         <Qa q="The lyrics sound like a machine wrote them.">
