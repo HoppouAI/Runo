@@ -1,4 +1,4 @@
-import { AceRequest, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@opensuno/shared";
+import { AceRequest, clipSeed, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@opensuno/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
@@ -206,7 +206,7 @@ export class Pipeline {
       requests = plan.tracks.map((track) => ({ ...plan.base, track }));
     } else {
       const base = Number(plan.base.seed ?? -1);
-      requests = songIds.map((_, i) => ({ ...plan.base, seed: base >= 0 ? base + i : -1 }));
+      requests = songIds.map((_, i) => ({ ...plan.base, seed: base >= 0 ? clipSeed(base, i) : -1 }));
     }
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
