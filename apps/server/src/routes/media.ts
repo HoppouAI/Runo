@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { zipSync } from "fflate";
-import { stemLabels, type StemTrack } from "@opensuno/shared";
+import { stemLabel } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { coverArtSvg } from "../audio/art";
 import { hasSongAudio, songMp3Path } from "../audio/files";
@@ -54,7 +54,7 @@ export function mediaRoutes(ctx: AppContext) {
     if (stems.length === 0) return notFound("stems");
     const files: Record<string, [Uint8Array, { level: 0 }]> = {};
     for (const stem of stems) {
-      const label = stemLabels[stem.track as StemTrack] ?? stem.track ?? "stem";
+      const label = stemLabel(stem.track);
       let name = `${safeName(label)}.mp3`;
       for (let n = 2; files[name]; n++) name = `${safeName(label)} ${n}.mp3`;
       files[name] = [new Uint8Array(readFileSync(songMp3Path(stem.id))), { level: 0 }];

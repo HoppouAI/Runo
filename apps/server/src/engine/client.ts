@@ -68,6 +68,14 @@ export class AceClient {
     return this.submitForm("/vae", this.withVae(request), parts);
   }
 
+  async submitSeparate(audio: Buffer, request: unknown) {
+    const form = new FormData();
+    form.append("request", JSON.stringify(request));
+    form.append("audio", new Blob([new Uint8Array(audio)]), "src.wav");
+    const res = await fetch(`${this.baseUrl}/separate`, { method: "POST", body: form });
+    return this.readJobId(res);
+  }
+
   async status(id: string, signal?: AbortSignal): Promise<AceJobStatus> {
     const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
