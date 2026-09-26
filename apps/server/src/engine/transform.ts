@@ -1,4 +1,4 @@
-import type { AceClient } from "./client";
+import type { AceClient, WaitOptions } from "./client";
 import type { SourceTransform } from "./plan";
 import { songMp3Path } from "../audio/files";
 import { toWav48k } from "../audio/ffmpeg";
@@ -22,10 +22,10 @@ export function transformFilter({ pitch, tempo }: SourceTransform) {
   return chain.join(",");
 }
 
-export async function transformSourceLatent(client: AceClient, sourceId: string, transform: SourceTransform, signal: AbortSignal) {
+export async function transformSourceLatent(client: AceClient, sourceId: string, transform: SourceTransform, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
   const wav = await toWav48k(songMp3Path(sourceId), transformFilter(transform));
   const id = await client.submitVae({ audio: wav });
-  const status = await client.wait(id, { signal });
+  const status = await client.wait(id, { signal, onProgress });
   if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The engine could not encode the changed source audio");
   const { body } = await client.resultRaw(id);
   return body;

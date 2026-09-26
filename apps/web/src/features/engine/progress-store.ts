@@ -51,28 +51,40 @@ export function splitClips(p: Progress | null | undefined) {
   return !!p && p.perClip && p.clips > 1 && p.phase !== "compose" && p.phase !== "analyze";
 }
 
-function perClipEta(run: Running, p: Progress, inPhase: number) {
+export type ClipRole = "waiting" | "active" | "saving";
+
+export function clipRole(p: Progress, song: { id: string; status: string }): ClipRole {
+  if (p.songId) {
+    if (p.songId === song.id) return "active";
+    return song.status === "queued" ? "waiting" : "saving";
+  }
+  return song.status === "queued" ? "waiting" : song.status === "finishing" ? "saving" : "active";
+}
+
+function perClipEta(run: Running, p: Progress, inPhase: number, clipElapsed: number) {
   const idx = Math.max(0, run.phases.findIndex((ph) => ph.phase === p.phase));
   let job = 0;
   let clip = 0;
-  let clipTotal = 0;
   for (const [i, ph] of run.phases.entries()) {
     if (oncePhases.includes(ph.phase)) {
       const left = i === idx ? Math.max(0, ph.estimate - inPhase) : i > idx ? ph.estimate : 0;
       job += left;
       if (ph.phase === "save" && p.clip >= p.clips) {
         clip += left;
-        clipTotal += ph.estimate;
       }
       continue;
     }
     const share = ph.estimate / p.clips;
-    const mine = i === idx ? Math.max(0, share * p.clip - inPhase) : i > idx ? share : 0;
-    clipTotal += share;
+    let mine = i === idx ? Math.max(0, share - inPhase) : i > idx ? share : 0;
+    const within = i === idx && p.total > 0 ? p.step / p.total : 0;
+    if (within > 0.05) {
+      const trust = Math.min(1, within * 1.5);
+      mine = trust * Math.max(0, (Math.max(0.1, inPhase) * (1 - within)) / within) + (1 - trust) * mine;
+    }
     clip += mine;
     job += mine + share * (p.clips - p.clip);
   }
-  return { job, clip: { remaining: clip, fraction: clipTotal > 0 ? Math.min(0.99, Math.max(0, 1 - clip / clipTotal)) : 0 } };
+  return { job, clip: { remaining: clip, fraction: Math.min(0.99, clipElapsed / Math.max(0.1, clipElapsed + clip)) } };
 }
 
 function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now: number): { remaining: number; elapsed: number; clip?: ClipEta } {
@@ -80,7 +92,7 @@ function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now:
   const p = tracked?.progress ?? null;
   const since = tracked ? (now - tracked.at) / 1000 : 0;
   if (p && run.phases.length > 0 && splitClips(p)) {
-    const r = perClipEta(run, p, p.phaseElapsed + since);
+    const r = perClipEta(run, p, p.phaseElapsed + since, p.clipElapsed + since);
     return { remaining: r.job, elapsed, clip: r.clip };
   }
   if (run.phases.length === 0) {
@@ -155,12 +167,15 @@ export function useNow(active: boolean) {
   return now;
 }
 
+const noJobs: Record<string, Tracked> = {};
+
 export function useJobEta(jobId: string | null, active: boolean) {
-  const queue = useProgress((s) => s.queue);
-  const queueAt = useProgress((s) => s.queueAt);
-  const jobs = useProgress((s) => s.jobs);
-  const now = useNow(active && !!jobId);
-  return jobId && active ? jobEta(jobId, queue, queueAt, jobs, now) : null;
+  const on = active && !!jobId;
+  const queue = useProgress((s) => (on ? s.queue : null));
+  const queueAt = useProgress((s) => (on ? s.queueAt : 0));
+  const jobs = useProgress((s) => (on ? s.jobs : noJobs));
+  const now = useNow(on);
+  return jobId && on ? jobEta(jobId, queue, queueAt, jobs, now) : null;
 }
 
 export function etaText(seconds: number) {
