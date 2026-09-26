@@ -6,6 +6,7 @@ import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
 import { coreModelsInstalled, engineBinary, engineInstalled, installedLmSizes, installedTiers } from "../setup/manifest";
 import { AceClient } from "./client";
+import { missingSepModels } from "./separate";
 import { EngineProcess, type LogRing } from "./process";
 import type { ProgressTracker } from "./progress";
 
@@ -59,6 +60,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       adapters: this.adapters,
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
+      stemsReady: missingSepModels(["vocals", "karaoke", "multi", "dereverb"]).length === 0,
       features: this.features(),
     };
   }

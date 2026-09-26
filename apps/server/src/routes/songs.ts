@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript } from "@opensuno/shared";
+import { BulkSongBody, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
@@ -14,6 +14,9 @@ import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type Transcr
 import { describeAudio } from "../transcribe/caption";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
+import { newId, nowIso } from "../db/database";
+import { checkQueueLimit } from "../auth/limits";
+import { missingSepModels, planSeparation } from "../engine/separate";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -47,6 +50,68 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     const parent = song.parentId ? ctx.songs.get(song.parentId) : null;
     return c.json({ song, parent, children: ctx.songs.children(song.id) });
+  });
+
+  app.post("/:id/separate", async (c) => {
+    const body = await parseBody(c, SeparateRequest);
+    const source = ctx.songs.get(c.req.param("id"));
+    if (!source) return notFound("song");
+    if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
+    if (body.mode === "advanced" && body.parts.length === 0) return badRequest("Pick at least one part to extract");
+    if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
+    const plan = planSeparation(body);
+    const missing = missingSepModels(plan.models);
+    if (missing.length) return badRequest("The stem separation models are not installed, put them in the models folder first");
+    checkQueueLimit(ctx);
+    const jobId = newId();
+    const label = `${source.title} (${plan.summary})`;
+    const songs: Song[] = plan.outputs.map((out) => {
+      const id = newId();
+      const vocal = stemHasVocals(out.track);
+      return {
+        ...source,
+        id,
+        title: `${source.title} (${out.label})`,
+        lyrics: vocal ? source.lyrics : "",
+        instrumental: !vocal,
+        kind: "stem",
+        taskType: "extract",
+        status: "queued",
+        error: "",
+        parentId: source.id,
+        track: out.track,
+        modelName: "BS-RoFormer",
+        seed: -1,
+        liked: false,
+        disliked: false,
+        playCount: 0,
+        hasLatent: false,
+        artSeed: id,
+        createdAt: nowIso(),
+        deletedAt: null,
+        requestJson: JSON.stringify({ task_type: "extract", separate: body }),
+        jobId,
+      };
+    });
+    const request = CreateRequest.parse({ workspaceId: source.workspaceId, title: source.title, audio: { source: { songId: source.id }, mode: "stems" } });
+    const job = ctx.jobs.insert(jobId, label, { separate: body, songId: source.id });
+    for (const song of songs) {
+      ctx.songs.insert(song, jobId);
+      ctx.events.emit({ type: "song", song });
+    }
+    const fullJob = ctx.jobs.get(jobId) ?? job;
+    ctx.events.emit({ type: "job", job: fullJob });
+    const tier = source.modelTier ?? ctx.settings.get().modelTier;
+    ctx.pipeline.enqueue({
+      job: fullJob,
+      plan: { tier, engine: "ace", kind: "stem", taskType: "extract", needsLm: false, clips: songs.length, base: {}, yue2: null, needsLyrics: false, title: source.title, caption: source.caption, lyrics: source.lyrics, instrumental: source.instrumental },
+      request,
+      songIds: songs.map((s) => s.id),
+      parts: null,
+      sourceSeconds: source.duration,
+      separation: { plan, sourceId: source.id },
+    });
+    return c.json({ job: fullJob, songs }, 201);
   });
 
   app.get("/:id/peaks", async (c) => {
