@@ -149,14 +149,14 @@ export class Ingest {
       const client = this.engine.client;
       this.progress.phase(item.job.id, "encode", "Encoding the audio for the engine");
       const encodeId = await client.submitVae({ audio: wav });
-      const encodeStatus = await client.wait(encodeId);
+      const encodeStatus = await client.wait(encodeId, { onProgress: (s) => this.progress.engine(item.job.id, s) });
       if (encodeStatus !== "done") throw new Error("The engine could not encode the audio");
       const { body: latent } = await client.resultRaw(encodeId);
       await writeFile(songVaePath(songId), latent);
       this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
       if (!light) {
         this.progress.phase(item.job.id, "analyze", "Listening for lyrics, tempo and key");
-        await this.understand(songId, latent);
+        await this.understand(songId, latent, item.job.id);
       }
     } finally {
       this.engine.setBusy(false);
@@ -266,11 +266,11 @@ export class Ingest {
     }
   }
 
-  private async understand(songId: string, latent: Buffer) {
+  private async understand(songId: string, latent: Buffer, jobId: string) {
     const client = this.engine.client;
     try {
       const id = await client.submitUnderstand({ srcLatents: latent });
-      const status = await client.wait(id);
+      const status = await client.wait(id, { onProgress: (s) => this.progress.engine(jobId, s) });
       if (status !== "done") return;
       const parts = await client.resultParts(id);
       const json = parts.find((p) => p.contentType.startsWith("application/json"));

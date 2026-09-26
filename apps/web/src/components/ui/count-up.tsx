@@ -24,7 +24,7 @@ export function CountUp({ to, from, duration = 1, delay = 0, separator = "", cla
       const began = performance.now();
       const ms = Math.max(16, duration * 1000);
       const tick = (now: number) => {
-        const t = Math.min(1, (now - began) / ms);
+        const t = Math.min(1, Math.max(0, (now - began) / ms));
         const eased = 1 - Math.pow(1 - t, 3);
         current.current = start + distance * eased;
         setValue(current.current);
