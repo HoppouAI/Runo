@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { delimiter, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { LoraMergeResult, type LoraMergeRequest, type LoraMergeResult as MergeResult } from "@opensuno/shared";
 import { config } from "../config";
@@ -45,7 +45,7 @@ export async function mergeLoras(req: LoraMergeRequest, resolveLora: (id: string
   const inputs = req.inputs.map((part) => {
     const found = resolveLora(part.id);
     if (!found) throw new LoraImportError(`${part.id} is no longer in the adapters folder`);
-    if (found.layout === "folder") throw new LoraImportError(`${part.id} is a folder LoRA, only single files can be merged`);
+    if (found.layout === "folder") return { path: join(found.path, "adapter_model.safetensors"), config: join(found.path, "adapter_config.json"), weight: part.weight / 100 };
     return { path: found.path, weight: part.weight / 100 };
   });
 

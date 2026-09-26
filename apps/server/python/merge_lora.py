@@ -90,6 +90,8 @@ def write_safetensors(path, tensors, meta):
 def canon(key):
     """strips the prefix and peft suffix so ai-toolkit and peft exports line up."""
     k = key
+    if k.startswith("base_model.model."):
+        k = k[len("base_model.model.") :]
     if k.startswith("diffusion_model."):
         k = k[len("diffusion_model.") :]
     if k.startswith("decoder."):
@@ -97,12 +99,27 @@ def canon(key):
     return k.replace(".default.weight", ".weight")
 
 
-def pairs(tensors):
+def alpha_from(config_path):
+    if not config_path:
+        return None
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return None
+    alpha = cfg.get("lora_alpha", cfg.get("alpha"))
+    return float(alpha) if alpha else None
+
+
+def pairs(tensors, cfg_alpha=None):
     """groups a state dict into module -> (down, up, dtype), keeping the original key shape."""
     found = {}
+    alphas = {}
     for key, (dtype, arr) in tensors.items():
         c = canon(key)
-        if DOWN.search(c):
+        if c.endswith(".alpha") and arr.size == 1:
+            alphas[c[: -len(".alpha")]] = float(arr.reshape(-1)[0])
+        elif DOWN.search(c):
             mod = DOWN.sub("", c)
             found.setdefault(mod, {})["down"] = (arr, dtype, key)
         elif UP.search(c):
@@ -111,6 +128,10 @@ def pairs(tensors):
     out = {}
     for mod, got in found.items():
         if "down" in got and "up" in got:
+            # the engine reads a merged file at alpha == rank, so each input's own alpha / rank gets baked in here
+            rank = got["down"][0].shape[0]
+            alpha = alphas.get(mod, cfg_alpha)
+            got["scale"] = alpha / rank if alpha else 1.0
             out[mod] = got
     return out
 
@@ -119,7 +140,7 @@ def style_of(tensors):
     """remembers how the first input named its keys so the output matches something the engine loads."""
     key = next(iter(tensors))
     return {
-        "prefix": "diffusion_model.decoder." if key.startswith("diffusion_model.decoder.") else ("diffusion_model." if key.startswith("diffusion_model.") else ""),
+        "prefix": next((p for p in ("diffusion_model.decoder.", "diffusion_model.", "base_model.model.") if key.startswith(p)), ""),
         "default": ".default.weight" in key,
         "down": "lora_down" if "lora_down" in key else "lora_A",
         "up": "lora_up" if "lora_up" in key else "lora_B",
@@ -146,10 +167,10 @@ def main():
         tensors, meta = read_safetensors(item["path"])
         if not tensors:
             die(f"{item['path']} has no tensors")
-        loaded.append({"tensors": tensors, "meta": meta, "weight": float(item["weight"]), "path": item["path"]})
+        loaded.append({"tensors": tensors, "meta": meta, "weight": float(item["weight"]), "path": item["path"], "alpha": alpha_from(item.get("config"))})
 
     style = style_of(loaded[0]["tensors"])
-    grouped = [pairs(x["tensors"]) for x in loaded]
+    grouped = [pairs(x["tensors"], x["alpha"]) for x in loaded]
     for i, g in enumerate(grouped):
         if not g:
             die(f"{inputs[i]['path']} has no recognisable lora_A/lora_B pairs")
@@ -183,7 +204,7 @@ def main():
             down, d_dtype, _ = g[mod]["down"]
             up, _, _ = g[mod]["up"]
             dtype = d_dtype
-            contribs.append((item["weight"], down, up))
+            contribs.append((item["weight"] * g[mod]["scale"], down, up))
         if not contribs:
             continue
         if mode == "concat":
