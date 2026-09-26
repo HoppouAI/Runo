@@ -53,7 +53,8 @@ export const AudioCondition = z.object({
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 
-export const seedMax = 2147483647;
+export const seedMax = 4294967295;
+export const clipSeed = (seed: number, i: number) => (seed + i) % (seedMax + 1);
 
 export const Yue2Quick = z.object({
   cot: Yue2Cot.nullable().default(null),
