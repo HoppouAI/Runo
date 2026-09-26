@@ -35,7 +35,7 @@ export function MergePanel() {
   const [mode, setMode] = useState<LoraMergeMode>("concat");
   const [rank, setRank] = useState("");
 
-  const loras = useMemo(() => (list.data?.loras ?? []).filter((l) => l.layout === "file" && l.family !== "v1"), [list.data]);
+  const loras = useMemo(() => (list.data?.loras ?? []).filter((l) => l.family !== "v1"), [list.data]);
   const byId = useMemo(() => new Map(loras.map((l) => [l.id, l])), [loras]);
   const picked = slots.map((s) => byId.get(s.id)).filter(Boolean) as Lora[];
 
