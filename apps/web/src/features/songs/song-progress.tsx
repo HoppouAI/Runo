@@ -1,8 +1,8 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import type { Progress, Song } from "@opensuno/shared";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/cn";
-import { etaText, splitClips, waitText, type JobEta } from "@/features/engine/progress-store";
+import { clipRole, etaText, splitClips, waitText, type JobEta } from "@/features/engine/progress-store";
 
 const phaseWord: Record<Progress["phase"], string> = {
   queued: "Waiting",
@@ -14,7 +14,13 @@ const phaseWord: Record<Progress["phase"], string> = {
   save: "Saving",
 };
 
-const unitFor: Partial<Record<Progress["phase"], string>> = { compose: "tokens", decode: "clips" };
+const unitFor: Partial<Record<Progress["phase"], string>> = { compose: "tokens" };
+
+function phaseText(p: Progress, clip = "") {
+  if (p.total <= 0 || p.step <= 0) return `${phaseWord[p.phase]}${clip}`;
+  if (p.phase === "render" || p.phase === "compose") return `${phaseWord[p.phase]} ${p.step}/${p.total} ${unitFor[p.phase] ?? "steps"}${clip}`;
+  return `${phaseWord[p.phase]} ${Math.round((p.step / p.total) * 100)}%${clip}`;
+}
 
 export function statusLine(song: Song, eta: JobEta | null) {
   if (!eta) return null;
@@ -23,15 +29,13 @@ export function statusLine(song: Song, eta: JobEta | null) {
   const parts: string[] = [];
   if (p && song.kind === "upload") parts.push(p.total > 0 ? `${p.detail || phaseWord[p.phase]} ${Math.round((p.step / p.total) * 100)}%` : p.detail || phaseWord[p.phase]);
   else if (p && splitClips(p)) {
-    if (song.status === "queued") return `Up next, ${etaText(eta.remaining)}`;
-    if (song.status === "finishing") return "Saving";
-    parts.push(p.total > 0 ? `${phaseWord[p.phase]} ${p.step}/${p.total} ${unitFor[p.phase] ?? "steps"}` : phaseWord[p.phase]);
+    const role = clipRole(p, song);
+    if (role === "waiting") return `Up next, ${etaText(eta.remaining)}`;
+    if (role === "saving") return "Saving";
+    parts.push(phaseText(p));
     parts.push(etaText(eta.clip?.remaining ?? eta.remaining));
     return parts.join(", ");
-  } else if (p) {
-    const clip = p.clips > 1 && p.phase !== "decode" ? `, clip ${p.clip} of ${p.clips}` : "";
-    parts.push(p.total > 0 ? `${phaseWord[p.phase]} ${p.step}/${p.total} ${unitFor[p.phase] ?? "steps"}${clip}` : `${phaseWord[p.phase]}${clip}`);
-  } else parts.push(song.status === "planning" ? "Writing the song" : "Starting");
+  } else if (p) parts.push(phaseText(p, p.clips > 1 && p.phase !== "decode" ? `, clip ${p.clip} of ${p.clips}` : "")); else parts.push(song.status === "planning" ? "Writing the song" : "Starting");
   parts.push(eta.fraction >= 0.97 ? "almost done" : etaText(eta.remaining));
   return parts.join(", ");
 }
@@ -40,10 +44,14 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
   const id = useId();
   const r = 26;
   const c = 2 * Math.PI * r;
+  const peak = useRef(0);
   const split = eta.state === "running" && splitClips(eta.progress);
-  const waiting = split && song.status === "queued";
-  const clipFraction = song.status === "finishing" ? 1 : eta.state === "running" ? (eta.clip?.fraction ?? eta.fraction) : 0;
-  const fraction = eta.state !== "running" || waiting ? 0 : split ? clipFraction : eta.fraction;
+  const role = split && eta.state === "running" && eta.progress ? clipRole(eta.progress, song) : "active";
+  const waiting = role === "waiting";
+  const clipFraction = role === "saving" ? 1 : eta.state === "running" ? (eta.clip?.fraction ?? eta.fraction) : 0;
+  const raw = eta.state !== "running" || waiting ? 0 : split ? clipFraction : eta.fraction;
+  const fraction = waiting ? 0 : Math.max(peak.current, raw);
+  peak.current = fraction;
   const percent = Math.round(fraction * 100);
   return (
     <span className="absolute inset-0 z-2 flex items-center justify-center bg-black/45 backdrop-blur-[1px]" aria-live="polite">

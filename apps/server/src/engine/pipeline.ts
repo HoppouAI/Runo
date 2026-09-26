@@ -190,7 +190,7 @@ export class Pipeline {
           ? { ...plan.base, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed: -1 }
           : { ...plan.base, seed: -1 };
         const id = await client.submitLm(req);
-        const status = await client.wait(id, { signal });
+        const status = await client.wait(id, { signal, onProgress: (s) => this.progress.engine(jobId, s) });
         if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
         const [filled] = await client.resultJson<unknown[]>(id);
         const parsed = AceRequest.parse(filled);
@@ -215,7 +215,7 @@ export class Pipeline {
     const sourceId = item.request.audio?.source.songId;
     if (plan.transform && parts?.srcLatents && sourceId) {
       this.progress.phase(jobId, "encode", "Changing the key and tempo of the source");
-      const srcLatents = await transformSourceLatent(client, sourceId, plan.transform, signal);
+      const srcLatents = await transformSourceLatent(client, sourceId, plan.transform, signal, (s) => this.progress.engine(jobId, s));
       parts = { ...parts, srcLatents };
       const duration = latentDuration(srcLatents.length);
       requests = requests.map((r) => ({ ...r, duration }));
@@ -229,12 +229,12 @@ export class Pipeline {
         this.setSongStatus(songId, "generating");
         if (songIds.length > 1) {
           const detail = labels?.[i] ?? (plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
-          this.progress.clip(jobId, i + 1, detail);
+          this.progress.clip(jobId, i + 1, detail, songId);
           this.progress.phase(jobId, plan.needsLm ? "render" : "encode", detail);
         }
         this.progress.takeSeeds();
-        const [track] = await this.synthOne(request, parts, signal);
-        const seed = this.progress.takeSeeds().at(-1);
+        const [track, engineSeeds] = await this.synthOne(jobId, request, parts, signal);
+        const seed = engineSeeds.at(-1) ?? this.progress.takeSeeds().at(-1);
         if (!track) {
           this.setSongStatus(songId, "failed", "The engine did not return a track");
           continue;
@@ -253,12 +253,20 @@ export class Pipeline {
     if (job) this.events.emit({ type: "job", job });
   }
 
-  private async synthOne(request: AceRequestInput, parts: AudioParts | null, signal: AbortSignal): Promise<TrackResult[]> {
+  private async synthOne(jobId: string, request: AceRequestInput, parts: AudioParts | null, signal: AbortSignal): Promise<[TrackResult | undefined, number[]]> {
     const client = this.engine.client;
     const id = parts ? await client.submitSynth(request, parts) : await client.submitSynth(request);
-    const status = await client.wait(id, { signal });
+    let seeds: number[] = [];
+    const status = await client.wait(id, {
+      signal,
+      onProgress: (s) => {
+        if (s.seeds?.length) seeds = s.seeds;
+        this.progress.engine(jobId, s);
+      },
+    });
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
-    return client.resultTracks(id);
+    const [track] = await client.resultTracks(id);
+    return [track, seeds];
   }
 
   private async saveClip(songId: string, track: TrackResult, request: AceRequestInput, engineSeed: number, plan: Plan) {

@@ -17,9 +17,20 @@ export type AudioParts = {
   refLatents?: Buffer;
 };
 
+export type EngineJobState = {
+  status: AceJobStatus;
+  v?: number;
+  phase?: string;
+  detail?: string;
+  step?: number;
+  total?: number;
+  seeds?: number[];
+};
+
 export type WaitOptions = {
   signal?: AbortSignal;
   intervalMs?: number;
+  onProgress?: (state: EngineJobState) => void;
 };
 
 export class AceClient {
@@ -64,6 +75,13 @@ export class AceClient {
     return data.status;
   }
 
+  async state(id: string, since?: number, signal?: AbortSignal): Promise<EngineJobState> {
+    const wait = since === undefined ? "" : `&since=${since}`;
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}${wait}`, { signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return (await res.json()) as EngineJobState;
+  }
+
   async cancel(id: string) {
     try {
       await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" });
@@ -74,14 +92,24 @@ export class AceClient {
 
   async wait(id: string, opts: WaitOptions = {}): Promise<AceJobStatus> {
     const interval = opts.intervalMs ?? 500;
+    let since: number | undefined;
     for (;;) {
       if (opts.signal?.aborted) {
         await this.cancel(id);
         return "cancelled";
       }
-      const status = await this.status(id, opts.signal);
-      if (status !== "running") return status;
-      await new Promise((r) => setTimeout(r, interval));
+      let state: EngineJobState;
+      try {
+        state = await this.state(id, since, opts.signal);
+      } catch (err) {
+        if (!opts.signal?.aborted) throw err;
+        await this.cancel(id);
+        return "cancelled";
+      }
+      if (state.v !== undefined && state.v !== since) opts.onProgress?.(state);
+      if (state.status !== "running") return state.status;
+      if (state.v !== undefined) since = state.v;
+      else await new Promise((r) => setTimeout(r, interval));
     }
   }
 

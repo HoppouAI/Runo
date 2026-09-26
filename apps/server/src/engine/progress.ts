@@ -1,5 +1,6 @@
 import type { Job, Progress, ProgressPhase } from "@opensuno/shared";
 import type { EventBus } from "../events";
+import type { EngineJobState } from "./client";
 import { nowIso } from "../db/database";
 
 const loadNames: Record<string, string> = {
@@ -10,6 +11,16 @@ const loadNames: Record<string, string> = {
   Detokenizer: "Loading the audio codec",
   LM: "Loading the composer",
   Qwen3: "Loading the composer",
+  VAE: "Loading the audio codec",
+};
+
+const engineDetail: Record<string, string> = {
+  lyrics: "Writing lyrics and planning the song",
+  plan: "Planning the song",
+  codes: "Composing the music",
+  source: "Reading the source audio",
+  melody: "Reading the melody",
+  listen: "Listening for lyrics, tempo and key",
 };
 
 type Rule = { match: RegExp; phase?: ProgressPhase; apply: (p: Progress, m: RegExpExecArray, prev: Progress) => void };
@@ -51,12 +62,15 @@ function decodeClip(p: Progress, done: number) {
   p.detail = p.clips > 1 ? `Decoding audio, clip ${Math.min(done + 1, p.clips)} of ${p.clips}` : "Decoding audio";
 }
 
-type Timing = { phaseAt: number; durations: Partial<Record<ProgressPhase, number>> };
+type Durations = Partial<Record<ProgressPhase, number>>;
+
+type Timing = { phaseAt: number; durations: Durations; clip: Durations };
 
 export class ProgressTracker {
   private jobs = new Map<string, Progress>();
   private timing = new Map<string, Timing>();
   private seeds: number[] = [];
+  private live = new Set<string>();
 
   constructor(private events: EventBus) {}
 
@@ -89,9 +103,9 @@ export class ProgressTracker {
 
   begin(job: Job, steps: ProgressPhase[], clips: number, detail = "", perClip = false) {
     const phase = steps[0] ?? "queued";
-    this.timing.set(job.id, { phaseAt: Date.now(), durations: this.timing.get(job.id)?.durations ?? {} });
+    this.timing.set(job.id, { phaseAt: Date.now(), durations: this.timing.get(job.id)?.durations ?? {}, clip: {} });
     this.seeds = [];
-    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip });
+    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip, songId: "", clipElapsed: 0 });
   }
 
   phase(jobId: string, phase: ProgressPhase, detail = "") {
@@ -106,14 +120,45 @@ export class ProgressTracker {
     this.put({ ...p, phase, detail, step, total });
   }
 
-  clip(jobId: string, clip: number, detail?: string) {
+  clip(jobId: string, clip: number, detail?: string, songId = "") {
     const p = this.jobs.get(jobId);
     if (!p) return;
-    this.put({ ...p, clip, detail: detail ?? (p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail), step: 0, total: 0 });
+    const t = this.timing.get(jobId);
+    if (t && songId) {
+      this.flush(t, p.phase);
+      t.clip = {};
+    }
+    this.put({ ...p, clip, songId, detail: detail ?? (p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail), step: 0, total: 0 });
+  }
+
+  engine(jobId: string, s: EngineJobState) {
+    const p = this.jobs.get(jobId);
+    if (!p || !s.phase) return;
+    this.live.add(jobId);
+    const next: Progress = { ...p };
+    if (s.phase === "load") next.detail = loadNames[s.detail ?? ""] ?? "Loading models";
+    else if (s.phase === "prompt") next.detail = "Reading the prompt";
+    else {
+      const phase = s.phase as ProgressPhase;
+      const known = p.steps.includes(phase);
+      let step = s.step ?? 0;
+      let total = s.total ?? 0;
+      if (phase === "compose" && s.detail === "codes") {
+        total = Math.max(0, total - 100);
+        step = Math.min(step, total || step);
+      }
+      next.detail = engineDetail[s.detail ?? ""] ?? p.detail;
+      if (phase === "render") next.detail = total > 0 && step > 0 ? `Rendering audio, step ${step} of ${total}` : "Rendering audio";
+      if (phase === "decode") next.detail = "Decoding audio";
+      if (known) Object.assign(next, { phase, step, total });
+    }
+    if (next.phase === p.phase && next.detail === p.detail && next.step === p.step && next.total === p.total) return;
+    this.put(next);
   }
 
   end(jobId: string) {
     this.timing.delete(jobId);
+    this.live.delete(jobId);
     if (!this.jobs.delete(jobId)) return;
     this.events.emit({ type: "progress", progress: null, jobId });
   }
@@ -135,7 +180,7 @@ export class ProgressTracker {
   }
 
   private target(phase?: ProgressPhase) {
-    const all = [...this.jobs.values()].reverse();
+    const all = [...this.jobs.values()].filter((p) => !this.live.has(p.jobId)).reverse();
     if (!phase) return all[0] ?? null;
     return all.find((p) => p.phase === phase) ?? all.find((p) => p.steps.includes(phase)) ?? null;
   }
@@ -144,9 +189,7 @@ export class ProgressTracker {
     const prev = this.jobs.get(next.jobId);
     const t = this.timing.get(next.jobId);
     if (t && prev && prev.phase !== next.phase) {
-      const now = Date.now();
-      t.durations[prev.phase] = (t.durations[prev.phase] ?? 0) + (now - t.phaseAt) / 1000;
-      t.phaseAt = now;
+      this.flush(t, prev.phase);
     }
     this.jobs.set(next.jobId, next);
     this.events.emit({ type: "progress", progress: this.withElapsed(next), jobId: next.jobId });
@@ -154,6 +197,18 @@ export class ProgressTracker {
 
   private withElapsed(p: Progress): Progress {
     const t = this.timing.get(p.jobId);
-    return { ...p, phaseElapsed: t ? (t.durations[p.phase] ?? 0) + (Date.now() - t.phaseAt) / 1000 : 0 };
+    if (!t) return { ...p, phaseElapsed: 0, clipElapsed: 0 };
+    const now = (Date.now() - t.phaseAt) / 1000;
+    const spent = p.perClip ? t.clip : t.durations;
+    const clipElapsed = p.perClip ? Object.values(t.clip).reduce((a, b) => a + (b ?? 0), 0) + now : 0;
+    return { ...p, phaseElapsed: (spent[p.phase] ?? 0) + now, clipElapsed };
+  }
+
+  private flush(t: Timing, phase: ProgressPhase) {
+    const now = Date.now();
+    const spent = (now - t.phaseAt) / 1000;
+    t.durations[phase] = (t.durations[phase] ?? 0) + spent;
+    t.clip[phase] = (t.clip[phase] ?? 0) + spent;
+    t.phaseAt = now;
   }
 }
