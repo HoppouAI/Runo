@@ -9,6 +9,7 @@ import { createContext } from "./context";
 import { apiRoutes } from "./routes";
 import { mediaRoutes } from "./routes/media";
 import { authMiddleware, staffGuard } from "./auth/middleware";
+import { withShareMeta } from "./routes/share";
 
 const ctx = createContext();
 const app = new Hono();
@@ -36,6 +37,7 @@ if (existsSync(config.webDist)) {
     return index.html;
   };
   app.use("/*", serveStatic({ root: config.webDist }));
+  app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c.req.param("token"), indexHtml())));
   app.get("/*", (c) => c.html(indexHtml()));
 }
 
