@@ -205,6 +205,7 @@ export class SongsRepo {
   hardDelete(id: string) {
     if (!this.get(id)) return;
     this.db.prepare("DELETE FROM playlist_songs WHERE song_id = $id").run({ id });
+    this.db.prepare("DELETE FROM song_shares WHERE song_id = $id").run({ id });
     this.db.prepare("DELETE FROM songs WHERE id = $id").run({ id });
   }
 

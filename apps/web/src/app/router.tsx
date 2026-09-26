@@ -10,8 +10,10 @@ import { SettingsPage } from "@/features/settings/settings-page";
 import { SetupPage } from "@/features/setup/setup-page";
 import { StaffOnly } from "@/features/auth/staff-only";
 import { StaffPage } from "@/features/staff/staff-page";
+import { SharePage } from "@/features/share/share-page";
 
 export const router = createBrowserRouter([
+  { path: "/s/:token", Component: SharePage },
   {
     path: "/",
     Component: Shell,

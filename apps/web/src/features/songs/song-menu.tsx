@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { AudioLines, Download, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Gauge, Layers, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Sparkles, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, Clock, Download, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -18,6 +18,8 @@ import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
 import { useEngineStatus } from "@/features/engine/use-engine";
+import { ShareDialog, copyText } from "@/features/share/share-dialog";
+import { useSaveShare, useShareUrl } from "@/features/share/use-share";
 
 function download(href: string, name: string) {
   const a = document.createElement("a");
@@ -38,6 +40,9 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const [stemsOpen, setStemsOpen] = useState(false);
   const [addStemOpen, setAddStemOpen] = useState(false);
   const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse"> | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const ensureShare = useSaveShare(song.id);
+  const shareUrl = useShareUrl();
   const songEdit = useSongEdit();
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
@@ -47,6 +52,19 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
     guardedAttach(song, mode);
     void navigate("/create");
   };
+
+  const copyShare = (atCurrent: boolean) => () => {
+    const p = usePlayer.getState();
+    const at = atCurrent && p.queue[p.index]?.id === song.id ? p.position : undefined;
+    ensureShare.mutate(
+      {},
+      {
+        onSuccess: (share) => void copyText(shareUrl(share.token, at)).then(() => toast.success("Link copied"), (err: Error) => toast.error(err.message)),
+        onError: (err) => toast.error(err.message),
+      },
+    );
+  };
+  const playingThis = usePlayer((p) => p.queue[p.index]?.id === song.id && p.position >= 1);
 
   const otherWorkspaces = (workspaces.data ?? []).filter((w) => !w.archived && w.id !== song.workspaceId);
   const moveItems: MenuItemSpec[] = otherWorkspaces.length
@@ -126,6 +144,17 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
         },
         {
           type: "submenu",
+          label: "Share",
+          icon: <Forward />,
+          disabled: !ready,
+          items: [
+            { label: "Copy Link", icon: <Link />, onClick: copyShare(false) },
+            { label: "Copy Link at Current Time", icon: <Clock />, disabled: !playingThis, onClick: copyShare(true) },
+            { label: "Share Settings", icon: <Settings2 />, onClick: () => setShareOpen(true) },
+          ],
+        },
+        {
+          type: "submenu",
           label: "Manage",
           icon: <FolderOpen />,
           items: [
@@ -154,6 +183,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
     <>
       <AddToPlaylistDialog open={playlistOpen} onOpenChange={setPlaylistOpen} songIds={[song.id]} />
       <EditDetailsDialog song={song} open={detailsOpen} onOpenChange={setDetailsOpen} />
+      {shareOpen && <ShareDialog song={song} open onOpenChange={setShareOpen} />}
       <CreateVoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
       <GetStemsDialog song={song} open={stemsOpen} onOpenChange={setStemsOpen} />
       <AddStemDialog song={song} open={addStemOpen} onOpenChange={setAddStemOpen} />
