@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import type { ProgressPhase, Song, Yue2RequestInput } from "@opensuno/shared";
+import { clipSeed, type ProgressPhase, type Song, type Yue2RequestInput } from "@opensuno/shared";
 import { toMp3, wavDuration } from "../../audio/ffmpeg";
 import { songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
@@ -53,7 +53,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
   for (const [i, songId] of songIds.entries()) {
-    const seed = fixedSeed !== null ? fixedSeed + i : randomInt(1, 2 ** 31 - 1);
+    const seed = fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1);
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
     const id = await client.submitSynth({ ...request, seed });
