@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, ListPlus, X } from "lucide-react";
-import { stemLabels, stemTracks, tierInfo, type ModelTier, type Song, type StemTrack } from "@opensuno/shared";
+import { modelTiers, stemLabels, stemTracks, tierInfo, type ModelTier, type Song, type StemTrack } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";
@@ -9,10 +9,21 @@ import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
+import { useEngineStatus } from "@/features/engine/use-engine";
+import { useSettings } from "@/features/setup/use-setup";
 import { useCreate } from "@/features/songs/use-songs";
-import { useStemTiers } from "./get-stems-dialog";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
+
+function useStemTiers() {
+  const status = useEngineStatus();
+  const settings = useSettings();
+  const installed = status.data?.installedTiers ?? [];
+  const tiers = modelTiers.filter((t) => tierInfo[t].stems && installed.includes(t));
+  const current = settings.data?.modelTier;
+  const preferred = current && tiers.includes(current) ? current : tiers[0] ?? null;
+  return { tiers, preferred, loading: status.isLoading || settings.isLoading };
+}
 
 const ideas: Partial<Record<StemTrack, string>> = {
   vocals: "soft female lead vocal, close and breathy, sits on top of the mix",

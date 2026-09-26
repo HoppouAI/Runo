@@ -54,7 +54,7 @@ export function LibrarySection() {
           head={["Entry", "Contains", "Notes"]}
           rows={[
             ["Remix", "Cover, Reuse Prompt, Voice", "Cover and Voice need a finished song with saved audio. Voice is off for instrumentals. Reuse Prompt loads the song's text and sliders back into Create."],
-            ["Edit", "Extend, Replace Section, Remaster, then Reverse, Adjust Speed, Fade In, Fade Out, then Get Stems, Add Stem", "The first three attach the song and open Create in that mode. The rest run on the spot or open a small dialog, see Covers and edits."],
+            ["Edit", "Extend, Replace Section, Remaster, then Reverse, Adjust Speed, Fade In, Fade Out, then Extract Stems, Add Stem", "The first three attach the song and open Create in that mode. The rest run on the spot or open a small dialog, see Covers and edits."],
             ["Download", "MP3, WAV", "WAV is decoded from the saved engine audio on demand and needs the engine running. A toast tells you when it starts."],
             ["Manage", "Song Details, Rename, Move to Workspace", "Song Details opens the full editor, see below."],
             ["Play Next, Add to Queue, Add to Playlist", "", "Queue entries live until you clear them. Add to Playlist can create a new playlist inline, and playlists that already hold the song are greyed out with a check."],

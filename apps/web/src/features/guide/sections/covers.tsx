@@ -1,4 +1,4 @@
-import { coverRanges, stemLabels, stemTracks } from "@opensuno/shared";
+import { autoParts, coverRanges, sepLabels } from "@opensuno/shared";
 import { Bullets, GuideSection, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -226,27 +226,29 @@ export function CoversSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Get Stems" body="Pull the vocals, drums, bass or any of twelve tracks out of a finished song as separate files.">
+      <GuideSection title="Extract Stems" body="Split a finished song into vocals, drums, bass and the rest, the same way UVR does it.">
         <Steps
           items={[
             <>
-              Open the song menu, <Path parts={["Edit", "Get Stems"]} />. Works on anything with saved engine audio, including uploads and covers.
+              Open the song menu, <Path parts={["Edit", "Extract Stems"]} />. Works on any finished song, including uploads and covers.
             </>,
             <>
-              Pick stems. <Ui>Quick picks</Ui> give you Vocals only, Band (vocals, drums, bass, guitar, keyboard) or Everything, or tick exactly the ones you want in the grid: {stemTracks.map((t) => stemLabels[t]).join(", ")}.
+              <Ui>Auto split</Ui> pulls out {autoParts.map((p) => sepLabels[p]).join(", ")} in one go and skips any that come out silent.
             </>,
-            <>Choose the model. Only <Ui>Studio</Ui> and <Ui>XL Studio</Ui> can do this, the button is greyed out with a download link until one of them is installed.</>,
             <>
-              Hit <Ui>Get stems</Ui>. Each stem is a full 50 step render of the whole song, so budget a minute or two per stem on a mid range card. The sidebar card shows which stem it is on.
+              <Ui>Split from mix</Ui> takes one part, like Lead Vocal or Drums, and gives you that part plus <Strong>Everything but</Strong> it. Lead Vocal plus Everything but Lead Vocal is the karaoke track with the backing vocals still in.
+            </>,
+            <>
+              <Ui>Advanced split</Ui> lets you tick exactly the parts you want. <Ui>Remove reverb</Ui> takes the room and echo off the vocal stems and hands you the reverb as its own track.
             </>,
           ]}
         />
         <Bullets
           items={[
-            <>Stems land in the Library as their own rows titled after the source, like <Strong>My Song (Vocals)</Strong>, with a Stem badge. The Hide stems filter tucks them away.</>,
+            <>Stems land in the Library as their own rows titled after the source, like <Strong>My Song (Lead Vocal)</Strong>, with a Stem badge. The Hide stems filter tucks them away.</>,
             <>The source song gets a <Ui>Stems</Ui> block on its page and in the details panel: one row per stem with play, download and its own menu, plus <Ui>Download all</Ui> which zips every finished stem.</>,
-            <>There is no combined instrumental stem, the model only knows the twelve named tracks. For a backing track pull the parts you need and mix them, or extract Vocals and use it as a reference.</>,
-            <>Stems are generated, not subtracted. Timing follows the source exactly, but the waveform is a fresh render, so a stem will not phase cancel against the original.</>,
+            <>Stems are subtracted from the real audio by BS-RoFormer models, not generated, so they line up sample for sample and add back up to the original.</>,
+            <>It runs on the GPU and does not need a Studio model.</>,
           ]}
         />
       </GuideSection>
@@ -255,7 +257,7 @@ export function CoversSection() {
         <Steps
           items={[
             <>
-              Song menu, <Path parts={["Edit", "Add Stem"]} />. Pick which part to add from the same twelve tracks.
+              Song menu, <Path parts={["Edit", "Add Stem"]} />. Pick which part to add from the twelve tracks.
             </>,
             <>
               Describe it: instrument, sound, playing style and where it sits, like <Strong>funky wah guitar riff, syncopated, plays in the chorus</Strong>. The placeholder shows an example for each track. For Vocals or Backing Vocals you also write the lyrics the new voice sings.
@@ -264,7 +266,7 @@ export function CoversSection() {
           ]}
         />
         <Note kind="info" title="What comes back">
-          A new row titled <Strong>Song (+ Guitar)</Strong> with a Layer badge. It is the whole song re rendered with the new part on top, not the part on its own. Want the part alone? Run Get Stems on the layered version and pull that track out.
+          A new row titled <Strong>Song (+ Guitar)</Strong> with a Layer badge. It is the whole song re rendered with the new part on top, not the part on its own. Want the part alone? Run Extract Stems on the layered version and pull that track out.
         </Note>
       </GuideSection>
 
