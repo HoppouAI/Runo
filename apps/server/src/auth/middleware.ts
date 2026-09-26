@@ -6,7 +6,7 @@ import { isStaff, runAs } from "./scope";
 export const sessionCookie = "os_session";
 export const actAsCookie = "os_as";
 
-const open = [/^\/api\/auth(\/|$)/, /^\/api\/health$/, /^\/media\/art(\/|$)/];
+const open = [/^\/api\/auth(\/|$)/, /^\/api\/health$/, /^\/media\/art(\/|$)/, /^\/api\/share\//, /^\/media\/share\//];
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function hostOf(url: string) {

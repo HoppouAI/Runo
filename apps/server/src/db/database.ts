@@ -44,6 +44,19 @@ const migrations: ((db: Db) => void)[] = [
       CREATE INDEX IF NOT EXISTS styles_user_idx ON saved_styles(user_id);
     `);
   },
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS song_shares (
+        song_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        token TEXT NOT NULL UNIQUE,
+        allow_download INTEGER NOT NULL DEFAULT 1,
+        allow_remix INTEGER NOT NULL DEFAULT 1,
+        show_prompt INTEGER NOT NULL DEFAULT 1,
+        show_origin INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+    `),
 ];
 
 export function openDatabase(file: string): Db {

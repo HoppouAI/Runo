@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, captionWriter, lyricsSearchReady, PeaksQuery, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript } from "@opensuno/shared";
+import { BulkSongBody, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
@@ -139,6 +139,33 @@ export function songRoutes(ctx: AppContext) {
     const song = ctx.songs.update(id, patch);
     if (song) ctx.events.emit({ type: "song", song });
     return c.json(song);
+  });
+
+  app.get("/:id/share", (c) => {
+    const id = c.req.param("id");
+    if (!ctx.songs.get(id)) return notFound("song");
+    return c.json(ctx.shares.forSong(id));
+  });
+
+  app.put("/:id/share", async (c) => {
+    const id = c.req.param("id");
+    const song = ctx.songs.get(id);
+    if (!song) return notFound("song");
+    if (song.status !== "done") badRequest("Wait for the song to finish before sharing it");
+    return c.json(ctx.shares.upsert(id, await parseBody(c, SharePatch)));
+  });
+
+  app.post("/:id/share/reset", (c) => {
+    const id = c.req.param("id");
+    if (!ctx.songs.get(id)) return notFound("song");
+    return c.json(ctx.shares.resetToken(id) ?? notFound("share"));
+  });
+
+  app.delete("/:id/share", (c) => {
+    const id = c.req.param("id");
+    if (!ctx.songs.get(id)) return notFound("song");
+    ctx.shares.remove(id);
+    return c.json({ ok: true });
   });
 
   app.post("/:id/play", (c) => {

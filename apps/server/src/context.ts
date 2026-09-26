@@ -2,6 +2,7 @@ import { config, ensureDirs, paths } from "./config";
 import { openDatabase, type Db } from "./db/database";
 import { SettingsRepo } from "./db/repos/settings";
 import { SongsRepo } from "./db/repos/songs";
+import { SharesRepo } from "./db/repos/shares";
 import { JobsRepo } from "./db/repos/jobs";
 import { WorkspacesRepo } from "./db/repos/workspaces";
 import { PlaylistsRepo } from "./db/repos/playlists";
@@ -31,6 +32,7 @@ export type AppContext = {
   events: EventBus;
   settings: SettingsRepo;
   songs: SongsRepo;
+  shares: SharesRepo;
   jobs: JobsRepo;
   workspaces: WorkspacesRepo;
   playlists: PlaylistsRepo;
@@ -56,6 +58,7 @@ export function createContext(): AppContext {
   const events = new EventBus();
   const settings = new SettingsRepo(db);
   const songs = new SongsRepo(db);
+  const shares = new SharesRepo(db);
   const jobs = new JobsRepo(db);
   const workspaces = new WorkspacesRepo(db);
   const playlists = new PlaylistsRepo(db);
@@ -86,5 +89,5 @@ export function createContext(): AppContext {
   ingest.onFailed = (label, message) => incidents.record("server", "import failed", `${label}: ${message}`, engine.tail(40));
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents };
+  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents };
 }
