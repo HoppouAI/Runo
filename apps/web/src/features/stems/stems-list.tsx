@@ -1,16 +1,13 @@
 import { useNavigate } from "react-router";
 import { Download, Loader2, Pause, Play } from "lucide-react";
-import { stemLabels, stemTracks, type Song, type StemTrack } from "@opensuno/shared";
+import { stemLabel, stemRank, type Song } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
 import { SongMenu } from "@/features/songs/song-menu";
 import { usePlayer } from "@/features/player/player-store";
 
-const order = (s: Song) => {
-  const i = stemTracks.indexOf(s.track as StemTrack);
-  return i < 0 ? stemTracks.length : i;
-};
+const order = (s: Song) => stemRank(s.track ?? "");
 
 export function stemsOf(children: Song[]) {
   return children.filter((s) => s.kind === "stem" && s.status !== "cancelled").sort((a, b) => order(a) - order(b) || a.createdAt.localeCompare(b.createdAt));
@@ -62,7 +59,7 @@ function StemRow({ stem, queue, onRename }: { stem: Song; queue: Song[]; onRenam
     if (current) toggle();
     else play(stem, queue);
   };
-  const label = stemLabels[stem.track as StemTrack] ?? stem.track ?? "Stem";
+  const label = stemLabel(stem.track ?? "");
   return (
     <div className={cn("group/stem -mx-2 flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-background-glass-thin", current && "bg-background-glass-thin")}>
       <button type="button" onClick={onPlay} disabled={!done} aria-label={active ? `Pause ${label}` : `Play ${label}`} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background-tertiary text-foreground-primary transition-colors hover:bg-dumbo-200 disabled:opacity-50">

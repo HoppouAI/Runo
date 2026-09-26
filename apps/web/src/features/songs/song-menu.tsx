@@ -119,7 +119,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Fade In", icon: <TrendingUp />, onClick: () => setEditKind("fade-in") },
             { label: "Fade Out", icon: <TrendingDown />, onClick: () => setEditKind("fade-out") },
             { type: "separator" },
-            { label: "Get Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
+            { label: "Extract Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
             { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
           ],
         },
