@@ -26,10 +26,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [state?.user]);
 
   if (!state) return <div className="h-dvh bg-background-primary" />;
-  if (state.mode === "discord" && !state.user) return <LoginPage ready={state.discordReady} />;
+  if (state.mode === "discord" && !state.user) return <LoginPage ready={state.discordReady} name={state.loginName} />;
   return (
     <>
-      {waiting && state.user ? <WaitingPage user={state.user} /> : children}
+      {waiting && state.user ? <WaitingPage user={state.user} name={state.loginName} /> : children}
       <ImpersonationPill />
     </>
   );

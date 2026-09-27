@@ -33,7 +33,7 @@ export class AuthService {
   }
 
   state(user: User | null, remote = false, actor: User | null = null): AuthState {
-    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal() };
+    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal(), loginName: this.settings.server().loginName.trim() };
   }
 
   user(id: string): User | null {

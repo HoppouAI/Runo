@@ -4,11 +4,14 @@ import { Hono } from "hono";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { HTTPException } from "hono/http-exception";
+import { getCookie } from "hono/cookie";
+import type { Context } from "hono";
+import { letterIcon } from "@opensuno/shared";
 import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";
 import { mediaRoutes } from "./routes/media";
-import { authMiddleware, staffGuard } from "./auth/middleware";
+import { authMiddleware, isRemote, sessionCookie, staffGuard } from "./auth/middleware";
 import { withShareMeta } from "./routes/share";
 
 const ctx = createContext();
@@ -36,9 +39,20 @@ if (existsSync(config.webDist)) {
     if (mtime !== index.mtime) index = { mtime, html: readFileSync(indexPath, "utf8") };
     return index.html;
   };
+  const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  const page = (c: Context) => {
+    const name = ctx.settings.server().loginName.trim();
+    const html = indexHtml();
+    if (!name || ctx.auth.mode(isRemote((n) => c.req.header(n))) === "local") return c.html(html);
+    const role = ctx.auth.fromToken(getCookie(c, sessionCookie))?.role;
+    if (role === "staff" || role === "user") return c.html(html);
+    return c.html(html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(name)}</title>`).replace(/href="\/favicon\.svg"/, `href="${letterIcon(name)}"`));
+  };
+  app.get("/", page);
+  app.get("/index.html", page);
   app.use("/*", serveStatic({ root: config.webDist }));
   app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c.req.param("token"), indexHtml())));
-  app.get("/*", (c) => c.html(indexHtml()));
+  app.get("/*", page);
 }
 
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {

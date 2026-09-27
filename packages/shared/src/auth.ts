@@ -22,8 +22,15 @@ export const AuthState = z.object({
   actor: User.nullable().default(null),
   discordReady: z.boolean(),
   forcedLocal: z.boolean(),
+  loginName: z.string().default(""),
 });
 export type AuthState = z.infer<typeof AuthState>;
+
+export function letterIcon(name: string) {
+  const letter = (name.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#26262a"/><text x="16" y="22.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#f7f4ef">${letter}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
 export const UserStats = z.object({
   user: User,
