@@ -1,6 +1,5 @@
-import { basename } from "node:path";
 import { Hono } from "hono";
-import { CreateRequest, tierInfo, type Song } from "@opensuno/shared";
+import { bakedLoraClash, CreateRequest, tierInfo, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
@@ -133,11 +132,8 @@ function resolvePlanModels(ctx: AppContext, plan: Plan): Plan {
   if ((!useCustom && synth !== plan.base.synth_model) || lm !== plan.base.lm_model) {
     ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
   }
-  plan = { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
-  return useCustom ? dropBakedLora(plan, custom.lora) : plan;
-}
-
-function dropBakedLora(plan: Plan, lora: string): Plan {
-  const { adapter, adapter_scale: _scale, ...base } = plan.base;
-  return adapter && basename(String(adapter), ".safetensors") === lora ? { ...plan, base } : plan;
+  if (useCustom && plan.base.adapter && bakedLoraClash(String(plan.base.adapter), custom)) {
+    badRequest(`${custom.name} already has that LoRA baked in, remove the LoRA or switch to the plain ${tierInfo[custom.tier].label} model`);
+  }
+  return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
 }

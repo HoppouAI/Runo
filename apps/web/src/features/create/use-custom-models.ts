@@ -3,7 +3,7 @@ import type { CustomModel } from "@opensuno/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { settingsKeys } from "@/features/setup/use-setup";
+import { settingsKeys, useSettings } from "@/features/setup/use-setup";
 
 const customModelKeys = { all: ["custom-models"] as const };
 
@@ -11,6 +11,13 @@ export function useCustomModels() {
   const engine = useEngineStatus();
   const dits = engine.data?.models.dit.join("|") ?? "";
   return useQuery({ queryKey: [...customModelKeys.all, dits], queryFn: () => api.get<CustomModel[]>("/custom-models"), staleTime: 30000 });
+}
+
+export function useActiveCustomModel() {
+  const settings = useSettings();
+  const customs = useCustomModels();
+  const tier = settings.data?.modelTier ?? "fast";
+  return (customs.data ?? []).find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
 }
 
 export function useDeleteCustomModel() {

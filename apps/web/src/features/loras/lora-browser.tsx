@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Loader2, Plus, RefreshCw, Search } from "lucide-react";
-import { loraFamilyLabels, type Lora, type LoraFamily } from "@opensuno/shared";
+import { bakedLoraClash, loraFamilyLabels, type CustomModel, type Lora, type LoraFamily } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
@@ -18,18 +18,20 @@ type Props = {
   selectedId?: string | null;
   onSelect?: (lora: Lora) => void;
   family?: LoraFamily;
+  baked?: CustomModel | null;
   columns?: string;
   className?: string;
   listClassName?: string;
 };
 
-function mismatch(lora: Lora, family?: LoraFamily) {
+function mismatch(lora: Lora, family?: LoraFamily, baked?: CustomModel | null) {
+  if (baked && bakedLoraClash(lora.id, baked)) return `Already baked into ${baked.name}, pick the plain model to use it`;
   if (lora.family === "v1") return "Made for ACE-Step 1.0, the engine only runs 1.5 models";
   if (!family || lora.family === "unknown" || lora.family === family) return undefined;
   return `Made for the ${loraFamilyLabels[lora.family]} models, the picked sound model is ${loraFamilyLabels[family]}`;
 }
 
-export function LoraBrowser({ selectedId, onSelect, family, columns = "grid-cols-2", className, listClassName }: Props) {
+export function LoraBrowser({ selectedId, onSelect, family, baked, columns = "grid-cols-2", className, listClassName }: Props) {
   const list = useLoras();
   const downloads = useLoraDownloads();
   const { rescan } = useLoraMutations();
@@ -113,7 +115,7 @@ export function LoraBrowser({ selectedId, onSelect, family, columns = "grid-cols
         ) : shown.length > 0 ? (
           <div className={cn("grid gap-2", columns)}>
             {shown.map((l) => (
-              <LoraCard key={l.id} lora={l} selected={selectedId === l.id} disabledReason={mismatch(l, family)} onSelect={onSelect} />
+              <LoraCard key={l.id} lora={l} selected={selectedId === l.id} disabledReason={mismatch(l, family, baked)} onSelect={onSelect} />
             ))}
           </div>
         ) : (

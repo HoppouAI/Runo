@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
-import { tierInfo, type CustomModel, type ModelTier } from "@opensuno/shared";
+import { bakedLoraClash, tierInfo, type CustomModel, type ModelTier } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { chevronFlip, MenuArrow } from "@/components/ui/menu";
 import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useCustomModels, useDeleteCustomModel } from "./use-custom-models";
+import { useCreateStore } from "./create-store";
 import { useIsStaff } from "@/features/auth/use-auth";
 
 const itemClass = "group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-disabled:opacity-40 data-highlighted:bg-background-glass-thick";
@@ -36,7 +38,14 @@ export function ModelPicker() {
   const label = active ? active.name : tierInfo[tier].label;
 
   const pickTier = (t: ModelTier) => update.mutate({ modelTier: t, customModel: "" });
-  const pickCustom = (m: CustomModel) => update.mutate({ modelTier: m.tier, customModel: m.file });
+  const pickCustom = (m: CustomModel) => {
+    const store = useCreateStore.getState();
+    if (bakedLoraClash(store.lora?.id, m)) {
+      store.set({ lora: null });
+      toast.info(`Took the LoRA off, ${m.name} already has it baked in`);
+    }
+    update.mutate({ modelTier: m.tier, customModel: m.file });
+  };
 
   return (
     <>
