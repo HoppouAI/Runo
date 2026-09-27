@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { Clock, Ban } from "lucide-react";
-import type { User } from "@opensuno/shared";
+import { letterIcon, type User } from "@opensuno/shared";
 import { buttonClass, Button } from "@/components/ui/button";
 import { OpenSunoLogo } from "@/app/logo";
 import { UserAvatar } from "./user-avatar";
@@ -13,22 +14,37 @@ function DiscordMark() {
   );
 }
 
-function Frame({ children }: { children: React.ReactNode }) {
+function useDisguise(name: string) {
+  useEffect(() => {
+    if (!name) return;
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const before = { title: document.title, icon: icon?.href };
+    document.title = name;
+    if (icon) icon.href = letterIcon(name);
+    return () => {
+      document.title = before.title === name ? "OpenSuno" : before.title;
+      if (icon) icon.href = before.icon?.startsWith("data:") ? "/favicon.svg" : (before.icon ?? "/favicon.svg");
+    };
+  }, [name]);
+}
+
+function Frame({ name, children }: { name: string; children: React.ReactNode }) {
+  useDisguise(name);
   return (
     <div className="flex h-dvh items-center justify-center bg-background-primary px-4 text-foreground-primary">
       <div className="flex w-full max-w-sm flex-col items-center gap-6 rounded-2xl bg-background-glass-thin p-8 text-center">
-        <OpenSunoLogo className="h-5 w-auto" />
+        {name ? <span className="text-2xl leading-none font-semibold tracking-tight">{name}</span> : <OpenSunoLogo className="h-5 w-auto" />}
         {children}
       </div>
     </div>
   );
 }
 
-export function LoginPage({ ready }: { ready: boolean }) {
+export function LoginPage({ ready, name = "" }: { ready: boolean; name?: string }) {
   const error = new URLSearchParams(window.location.search).get("login_error");
   if (!ready) {
     return (
-      <Frame>
+      <Frame name={name}>
         <div className="flex flex-col gap-1.5">
           <h1 className="text-lg font-medium">Sign in is not set up yet</h1>
           <p className="text-sm text-foreground-tertiary">The owner of this server has to connect Discord login first. Check back later.</p>
@@ -37,7 +53,7 @@ export function LoginPage({ ready }: { ready: boolean }) {
     );
   }
   return (
-    <Frame>
+    <Frame name={name}>
       <div className="flex flex-col gap-1.5">
         <h1 className="text-lg font-medium">Sign in to make songs</h1>
         <p className="text-sm text-foreground-tertiary">This server uses your Discord account. We only see your name and profile picture.</p>
@@ -51,11 +67,11 @@ export function LoginPage({ ready }: { ready: boolean }) {
   );
 }
 
-export function WaitingPage({ user }: { user: User }) {
+export function WaitingPage({ user, name = "" }: { user: User; name?: string }) {
   const logout = useLogout();
   const banned = user.role === "banned";
   return (
-    <Frame>
+    <Frame name={name}>
       <div className="flex items-center gap-3">
         <UserAvatar user={user} className="size-10" />
         <span className="text-sm font-medium">{user.displayName}</span>

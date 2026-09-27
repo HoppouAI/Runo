@@ -43,7 +43,7 @@ export function useUpdateSettings() {
     mutationFn: (patch: Partial<Settings>) => api.put<Settings>("/settings", patch),
     onSuccess: (data, patch) => {
       client.setQueryData(settingsKeys.all, data);
-      if (Object.keys(patch).some((k) => k.startsWith("discord") || k === "loginRequired")) void client.invalidateQueries({ queryKey: ["auth"] });
+      if (Object.keys(patch).some((k) => k.startsWith("discord") || k === "loginRequired" || k === "loginName")) void client.invalidateQueries({ queryKey: ["auth"] });
     },
   });
 }
