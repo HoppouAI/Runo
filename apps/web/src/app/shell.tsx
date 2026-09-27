@@ -9,6 +9,7 @@ import { useKeyboardShortcuts } from "@/features/player/use-keyboard-shortcuts";
 import { DropUpload } from "@/features/uploads/drop-upload";
 import { UploadChoiceDialog } from "@/features/uploads/upload-choice";
 import { Toaster } from "@/components/ui/toaster";
+import { ArchiveTray } from "@/features/downloads/archive-tray";
 import { OverwriteDialog } from "@/features/create/overwrite-guard";
 import { useServerEvents } from "@/lib/use-server-events";
 import { AuthGate } from "@/features/auth/auth-gate";
@@ -44,7 +45,9 @@ function SignedInShell() {
       <PlayerBar />
       <DropUpload />
       <UploadChoiceDialog />
-      <Toaster />
+      <Toaster>
+        <ArchiveTray />
+      </Toaster>
       <OverwriteDialog />
     </div>
   );
@@ -65,7 +68,9 @@ function MobileShell() {
       <MoreSheet />
       <DropUpload />
       <UploadChoiceDialog />
-      <Toaster />
+      <Toaster>
+        <ArchiveTray />
+      </Toaster>
       <OverwriteDialog />
     </div>
   );

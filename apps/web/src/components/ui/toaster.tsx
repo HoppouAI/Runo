@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { create } from "zustand";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -28,11 +29,12 @@ export const toast = {
   error: (message: string) => useToasts.getState().push("error", message),
 };
 
-export function Toaster() {
+export function Toaster({ children }: { children?: ReactNode }) {
   const items = useToasts((s) => s.items);
   const dismiss = useToasts((s) => s.dismiss);
   return (
     <div className="pointer-events-none fixed right-4 bottom-24 z-70 flex w-80 flex-col gap-2">
+      {children}
       {items.map((item) => (
         <div
           key={item.id}

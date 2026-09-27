@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { FolderInput, ListPlus, RotateCcw, ThumbsUp, Trash2, X, XCircle } from "lucide-react";
+import { Download, FolderInput, ListPlus, RotateCcw, ThumbsUp, Trash2, X, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
+import { downloadSongs } from "@/features/downloads/archive-tray";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
 import { useSelection } from "./selection-store";
@@ -55,6 +56,20 @@ export function BulkBar({ trash = false }: { trash?: boolean }) {
               <ListPlus size={14} strokeWidth={1.75} />
               Add to playlist
             </Button>
+            <Menu
+              side="top"
+              align="center"
+              items={[
+                { label: "MP3", onClick: () => void downloadSongs(ids, "mp3") },
+                { label: "WAV", onClick: () => void downloadSongs(ids, "wav") },
+              ]}
+              trigger={
+                <Button variant="standard" size="sm">
+                  <Download size={14} strokeWidth={1.75} />
+                  Download
+                </Button>
+              }
+            />
             <Menu
               side="top"
               align="center"
