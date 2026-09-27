@@ -10,6 +10,8 @@ import { paths } from "../config";
 import { newId } from "../db/database";
 import { LoraImportError } from "../loras/import";
 import { badRequest, notFound, parseBody } from "./validate";
+import { takeChunk } from "./chunks";
+import { moveFile } from "../uploads/chunks";
 
 const maxBytes = 4 * 1024 * 1024 * 1024;
 
@@ -26,14 +28,20 @@ export function loraRoutes(ctx: AppContext) {
   });
 
   app.post("/upload", bodyLimit({ maxSize: maxBytes, onError: (c) => c.json({ error: "That file is over 4 GB" }, 413) }), async (c) => {
-    const name = String(c.req.query("name") ?? "").trim();
+    const chunkId = c.req.query("chunk");
+    const chunk = chunkId ? takeChunk(chunkId) : null;
+    const name = chunk ? chunk.name : String(c.req.query("name") ?? "").trim();
     const ext = extname(name).toLowerCase();
-    if (![".safetensors", ".zip"].includes(ext)) return badRequest("Pick a .safetensors file or a zip of a LoRA folder");
+    if (![".safetensors", ".zip"].includes(ext)) {
+      if (chunk) unlinkSync(chunk.path);
+      return badRequest("Pick a .safetensors file or a zip of a LoRA folder");
+    }
     const body = c.req.raw.body;
-    if (!body) return badRequest("The upload was empty");
+    if (!chunk && !body) return badRequest("The upload was empty");
     const tmp = resolve(paths.tmp, `${newId()}${ext}`);
     try {
-      await pipeline(Readable.fromWeb(body as never), createWriteStream(tmp));
+      if (chunk) await moveFile(chunk.path, tmp);
+      else await pipeline(Readable.fromWeb(body as never), createWriteStream(tmp));
       const ids = ctx.loras.importUpload(tmp, name);
       return c.json({ ids, ...listing() }, 201);
     } catch (err) {
