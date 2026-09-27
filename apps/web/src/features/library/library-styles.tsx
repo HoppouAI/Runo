@@ -9,10 +9,10 @@ export function LibraryStyles() {
   const set = useCreateStore((s) => s.set);
   return (
     <div className="flex min-h-0 flex-1 flex-col pt-4 pb-6">
-      <p className="mb-1 px-4 text-sm text-foreground-tertiary">Style prompts you saved from the Create form. Pick one to load it into the Styles box, hover a row to rename or delete it.</p>
+      <p className="mb-1 px-4 text-sm text-foreground-tertiary">Style prompts you saved from the Create form. Pick one to load it into the Styles box, hover one to rename it.</p>
       <SavedStylesList
         current={styles}
-        className="flex-1"
+        className="flex-1 px-4 pt-3"
         onPick={(body) => {
           set({ styles: body, mode: "advanced" });
           toast.success("Loaded into Styles");
