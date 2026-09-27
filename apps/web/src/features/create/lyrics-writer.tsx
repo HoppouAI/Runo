@@ -10,6 +10,15 @@ import { useWriteLyrics } from "./use-assist";
 
 export const lyricsIdeas = ["Write a blues song about love", "Write an emo song about leaving home", "Write a spoken word poem", "Write a jazz standard", "Write a punk anthem", "Write a lullaby for a robot"];
 
+export function writtenPatch(r: LyricsResult) {
+  const s = useCreateStore.getState();
+  if (r.lyrics.trim() === "[Instrumental]") return { patch: { instrumental: true, lyrics: "" }, instrumental: true };
+  const patch: { lyrics: string; instrumental: boolean; styles?: string; title?: string } = { lyrics: r.lyrics.slice(0, 5000), instrumental: false };
+  if (!s.styles.trim() && r.styles) patch.styles = r.styles.slice(0, 1000);
+  if (!s.title.trim() && r.title) patch.title = r.title.slice(0, 120);
+  return { patch, instrumental: false };
+}
+
 const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", local: "Written by your Local LLM" };
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; onWritten: (result: LyricsResult) => void };

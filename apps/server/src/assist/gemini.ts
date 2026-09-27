@@ -17,7 +17,7 @@ export async function geminiLyrics(
   signal?: AbortSignal,
   language = settings.vocalLanguage,
 ): Promise<LyricsResult> {
-  const parts = [{ text: lyricsUser(input.prompt, input.styles, input.language || language) }];
+  const parts = [{ text: lyricsUser(input.prompt, input.styles, input.language || language, input.current) }];
   const { data, model } = await generateJson({ apiKey: settings.geminiApiKey, system: lyricsSystem, parts, schema: lyricsSchema, signal, temperature: 1 }, LyricsAnswer);
   const lyrics = data.lyrics.trim();
   if (!lyrics) throw new AssistError("Gemini did not return any lyrics");

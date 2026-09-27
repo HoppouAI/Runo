@@ -29,6 +29,7 @@ export const LyricsRequest = z.object({
   prompt: z.string().trim().min(1).max(1000),
   styles: z.string().max(1000).default(""),
   language: z.string().max(8).default(""),
+  current: z.string().max(5000).default(""),
 });
 export type LyricsRequest = z.infer<typeof LyricsRequest>;
 export type LyricsRequestInput = z.input<typeof LyricsRequest>;
