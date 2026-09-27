@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DownloadItem, LoraList, LoraMergeRequest, LoraMergeResult, LoraPatch } from "@opensuno/shared";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { uploadChunked, type Transfer } from "@/lib/chunked-upload";
 import { onServerEvent } from "@/lib/use-server-events";
 import { useSetupState } from "@/features/setup/use-setup";
 
@@ -25,19 +26,9 @@ export function useLoraDownloads(): DownloadItem[] {
   return (setup.data?.downloads ?? []).filter((d) => d.id.startsWith("lora:") && (d.state === "pending" || d.state === "downloading" || d.state === "error"));
 }
 
-async function uploadFile(file: File) {
-  const res = await fetch(`/api/loras/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
-  if (!res.ok) {
-    let message = res.statusText;
-    try {
-      const data = (await res.json()) as { error?: string };
-      if (data.error) message = data.error;
-    } catch {
-      message = res.statusText;
-    }
-    throw new ApiError(res.status, message);
-  }
-  return (await res.json()) as LoraList & { ids: string[] };
+async function uploadFile({ file, onProgress }: { file: File; onProgress?: (t: Transfer) => void }) {
+  const chunkId = await uploadChunked(file, file.name, onProgress);
+  return api.post<LoraList & { ids: string[] }>(`/loras/upload?chunk=${encodeURIComponent(chunkId)}`);
 }
 
 export function useLoraMutations() {

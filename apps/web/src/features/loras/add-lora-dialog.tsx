@@ -5,6 +5,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
+import { transferText } from "@/features/create/use-audio-source";
+import type { Transfer } from "@/lib/chunked-upload";
 import { useLoraMutations } from "./use-loras";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; folder: string };
@@ -23,6 +25,7 @@ export function AddLoraDialog({ open, onOpenChange, folder }: Props) {
   const [over, setOver] = useState(false);
   const [current, setCurrent] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [transfer, setTransfer] = useState<Transfer | null>(null);
 
   const uploadAll = async (files: File[]) => {
     const good = files.filter(acceptable);
@@ -33,13 +36,15 @@ export function AddLoraDialog({ open, onOpenChange, folder }: Props) {
       setCurrent(file.name);
       setProgress({ done: i, total: good.length });
       try {
-        const res = await upload.mutateAsync(file);
+        setTransfer(null);
+        const res = await upload.mutateAsync({ file, onProgress: setTransfer });
         added += res.ids.length;
       } catch (err) {
         toast.error(`${file.name}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
     setProgress(null);
+    setTransfer(null);
     setCurrent("");
     if (added > 0) {
       toast.success(added === 1 ? "LoRA added, the engine reloads it when it is free" : `${added} LoRAs added, the engine reloads them when it is free`);
@@ -94,6 +99,7 @@ export function AddLoraDialog({ open, onOpenChange, folder }: Props) {
         {busy ? (
           <span className="text-sm text-foreground-primary">
             Uploading {current} ({progress.done + 1} of {progress.total})
+            {transfer && <span className="block text-xs text-foreground-tertiary tabular-nums">{transferText(transfer)}</span>}
           </span>
         ) : (
           <>
