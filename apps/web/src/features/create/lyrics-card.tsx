@@ -7,13 +7,12 @@ import { cn } from "@/lib/cn";
 import { useCreateStore } from "./create-store";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { InstrumentalToggle } from "./text-cards";
-import { LyricsWriter } from "./lyrics-writer";
+import { LyricsWriter, writtenPatch } from "./lyrics-writer";
+import { LyricsFullscreen } from "./lyrics-fullscreen";
 
 export function LyricsCard() {
   const lyrics = useCreateStore((s) => s.lyrics);
   const instrumental = useCreateStore((s) => s.instrumental);
-  const styles = useCreateStore((s) => s.styles);
-  const title = useCreateStore((s) => s.title);
   const set = useCreateStore((s) => s.set);
   const height = useCreateStore((s) => s.heights.lyrics);
   const collapsed = useCreateStore((s) => s.collapsed.lyrics);
@@ -21,6 +20,7 @@ export function LyricsCard() {
   const toggleCard = useCreateStore((s) => s.toggleCard);
   const [focused, setFocused] = useState(false);
   const [writerOpen, setWriterOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
   const [before, setBefore] = useState<string | null>(null);
 
   const edit = (value: string) => {
@@ -30,15 +30,9 @@ export function LyricsCard() {
 
   const onWritten = (r: LyricsResult) => {
     setBefore(lyrics);
-    if (r.lyrics.trim() === "[Instrumental]") {
-      set({ instrumental: true, lyrics: "" });
-      toast.success("That one is an instrumental, no lyrics needed");
-      return;
-    }
-    const patch: Parameters<typeof set>[0] = { lyrics: r.lyrics.slice(0, 5000), instrumental: false };
-    if (!styles.trim() && r.styles) patch.styles = r.styles.slice(0, 1000);
-    if (!title.trim() && r.title) patch.title = r.title.slice(0, 120);
+    const { patch, instrumental } = writtenPatch(r);
     set(patch);
+    if (instrumental) toast.success("That one is an instrumental, no lyrics needed");
   };
 
   return (
@@ -59,7 +53,7 @@ export function LyricsCard() {
           <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics} onClick={() => edit("")}>
             <Eraser size={18} strokeWidth={1.75} />
           </Button>
-          <Button variant="tertiary" size="icon-sm" aria-label="Open full screen lyrics editor" disabled>
+          <Button variant="tertiary" size="icon-sm" aria-label="Open full screen lyrics editor" disabled={instrumental} onClick={() => setFullOpen(true)}>
             <Maximize2 size={18} strokeWidth={1.75} />
           </Button>
         </>
@@ -98,6 +92,7 @@ export function LyricsCard() {
         />
       </div>
       <CardCounter count={lyrics.length} max={5000} visible={focused} className="right-14 bottom-3" />
+      <LyricsFullscreen open={fullOpen} onOpenChange={setFullOpen} />
     </ResizableCard>
   );
 }

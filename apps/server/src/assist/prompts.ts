@@ -103,8 +103,9 @@ Craft
 
 Also return a short title and a two to three sentence style description of how the finished song should sound (genre, mood, instruments, vocal type and delivery, production feel) so the app can fill an empty style box. The style description is plain prose with no numbers, no artist names and no line breaks.`;
 
-export function lyricsUser(prompt: string, styles: string, language: string) {
+export function lyricsUser(prompt: string, styles: string, language: string, current = "") {
   const lines = [`Request:\n${prompt.trim()}`];
+  if (current.trim()) lines.push(`The user already has these lyrics. Apply the request to them and return the full updated lyrics, keeping every part the request does not ask you to change word for word:\n${current.trim()}`);
   if (styles.trim()) lines.push(`Style context from the user's style box:\n${styles.trim().slice(0, 1000)}`);
   if (language && language !== "unknown") lines.push(`Language code requested for the lyrics: ${language}`);
   return lines.join("\n\n");
