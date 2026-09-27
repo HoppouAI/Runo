@@ -33,7 +33,8 @@ function pitchText(pitch: number) {
 
 function tempoLabel(percent: number | null, sourceBpm: number) {
   if (percent === null) return "Auto, original tempo";
-  const speed = percent === 100 ? "Original tempo" : percent < 100 ? `${percent}%, slower` : `${percent}%, faster`;
+  const shown = Math.round(percent);
+  const speed = shown === 100 ? "Original tempo" : percent < 100 ? `${shown}%, slower` : `${shown}%, faster`;
   return sourceBpm > 0 ? `${speed} (${scaledBpm(sourceBpm, percent)} bpm)` : speed;
 }
 
@@ -78,10 +79,11 @@ export function CoverSliderRows() {
           label="Source Retention"
           value={cover.melody ?? 0}
           onCommit={(v) => patch({ melody: Math.min(100, v) })}
+          onClear={() => patch({ melody: null })}
           text={cover.melody === null ? "Auto" : String(cover.melody)}
           suffix={cover.melody === null ? "" : "%"}
           clamp={(v) => Math.max(0, Math.round(v))}
-          title="Double click to type an exact value, type Auto or leave the box empty to reset"
+          title="Double click to type an exact value, leave the box empty for Auto"
         />
       </Row>
       <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results" onReset={cover.tempo === null ? undefined : () => patch({ tempo: null })}>
@@ -89,11 +91,13 @@ export function CoverSliderRows() {
         <EditableValue
           label="Tempo"
           value={cover.tempo ?? 100}
-          onCommit={(v) => patch({ tempo: v <= 0 ? null : v })}
-          text={cover.tempo === null ? "Auto" : bpm > 0 ? `${bpm} bpm` : String(cover.tempo)}
+          draft={sourceBpm > 0 ? String(bpm || sourceBpm) : String(Math.round(cover.tempo ?? 100))}
+          onCommit={(v) => patch({ tempo: v })}
+          onClear={() => patch({ tempo: null })}
+          text={cover.tempo === null ? "Auto" : bpm > 0 ? `${bpm} bpm` : String(Math.round(cover.tempo))}
           suffix={cover.tempo === null ? "" : bpm > 0 ? "" : "%"}
-          clamp={(v) => Math.min(coverTempoRange.max, Math.max(coverTempoRange.min, Math.round(v)))}
-          title="Double click to type an exact percent, type Auto or leave the box empty to reset"
+          clamp={(v) => Math.min(coverTempoRange.max, Math.max(coverTempoRange.min, Math.round((sourceBpm > 0 ? (v / sourceBpm) * 100 : v) * 100) / 100))}
+          title={sourceBpm > 0 ? "Double click to type an exact BPM, leave the box empty for Auto" : "Double click to type an exact percent, leave the box empty for Auto"}
           className="whitespace-nowrap"
         />
       </Row>
