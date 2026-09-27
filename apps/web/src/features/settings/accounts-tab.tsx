@@ -55,6 +55,9 @@ export function AccountsTab({ settings, update }: Props) {
         <SettingsRow title="Public address" body="Where people open OpenSuno from, like https://music.example.com. Leave empty to use whatever address they typed.">
           <TextSetting ariaLabel="Public address" value={settings.publicUrl} maxLength={300} placeholder={window.location.origin} className="w-56 text-left" onCommit={(v) => update({ publicUrl: v })} />
         </SettingsRow>
+        <SettingsRow title="Sign in page name" body="Shown instead of OpenSuno on the sign in page, the tab title and the tab icon, so people who are not signed in cannot tell what the site is. Leave empty to show OpenSuno.">
+          <TextSetting ariaLabel="Sign in page name" value={settings.loginName} maxLength={60} placeholder="OpenSuno" className="w-56 text-left" onCommit={(v) => update({ loginName: v.trim() })} />
+        </SettingsRow>
         <SettingsRow title="Your Discord" body={me?.discordLinked ? `Signed in as @${me.username}` : "Link it first so you stay staff once sign in is required."}>
           {me?.discordLinked ? <UserAvatar user={me} /> : <a href="/api/auth/discord" aria-disabled={!ready} className={buttonClass("secondary", "sm", "pill", ready ? "" : "pointer-events-none opacity-40")}>Link Discord</a>}
         </SettingsRow>
