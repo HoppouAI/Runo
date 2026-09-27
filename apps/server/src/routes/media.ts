@@ -15,7 +15,7 @@ function safeName(title: string) {
   return title.replace(/[\\/:*?"<>|]+/g, "").trim() || "song";
 }
 
-function parseRange(header: string | undefined, size: number) {
+export function parseRange(header: string | undefined, size: number) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? "");
   if (!match) return null;
   const start = match[1] ? Number(match[1]) : 0;

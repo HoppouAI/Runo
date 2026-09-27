@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "7zip-bin": "^5.2.0",
     "@hono/node-server": "^2.1.1",
     "@kutalia/whisper-node-addon": "^1.1.0",
     "@opensuno/shared": "workspace:*",

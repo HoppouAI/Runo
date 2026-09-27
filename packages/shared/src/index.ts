@@ -19,3 +19,4 @@ export * from "./auth";
 export * from "./staff";
 export * from "./share";
 export * from "./stems";
+export * from "./archive";
