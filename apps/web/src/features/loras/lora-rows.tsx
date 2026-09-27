@@ -102,7 +102,7 @@ export function LoraRows() {
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
           <div className="flex flex-col">
             <h2 className="text-lg font-medium">Pick a LoRA</h2>
-            <p className="text-xs text-foreground-tertiary">Greyed cards were made for a different sound model than the one picked on Create.</p>
+            <p className="text-xs text-foreground-tertiary">Greyed cards do not fit the sound model picked on Create, hover one to see why.</p>
           </div>
           <div className="flex items-center gap-2">
             {lora && (
