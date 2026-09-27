@@ -67,7 +67,7 @@ export async function openaiLyrics(input: LyricsRequest, settings: Settings, sig
     settings,
     {
       system: lyricsSystem,
-      user: lyricsUser(input.prompt, input.styles, input.language || language),
+      user: lyricsUser(input.prompt, input.styles, input.language || language, input.current),
       schema: lyricsSchema,
       temperature: 1,
       maxTokens: 4000,
