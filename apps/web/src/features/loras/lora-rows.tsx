@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Blend, ChevronDown, X } from "lucide-react";
 import { Link } from "react-router";
-import { loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
+import { bakedLoraClash, loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { Row, SliderRow } from "@/features/create/option-rows";
+import { useActiveCustomModel } from "@/features/create/use-custom-models";
 import { useSettings } from "@/features/setup/use-setup";
 import { FamilyBadge } from "./lora-card";
 import { LoraBrowser } from "./lora-browser";
@@ -43,6 +44,8 @@ export function LoraRows() {
   const settings = useSettings();
   const list = useLoras();
   const [open, setOpen] = useState(false);
+  const custom = useActiveCustomModel();
+  const baked = bakedLoraClash(lora?.id, custom);
   const family = tierInfo[settings.data?.modelTier ?? "fast"].family;
   const picked = lora ? (list.data?.loras ?? []).find((l) => l.id === lora.id) ?? null : null;
   const missing = !!lora && !!list.data && !picked;
@@ -78,6 +81,11 @@ export function LoraRows() {
       {missing && <p className="-mt-1 px-1 text-xs text-accent-warning">That LoRA is gone from the folder, pick another one or remove it.</p>}
       {old && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for ACE-Step 1.0 and the engine only runs 1.5 models. Pick another LoRA before creating.</p>}
       {wrong && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {familyName}. Switch the model or the LoRA before creating.</p>}
+      {baked && custom && (
+        <p className="-mt-1 px-1 text-xs text-accent-warning">
+          {custom.name} already has {picked?.name ?? "this LoRA"} baked in, adding it again stacks it twice. Remove the LoRA or pick the plain {tierInfo[custom.tier].label} model.
+        </p>
+      )}
       {lora && (
         <SliderRow
           label="LoRA Strength"
@@ -109,7 +117,7 @@ export function LoraRows() {
             <DialogClose />
           </div>
         </div>
-        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
+        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
       </DialogShell>
     </>
   );

@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/shared";
+import { bakedLoraClash, tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -11,6 +11,7 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings } from "@/features/setup/use-setup";
 import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { isDirty, useCreateStore } from "./create-store";
+import { useActiveCustomModel } from "./use-custom-models";
 import { AddAudioRow } from "./add-audio";
 import { AudioCard, sourceReady } from "./audio-card";
 import { MoreOptionsCard } from "./more-options";
@@ -36,6 +37,7 @@ export function CreateForm() {
   const engine = useEngineStatus();
   const workspaces = useWorkspaces();
   const create = useCreate();
+  const custom = useActiveCustomModel();
   const source = useSong(s.audio?.songId ?? null);
   const youtubeOpen = useUi((st) => st.youtubeOpen);
   const setYoutubeOpen = useUi((st) => st.setYoutubeOpen);
@@ -54,6 +56,10 @@ export function CreateForm() {
   const dirty = isDirty(s);
 
   const submit = () => {
+    if (!yue2 && custom && bakedLoraClash(s.lora?.id, custom)) {
+      toast.error(`${custom.name} already has that LoRA baked in. Remove the LoRA under More Options or pick the plain ${tierInfo[custom.tier].label} model`);
+      return;
+    }
     if (engineMissing) {
       if (staff) void navigate(yue2 ? "/settings/models" : "/setup");
       else toast.error("That model is not installed on this server yet, ask staff to set it up");
