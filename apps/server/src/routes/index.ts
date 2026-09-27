@@ -24,6 +24,7 @@ import { authRoutes } from "./auth";
 import { userRoutes } from "./users";
 import { staffRoutes } from "./staff";
 import { archiveRoutes } from "./archives";
+import { chunkRoutes } from "./chunks";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -52,5 +53,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/custom-models", customModelRoutes(ctx));
   api.route("/share", shareRoutes(ctx));
   api.route("/archives", archiveRoutes(ctx));
+  api.route("/chunks", chunkRoutes());
   return api;
 }
