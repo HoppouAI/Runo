@@ -1,11 +1,11 @@
 import { create } from "zustand";
-import { FileText, Layers, Palette } from "lucide-react";
+import { FileText, Layers, Palette, Undo2 } from "lucide-react";
 import type { AudioMode, Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useCreateStore } from "./create-store";
 
-export type OverwriteChoice = "lyrics" | "styles" | "both";
+export type OverwriteChoice = "lyrics" | "styles" | "both" | "keep";
 
 type Pending = { song: Song; mode: AudioMode | null; lyrics: boolean; styles: boolean } | null;
 
@@ -50,8 +50,8 @@ function apply(pending: NonNullable<Pending>, choice: OverwriteChoice) {
   if (mode) store.attachAudio(song, mode);
   else store.prefill(song);
   const patch: { lyrics?: string; styles?: string } = {};
-  if (choice === "styles") patch.lyrics = keptLyrics;
-  if (choice === "lyrics") patch.styles = keptStyles;
+  if (choice === "styles" || choice === "keep") patch.lyrics = keptLyrics;
+  if (choice === "lyrics" || choice === "keep") patch.styles = keptStyles;
   if (Object.keys(patch).length > 0) store.set(patch);
 }
 
@@ -93,6 +93,7 @@ export function OverwriteDialog() {
           />
         )}
         {both && <OverwriteOption icon={<Layers size={16} strokeWidth={1.75} />} label="Overwrite both" detail="Replaces everything with the new song's" onClick={() => choose("both")} />}
+        <OverwriteOption icon={<Undo2 size={16} strokeWidth={1.75} />} label="Keep current" detail={both ? "Loads the song, keeps your words and styles" : pending.lyrics ? "Loads the song, keeps your words" : "Loads the song, keeps your styles"} onClick={() => choose("keep")} />
       </div>
       <div className="flex justify-end">
         <Button variant="tertiary" size="md" onClick={clear}>
