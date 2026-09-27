@@ -54,11 +54,28 @@ function durationLabel(v: number) {
   return v === 0 ? "Auto" : formatDuration(v);
 }
 
+function parseClock(text: string) {
+  const m = /^\s*(?:(\d+):)?(\d*(?:\.\d+)?)\s*$/.exec(text);
+  if (!m || (!m[1] && !m[2])) return null;
+  return Number(m[1] ?? 0) * 60 + Number(m[2] || 0);
+}
+
 function DurationRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics" onReset={value === 0 ? undefined : () => onChange(0)}>
       <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={9} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
-      <EditableValue label="Duration" value={value} onCommit={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} text={durationLabel(value)} suffix="" clamp={(v) => Math.min(maxDuration, Math.max(0, Math.round(v)))} title="Double click to type exact seconds, type 0 or leave the box empty to reset to Auto" />
+      <EditableValue
+        label="Duration"
+        value={value}
+        draft={value > 0 ? formatDuration(value) : ""}
+        parse={parseClock}
+        onCommit={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)}
+        onClear={() => onChange(0)}
+        text={durationLabel(value)}
+        suffix=""
+        clamp={(v) => Math.min(maxDuration, Math.max(0, Math.round(v)))}
+        title="Double click to type a length like 3:30, leave the box empty for Auto"
+      />
     </Row>
   );
 }
