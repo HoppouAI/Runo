@@ -23,6 +23,7 @@ import { researchRoutes } from "./research";
 import { authRoutes } from "./auth";
 import { userRoutes } from "./users";
 import { staffRoutes } from "./staff";
+import { archiveRoutes } from "./archives";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -50,5 +51,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/loras", loraRoutes(ctx));
   api.route("/custom-models", customModelRoutes(ctx));
   api.route("/share", shareRoutes(ctx));
+  api.route("/archives", archiveRoutes(ctx));
   return api;
 }

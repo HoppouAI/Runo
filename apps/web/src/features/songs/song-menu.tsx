@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { AudioLines, Clock, Download, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, Clock, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -19,6 +19,8 @@ import { useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { ShareDialog, copyText } from "@/features/share/share-dialog";
+import { downloadSongs } from "@/features/downloads/archive-tray";
+import { useSelection } from "./selection-store";
 import { useSaveShare, useShareUrl } from "@/features/share/use-share";
 
 function download(href: string, name: string) {
@@ -196,6 +198,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
 
 export function SongMenu({ song, onRename, contextMenu }: { song: Song; onRename: () => void; contextMenu?: boolean }) {
   const { items, dialogs } = useSongMenu(song, onRename);
+  const selectedIds = useSelection((s) => (contextMenu && s.ids.length > 1 && s.ids.includes(song.id) ? s.ids : null));
   return (
     <>
       <Menu
@@ -206,8 +209,17 @@ export function SongMenu({ song, onRename, contextMenu }: { song: Song; onRename
           </Button>
         }
       />
-      {contextMenu && <ContextMenuPopup items={items} />}
+      {contextMenu && <ContextMenuPopup items={selectedIds ? selectionItems(selectedIds) : items} />}
       {dialogs}
     </>
   );
+}
+
+export function selectionItems(ids: string[]): MenuItemSpec[] {
+  return [
+    { label: `Download Selected (${ids.length})`, icon: <FileArchive />, onClick: () => void downloadSongs(ids, "mp3") },
+    { label: "Download Selected as WAV", icon: <FileAudio2 />, onClick: () => void downloadSongs(ids, "wav") },
+    { type: "separator" },
+    { label: "Clear Selection", icon: <XCircle />, onClick: () => useSelection.getState().clear() },
+  ];
 }
