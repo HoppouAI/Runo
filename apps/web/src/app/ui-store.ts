@@ -22,6 +22,8 @@ type UiState = {
   youtubeOpen: boolean;
   createFormWidth: number;
   detailsWidth: number;
+  stylesView: "list" | "grid";
+  setStylesView: (view: "list" | "grid") => void;
   toggleSidebar: () => void;
   toggleWorkspaces: () => void;
   toggleQueue: () => void;
@@ -53,6 +55,8 @@ export const useUi = create<UiState>()(
       youtubeOpen: false,
       createFormWidth: 450,
       detailsWidth: 300,
+      stylesView: "list",
+      setStylesView: (stylesView) => set({ stylesView }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       toggleWorkspaces: () => set((s) => ({ workspacesCollapsed: !s.workspacesCollapsed })),
       toggleQueue: () => set((s) => ({ queueOpen: !s.queueOpen })),
@@ -67,7 +71,7 @@ export const useUi = create<UiState>()(
     }),
     {
       name: "opensuno-ui",
-      partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, workspacesCollapsed: s.workspacesCollapsed, detailsOpen: s.detailsOpen, createFormWidth: s.createFormWidth, detailsWidth: s.detailsWidth }),
+      partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, workspacesCollapsed: s.workspacesCollapsed, detailsOpen: s.detailsOpen, createFormWidth: s.createFormWidth, detailsWidth: s.detailsWidth, stylesView: s.stylesView }),
     },
   ),
 );
