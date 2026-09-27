@@ -9,7 +9,7 @@ export const CoverOptions = z.object({
   melody: z.number().min(0).max(100).nullable().default(null),
   detail: z.boolean().default(false),
   pitch: z.number().int().min(coverPitchRange.min).max(coverPitchRange.max).default(0),
-  tempo: z.number().int().min(coverTempoRange.min).max(coverTempoRange.max).nullable().default(null),
+  tempo: z.number().min(coverTempoRange.min).max(coverTempoRange.max).nullable().default(null),
 });
 export type CoverOptions = z.infer<typeof CoverOptions>;
 
