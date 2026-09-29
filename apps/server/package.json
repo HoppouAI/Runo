@@ -10,13 +10,18 @@
   },
   "dependencies": {
     "7zip-bin": "^5.2.0",
+    "@fontsource/hanken-grotesk": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@hono/node-server": "^2.1.1",
     "@kutalia/whisper-node-addon": "^1.1.0",
     "@opensuno/shared": "workspace:*",
+    "@resvg/resvg-wasm": "^2.6.2",
     "fflate": "^0.8.3",
     "ffmpeg-static": "^5.3.0",
     "hono": "^4.13.5",
     "node-llama-cpp": "^3.20.0",
+    "satori": "^0.33.5",
     "zod": "^4.5.4"
   },
   "devDependencies": {

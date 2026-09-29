@@ -14,7 +14,7 @@ const originLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", 
 
 type Found = { share: SongShare & { userId: string }; owner: User; song: Song };
 
-function findShare(ctx: AppContext, token: string): Found | null {
+export function findShare(ctx: AppContext, token: string): Found | null {
   const share = ctx.shares.byToken(token);
   const owner = share ? ctx.auth.user(share.userId) : null;
   if (!share || !owner || owner.role === "banned") return null;
@@ -23,7 +23,7 @@ function findShare(ctx: AppContext, token: string): Found | null {
   return { share, owner, song };
 }
 
-function sharedView(ctx: AppContext, { share, owner, song }: Found): SharedSong {
+export function sharedView(ctx: AppContext, { share, owner, song }: Found): SharedSong {
   let origin: SharedSong["origin"] = null;
   const cover = coverLabel(song);
   const label = cover ? `${cover} of` : originLabel[song.kind];
@@ -54,26 +54,6 @@ function sharedView(ctx: AppContext, { share, owner, song }: Found): SharedSong 
     showPrompt: share.showPrompt,
     sync: null,
   };
-}
-
-const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-
-export function withShareMeta(ctx: AppContext, token: string, html: string) {
-  const found = findShare(ctx, token);
-  if (!found) return html;
-  const { song, owner, share } = found;
-  const by = owner.displayName || owner.username;
-  const description = share.showPrompt && song.caption ? clip(song.caption, 200) : `A song by ${by} on OpenSuno`;
-  const tags = [
-    `<meta property="og:type" content="music.song" />`,
-    `<meta property="og:site_name" content="OpenSuno" />`,
-    `<meta property="og:title" content="${escapeHtml(`${song.title} by ${by}`)}" />`,
-    `<meta property="og:description" content="${escapeHtml(description)}" />`,
-    `<meta name="description" content="${escapeHtml(description)}" />`,
-    `<meta name="theme-color" content="#f7f4ef" />`,
-  ].join("");
-  return html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(`${song.title} | OpenSuno`)}</title>`).replace("</head>", `${tags}</head>`);
 }
 
 export function shareRoutes(ctx: AppContext) {
