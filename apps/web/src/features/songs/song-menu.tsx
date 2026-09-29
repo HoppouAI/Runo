@@ -94,7 +94,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
             { label: "Cover V2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
             { label: "Sample this song", icon: <AudioWaveform />, disabled: !canRemix, onClick: remix("sample") },
-            { label: "New Render", icon: <RefreshCw />, disabled: !ready || !songCodes(song.requestJson), onClick: remix("rerender") },
+            { label: "New Render", icon: <RefreshCw />, disabled: !ready || (!song.hasLatent && !songCodes(song.requestJson)), onClick: remix("rerender") },
             {
               label: "Reuse Prompt",
               icon: <Sparkles />,
