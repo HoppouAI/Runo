@@ -101,6 +101,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   if (req.bpm > 0) base.bpm = req.bpm;
   if (req.keyscale) base.keyscale = req.keyscale;
   if (req.timesignature) base.timesignature = req.timesignature;
+  if (req.excludeStyles.trim()) base.lm_negative_prompt = req.excludeStyles.trim();
   applyAdvanced(base, settings, req.seed);
   const plan: Plan = {
     tier,
