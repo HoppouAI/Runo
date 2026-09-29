@@ -16,6 +16,7 @@ export const audioModes = [
   "cover-v2",
   "remaster",
   "extend",
+  "prepend",
   "replace",
   "crop",
   "remove",
@@ -61,7 +62,12 @@ export const AudioCondition = z.object({
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 
+export const keyRoots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
+export const timeSignatures = ["2", "3", "4", "6"] as const;
+export const bpmLimits = { min: 40, max: 220 } as const;
+
 export const seedMax = 4294967295;
+export const maxClips = 8;
 export const clipSeed = (seed: number, i: number) => (seed + i) % (seedMax + 1);
 
 export const Yue2Quick = z.object({
@@ -85,8 +91,11 @@ export const CreateRequest = z.object({
   styleInfluence: z.number().min(0).max(100).default(50),
   audioInfluence: z.number().min(0).max(100).default(25),
   duration: z.number().int().min(0).max(600).default(0),
+  bpm: z.number().int().min(0).max(bpmLimits.max).default(0),
+  keyscale: z.string().max(32).default(""),
+  timesignature: z.string().max(8).default(""),
   modelTier: ModelTier.optional(),
-  clips: z.number().int().min(1).max(4).optional(),
+  clips: z.number().int().min(1).max(maxClips).optional(),
   seed: z.number().int().min(-1).max(seedMax).default(-1),
   yue2: Yue2Quick.prefault({}),
   cover: CoverOptions.prefault({}),

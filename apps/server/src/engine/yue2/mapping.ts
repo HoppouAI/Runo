@@ -1,4 +1,4 @@
-import { tierInfo, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@opensuno/shared";
+import { maxClips, tierInfo, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@opensuno/shared";
 import { resolveYue2Model } from "../../setup/yue2-manifest";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
@@ -23,7 +23,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   let lyrics = lyricsFor(req);
   if (cover && !lyrics && source) lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim();
   const needsLyrics = !lyrics && !req.instrumental;
-  const clips = Math.min(4, Math.max(1, req.clips ?? settings.clipsPerCreate));
+  const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const influence = req.styleInfluence / 100;
   const model = resolveYue2Model(settings.modelQuality);

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { Song } from "@opensuno/shared";
-import { AudioLines, AudioWaveform, Clock, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Clock, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -50,7 +50,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
   const flowEdit = useEngineStatus().data?.features?.flowEdit ?? false;
-  const remix = (mode: "cover" | "cover-v2" | "sample" | "remaster" | "extend" | "replace") => () => {
+  const remix = (mode: "cover" | "cover-v2" | "sample" | "remaster" | "extend" | "prepend" | "replace") => () => {
     guardedAttach(song, mode);
     void navigate("/create");
   };
@@ -110,6 +110,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
           disabled: !canRemix,
           items: [
             { label: "Extend", icon: <StepForward />, onClick: remix("extend") },
+            { label: "Add Intro", icon: <StepBack />, onClick: remix("prepend") },
             { label: "Replace Section", icon: <Scissors />, onClick: remix("replace") },
             { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
             { type: "separator" },
