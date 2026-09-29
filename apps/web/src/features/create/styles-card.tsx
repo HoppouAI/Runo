@@ -33,7 +33,7 @@ export function StylesCard() {
   const runEnhance = () => {
     const source = styles.trim();
     if (!source) return;
-    const remake = audio && attached ? { mode: audio.mode, goal: isCover ? goal : null, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
+    const remake = audio && attached && audio.mode !== "sample" ? { mode: audio.mode, goal: isCover ? goal : null, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
     enhance.mutate(
       { styles: source, lyrics, instrumental, source: remake },
       {
