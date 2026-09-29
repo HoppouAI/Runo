@@ -12,6 +12,7 @@ import { SongRow } from "@/features/songs/song-row";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { StemsList, stemsOf } from "@/features/stems/stems-list";
 import { SongMeta } from "./song-meta";
+import { SyncedLyrics } from "./synced-lyrics";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 
 const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of", edit: "Edit of", stem: "Stem of", layer: "Layered on", sample: "Samples" };
@@ -142,7 +143,9 @@ export function SongPage() {
           ))}
         </div>
         {tab === "lyrics" ? (
-          <div className="rounded-lg bg-background-primary p-3 text-base leading-6 whitespace-pre-wrap">{song.instrumental ? "[Instrumental]" : song.lyrics || "No lyrics were written for this one."}</div>
+          <div className="rounded-lg bg-background-primary p-3">
+            <SyncedLyrics song={song} className="text-base leading-6" />
+          </div>
         ) : (
           <SongMeta song={song} detailed />
         )}

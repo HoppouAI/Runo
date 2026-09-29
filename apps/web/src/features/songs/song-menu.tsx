@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { songCodes, type Song } from "@opensuno/shared";
-import { AudioLines, AudioWaveform, Clock, Combine, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Captions, Clock, Combine, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -21,6 +21,7 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { ShareDialog, copyText } from "@/features/share/share-dialog";
 import { downloadSongs } from "@/features/downloads/archive-tray";
 import { useSelection } from "./selection-store";
+import { canSyncLyrics, useLyricsDownload } from "@/features/song/synced-lyrics";
 import { useSaveShare, useShareUrl } from "@/features/share/use-share";
 
 function download(href: string, name: string) {
@@ -46,6 +47,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const ensureShare = useSaveShare(song.id);
   const shareUrl = useShareUrl();
   const songEdit = useSongEdit();
+  const lyricsDownload = useLyricsDownload();
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
@@ -146,6 +148,9 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
                 download(`/media/songs/${song.id}.wav`, `${song.title}.wav`);
               },
             },
+            { type: "separator" },
+            { label: "Synced Lyrics (SRT)", icon: <Captions />, disabled: !canSyncLyrics(song), onClick: () => lyricsDownload(song, "srt") },
+            { label: "Synced Lyrics (LRC)", icon: <FileText />, disabled: !canSyncLyrics(song), onClick: () => lyricsDownload(song, "lrc") },
           ],
         },
         {
