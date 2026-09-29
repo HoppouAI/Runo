@@ -30,6 +30,7 @@ export const audioModes = [
   "edit-instruments",
   "sample",
   "rerender",
+  "join",
 ] as const;
 export const AudioMode = z.enum(audioModes);
 export type AudioMode = z.infer<typeof AudioMode>;
@@ -47,6 +48,13 @@ export function songCodes(requestJson: string) {
   } catch {
     return "";
   }
+}
+
+export const joinLimits = { bridge: 60, bridgeDefault: 8, blend: 3 } as const;
+
+export function joinLyrics(first: string, second: string) {
+  const parts = [first, second].map((l) => l.trim()).filter((l) => l && l !== "[Instrumental]");
+  return parts.length ? parts.join("\n\n") : "[Instrumental]";
 }
 
 export const coverGoals = ["restyle", "instruments", "vocals", "lyrics"] as const;
@@ -69,6 +77,8 @@ export const AudioCondition = z.object({
   fadeSeconds: z.number().min(0.1).max(60).default(3),
   tracks: z.array(StemTrack).default([]),
   placement: SamplePlacement.default("loop"),
+  joinSongId: z.string().nullable().default(null),
+  bridge: z.number().min(0).max(joinLimits.bridge).default(joinLimits.bridgeDefault),
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 

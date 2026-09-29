@@ -6,6 +6,8 @@ export type SourceTransform = { pitch: number; tempo: number };
 
 export type SampleCut = { start: number; end: number; length: number; loop: boolean };
 
+export type JoinCut = { first: string; second: string; bridge: number };
+
 export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string };
 
 export type Plan = {
@@ -25,6 +27,7 @@ export type Plan = {
   tracks?: StemTrack[];
   transform?: SourceTransform;
   sample?: SampleCut;
+  join?: JoinCut;
   extras?: PlanExtras;
   meta?: SongMeta;
 };

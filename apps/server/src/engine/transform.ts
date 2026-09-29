@@ -1,7 +1,7 @@
 import type { AceClient, WaitOptions } from "./client";
-import type { SampleCut, SourceTransform } from "./plan";
+import type { JoinCut, Plan, SampleCut, SourceTransform } from "./plan";
 import { songMp3Path } from "../audio/files";
-import { toWav48k } from "../audio/ffmpeg";
+import { joinToWav48k, toWav48k } from "../audio/ffmpeg";
 
 const rate = 48000;
 
@@ -71,6 +71,18 @@ export async function transformSourceLatent(client: AceClient, sourceId: string,
 
 export async function sampleSourceLatent(client: AceClient, sourceId: string, cut: SampleCut, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
   return encodeWav(client, layoutSample(await toWav48k(songMp3Path(sourceId), sampleFilter(cut)), cut), signal, onProgress);
+}
+
+export async function joinSourceLatent(client: AceClient, join: JoinCut, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
+  return encodeWav(client, await joinToWav48k(songMp3Path(join.first), songMp3Path(join.second), join.bridge), signal, onProgress);
+}
+
+export function sourcePrep(client: AceClient, plan: Plan, encodedId: string | null | undefined, sourceId: string | null | undefined, signal: AbortSignal, onProgress: WaitOptions["onProgress"]): [string, () => Promise<Buffer>] | null {
+  const { transform, sample, join } = plan;
+  if (transform && encodedId) return ["Changing the key and tempo of the source", () => transformSourceLatent(client, encodedId, transform, signal, onProgress)];
+  if (sample && sourceId) return ["Cutting the sample", () => sampleSourceLatent(client, sourceId, sample, signal, onProgress)];
+  if (join) return ["Joining the songs", () => joinSourceLatent(client, join, signal, onProgress)];
+  return null;
 }
 
 async function encodeSource(client: AceClient, sourceId: string, filter: string, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {

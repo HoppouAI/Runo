@@ -63,12 +63,17 @@ export function createRoutes(ctx: AppContext) {
     if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
+    let partner: Song | null = null;
     let parts: AudioParts | null = null;
     if (req.audio?.source.songId) {
       source = ctx.songs.get(req.audio.source.songId);
       if (!source || source.status !== "done") return badRequest("The source song is not ready");
       if (yue2) {
         if (!hasSongAudio(source.id)) return badRequest("The source song has no audio file to transcribe");
+      } else if (req.audio.mode === "join") {
+        partner = req.audio.joinSongId ? ctx.songs.get(req.audio.joinSongId) : null;
+        if (!partner || partner.status !== "done") return badRequest("Pick a finished song to join on");
+        if (!hasSongAudio(source.id) || !hasSongAudio(partner.id)) return badRequest("One of the songs has no audio file to join");
       } else if (req.audio.mode !== "rerender") {
         const latent = await readLatent(source.id);
         if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
@@ -97,7 +102,7 @@ export function createRoutes(ctx: AppContext) {
     }
     let plan: Plan;
     try {
-      plan = planCreate(req, settings, source, lora);
+      plan = planCreate(req, settings, source, lora, partner);
     } catch (err) {
       if (err instanceof PlanError) return badRequest(err.message);
       throw err;
