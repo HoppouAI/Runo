@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InviteQuota } from "./invites";
 
 export const userRoles = ["staff", "user", "pending", "banned"] as const;
 export const UserRole = z.enum(userRoles);
@@ -11,6 +12,9 @@ export const User = z.object({
   avatarUrl: z.string(),
   role: UserRole,
   discordLinked: z.boolean(),
+  nickname: z.string().default(""),
+  guest: z.boolean().default(false),
+  inviteId: z.string().nullable().default(null),
   createdAt: z.string(),
   lastSeenAt: z.string().nullable(),
 });
@@ -23,6 +27,7 @@ export const AuthState = z.object({
   discordReady: z.boolean(),
   forcedLocal: z.boolean(),
   loginName: z.string().default(""),
+  quota: InviteQuota.nullable().default(null),
 });
 export type AuthState = z.infer<typeof AuthState>;
 

@@ -11,9 +11,12 @@ import { SetupPage } from "@/features/setup/setup-page";
 import { StaffOnly } from "@/features/auth/staff-only";
 import { StaffPage } from "@/features/staff/staff-page";
 import { SharePage } from "@/features/share/share-page";
+import { InvitePage } from "@/features/invites/invite-page";
+import { InvitesPage } from "@/features/invites/invites-page";
 
 export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
+  { path: "/invite/:code", Component: InvitePage },
   {
     path: "/",
     Component: Shell,
@@ -28,6 +31,7 @@ export const router = createBrowserRouter([
       { path: "playlist/:id", Component: PlaylistPage },
       { path: "lora-lab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
       { path: "lora-lab/:tab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
+      { path: "invites", Component: InvitesPage },
       { path: "settings", Component: SettingsPage },
       { path: "settings/:tab", Component: SettingsPage },
       { path: "staff", element: <StaffOnly><StaffPage /></StaffOnly> },

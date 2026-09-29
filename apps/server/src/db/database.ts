@@ -57,6 +57,26 @@ const migrations: ((db: Db) => void)[] = [
         created_at TEXT NOT NULL
       );
     `),
+  (db) => {
+    addColumn(db, "users", "nickname", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "users", "invite_id", "TEXT");
+    addColumn(db, "users", "songs_used", "INTEGER NOT NULL DEFAULT 0");
+    addColumn(db, "users", "guest_key_hash", "TEXT");
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS invites (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        created_by TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        song_limit INTEGER NOT NULL,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS invites_creator_idx ON invites(created_by);
+      CREATE INDEX IF NOT EXISTS users_invite_idx ON users(invite_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS users_guest_key_idx ON users(guest_key_hash) WHERE guest_key_hash IS NOT NULL;
+    `);
+  },
 ];
 
 export function openDatabase(file: string): Db {

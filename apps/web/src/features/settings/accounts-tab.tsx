@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/toaster";
 import { formatRelative } from "@/lib/format";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth, useSetRole, useUsers } from "@/features/auth/use-auth";
+import { useInvites } from "@/features/invites/use-invites";
 import { NumberSetting, TextSetting } from "./setting-input";
 import { SettingsRow, SettingsSection } from "./settings-section";
 
@@ -23,6 +24,8 @@ export function AccountsTab({ settings, update }: Props) {
   const auth = useAuth().data;
   const me = auth?.user;
   const users = useUsers(me?.role === "staff");
+  const invites = useInvites(me?.role === "staff");
+  const inviter = new Map((invites.data ?? []).map((i) => [i.id, i.creatorName]));
   const setRole = useSetRole();
   const callback = (base: string) => `${base}/api/auth/discord/callback`;
   const publicBase = settings.publicUrl.trim().replace(/\/+$/, "");
@@ -76,14 +79,18 @@ export function AccountsTab({ settings, update }: Props) {
         <SettingsRow title="Queue limit per person" body="How many creates one person can have waiting at once, staff are never limited. 0 means no limit.">
           <NumberSetting ariaLabel="Queue limit per person" value={settings.maxQueuedPerUser} min={0} max={50} onCommit={(v) => update({ maxQueuedPerUser: v })} />
         </SettingsRow>
+        <SettingsRow title="Invite songs per person" body="The most songs a normal user can give each person on an invite they make. Staff can give any amount. 0 means only staff can make invites.">
+          <NumberSetting ariaLabel="Invite songs per person" value={settings.inviteSongCap} min={0} max={1000} onCommit={(v) => update({ inviteSongCap: v })} />
+        </SettingsRow>
         {(users.data ?? []).map((user) => (
           <div key={user.id} className="flex items-center justify-between gap-4 py-3">
             <div className="flex min-w-0 items-center gap-3">
               <UserAvatar user={user} className="size-8" />
               <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium text-foreground-primary">{user.displayName}</span>
+                <span className="truncate text-sm font-medium text-foreground-primary">{user.nickname && !user.guest ? `${user.displayName} (${user.nickname})` : user.displayName}</span>
                 <span className="truncate text-xs text-foreground-tertiary">
-                  {user.discordLinked ? `@${user.username}` : "Not linked to Discord"}
+                  {user.discordLinked ? `@${user.username}` : user.guest ? "Guest, no Discord" : "Not linked to Discord"}
+                  {user.inviteId ? `, invited by ${inviter.get(user.inviteId) ?? "someone"}` : ""}
                   {user.lastSeenAt ? `, seen ${formatRelative(user.lastSeenAt)}` : ""}
                 </span>
               </div>
