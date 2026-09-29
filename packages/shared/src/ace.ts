@@ -51,6 +51,12 @@ export type OutputFormat = z.infer<typeof OutputFormat>;
 export const Solver = z.enum(["euler", "sde", "dpm3m", "stork4"]);
 export type Solver = z.infer<typeof Solver>;
 
+export const dcwModes = ["off", "low", "high", "double", "pix"] as const;
+export const DcwMode = z.enum(dcwModes);
+export type DcwMode = z.infer<typeof DcwMode>;
+
+export const timestepsPattern = /^\s*(?:\d*\.?\d+\s*,\s*)+\d*\.?\d+\s*$/;
+
 export const AceRequest = z.object({
   caption: z.string().default(""),
   lyrics: z.string().default(""),
@@ -72,6 +78,12 @@ export const AceRequest = z.object({
   inference_steps: z.number().int().default(0),
   guidance_scale: z.number().default(0),
   shift: z.number().default(0),
+  dcw_mode: z.string().optional(),
+  dcw_scaler: z.number().optional(),
+  dcw_high_scaler: z.number().optional(),
+  custom_timesteps: z.string().optional(),
+  latent_shift: z.number().optional(),
+  latent_rescale: z.number().optional(),
   audio_cover_strength: z.number().min(0).max(1).default(1),
   cover_noise_strength: z.number().min(0).max(1).default(0),
   flow_edit: z.boolean().optional(),

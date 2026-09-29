@@ -65,6 +65,14 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
   if (a.lmTemperature > 0) base.lm_temperature = a.lmTemperature;
   if (a.lmCfg > 0) base.lm_cfg_scale = a.lmCfg;
   base.use_cot_caption = a.useCotCaption;
+  if (a.dcwMode !== "off" && a.dcwScaler > 0) {
+    base.dcw_mode = a.dcwMode;
+    base.dcw_scaler = a.dcwScaler;
+    if (a.dcwMode === "double") base.dcw_high_scaler = a.dcwHighScaler;
+  }
+  if (a.customTimesteps.trim()) base.custom_timesteps = a.customTimesteps.replace(/\s+/g, "");
+  if (a.latentShift !== 0) base.latent_shift = a.latentShift;
+  if (a.latentRescale !== 1) base.latent_rescale = a.latentRescale;
 }
 
 export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null): Plan {
