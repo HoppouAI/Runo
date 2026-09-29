@@ -32,7 +32,7 @@ function conflicts(song: Song) {
 
 export function guardedAttach(song: Song, mode: AudioMode) {
   const { lyrics, styles } = conflicts(song);
-  if (!lyrics && !styles) return useCreateStore.getState().attachAudio(song, mode);
+  if (mode === "sample" || (!lyrics && !styles)) return useCreateStore.getState().attachAudio(song, mode);
   useOverwriteGuard.getState().ask({ song, mode, lyrics, styles });
 }
 

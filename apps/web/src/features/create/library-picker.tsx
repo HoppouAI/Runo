@@ -9,7 +9,7 @@ import { useDebounced } from "@/lib/use-debounced";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string };
 
-const kindLabel: Partial<Record<Song["kind"], string>> = { upload: "Upload", cover: "Cover", remaster: "Remaster", extend: "Extend", replace: "Edit" };
+const kindLabel: Partial<Record<Song["kind"], string>> = { upload: "Upload", cover: "Cover", remaster: "Remaster", extend: "Extend", replace: "Edit", sample: "Sample" };
 
 export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description = "Pick the song you want to cover, extend or edit." }: Props) {
   const [search, setSearch] = useState("");

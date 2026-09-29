@@ -1,5 +1,5 @@
 import { Loader2, Pause, Play, X } from "lucide-react";
-import type { AudioMode, Song } from "@opensuno/shared";
+import { sampleLimits, sampleSongLength, type AudioMode, type SamplePlacement, type Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
@@ -13,21 +13,23 @@ import { CoverGoalRow } from "./cover-goals";
 import { useSongPeaks } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
-type Mode = Extract<AudioMode, "cover" | "cover-v2" | "remaster" | "extend" | "replace">;
+type Mode = Extract<AudioMode, "cover" | "cover-v2" | "sample" | "remaster" | "extend" | "replace">;
 
 const modeOptions: { value: Mode; label: string; description: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles" },
   { value: "cover-v2", label: "Cover V2", description: "Keep the melody and vocal line, restyle the rest" },
+  { value: "sample", label: "Sample", description: "Use a slice of audio inside a new track" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render" },
   { value: "extend", label: "Extend", description: "Continue the song from the end" },
   { value: "replace", label: "Replace Section", description: "Regenerate a time range" },
 ];
 
-const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", remaster: "plain", extend: "extend", replace: "range" };
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", sample: "range", remaster: "plain", extend: "extend", replace: "range" };
 
 const hint: Record<Mode, string> = {
   cover: "",
   "cover-v2": "",
+  sample: "",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   replace: "Drag the handles around the part you want regenerated.",
@@ -36,6 +38,7 @@ const hint: Record<Mode, string> = {
 const yue2Hint: Record<Mode, string> = {
   cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
   "cover-v2": "YuE2 cannot do Cover V2, pick an ACE-Step model or use Cover.",
+  sample: "YuE2 cannot sample, pick an ACE-Step model.",
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
   extend: "YuE2 cannot extend, pick an ACE-Step model.",
   replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
@@ -50,6 +53,37 @@ const preparing: Partial<Record<Song["status"], string>> = {
 
 export function sourceReady(song: Song | undefined, yue2 = false) {
   return !!song && song.status === "done" && (yue2 || song.hasLatent);
+}
+
+const placements: { value: SamplePlacement; label: string; hint: string }[] = [
+  { value: "loop", label: "Chop", hint: "Builds a whole new song on the slice. It repeats through the track and gets flipped into your styles with your lyrics on top, nothing else from the original comes along. Audio Influence under More Options sets how recognizable it stays." },
+  { value: "intro", label: "As-is", hint: "Opens a new song with the slice untouched, then the rest of the song is written fresh in your styles after it." },
+];
+
+function SampleRow({ sliceSeconds, placement, onPlacement }: { sliceSeconds: number; placement: SamplePlacement; onPlacement: (p: SamplePlacement) => void }) {
+  const length = useCreateStore((s) => s.duration) || sampleSongLength(sliceSeconds);
+  const info = placements.find((p) => p.value === placement) ?? placements[0]!;
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="How the sample is used" className="flex flex-wrap gap-1.5">
+        {placements.map((p) => (
+          <button
+            key={p.value}
+            type="button"
+            role="radio"
+            aria-checked={placement === p.value}
+            onClick={() => onPlacement(p.value)}
+            className={cn("h-8 rounded-full px-3 text-xs font-medium transition-colors", placement === p.value ? "bg-foreground-primary text-background-primary" : "bg-background-fog-thick text-foreground-secondary hover:text-foreground-primary")}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-foreground-tertiary">
+        {info.hint} Sampling {formatDuration(sliceSeconds)}, the new song runs {formatDuration(length)}, set Duration under More Options to change it.
+      </p>
+    </div>
+  );
 }
 
 export function AudioCard() {
@@ -71,6 +105,13 @@ export function AudioCard() {
   const mode = (modeOptions.some((m) => m.value === audio.mode) ? audio.mode : "cover") as Mode;
   const duration = song?.duration || audio.duration;
   const update = (patch: Partial<NonNullable<typeof audio>>) => set({ audio: { ...audio, ...patch } });
+  const changeMode = (next: Mode) => {
+    if (next !== "sample" || audio.mode === "sample") return update({ mode: next });
+    const whole = audio.rangeStart <= 0 && (audio.rangeEnd || duration) >= duration;
+    const end = whole ? Math.min(duration, sampleLimits.pick) : Math.min(audio.rangeEnd || duration, duration);
+    set({ audio: { ...audio, mode: next, placement: audio.placement ?? "loop", rangeEnd: end }, audioInfluence: 60 });
+  };
+  const onRange = (rangeStart: number, rangeEnd: number) => update({ rangeStart, rangeEnd });
   const failed = song?.status === "failed";
   const status = song ? preparing[song.status] : "";
   const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
@@ -109,7 +150,7 @@ export function AudioCard() {
             {failed ? song?.error || "Import failed" : status || (position !== null ? `${formatDuration(position)} / ${formatDuration(duration)}` : formatDuration(duration))}
           </p>
         </div>
-        <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={(v) => update({ mode: v })} options={options} />
+        <Select ariaLabel="Audio mode" size="sm" variant="standard" value={mode} onChange={changeMode} options={options} />
         <Button variant="tertiary" size="icon-sm" aria-label="Remove audio" onClick={() => set({ audio: null })}>
           <X size={16} strokeWidth={1.75} />
         </Button>
@@ -122,7 +163,7 @@ export function AudioCard() {
           rangeStart={Math.min(audio.rangeStart, duration)}
           rangeEnd={Math.min(audio.rangeEnd || duration, duration)}
           extendBy={audio.extendBy}
-          onRange={(rangeStart, rangeEnd) => update({ rangeStart, rangeEnd })}
+          onRange={onRange}
           onExtend={(extendBy) => update({ extendBy })}
           position={position}
           playing={current && playing}
@@ -133,6 +174,8 @@ export function AudioCard() {
       )}
       {ready && (mode === "cover" || mode === "cover-v2") && !yue2 ? (
         <CoverGoalRow />
+      ) : ready && mode === "sample" && !yue2 ? (
+        <SampleRow sliceSeconds={Math.min(audio.rangeEnd || duration, duration) - Math.min(audio.rangeStart, duration)} placement={audio.placement ?? "loop"} onPlacement={(placement) => update({ placement })} />
       ) : (
         <p className="text-xs text-foreground-tertiary">
           {ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover V2 yet, use Cover." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "The source is still being prepared, Create unlocks when it is done."}

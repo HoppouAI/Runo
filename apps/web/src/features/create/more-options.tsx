@@ -88,7 +88,8 @@ export function MoreOptionsCard() {
   const dirty = optionsDirty(s);
   const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2;
   const coverV2 = s.audio?.mode === "cover-v2";
-  const showDuration = !s.audio && !yue2;
+  const sampleLoop = s.audio?.mode === "sample" && (s.audio.placement ?? "loop") === "loop" && !yue2;
+  const showDuration = (!s.audio || s.audio.mode === "sample") && !yue2;
   const showPlanning = yue2 && !s.audio;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
@@ -108,6 +109,7 @@ export function MoreOptionsCard() {
         <SliderRow label="Weirdness" hint={yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : "How adventurous the composer gets with structure and lyrics"} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
         <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
         {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
+        {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
         {showAudio && <CoverSliderRows />}
         {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
         <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />
