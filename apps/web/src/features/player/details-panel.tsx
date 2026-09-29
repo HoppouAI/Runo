@@ -13,6 +13,7 @@ import { useIsNarrow } from "@/lib/use-mobile";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 import { StemsCard } from "@/features/stems/stems-list";
 import { guardedAttach } from "@/features/create/overwrite-guard";
+import { SyncedLyrics } from "@/features/song/synced-lyrics";
 
 const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", yue2: "YuE2" };
 
@@ -102,7 +103,7 @@ export function Details({ song }: { song: Song }) {
       <SourceCard song={song} />
       <StemsCard song={song} />
       <div className="relative">
-        <div className="pr-6 text-sm leading-normal whitespace-pre-wrap">{lyrics || "No lyrics were written for this one."}</div>
+        <SyncedLyrics song={song} className="pr-6 text-sm leading-normal" />
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
       </div>
       <div className="text-center text-xs text-foreground-tertiary">{formatRelative(song.createdAt)}</div>

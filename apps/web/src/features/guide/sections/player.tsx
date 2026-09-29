@@ -53,6 +53,9 @@ export function PlayerSection() {
               A <Strong>Cover of</Strong>, <Strong>Remaster of</Strong>, <Strong>Extended from</Strong> or <Strong>Edited from</Strong> card links to the source song with its own play button and menu.
             </>,
             <>The full lyrics with a copy button, and when the song was made.</>,
+            <>
+              <Ui>Sync lyrics to the song</Ui> under the lyrics times every line to the audio through the running engine. Synced lines light up while the song plays and clicking one jumps there. The same view is on the song page. <Strong>Lyric match</Strong> is how clearly the model lined the sung words up with your lyrics, higher is better and most songs land between 0.05 and 0.2.
+            </>,
             <>Drag the left edge to resize between 260 and 560 pixels. Double click the edge to snap back to the default width.</>,
           ]}
         />
@@ -81,6 +84,7 @@ export function PlayerSection() {
           rows={[
             { term: "MP3", body: "The playback file. Bitrate follows Settings, General, MP3 quality at the time the song was made. Download from the row, the details panel, the song page or the menu." },
             { term: "WAV", body: "Lossless 48 kHz stereo, decoded on demand from the saved engine audio through the running engine. Only in the song menu under Download. The first request takes a moment, later ones are cached." },
+            { term: "SRT and LRC", body: "The synced lyrics as subtitles (SRT, for video editors) or timed lyrics (LRC, for music players). In the song menu under Download, or the Synced lyrics button under the lyrics. If the song was never synced, it syncs first. Section tags like [Chorus] are left out." },
           ]}
         />
       </GuideSection>
