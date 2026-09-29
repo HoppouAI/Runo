@@ -12,7 +12,8 @@ import { createContext } from "./context";
 import { apiRoutes } from "./routes";
 import { mediaRoutes } from "./routes/media";
 import { authMiddleware, isRemote, sessionCookie, staffGuard } from "./auth/middleware";
-import { withShareMeta } from "./routes/share";
+import { embedRoutes } from "./routes/embed";
+import { withInviteMeta, withShareMeta } from "./embed/meta";
 
 const ctx = createContext();
 const app = new Hono();
@@ -30,6 +31,7 @@ app.use("/api/*", staffGuard);
 app.use("/media/*", guard);
 app.route("/api", apiRoutes(ctx));
 app.route("/media", mediaRoutes(ctx));
+app.route("/embed", embedRoutes(ctx));
 
 if (existsSync(config.webDist)) {
   const indexPath = resolve(config.webDist, "index.html");
@@ -40,18 +42,20 @@ if (existsSync(config.webDist)) {
     return index.html;
   };
   const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-  const page = (c: Context) => {
+  const pageHtml = (c: Context) => {
     const name = ctx.settings.server().loginName.trim();
     const html = indexHtml();
-    if (!name || ctx.auth.mode(isRemote((n) => c.req.header(n))) === "local") return c.html(html);
+    if (!name || ctx.auth.mode(isRemote((n) => c.req.header(n))) === "local") return html;
     const role = ctx.auth.fromToken(getCookie(c, sessionCookie))?.role;
-    if (role === "staff" || role === "user") return c.html(html);
-    return c.html(html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(name)}</title>`).replace(/href="\/favicon\.svg"/, `href="${letterIcon(name)}"`));
+    if (role === "staff" || role === "user") return html;
+    return html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(name)}</title>`).replace(/href="\/favicon\.svg"/, `href="${letterIcon(name)}"`);
   };
+  const page = (c: Context) => c.html(pageHtml(c));
   app.get("/", page);
   app.get("/index.html", page);
   app.use("/*", serveStatic({ root: config.webDist }));
-  app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c.req.param("token"), indexHtml())));
+  app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c, indexHtml())));
+  app.get("/invite/:code", (c) => c.html(withInviteMeta(ctx, c, pageHtml(c))));
   app.get("/*", page);
 }
 
