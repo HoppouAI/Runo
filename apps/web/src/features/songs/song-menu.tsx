@@ -51,8 +51,10 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
-  const flowEdit = useEngineStatus().data?.features?.flowEdit ?? false;
-  const remix = (mode: "cover" | "cover-v2" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "join" | "replace") => () => {
+  const features = useEngineStatus().data?.features;
+  const flowEdit = features?.flowEdit ?? false;
+  const remake = features?.remake ?? false;
+  const remix = (mode: "cover" | "cover-v2" | "cover-v3" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "join" | "replace") => () => {
     guardedAttach(song, mode);
     void navigate("/create");
   };
@@ -93,6 +95,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
           items: [
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
             { label: "Cover V2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
+            { label: "Cover V3", icon: <Wand2 />, disabled: !canRemix || !remake, onClick: remix("cover-v3") },
             { label: "Sample this song", icon: <AudioWaveform />, disabled: !canRemix, onClick: remix("sample") },
             { label: "New Render", icon: <RefreshCw />, disabled: !ready || (!song.hasLatent && !songCodes(song.requestJson)), onClick: remix("rerender") },
             {

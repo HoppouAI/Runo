@@ -14,6 +14,7 @@ export type VocalGender = z.infer<typeof VocalGender>;
 export const audioModes = [
   "cover",
   "cover-v2",
+  "cover-v3",
   "remaster",
   "extend",
   "prepend",

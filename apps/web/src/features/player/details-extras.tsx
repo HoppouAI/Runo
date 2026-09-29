@@ -40,13 +40,15 @@ export function songKnobs(song: Song): Knob[] {
   if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
   const coverV2 = request.flow_edit === true;
   if (coverV2) knobs.push({ label: "Mode", value: "Cover V2" });
+  if (request.task_type === "remake") knobs.push({ label: "Mode", value: "Cover V3" });
   const keep = num("flow_edit_n_min");
   if (coverV2 && keep !== null) {
     const retention = Math.round((keep / coverV2KeepMax) * 100);
     if (retention !== coverV2AutoRetention) knobs.push({ label: "Source Retention", value: `${retention}%` });
   }
-  if (song.kind === "cover" && !coverV2 && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
-  if (song.kind === "cover" && !coverV2) knobs.push(...coverKnobs(request, num, cover));
+  const classic = song.kind === "cover" && !coverV2 && request.task_type !== "remake";
+  if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
+  if (classic) knobs.push(...coverKnobs(request, num, cover));
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
   const reference = typeof request.reference_song_id === "string" ? request.reference_song_id : "";

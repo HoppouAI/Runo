@@ -1,6 +1,6 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { isCoverV2, type Song } from "@opensuno/shared";
+import { coverLabel, type Song } from "@opensuno/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
@@ -170,7 +170,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
               </div>
             )}
             {song.modelTier && <span className="shrink-0 font-mono text-[10px] uppercase text-foreground-primary @max-xl:hidden">{tierLabel[song.modelTier] ?? song.modelTier}</span>}
-            {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{isCoverV2(song) ? "Cover V2" : kindLabel[song.kind]}</span>}
+            {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{coverLabel(song) ?? kindLabel[song.kind]}</span>}
           </div>
           <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
             {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (statusLine(song, eta) ?? (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status])}

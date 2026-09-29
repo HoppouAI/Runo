@@ -102,9 +102,9 @@ function KeyRow({ value, onChange }: { value: string; onChange: (v: string) => v
   );
 }
 
-function DurationRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function DurationRow({ value, onChange, hint }: { value: number; onChange: (v: number) => void; hint: string }) {
   return (
-    <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics" onReset={value === 0 ? undefined : () => onChange(0)}>
+    <Row label="Duration" hint={hint} onReset={value === 0 ? undefined : () => onChange(0)}>
       <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={11} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
       <EditableValue
         label="Duration"
@@ -132,7 +132,8 @@ export function MoreOptionsCard() {
   const coverV2 = s.audio?.mode === "cover-v2";
   const sampling = s.audio?.mode === "sample" && !yue2;
   const sampleLoop = sampling && (s.audio?.placement ?? "loop") === "loop";
-  const showDuration = (!s.audio || s.audio.mode === "sample") && !yue2;
+  const coverV3 = s.audio?.mode === "cover-v3";
+  const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3) && !yue2;
   const showPlanning = yue2 && !s.audio;
   const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
@@ -155,7 +156,7 @@ export function MoreOptionsCard() {
         {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
         {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
         {showAudio && <CoverSliderRows />}
-        {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
+        {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={coverV3 ? "How long the new song runs. Auto matches the original, stretched or shortened to fit how many words your lyrics have" : "How long the song should be. Auto lets the composer decide from the lyrics"} />}
         {showMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} />}
         {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
         {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}

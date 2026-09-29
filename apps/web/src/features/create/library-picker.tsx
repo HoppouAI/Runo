@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { isCoverV2, type Song } from "@opensuno/shared";
+import { coverLabel, type Song } from "@opensuno/shared";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
@@ -39,7 +39,7 @@ export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song 
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-center gap-2">
                 <span className="truncate text-sm font-medium">{song.title}</span>
-                {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{isCoverV2(song) ? "Cover V2" : kindLabel[song.kind]}</span>}
+                {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{coverLabel(song) ?? kindLabel[song.kind]}</span>}
               </span>
               <span className="truncate text-xs text-foreground-tertiary">{song.caption || "No style"}</span>
             </span>
