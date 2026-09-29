@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { bakedLoraClash, CreateRequest, tierInfo, type Song } from "@opensuno/shared";
+import { bakedLoraClash, CreateRequest, songCodes, tierInfo, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
@@ -74,7 +74,7 @@ export function createRoutes(ctx: AppContext) {
         partner = req.audio.joinSongId ? ctx.songs.get(req.audio.joinSongId) : null;
         if (!partner || partner.status !== "done") return badRequest("Pick a finished song to join on");
         if (!hasSongAudio(source.id) || !hasSongAudio(partner.id)) return badRequest("One of the songs has no audio file to join");
-      } else if (req.audio.mode !== "rerender") {
+      } else if (req.audio.mode !== "rerender" || !songCodes(source.requestJson)) {
         const latent = await readLatent(source.id);
         if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
         parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };

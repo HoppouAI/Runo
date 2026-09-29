@@ -221,11 +221,12 @@ export function AudioCard() {
   const status = song ? preparing[song.status] : "";
   const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
   const composed = !!song && !!songCodes(song.requestJson);
+  const renderable = composed || !!song?.hasLatent;
   const options = yue2
     ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" }))
-    : modeOptions.map((m) => (m.value === "cover-v2" && !flowEdit ? { ...m, disabled: true, description: "Needs a newer engine build" } : m.value === "rerender" && !composed ? { ...m, disabled: true, description: "Only songs the composer wrote" } : m));
+    : modeOptions.map((m) => (m.value === "cover-v2" && !flowEdit ? { ...m, disabled: true, description: "Needs a newer engine build" } : m.value === "rerender" && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
-  const note = ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover V2 yet, use Cover." : mode === "rerender" && !composed ? "This song has no saved composition, only songs the composer wrote can be rendered again." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
+  const note = ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover V2 yet, use Cover." : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null });
 
   const onPlay = () => {
