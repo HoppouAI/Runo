@@ -26,7 +26,7 @@ export function StylesCard() {
   const enhance = useEnhanceStyles();
   const attached = useSong(audio?.songId ?? null).data?.song;
   const goal = coverGoalOf(audio);
-  const isCover = audio?.mode === "cover" || audio?.mode === "cover-v2";
+  const isCover = audio?.mode === "cover" || audio?.mode === "cover-v2" || audio?.mode === "cover-v3";
   const placeholder = isCover ? coverGoalFor(goal).placeholder : "dreamy synthpop, warm analog bass, breathy female vocals";
   const chips = [...styleSuggestions.slice(seed % styleSuggestions.length), ...styleSuggestions.slice(0, seed % styleSuggestions.length)];
 

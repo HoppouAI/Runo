@@ -58,6 +58,14 @@ export function isCoverV2(song: Pick<Song, "kind" | "requestJson">) {
   return song.kind === "cover" && /"flow_edit"\s*:\s*true/.test(song.requestJson);
 }
 
+export function isCoverV3(song: Pick<Song, "taskType">) {
+  return song.taskType === "remake";
+}
+
+export function coverLabel(song: Pick<Song, "kind" | "requestJson" | "taskType">) {
+  return isCoverV3(song) ? "Cover V3" : isCoverV2(song) ? "Cover V2" : null;
+}
+
 export const SongPatch = z
   .object({
     title: z.string().min(1).max(120),

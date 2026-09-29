@@ -14,7 +14,7 @@ export function SoundReferencePill() {
   const set = useCreateStore((s) => s.set);
   const source = useSong(audio?.songId ?? null).data?.song;
   const [open, setOpen] = useState(false);
-  const canUseSource = (audio?.mode === "cover" || audio?.mode === "cover-v2") && !!source?.hasLatent;
+  const canUseSource = (audio?.mode === "cover" || audio?.mode === "cover-v2" || audio?.mode === "cover-v3") && !!source?.hasLatent;
   const pick = (song: { id: string; title: string; artSeed: string }) => set({ reference: { songId: song.id, title: song.title, artSeed: song.artSeed }, voiceId: null });
   return (
     <>
