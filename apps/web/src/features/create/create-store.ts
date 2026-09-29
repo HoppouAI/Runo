@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CreateMode, type LoraPick, type SamplePlacement, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 
-export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; placement?: SamplePlacement; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number; joinSongId?: string | null; joinTitle?: string; bridge?: number } | null;
+export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; placement?: SamplePlacement; order?: CoverV3Order; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number; joinSongId?: string | null; joinTitle?: string; bridge?: number } | null;
 
 export type SoundReference = { songId: string; title: string; artSeed: string } | null;
 

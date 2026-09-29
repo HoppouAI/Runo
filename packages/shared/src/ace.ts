@@ -90,6 +90,7 @@ export const AceRequest = z.object({
   flow_edit_source_caption: z.string().optional(),
   flow_edit_source_lyrics: z.string().optional(),
   source_lyrics: z.string().optional(),
+  remake_before: z.boolean().optional(),
   flow_edit_n_min: z.number().min(0).max(1).optional(),
   flow_edit_n_max: z.number().min(0).max(1).optional(),
   flow_edit_n_avg: z.number().int().min(1).max(8).optional(),

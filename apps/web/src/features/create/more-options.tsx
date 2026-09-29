@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, keyRoots, yue2CotInfo, yue2Steps, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { bpmLimits, keyRoots, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -23,6 +23,10 @@ const sampleUses: { value: SamplePlacement; label: string }[] = [
   { value: "intro", label: "As-is" },
 ];
 
+const coverOrders: { value: CoverV3Order; label: string }[] = [
+  { value: "after", label: "After" },
+  { value: "before", label: "Before" },
+];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
 const renderOptions = [
@@ -166,13 +170,14 @@ export function MoreOptionsCard() {
         {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
         {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
         {showAudio && <CoverSliderRows />}
-        {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={coverV3 ? "How long the new song runs. Auto matches the original, stretched or shortened to fit how many words your lyrics have, plus a few extra seconds so the intro has room. Add more if it starts singing too soon" : "How long the song should be. Auto lets the composer decide from the lyrics"} />}
+        {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />}
         {showMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} />}
         {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
         {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}
         {composes && <ExcludeRow value={s.excludeStyles} onChange={(v) => s.set({ excludeStyles: v })} />}
         <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />
         {showAudio && <CoverToggleRows />}
+        {coverV3 && s.audio && <ChoiceRow label="New Song Goes" hint="Where the new song sits next to the original while the model listens. After writes it as if it follows the original. Before writes it as if it leads into the original, the same trick as Add Intro" value={s.audio.order ?? "after"} options={coverOrders} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, order: v } })} />}
         {sampling && s.audio && <ChoiceRow label="Sample Use" hint="Chop loops the slice through the whole new song and flips it into your styles. As-is opens the new song with the slice untouched and writes the rest fresh" value={s.audio.placement ?? "loop"} options={sampleUses} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, placement: v } })} />}
         {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
         {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
