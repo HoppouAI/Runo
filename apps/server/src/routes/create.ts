@@ -69,7 +69,7 @@ export function createRoutes(ctx: AppContext) {
       if (!source || source.status !== "done") return badRequest("The source song is not ready");
       if (yue2) {
         if (!hasSongAudio(source.id)) return badRequest("The source song has no audio file to transcribe");
-      } else {
+      } else if (req.audio.mode !== "rerender") {
         const latent = await readLatent(source.id);
         if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
         parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };

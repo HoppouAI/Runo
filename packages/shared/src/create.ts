@@ -29,6 +29,7 @@ export const audioModes = [
   "edit-vocals",
   "edit-instruments",
   "sample",
+  "rerender",
 ] as const;
 export const AudioMode = z.enum(audioModes);
 export type AudioMode = z.infer<typeof AudioMode>;
@@ -38,6 +39,15 @@ export const SamplePlacement = z.enum(samplePlacements);
 export type SamplePlacement = z.infer<typeof SamplePlacement>;
 export const sampleLimits = { min: 1, pick: 60, song: 120 } as const;
 export const sampleSongLength = (slice: number) => Math.min(600, Math.max(sampleLimits.song, Math.round(slice + 60)));
+
+export function songCodes(requestJson: string) {
+  try {
+    const codes = (JSON.parse(requestJson) as { audio_codes?: unknown }).audio_codes;
+    return typeof codes === "string" ? codes.trim() : "";
+  } catch {
+    return "";
+  }
+}
 
 export const coverGoals = ["restyle", "instruments", "vocals", "lyrics"] as const;
 export const CoverGoal = z.enum(coverGoals);
