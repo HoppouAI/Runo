@@ -53,6 +53,7 @@ export const paths = {
   wavCache: resolve(config.dataDir, "cache", "wav"),
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   abcCache: resolve(config.dataDir, "cache", "abc"),
+  lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
   engine: resolve(env.OPENSUNO_ENGINE ?? resolve(config.binDir, "acestep")),
