@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
-import { Solver } from "./ace";
+import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
@@ -13,6 +13,8 @@ export const Yue2Settings = z.object({
 });
 export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
+const CustomTimesteps = z.string().max(400).refine((v) => !v.trim() || timestepsPattern.test(v), "Write the schedule as numbers separated by commas, like 0.97, 0.76, 0.5, 0.28, 0");
+
 export const AdvancedOverrides = z.object({
   steps: z.number().int().min(0).max(200).default(0),
   guidance: z.number().min(0).max(15).default(0),
@@ -24,6 +26,12 @@ export const AdvancedOverrides = z.object({
   useCotCaption: z.boolean().default(true),
   coverKey: z.boolean().default(false),
   coverTempo: z.boolean().default(false),
+  dcwMode: DcwMode.default("off"),
+  dcwScaler: z.number().min(0).max(1).default(0.1),
+  dcwHighScaler: z.number().min(0).max(1).default(0.1),
+  customTimesteps: CustomTimesteps.default(""),
+  latentShift: z.number().min(-2).max(2).default(0),
+  latentRescale: z.number().min(0.25).max(2).default(1),
 });
 export type AdvancedOverrides = z.infer<typeof AdvancedOverrides>;
 
@@ -141,6 +149,12 @@ export const SettingsPatch = z.object({
       useCotCaption: z.boolean(),
       coverKey: z.boolean(),
       coverTempo: z.boolean(),
+      dcwMode: DcwMode,
+      dcwScaler: z.number().min(0).max(1),
+      dcwHighScaler: z.number().min(0).max(1),
+      customTimesteps: CustomTimesteps,
+      latentShift: z.number().min(-2).max(2),
+      latentRescale: z.number().min(0.25).max(2),
     })
     .partial(),
   yue2: z
