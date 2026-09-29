@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverRanges, coverV2AutoRetention, coverV2KeepMax, loraDisplayName, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
+import { autoMelody, coverRanges, coverV2AutoRetention, coverV2KeepMax, coverV3Influence, loraDisplayName, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -41,6 +41,7 @@ export function songKnobs(song: Song): Knob[] {
   const coverV2 = request.flow_edit === true;
   if (coverV2) knobs.push({ label: "Mode", value: "Cover V2" });
   if (request.task_type === "remake") knobs.push({ label: "Mode", value: "Cover V3" }, { label: "New Song Goes", value: request.remake_before === true ? "Before" : "After" });
+  if (request.task_type === "remake" && cover !== null && cover < 1) knobs.push({ label: "Audio Influence", value: `${coverV3Influence(cover)}%`, dial: true });
   const keep = num("flow_edit_n_min");
   if (coverV2 && keep !== null) {
     const retention = Math.round((keep / coverV2KeepMax) * 100);
