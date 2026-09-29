@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, loraScaleMax, type AudioMode, type CoverGoal, type CoverOptions, type CreateMode, type LoraPick, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CreateMode, type LoraPick, type SamplePlacement, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 
-export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
+export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; placement?: SamplePlacement; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number } | null;
 
 export type SoundReference = { songId: string; title: string; artSeed: string } | null;
 
@@ -107,13 +107,15 @@ export const useCreateStore = create<CreateState>()(
           lora: loraFromSong(song),
         }),
       attachAudio: (song, mode) =>
-        set({
-          audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60 },
-          mode: "advanced",
-          styles: song.caption,
-          lyrics: song.instrumental ? "" : song.lyrics,
-          instrumental: song.instrumental,
-        }),
+        mode === "sample"
+          ? set({ audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60 })
+          : set({
+              audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60 },
+              mode: "advanced",
+              styles: song.caption,
+              lyrics: song.instrumental ? "" : song.lyrics,
+              instrumental: song.instrumental,
+            }),
       resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null, clips: null, seed: -1, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),

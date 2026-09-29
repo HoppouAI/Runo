@@ -49,6 +49,7 @@ const kindLabel: Partial<Record<Song["kind"], string>> = {
   stem: "Stem",
   layer: "Layer",
   upload: "Upload",
+  sample: "Sample",
 };
 
 const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", yue2: "yue2" };
