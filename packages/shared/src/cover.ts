@@ -38,12 +38,19 @@ function sungWords(lyrics: string) {
     .filter(Boolean).length;
 }
 
-export function coverV3Length(sourceDuration: number, sourceLyrics: string, lyrics: string) {
+const clampV3 = (seconds: number) => Math.round(Math.min(coverV3Limits.max, Math.max(coverV3Limits.min, seconds)));
+
+export function coverV3Range(sourceDuration: number, sourceLyrics: string, lyrics: string) {
   const from = sungWords(sourceLyrics);
   const to = sungWords(lyrics);
   const ratio = from > 0 && to > 0 ? Math.min(2, Math.max(0.5, to / from)) : 1;
   const base = sourceDuration * ratio;
-  return Math.round(Math.min(coverV3Limits.max, Math.max(coverV3Limits.min, base + Math.max(10, base * 0.08))));
+  return { auto: clampV3(base + Math.max(10, base * 0.08)), min: clampV3(base + 5), max: clampV3(base * 1.15 + 12) };
+}
+
+export function coverV3TakeLength(range: { min: number; max: number }, seed: number) {
+  const unit = seed >= 0 ? (Math.imul(seed, 2654435761) >>> 0) / 4294967296 : Math.random();
+  return Math.round(range.min + (range.max - range.min) * unit);
 }
 
 export function melodyToPercent(noise: number) {
