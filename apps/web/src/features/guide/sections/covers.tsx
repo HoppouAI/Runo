@@ -36,11 +36,13 @@ export function CoversSection() {
             ["Cover V2", "Edits the original recording toward your Styles and Lyrics instead of rebuilding it, so the melody, vocal line and timing stay put. Style Influence sets how hard it pushes, Source Retention around 50 keeps the melody and vocal line, Audio Influence and Fine Detail do not apply.", "Same as source", "Parodies and remixes where the tune has to stay exact but the sound and words change."],
             ["Remaster", "Same song, cleaner render. Feeds the untouched source detail to the model and uses the source as its own timbre reference.", "Same as source", "Fixing a rough take, upgrading an old generation to a better model."],
             ["Extend", "Continues the song after its end. Drag the marker on the waveform to choose how much to add, 10 seconds to 5 minutes.", "Source plus the extension", "Songs that stopped early, adding an outro or another verse."],
+            ["Add Intro", "Writes a new opening before the song starts. Drag the marker to choose how long, 10 seconds to 5 minutes.", "Source plus the intro", "Songs that start too abruptly, adding a build up or a spoken intro."],
+            ["New Render", "Takes the melody, lyrics and structure the composer wrote for a song and renders them again. Pick another model, seed, LoRA or Styles and the song stays the same song. Only works on songs the composer wrote, not uploads or covers.", "Same as source", "Hearing one composition on Quality or Studio, or through a LoRA, without rolling the dice on the writing again."],
             ["Replace Section", "Regenerates only the range between the two handles and keeps the rest untouched.", "Same as source", "A weak intro, a flubbed line, a section that needs different lyrics."],
           ]}
         />
         <P>
-          Remaster, Extend and Replace reuse the source's Styles and Lyrics when you leave the boxes empty. Cover reuses the lyrics but expects a new Styles prompt, that is the whole point. To sing new words in an extended or replaced part, paste the full lyrics with the new section added, the engine reads the whole text and lines it up with the audio.
+          Remaster, Extend, Add Intro, New Render and Replace reuse the source's Styles and Lyrics when you leave the boxes empty. Cover reuses the lyrics but expects a new Styles prompt, that is the whole point. To sing new words in an extended or replaced part, paste the full lyrics with the new section added, the engine reads the whole text and lines it up with the audio.
         </P>
       </GuideSection>
 
@@ -175,7 +177,7 @@ export function CoversSection() {
             <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
             <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
             <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
-            <>Cover V2, Remaster, Extend, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
+            <>Cover V2, New Render, Remaster, Extend, Add Intro, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
           ]}
         />
       </GuideSection>
