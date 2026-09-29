@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { bakedLoraClash, tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/shared";
+import { bakedLoraClash, joinLimits, tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -50,7 +50,7 @@ export function CreateForm() {
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
-  const audioBlocked = !!s.audio && !sourceReady(source.data?.song, yue2);
+  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (s.audio.mode === "join" && !s.audio.joinSongId));
   const canCreate = hasText && !audioBlocked;
   const engineMissing = yue2 ? !installed.includes("yue2") : engine.data?.state === "missing";
   const dirty = isDirty(s);
@@ -89,7 +89,7 @@ export function CreateForm() {
       yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio
-        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop" }
+        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault }
         : null,
     };
     create.mutate(body, {

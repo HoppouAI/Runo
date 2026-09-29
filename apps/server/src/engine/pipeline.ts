@@ -16,7 +16,7 @@ import { toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { sepEngineRequest, type SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2 } from "./yue2/run";
-import { sampleSourceLatent, transformSourceLatent } from "./transform";
+import { sourcePrep } from "./transform";
 
 export type QueuedJob = {
   job: Job;
@@ -219,20 +219,13 @@ export class Pipeline {
     for (const songId of songIds) this.setSongStatus(songId, "queued");
     let parts = item.parts;
     const sourceId = item.request.audio?.source.songId;
-    if (plan.transform && parts?.srcLatents && sourceId) {
-      this.progress.phase(jobId, "encode", "Changing the key and tempo of the source");
-      const srcLatents = await transformSourceLatent(client, sourceId, plan.transform, signal, (s) => this.progress.engine(jobId, s));
-      parts = { ...parts, srcLatents };
-      const duration = latentDuration(srcLatents.length);
-      requests = requests.map((r) => ({ ...r, duration }));
-      item.seconds = duration;
-    }
-    if (plan.sample && sourceId) {
-      this.progress.phase(jobId, "encode", "Cutting the sample");
-      const srcLatents = await sampleSourceLatent(client, sourceId, plan.sample, signal, (s) => this.progress.engine(jobId, s));
+    const prep = sourcePrep(client, plan, parts?.srcLatents ? sourceId : undefined, sourceId, signal, (s) => this.progress.engine(jobId, s));
+    if (prep) {
+      this.progress.phase(jobId, "encode", prep[0]);
+      const srcLatents = await prep[1]();
       parts = { ...(parts ?? {}), srcLatents };
       const duration = latentDuration(srcLatents.length);
-      requests = requests.map((r) => ({ ...r, duration, ...(r.task_type === "repaint" ? { repainting_end: duration } : {}) }));
+      requests = requests.map((r) => ({ ...r, duration, ...(plan.sample && r.task_type === "repaint" ? { repainting_end: duration } : {}) }));
       item.seconds = duration;
     }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);

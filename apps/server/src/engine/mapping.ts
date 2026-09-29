@@ -1,4 +1,4 @@
-import { autoMelody, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -75,7 +75,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
   if (a.latentRescale !== 1) base.latent_rescale = a.latentRescale;
 }
 
-export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null): Plan {
+export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierInfo[tier];
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
@@ -118,10 +118,10 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     instrumental: req.instrumental,
   };
   if (!req.audio || !source) return applyLora(plan, req, lora);
-  return applyLora(applyAudioMode(plan, req, source, settings), req, lora);
+  return applyLora(applyAudioMode(plan, req, source, settings, partner), req, lora);
 }
 
-function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings): Plan {
+function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings, partner: Song | null): Plan {
   const audio = req.audio as NonNullable<CreateRequest["audio"]>;
   const base = plan.base;
   const keepSourceText = () => {
@@ -182,6 +182,18 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.duration = source.duration;
       keepSourceText();
       return { ...plan, kind: "song", taskType: "text2music", needsLm: false, title: plan.title || `${source.title} (New Render)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
+    case "join": {
+      if (!partner) throw new PlanError("Pick the song that comes next");
+      const bridge = round4(audio.bridge);
+      const seam = source.duration;
+      keepSourceText();
+      if (!req.lyrics.trim() || req.instrumental) base.lyrics = req.instrumental ? "[Instrumental]" : joinLyrics(source.lyrics, partner.lyrics);
+      base.task_type = "repaint";
+      base.repainting_start = round4(Math.max(0, seam - joinLimits.blend));
+      base.repainting_end = round4(seam + bridge + joinLimits.blend);
+      base.duration = round4(seam + bridge + partner.duration);
+      return { ...plan, kind: "extend", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} + ${partner.title}`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", join: { first: source.id, second: partner.id, bridge } };
     }
     case "prepend": {
       const extendBy = audio.extendBy || settings.extendSeconds;

@@ -46,6 +46,12 @@ export function toWav48k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
+export function joinToWav48k(first: string, second: string, gap: number) {
+  const norm = "aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo";
+  const graph = `[0:a]${norm},apad=pad_dur=${gap.toFixed(3)}[a];[1:a]${norm}[b];[a][b]concat=n=2:v=0:a=1[out]`;
+  return run(["-i", first, "-i", second, "-filter_complex", graph, "-map", "[out]", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
+}
+
 export function toWav16k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "1", "-ar", "16000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
