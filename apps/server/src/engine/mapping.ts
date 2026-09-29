@@ -1,4 +1,4 @@
-import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -170,6 +170,31 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.duration = source.duration;
       keepSourceText();
       return { ...plan, kind: "replace", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Edit)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    case "sample": {
+      const start = Math.max(0, Math.min(audio.rangeStart, source.duration));
+      const end = Math.min(audio.rangeEnd || source.duration, source.duration);
+      const slice = end - start;
+      if (slice < sampleLimits.min) throw new PlanError("Pick at least a second of the song to sample");
+      const length = req.duration > 0 ? req.duration : sampleSongLength(slice);
+      if (length < slice + 5) throw new PlanError("Make the song at least a few seconds longer than the sample");
+      if (!req.instrumental && !base.lyrics) throw new PlanError("Write lyrics for the new song, or turn on Instrumental");
+      const loop = audio.placement === "loop";
+      base.duration = length;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      if (loop) {
+        base.task_type = "cover";
+        applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+      } else {
+        base.task_type = "repaint";
+        base.repainting_start = round4(slice);
+        base.repainting_end = length;
+      }
+      const taskType = base.task_type;
+      const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
+      return { ...plan, kind: "sample", taskType, needsLm: false, title: plan.title || `${source.title} (Sample)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", sample: { start: round4(start), end: round4(end), length, loop }, meta };
+    }
     case "stems":
       throw new PlanError("Stems come from Extract Stems in the song menu now");
     case "add-stem": {

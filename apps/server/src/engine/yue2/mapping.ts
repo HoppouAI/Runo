@@ -6,6 +6,7 @@ const modeLabels: Record<string, string> = {
   "cover-v2": "Cover V2",
   remaster: "Remaster",
   extend: "Extend",
+  sample: "Sample",
   replace: "Replace Section",
   stems: "stems",
   "add-stem": "adding a part",
