@@ -1,0 +1,78 @@
+import { existsSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { LyricSync, type Song } from "@opensuno/shared";
+import { paths } from "../config";
+import type { EngineSupervisor } from "../engine/supervisor";
+import { readLatent } from "./files";
+
+type AlignResult = { ok: boolean; error: string; lrc: string; dit_score: number; lm_score: number; lines: { text: string; start: number; end: number }[] };
+
+export class LyricSyncError extends Error {}
+
+const pending = new Map<string, Promise<LyricSync>>();
+
+export function lyricSyncPath(id: string) {
+  return resolve(paths.lyricsCache, `${id}.json`);
+}
+
+export async function readLyricSync(id: string): Promise<LyricSync | null> {
+  const file = lyricSyncPath(id);
+  if (!existsSync(file)) return null;
+  try {
+    return LyricSync.parse(JSON.parse(await readFile(file, "utf8")));
+  } catch {
+    return null;
+  }
+}
+
+export async function removeLyricSync(id: string) {
+  await rm(lyricSyncPath(id), { force: true });
+}
+
+export function syncSongLyrics(engine: EngineSupervisor, song: Song): Promise<LyricSync> {
+  const inflight = pending.get(song.id);
+  if (inflight) return inflight;
+  const task = runAlign(engine, song).finally(() => pending.delete(song.id));
+  pending.set(song.id, task);
+  return task;
+}
+
+function alignRequest(song: Song) {
+  let request: Record<string, unknown> = {};
+  try {
+    request = JSON.parse(song.requestJson || "{}") as Record<string, unknown>;
+  } catch {
+    request = {};
+  }
+  const lyrics = typeof request.lyrics === "string" && request.lyrics.trim() ? request.lyrics : song.lyrics;
+  const caption = typeof request.caption === "string" && request.caption.trim() ? request.caption : song.caption;
+  return { ...request, lyrics, caption, vocal_language: request.vocal_language || song.vocalLanguage || "", task_type: "text2music" };
+}
+
+async function runAlign(engine: EngineSupervisor, song: Song): Promise<LyricSync> {
+  const cached = await readLyricSync(song.id);
+  if (cached) return cached;
+  if (song.instrumental || !song.lyrics.trim() || song.lyrics.trim() === "[Instrumental]") throw new LyricSyncError("This song has no lyrics to sync");
+  const latent = await readLatent(song.id);
+  if (!latent) throw new LyricSyncError("This song has no saved latents, so its lyrics cannot be synced");
+  if (!engine.isReady()) {
+    await engine.start();
+    if (!engine.isReady()) throw new LyricSyncError(engine.status().message || "The engine is not running");
+  }
+  engine.setBusy(true);
+  try {
+    const client = engine.client;
+    const jobId = await client.submitAlign(latent, alignRequest(song));
+    const status = await client.wait(jobId);
+    if (status !== "done") throw new LyricSyncError("The engine could not sync these lyrics, check the engine log");
+    const res = await client.resultJson<AlignResult>(jobId);
+    if (!res.ok || !res.lines.length) throw new LyricSyncError(res.error ? `The lyrics could not be synced (${res.error})` : "The lyrics could not be synced");
+    const sync: LyricSync = { lines: res.lines, lrc: res.lrc, ditScore: res.dit_score, lmScore: res.lm_score };
+    await mkdir(paths.lyricsCache, { recursive: true });
+    await writeFile(lyricSyncPath(song.id), JSON.stringify(sync));
+    return sync;
+  } finally {
+    engine.setBusy(false);
+  }
+}

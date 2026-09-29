@@ -68,6 +68,14 @@ export class AceClient {
     return this.submitForm("/vae", this.withVae(request), parts);
   }
 
+  async submitAlign(latent: Buffer, request: unknown) {
+    const form = new FormData();
+    form.append("request", JSON.stringify(request));
+    form.append("src_latents", new Blob([new Uint8Array(latent)]), "src.vae");
+    const res = await fetch(`${this.baseUrl}/align`, { method: "POST", body: form });
+    return this.readJobId(res);
+  }
+
   async submitSeparate(audio: Buffer, request: unknown) {
     const form = new FormData();
     form.append("request", JSON.stringify(request));

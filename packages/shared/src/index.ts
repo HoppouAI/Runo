@@ -20,3 +20,4 @@ export * from "./staff";
 export * from "./share";
 export * from "./stems";
 export * from "./archive";
+export * from "./lyric-sync";
