@@ -30,6 +30,7 @@ export type Plan = {
   join?: JoinCut;
   extras?: PlanExtras;
   meta?: SongMeta;
+  lengthPick?: { min: number; max: number };
 };
 
 export type SongMeta = { bpm: number; keyscale: string; timesignature: string };

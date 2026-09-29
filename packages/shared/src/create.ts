@@ -39,6 +39,10 @@ export type AudioMode = z.infer<typeof AudioMode>;
 export const samplePlacements = ["loop", "intro"] as const;
 export const SamplePlacement = z.enum(samplePlacements);
 export type SamplePlacement = z.infer<typeof SamplePlacement>;
+export const coverV3Orders = ["after", "before"] as const;
+export const CoverV3Order = z.enum(coverV3Orders);
+export type CoverV3Order = z.infer<typeof CoverV3Order>;
+
 export const sampleLimits = { min: 1, pick: 60, song: 120 } as const;
 export const sampleSongLength = (slice: number) => Math.min(600, Math.max(sampleLimits.song, Math.round(slice + 60)));
 
@@ -78,6 +82,7 @@ export const AudioCondition = z.object({
   fadeSeconds: z.number().min(0.1).max(60).default(3),
   tracks: z.array(StemTrack).default([]),
   placement: SamplePlacement.default("loop"),
+  order: CoverV3Order.default("after"),
   joinSongId: z.string().nullable().default(null),
   bridge: z.number().min(0).max(joinLimits.bridge).default(joinLimits.bridgeDefault),
 });
