@@ -7,7 +7,7 @@ import { useSong } from "@/features/songs/use-songs";
 import { SongMenu } from "@/features/songs/song-menu";
 import { usePlayer } from "./player-store";
 
-type Knob = { label: string; value: string; songId?: string };
+type Knob = { label: string; value: string; songId?: string; dial?: boolean };
 
 const sourceLabel: Partial<Record<Song["kind"], string>> = {
   cover: "Cover of",
@@ -36,18 +36,18 @@ export function songKnobs(song: Song): Knob[] {
   const temp = num("lm_temperature");
   const cfg = num("lm_cfg_scale");
   const cover = num("audio_cover_strength");
-  if (temp !== null && Math.abs(temp - 0.85) > 0.001) knobs.push({ label: "Weirdness", value: pct((temp - 0.5) / 0.7) });
-  if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3) });
+  if (temp !== null && Math.abs(temp - 0.85) > 0.001) knobs.push({ label: "Weirdness", value: pct((temp - 0.5) / 0.7), dial: true });
+  if (cfg !== null && Math.abs(cfg - 2.5) > 0.001) knobs.push({ label: "Style Influence", value: pct((cfg - 1) / 3), dial: true });
   const coverV2 = request.flow_edit === true;
   if (coverV2) knobs.push({ label: "Mode", value: "Cover V2" });
-  if (request.task_type === "remake") knobs.push({ label: "Mode", value: "Cover V3" });
+  if (request.task_type === "remake") knobs.push({ label: "Mode", value: "Cover V3" }, { label: "New Song Goes", value: request.remake_before === true ? "Before" : "After" });
   const keep = num("flow_edit_n_min");
   if (coverV2 && keep !== null) {
     const retention = Math.round((keep / coverV2KeepMax) * 100);
-    if (retention !== coverV2AutoRetention) knobs.push({ label: "Source Retention", value: `${retention}%` });
+    if (retention !== coverV2AutoRetention) knobs.push({ label: "Source Retention", value: `${retention}%`, dial: true });
   }
   const classic = song.kind === "cover" && !coverV2 && request.task_type !== "remake";
-  if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span) });
+  if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span), dial: true });
   if (classic) knobs.push(...coverKnobs(request, num, cover));
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
@@ -62,13 +62,13 @@ function coverKnobs(request: Record<string, unknown>, num: (key: string) => numb
   const noise = num("cover_noise_strength");
   if (noise !== null && cover !== null) {
     const influence = Math.min(100, Math.max(0, ((cover - coverRanges.context.min) / coverRanges.context.span) * 100));
-    if (Math.abs(noise - autoMelody(influence)) > 0.005) knobs.push({ label: "Source Retention", value: `${melodyToPercent(noise)}%` });
+    if (Math.abs(noise - autoMelody(influence)) > 0.005) knobs.push({ label: "Source Retention", value: `${melodyToPercent(noise)}%`, dial: true });
   }
   if (request.task_type === "cover-nofsq") knobs.push({ label: "Fine Detail", value: "on" });
   const pitch = num("pitch_shift");
   if (pitch) knobs.push({ label: "Key", value: `${pitch > 0 ? "+" : ""}${pitch} semitones` });
   const tempo = num("tempo_scale");
-  if (tempo) knobs.push({ label: "Tempo", value: `${Math.round(tempo * 100)}%` });
+  if (tempo) knobs.push({ label: "Tempo", value: `${Math.round(tempo * 100)}%`, dial: true });
   return knobs;
 }
 
@@ -78,8 +78,8 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   const temp = typeof sampling?.temperature === "number" ? sampling.temperature : null;
   const cfg = num("cfg_scale");
   const cot = typeof request.cot === "string" && request.cot in yue2CotInfo ? yue2CotInfo[request.cot as Yue2Cot].label : "";
-  if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3) });
-  if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6) });
+  if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
+  if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6), dial: true });
   if (cot) knobs.push({ label: "Planning", value: cot });
   const steps = num("ode_steps");
   if (steps) knobs.push({ label: "Render steps", value: String(steps) });
@@ -99,14 +99,25 @@ function SongTitle({ id, fallback }: { id: string; fallback: string }) {
   );
 }
 
+function KnobRow({ knob }: { knob: Knob }) {
+  return (
+    <div className="flex items-baseline gap-1.5 text-xs leading-4">
+      <span className="font-medium text-foreground-primary">{knob.label}</span>
+      {knob.songId ? <SongTitle id={knob.songId} fallback={knob.value} /> : <span className="text-foreground-tertiary tabular-nums">{knob.value}</span>}
+    </div>
+  );
+}
+
 export function KnobRows({ knobs }: { knobs: Knob[] }) {
   if (knobs.length === 0) return null;
+  const groups = [knobs.filter((k) => k.dial), knobs.filter((k) => !k.dial)].filter((g) => g.length > 0);
   return (
-    <div className="mt-3 flex flex-col gap-1 border-t border-border-primary pt-3">
-      {knobs.map((k) => (
-        <div key={k.label} className="flex items-baseline gap-1.5 text-xs leading-4">
-          <span className="font-medium text-foreground-primary">{k.label}</span>
-          {k.songId ? <SongTitle id={k.songId} fallback={k.value} /> : <span className="text-foreground-tertiary tabular-nums">{k.value}</span>}
+    <div className="mt-3 flex flex-col gap-3 border-t border-border-primary pt-3">
+      {groups.map((group, i) => (
+        <div key={i} className="flex flex-col gap-1">
+          {group.map((k) => (
+            <KnobRow key={k.label} knob={k} />
+          ))}
         </div>
       ))}
     </div>
