@@ -12,13 +12,17 @@ function avatarUrl(row: Row) {
 }
 
 function toUser(row: Row): User {
+  const guest = !str(row.discord_id) && !!str(row.guest_key_hash);
   return User.parse({
     id: str(row.id),
     username: str(row.username),
-    displayName: str(row.display_name) || str(row.username),
+    displayName: (guest && str(row.nickname)) || str(row.display_name) || str(row.username),
     avatarUrl: avatarUrl(row),
     role: str(row.role),
     discordLinked: !!str(row.discord_id),
+    nickname: str(row.nickname),
+    guest,
+    inviteId: str(row.invite_id) || null,
     createdAt: str(row.created_at),
     lastSeenAt: row.last_seen_at == null ? null : str(row.last_seen_at),
   });
@@ -54,6 +58,37 @@ export class UsersRepo {
       .prepare("UPDATE users SET discord_id = $discordId, username = $username, display_name = $displayName, avatar = $avatar WHERE id = $id")
       .run({ id, discordId: profile.id, username: profile.username, displayName: profile.globalName, avatar: profile.avatar });
     return this.get(id) as User;
+  }
+
+  createGuest(nickname: string, inviteId: string, keyHash: string): User {
+    const id = newId();
+    this.db
+      .prepare("INSERT INTO users (id, username, display_name, nickname, role, invite_id, guest_key_hash, created_at) VALUES ($id, $username, $nickname, $nickname, 'user', $inviteId, $keyHash, $now)")
+      .run({ id, username: `guest-${id.slice(0, 6)}`, nickname, inviteId, keyHash, now: nowIso() });
+    return this.get(id) as User;
+  }
+
+  byGuestKey(keyHash: string): User | null {
+    const row = this.db.prepare("SELECT * FROM users WHERE guest_key_hash = $keyHash").get({ keyHash }) as Row | undefined;
+    return row ? toUser(row) : null;
+  }
+
+  setGuestKey(id: string, keyHash: string) {
+    this.db.prepare("UPDATE users SET guest_key_hash = $keyHash WHERE id = $id").run({ id, keyHash });
+  }
+
+  joinInvite(id: string, inviteId: string, nickname: string) {
+    this.db.prepare("UPDATE users SET invite_id = $inviteId, nickname = $nickname, role = CASE WHEN role = 'pending' THEN 'user' ELSE role END WHERE id = $id").run({ id, inviteId, nickname });
+    return this.get(id) as User;
+  }
+
+  songsUsed(id: string) {
+    const row = this.db.prepare("SELECT songs_used FROM users WHERE id = $id").get({ id }) as Row | undefined;
+    return row ? Number(row.songs_used ?? 0) : 0;
+  }
+
+  addSongsUsed(id: string, count: number) {
+    this.db.prepare("UPDATE users SET songs_used = songs_used + $count WHERE id = $id").run({ id, count });
   }
 
   setRole(id: string, role: UserRole) {

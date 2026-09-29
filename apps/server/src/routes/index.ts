@@ -22,6 +22,7 @@ import { youtubeRoutes } from "./youtube";
 import { researchRoutes } from "./research";
 import { authRoutes } from "./auth";
 import { userRoutes } from "./users";
+import { inviteRoutes } from "./invites";
 import { staffRoutes } from "./staff";
 import { archiveRoutes } from "./archives";
 import { chunkRoutes } from "./chunks";
@@ -31,6 +32,7 @@ export function apiRoutes(ctx: AppContext) {
   api.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
   api.route("/auth", authRoutes(ctx));
   api.route("/users", userRoutes(ctx));
+  api.route("/invites", inviteRoutes(ctx));
   api.route("/staff", staffRoutes(ctx));
   api.route("/settings", settingsRoutes(ctx));
   api.route("/events", eventRoutes(ctx));
