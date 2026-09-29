@@ -95,6 +95,7 @@ export function useCreate() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: songKeys.all });
       void client.invalidateQueries({ queryKey: jobKeys.all });
+      void client.invalidateQueries({ queryKey: ["auth", "me"] });
     },
   });
 }

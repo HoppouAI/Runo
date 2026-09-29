@@ -15,6 +15,7 @@ export * from "./loras";
 export * from "./yue2";
 export * from "./youtube";
 export * from "./custom-models";
+export * from "./invites";
 export * from "./auth";
 export * from "./staff";
 export * from "./share";

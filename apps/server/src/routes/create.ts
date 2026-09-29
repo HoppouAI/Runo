@@ -9,7 +9,7 @@ import { buildTimbreReference } from "../engine/timbre";
 import { resolveInstalledModel } from "../setup/manifest";
 import { findCustomModel } from "../setup/custom-models";
 import type { AudioParts } from "../engine/client";
-import { checkQueueLimit } from "../auth/limits";
+import { checkInviteQuota, checkQueueLimit, spendInviteSongs } from "../auth/limits";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
 
@@ -116,6 +116,7 @@ export function createRoutes(ctx: AppContext) {
     if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan);
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
+    checkInviteQuota(ctx, plan.clips);
     const jobId = newId();
     const songs = Array.from({ length: plan.clips }, (_, i) => placeholder(plan, req, source, i, jobId));
     const job = ctx.jobs.insert(jobId, label, req);
@@ -126,6 +127,7 @@ export function createRoutes(ctx: AppContext) {
     const fullJob = ctx.jobs.get(jobId) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
     ctx.pipeline.enqueue({ job: fullJob, plan, request: req, songIds: songs.map((s) => s.id), parts, sourceSeconds: source?.duration ?? 0 });
+    spendInviteSongs(ctx, plan.clips);
     return c.json({ job: fullJob, songs }, 201);
   });
 
