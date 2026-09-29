@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import type { Song } from "@opensuno/shared";
-import { AudioLines, AudioWaveform, Clock, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { songCodes, type Song } from "@opensuno/shared";
+import { AudioLines, AudioWaveform, Clock, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -50,7 +50,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const trashed = !!song.deletedAt;
   const canRemix = ready && song.hasLatent;
   const flowEdit = useEngineStatus().data?.features?.flowEdit ?? false;
-  const remix = (mode: "cover" | "cover-v2" | "sample" | "remaster" | "extend" | "prepend" | "replace") => () => {
+  const remix = (mode: "cover" | "cover-v2" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "replace") => () => {
     guardedAttach(song, mode);
     void navigate("/create");
   };
@@ -92,6 +92,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
             { label: "Cover V2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
             { label: "Sample this song", icon: <AudioWaveform />, disabled: !canRemix, onClick: remix("sample") },
+            { label: "New Render", icon: <RefreshCw />, disabled: !ready || !songCodes(song.requestJson), onClick: remix("rerender") },
             {
               label: "Reuse Prompt",
               icon: <Sparkles />,

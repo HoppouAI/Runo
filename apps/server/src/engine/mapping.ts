@@ -1,4 +1,4 @@
-import { autoMelody, maxClips, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -173,6 +173,15 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.duration = source.duration + extendBy;
       keepSourceText();
       return { ...plan, kind: "extend", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Extended)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
+    case "rerender": {
+      const codes = songCodes(source.requestJson);
+      if (!codes) throw new PlanError("This song has no saved composition to render again, only songs written by the composer have one");
+      base.task_type = "text2music";
+      base.audio_codes = codes;
+      base.duration = source.duration;
+      keepSourceText();
+      return { ...plan, kind: "song", taskType: "text2music", needsLm: false, title: plan.title || `${source.title} (New Render)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
     }
     case "prepend": {
       const extendBy = audio.extendBy || settings.extendSeconds;
