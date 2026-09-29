@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowRightToLine, AudioWaveform, ChevronDown, Disc3, Loader2, Mic2, Pause, Play, Replace, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, ChevronDown, Disc3, Loader2, Mic2, Pause, Play, Replace, Sparkles, Trash2, X } from "lucide-react";
 import { sampleLimits, type AudioMode, type Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -19,7 +19,7 @@ import { clockTenths, parseClockTenths, RangeWaveform } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
-type Mode = Extract<AudioMode, "cover" | "cover-v2" | "sample" | "remaster" | "extend" | "replace">;
+type Mode = Extract<AudioMode, "cover" | "cover-v2" | "sample" | "remaster" | "extend" | "prepend" | "replace">;
 
 const modeOptions: { value: Mode; label: string; description: string; group: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles", group: "Remix" },
@@ -27,6 +27,7 @@ const modeOptions: { value: Mode; label: string; description: string; group: str
   { value: "sample", label: "Sample", description: "Use a slice of audio inside a new track", group: "Remix" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render", group: "Edit" },
   { value: "extend", label: "Extend", description: "Continue the song from the end", group: "Edit" },
+  { value: "prepend", label: "Add Intro", description: "Write a new opening before the song", group: "Edit" },
   { value: "replace", label: "Replace Section", description: "Regenerate a time range", group: "Edit" },
 ];
 
@@ -36,12 +37,13 @@ const modeIcons: Record<Mode, ReactNode> = {
   sample: <AudioWaveform strokeWidth={1.75} />,
   remaster: <Sparkles strokeWidth={1.75} />,
   extend: <ArrowRightToLine strokeWidth={1.75} />,
+  prepend: <ArrowLeftToLine strokeWidth={1.75} />,
   replace: <Replace strokeWidth={1.75} />,
 };
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
 
-const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", sample: "range", remaster: "plain", extend: "extend", replace: "range" };
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", sample: "range", remaster: "plain", extend: "extend", prepend: "prepend", replace: "range" };
 
 const hint: Record<Mode, string> = {
   cover: "",
@@ -49,6 +51,7 @@ const hint: Record<Mode, string> = {
   sample: "",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
+  prepend: "Drag the marker to pick how long the new intro runs before the song starts.",
   replace: "",
 };
 
@@ -58,6 +61,7 @@ const yue2Hint: Record<Mode, string> = {
   sample: "YuE2 cannot sample, pick an ACE-Step model.",
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
   extend: "YuE2 cannot extend, pick an ACE-Step model.",
+  prepend: "YuE2 cannot add an intro, pick an ACE-Step model.",
   replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
 };
 

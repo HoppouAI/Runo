@@ -1,4 +1,4 @@
-import { Settings, type UploadAnalysis } from "@opensuno/shared";
+import { Settings, maxClips, type UploadAnalysis } from "@opensuno/shared";
 import { toast } from "@/components/ui/toaster";
 import { Select } from "@/components/ui/select";
 import { NumberSetting, TextSetting } from "./setting-input";
@@ -26,9 +26,9 @@ export function GeneralTab({ settings, update, pending }: Props) {
         <SettingsRow title="Songs per Create" body="How many variations each Create click makes.">
           <Select
             ariaLabel="Songs per create"
-            value={String(settings.clipsPerCreate) as "1" | "2" | "3" | "4"}
+            value={String(settings.clipsPerCreate)}
             onChange={(v) => update({ clipsPerCreate: Number(v) })}
-            options={["1", "2", "3", "4"].map((n) => ({ value: n as "1" | "2" | "3" | "4", label: n }))}
+            options={Array.from({ length: maxClips }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
           />
         </SettingsRow>
         <SettingsRow
