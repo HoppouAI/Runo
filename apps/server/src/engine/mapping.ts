@@ -176,12 +176,18 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
     }
     case "rerender": {
       const codes = songCodes(source.requestJson);
-      if (!codes) throw new PlanError("This song has no saved composition to render again, only songs written by the composer have one");
-      base.task_type = "text2music";
-      base.audio_codes = codes;
       base.duration = source.duration;
       keepSourceText();
-      return { ...plan, kind: "song", taskType: "text2music", needsLm: false, title: plan.title || `${source.title} (New Render)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+      if (codes) {
+        base.task_type = "text2music";
+        base.audio_codes = codes;
+      } else {
+        base.task_type = "cover";
+        base.audio_cover_strength = 1;
+        base.cover_noise_strength = 0;
+      }
+      const taskType = base.task_type;
+      return { ...plan, kind: "song", taskType, needsLm: false, title: plan.title || `${source.title} (New Render)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
     }
     case "join": {
       if (!partner) throw new PlanError("Pick the song that comes next");
