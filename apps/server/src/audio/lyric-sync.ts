@@ -68,7 +68,9 @@ async function runAlign(engine: EngineSupervisor, song: Song): Promise<LyricSync
     if (status !== "done") throw new LyricSyncError("The engine could not sync these lyrics, check the engine log");
     const res = await client.resultJson<AlignResult>(jobId);
     if (!res.ok || !res.lines.length) throw new LyricSyncError(res.error ? `The lyrics could not be synced (${res.error})` : "The lyrics could not be synced");
-    const sync: LyricSync = { lines: res.lines, lrc: res.lrc, ditScore: res.dit_score, lmScore: res.lm_score };
+    const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
+    const lines = res.lines.map((l) => ({ text: l.text, start: round(l.start, 3), end: round(l.end, 3) }));
+    const sync: LyricSync = { lines, lrc: res.lrc, ditScore: round(res.dit_score, 4), lmScore: round(res.lm_score, 4) };
     await mkdir(paths.lyricsCache, { recursive: true });
     await writeFile(lyricSyncPath(song.id), JSON.stringify(sync));
     return sync;
