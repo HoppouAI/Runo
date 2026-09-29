@@ -83,6 +83,7 @@ export const AudioCondition = z.object({
   tracks: z.array(StemTrack).default([]),
   placement: SamplePlacement.default("loop"),
   order: CoverV3Order.default("after"),
+  influence: z.number().int().min(0).max(100).default(100),
   joinSongId: z.string().nullable().default(null),
   bridge: z.number().min(0).max(joinLimits.bridge).default(joinLimits.bridgeDefault),
 });
