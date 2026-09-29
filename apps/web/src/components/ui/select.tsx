@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { arrowClass, chevronFlip, Nub } from "./menu";
 
-export type SelectOption<T extends string> = { value: T; label: string; description?: string; disabled?: boolean };
+export type SelectOption<T extends string> = { value: T; label: string; description?: string; disabled?: boolean; group?: string };
 
 type Props<T extends string> = {
   value: T;
@@ -26,6 +26,28 @@ const variants = {
 
 export function Select<T extends string>({ value, onChange, options, ariaLabel, className, size = "md", variant = "glass", disabled, icon }: Props<T>) {
   const items = options.map((o) => ({ value: o.value, label: o.label }));
+  const groups = options.reduce<{ label: string; options: SelectOption<T>[] }[]>((acc, o) => {
+    const last = acc[acc.length - 1];
+    if (last && last.label === (o.group ?? "")) last.options.push(o);
+    else acc.push({ label: o.group ?? "", options: [o] });
+    return acc;
+  }, []);
+  const renderItem = (o: SelectOption<T>) => (
+    <BaseSelect.Item
+      key={o.value}
+      value={o.value}
+      disabled={o.disabled}
+      className="grid cursor-default grid-cols-[1rem_1fr] items-start gap-2 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-disabled:opacity-40 data-highlighted:bg-background-glass-thick"
+    >
+      <BaseSelect.ItemIndicator className="col-start-1 mt-0.5 text-accent-brand">
+        <Check size={14} />
+      </BaseSelect.ItemIndicator>
+      <BaseSelect.ItemText className="col-start-2 flex flex-col">
+        <span className="text-foreground-primary">{o.label}</span>
+        {o.description && <span className="text-xs text-foreground-tertiary">{o.description}</span>}
+      </BaseSelect.ItemText>
+    </BaseSelect.Item>
+  );
   return (
     <BaseSelect.Root<T> value={value} onValueChange={(v) => v !== null && onChange(v)} items={items} disabled={disabled}>
       <BaseSelect.Trigger
@@ -50,22 +72,16 @@ export function Select<T extends string>({ value, onChange, options, ariaLabel, 
               <Nub />
             </BaseSelect.Arrow>
             <BaseSelect.List className="max-h-(--available-height) overflow-y-auto">
-              {options.map((o) => (
-                <BaseSelect.Item
-                  key={o.value}
-                  value={o.value}
-                  disabled={o.disabled}
-                  className="grid cursor-default grid-cols-[1rem_1fr] items-start gap-2 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-disabled:opacity-40 data-highlighted:bg-background-glass-thick"
-                >
-                  <BaseSelect.ItemIndicator className="col-start-1 mt-0.5 text-accent-brand">
-                    <Check size={14} />
-                  </BaseSelect.ItemIndicator>
-                  <BaseSelect.ItemText className="col-start-2 flex flex-col">
-                    <span className="text-foreground-primary">{o.label}</span>
-                    {o.description && <span className="text-xs text-foreground-tertiary">{o.description}</span>}
-                  </BaseSelect.ItemText>
-                </BaseSelect.Item>
-              ))}
+              {groups.map((g, i) =>
+                g.label ? (
+                  <BaseSelect.Group key={g.label} className={cn(i > 0 && "mt-1 border-t border-border-primary pt-1")}>
+                    <BaseSelect.GroupLabel className="px-2.5 pt-2 pb-1 text-[11px] font-medium tracking-wider text-foreground-tertiary uppercase">{g.label}</BaseSelect.GroupLabel>
+                    {g.options.map(renderItem)}
+                  </BaseSelect.Group>
+                ) : (
+                  g.options.map(renderItem)
+                ),
+              )}
             </BaseSelect.List>
           </BaseSelect.Popup>
         </BaseSelect.Positioner>
