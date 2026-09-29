@@ -12,6 +12,7 @@ export const songKinds = [
   "stem",
   "layer",
   "upload",
+  "sample",
 ] as const;
 export const SongKind = z.enum(songKinds);
 export type SongKind = z.infer<typeof SongKind>;
