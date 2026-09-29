@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, ChevronDown, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, X } from "lucide-react";
-import { sampleLimits, songCodes, type AudioMode, type Song } from "@opensuno/shared";
+import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, ChevronDown, Combine, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, X } from "lucide-react";
+import { joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -19,7 +19,7 @@ import { clockTenths, parseClockTenths, RangeWaveform } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
-type Mode = Extract<AudioMode, "cover" | "cover-v2" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "replace">;
+type Mode = Extract<AudioMode, "cover" | "cover-v2" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "join" | "replace">;
 
 const modeOptions: { value: Mode; label: string; description: string; group: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles", group: "Remix" },
@@ -29,6 +29,7 @@ const modeOptions: { value: Mode; label: string; description: string; group: str
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render", group: "Edit" },
   { value: "extend", label: "Extend", description: "Continue the song from the end", group: "Edit" },
   { value: "prepend", label: "Add Intro", description: "Write a new opening before the song", group: "Edit" },
+  { value: "join", label: "Join", description: "Run into another song with a new bridge", group: "Edit" },
   { value: "replace", label: "Replace Section", description: "Regenerate a time range", group: "Edit" },
 ];
 
@@ -40,12 +41,13 @@ const modeIcons: Record<Mode, ReactNode> = {
   remaster: <Sparkles strokeWidth={1.75} />,
   extend: <ArrowRightToLine strokeWidth={1.75} />,
   prepend: <ArrowLeftToLine strokeWidth={1.75} />,
+  join: <Combine strokeWidth={1.75} />,
   replace: <Replace strokeWidth={1.75} />,
 };
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
 
-const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", sample: "range", rerender: "plain", remaster: "plain", extend: "extend", prepend: "prepend", replace: "range" };
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", sample: "range", rerender: "plain", remaster: "plain", extend: "extend", prepend: "prepend", join: "plain", replace: "range" };
 
 const hint: Record<Mode, string> = {
   cover: "",
@@ -55,6 +57,7 @@ const hint: Record<Mode, string> = {
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   prepend: "Drag the marker to pick how long the new intro runs before the song starts.",
+  join: "",
   replace: "",
 };
 
@@ -66,6 +69,7 @@ const yue2Hint: Record<Mode, string> = {
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
   extend: "YuE2 cannot extend, pick an ACE-Step model.",
   prepend: "YuE2 cannot add an intro, pick an ACE-Step model.",
+  join: "YuE2 cannot join songs, pick an ACE-Step model.",
   replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
 };
 
@@ -105,6 +109,33 @@ function TimePill({ label, value, onCommit }: { label: string; value: number; on
       }}
       className="w-[4.75rem] rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-center text-sm text-foreground-secondary tabular-nums outline-none focus:border-white/30 focus:text-foreground-primary"
     />
+  );
+}
+
+function JoinRow({ first }: { first: Song | undefined }) {
+  const audio = useCreateStore((s) => s.audio);
+  const lyrics = useCreateStore((s) => s.lyrics);
+  const set = useCreateStore((s) => s.set);
+  const [browse, setBrowse] = useState(false);
+  if (!audio) return null;
+  const bridge = audio.bridge ?? joinLimits.bridgeDefault;
+  const pick = (next: Song) => {
+    const own = !lyrics.trim() || lyrics.trim() === (first?.lyrics ?? "").trim();
+    const joined = joinLyrics(first?.instrumental ? "" : (first?.lyrics ?? ""), next.instrumental ? "" : next.lyrics);
+    set({ audio: { ...audio, joinSongId: next.id, joinTitle: next.title }, ...(own && joined !== "[Instrumental]" ? { lyrics: joined } : {}) });
+  };
+  return (
+    <>
+      <div className="flex items-center gap-2 rounded-xl bg-background-glass-thin px-4 py-2">
+        <span className="text-foreground-tertiary">Then</span>
+        <button type="button" onClick={() => setBrowse(true)} className={cn("min-w-0 flex-1 truncate rounded-md border border-white/10 px-2 py-0.5 text-left text-sm hover:border-white/30", audio.joinSongId ? "text-foreground-primary" : "text-foreground-tertiary")}>
+          {audio.joinSongId ? audio.joinTitle || "Picked song" : "Pick a song"}
+        </button>
+        <span className="text-foreground-tertiary">Bridge</span>
+        <TimePill label="Bridge length" value={bridge} onCommit={(v) => set({ audio: { ...audio, bridge: Math.min(joinLimits.bridge, Math.max(0, v)) } })} />
+      </div>
+      <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} title="Pick the song that comes next" description="The new bridge runs from the end of this song into the start of that one." />
+    </>
   );
 }
 
@@ -274,6 +305,7 @@ export function AudioCard() {
               </div>
             )}
             {ready && (mode === "cover" || mode === "cover-v2") && !yue2 && <CoverGoalRow />}
+            {mode === "join" && !yue2 && <JoinRow first={song} />}
             {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
           </div>
         )}
