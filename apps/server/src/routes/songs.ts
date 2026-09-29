@@ -6,6 +6,7 @@ import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
+import { LyricSyncError, readLyricSync, syncSongLyrics } from "../audio/lyric-sync";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
@@ -120,6 +121,24 @@ export function songRoutes(ctx: AppContext) {
     const { detail } = parseQuery(c, PeaksQuery);
     c.header("cache-control", "private, max-age=31536000, immutable");
     return c.json(await songPeaks(id, detail));
+  });
+
+  app.get("/:id/lyric-sync", async (c) => {
+    const id = c.req.param("id");
+    if (!ctx.songs.get(id)) return notFound("song");
+    return c.json({ sync: await readLyricSync(id) });
+  });
+
+  app.post("/:id/lyric-sync", async (c) => {
+    const song = ctx.songs.get(c.req.param("id"));
+    if (!song) return notFound("song");
+    if (song.status !== "done") badRequest("The song is not ready yet");
+    try {
+      return c.json({ sync: await syncSongLyrics(ctx.engine, song) });
+    } catch (err) {
+      if (err instanceof LyricSyncError) badRequest(err.message);
+      throw err;
+    }
   });
 
   app.post("/:id/transcribe", async (c) => {

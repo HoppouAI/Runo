@@ -64,4 +64,5 @@ export async function removeSongFiles(id: string) {
   await rm(resolve(paths.peaksCache, `${id}.json`), { force: true });
   await rm(resolve(paths.peaksCache, `${id}.fine.json`), { force: true });
   await rm(resolve(paths.abcCache, `${id}.json`), { force: true });
+  await rm(resolve(paths.lyricsCache, `${id}.json`), { force: true });
 }
