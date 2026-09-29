@@ -63,6 +63,7 @@ export function createRoutes(ctx: AppContext) {
     if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
     if (!yue2 && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
     if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
+    if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.influence < 100 && !ctx.engine.features().remakeListen) return badRequest("Audio Influence on Cover V3 needs a newer engine build, put it back to 100 for now");
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
     let partner: Song | null = null;

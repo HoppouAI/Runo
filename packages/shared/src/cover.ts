@@ -28,6 +28,15 @@ export const coverV2KeepMax = 0.5;
 export const coverV2AutoRetention = 50;
 
 export const coverV3Limits = { min: 30, max: 580 } as const;
+export const coverV3Listen = { min: 0.15, span: 0.85 } as const;
+
+export function coverV3Strength(influence: number) {
+  return influence >= 100 ? 1 : Math.round((coverV3Listen.min + coverV3Listen.span * (influence / 100)) * 10000) / 10000;
+}
+
+export function coverV3Influence(strength: number) {
+  return Math.round(Math.min(100, Math.max(0, ((strength - coverV3Listen.min) / coverV3Listen.span) * 100)));
+}
 
 function sungWords(lyrics: string) {
   return lyrics

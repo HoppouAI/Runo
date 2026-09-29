@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, coverV3Range, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -169,6 +169,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const range = coverV3Range(source.duration, source.lyrics, base.lyrics ?? "");
       base.duration = req.duration > 0 ? req.duration : range.auto;
       if (audio.order === "before") base.remake_before = true;
+      if (audio.influence < 100) base.audio_cover_strength = coverV3Strength(audio.influence);
       base.bpm = source.bpm;
       base.keyscale = source.keyscale;
       base.timesignature = source.timesignature;
