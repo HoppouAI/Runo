@@ -42,7 +42,8 @@ export function coverV3Length(sourceDuration: number, sourceLyrics: string, lyri
   const from = sungWords(sourceLyrics);
   const to = sungWords(lyrics);
   const ratio = from > 0 && to > 0 ? Math.min(2, Math.max(0.5, to / from)) : 1;
-  return Math.round(Math.min(coverV3Limits.max, Math.max(coverV3Limits.min, sourceDuration * ratio)));
+  const base = sourceDuration * ratio;
+  return Math.round(Math.min(coverV3Limits.max, Math.max(coverV3Limits.min, base + Math.max(10, base * 0.08))));
 }
 
 export function melodyToPercent(noise: number) {
