@@ -83,6 +83,7 @@ export function CreateForm() {
       bpm: s.bpm,
       keyscale: s.keyscale,
       timesignature: s.timesignature,
+      excludeStyles: s.excludeStyles,
       lora: s.lora,
       clips: s.clips ?? undefined,
       seed: s.seed,

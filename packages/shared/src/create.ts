@@ -115,6 +115,7 @@ export const CreateRequest = z.object({
   bpm: z.number().int().min(0).max(bpmLimits.max).default(0),
   keyscale: z.string().max(32).default(""),
   timesignature: z.string().max(8).default(""),
+  excludeStyles: z.string().max(500).default(""),
   modelTier: ModelTier.optional(),
   clips: z.number().int().min(1).max(maxClips).optional(),
   seed: z.number().int().min(-1).max(seedMax).default(-1),
