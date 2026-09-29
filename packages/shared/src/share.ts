@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LyricSync } from "./lyric-sync";
 
 export const ShareOptions = z.object({
   allowDownload: z.boolean(),
@@ -41,5 +42,6 @@ export const SharedSong = z.object({
   allowDownload: z.boolean(),
   allowRemix: z.boolean(),
   showPrompt: z.boolean(),
+  sync: LyricSync.nullable().default(null),
 });
 export type SharedSong = z.infer<typeof SharedSong>;

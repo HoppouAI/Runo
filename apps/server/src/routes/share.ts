@@ -2,10 +2,11 @@ import { existsSync } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { isCoverV2, type SharedSong, type Song, type SongShare, type User } from "@opensuno/shared";
+import { coverLabel, type SharedSong, type Song, type SongShare, type User } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { currentUser, runAs } from "../auth/scope";
 import { hasSongAudio, songMp3Path, songVaePath } from "../audio/files";
+import { readLyricSync } from "../audio/lyric-sync";
 import { newId, nowIso } from "../db/database";
 import { badRequest, notFound } from "./validate";
 
@@ -24,7 +25,8 @@ function findShare(ctx: AppContext, token: string): Found | null {
 
 function sharedView(ctx: AppContext, { share, owner, song }: Found): SharedSong {
   let origin: SharedSong["origin"] = null;
-  const label = isCoverV2(song) ? "Cover V2 of" : originLabel[song.kind];
+  const cover = coverLabel(song);
+  const label = cover ? `${cover} of` : originLabel[song.kind];
   if (share.showOrigin && song.parentId && label) {
     const parent = runAs(owner, () => ctx.songs.get(song.parentId as string));
     if (parent && !parent.deletedAt) origin = { label, title: parent.title, token: ctx.shares.tokenForSong(parent.id, owner.id), artSeed: parent.artSeed };
@@ -50,6 +52,7 @@ function sharedView(ctx: AppContext, { share, owner, song }: Found): SharedSong 
     allowDownload: share.allowDownload,
     allowRemix: share.allowRemix && song.hasLatent,
     showPrompt: share.showPrompt,
+    sync: null,
   };
 }
 
@@ -76,10 +79,11 @@ export function withShareMeta(ctx: AppContext, token: string, html: string) {
 export function shareRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/:token", (c) => {
+  app.get("/:token", async (c) => {
     const found = findShare(ctx, c.req.param("token"));
     if (!found) return notFound("shared song");
-    return c.json(sharedView(ctx, found));
+    const sync = found.share.showPrompt && !found.song.instrumental ? await readLyricSync(found.song.id) : null;
+    return c.json({ ...sharedView(ctx, found), sync });
   });
 
   app.post("/:token/play", (c) => {
