@@ -32,6 +32,11 @@ function rng(seed: number) {
   };
 }
 
+export function artColor(seed: string) {
+  const h = hash(seed);
+  return (palettes[h % palettes.length] as [string, string, string])[0];
+}
+
 export function coverArtSvg(seed: string, size = 512) {
   const h = hash(seed);
   const next = rng(h);

@@ -15,7 +15,7 @@ const inviteCookie = "os_invite";
 
 const remote = (c: Context) => isRemote((n) => c.req.header(n));
 
-function baseUrl(ctx: AppContext, c: Context) {
+export function baseUrl(ctx: AppContext, c: Context) {
   const configured = ctx.settings.server().publicUrl.trim().replace(/\/+$/, "");
   if (configured && remote(c)) return configured;
   const proto = (c.req.header("x-forwarded-proto") ?? new URL(c.req.url).protocol.replace(":", "")).split(",")[0]?.trim() || "http";
