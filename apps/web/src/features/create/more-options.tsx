@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import { bpmLimits, keyRoots, yue2CotInfo, yue2Steps, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { formatDuration } from "@/lib/format";
@@ -122,6 +123,14 @@ function DurationRow({ value, onChange, hint }: { value: number; onChange: (v: n
   );
 }
 
+function ExcludeRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Row label="Exclude Styles" hint="Styles the composer should steer away from, like autotune, trap drums or a sad mood. It shapes the melody, structure and arrangement the composer writes, the sound itself still follows your Styles" onReset={value === "" ? undefined : () => onChange("")}>
+      <Input value={value} maxLength={500} onChange={(e) => onChange(e.target.value)} placeholder="autotune, trap drums" aria-label="Exclude styles" className="h-9 flex-1 text-xs" />
+    </Row>
+  );
+}
+
 export function MoreOptionsCard() {
   const s = useCreateStore();
   const settings = useSettings().data;
@@ -133,6 +142,7 @@ export function MoreOptionsCard() {
   const sampling = s.audio?.mode === "sample" && !yue2;
   const sampleLoop = sampling && (s.audio?.placement ?? "loop") === "loop";
   const coverV3 = s.audio?.mode === "cover-v3";
+  const composes = (!s.audio || s.audio.mode === "sample") && !yue2;
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3) && !yue2;
   const showPlanning = yue2 && !s.audio;
   const showMeta = !s.audio && !yue2;
@@ -160,6 +170,7 @@ export function MoreOptionsCard() {
         {showMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} />}
         {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
         {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}
+        {composes && <ExcludeRow value={s.excludeStyles} onChange={(v) => s.set({ excludeStyles: v })} />}
         <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />
         {showAudio && <CoverToggleRows />}
         {sampling && s.audio && <ChoiceRow label="Sample Use" hint="Chop loops the slice through the whole new song and flips it into your styles. As-is opens the new song with the slice untouched and writes the rest fresh" value={s.audio.placement ?? "loop"} options={sampleUses} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, placement: v } })} />}
