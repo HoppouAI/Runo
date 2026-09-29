@@ -210,7 +210,7 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
         onPointerUp={endScrub}
         onPointerCancel={endScrub}
         onPointerLeave={() => setHover(null)}
-        className={cn("relative w-full touch-none select-none overflow-hidden", compact ? "h-[2.6875rem] rounded-md bg-background-glass-thin" : "h-16 rounded-lg bg-background-primary ring-1 ring-border-primary ring-inset", onSeek && "cursor-pointer")}
+        className={cn("relative w-full touch-none select-none overflow-hidden", compact ? "h-[2.6875rem] rounded-md bg-background-glass-thin" : "h-20 rounded-xl border border-white/20 bg-background-secondary", onSeek && "cursor-pointer")}
       >
         <canvas ref={canvas} className="absolute inset-0 h-full" />
         <div ref={playedClip} className="pointer-events-none absolute inset-y-0 left-0 w-0 overflow-hidden">
@@ -245,7 +245,7 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
           </>
         )}
       </div>
-      {!compact && (
+      {!compact && mode !== "plain" && (
         <div className="flex justify-between font-mono text-[10px] text-foreground-tertiary tabular-nums">
           <span>0:00</span>
           {mode === "range" && (

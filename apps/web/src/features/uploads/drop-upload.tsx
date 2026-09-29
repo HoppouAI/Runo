@@ -42,6 +42,7 @@ export function DropUpload() {
     const over = (e: DragEvent) => {
       if (!hasFiles(e) || document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
+      if (e.target instanceof Element && e.target.closest("[data-audio-drop]")) return stop();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
       setDragging(true);
       if (timer.current) window.clearTimeout(timer.current);
