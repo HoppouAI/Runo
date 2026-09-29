@@ -1,4 +1,4 @@
-import { autoMelody, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, maxClips, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -71,7 +71,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierInfo[tier];
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
-  const clips = Math.min(4, Math.max(1, req.clips ?? settings.clipsPerCreate));
+  const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
   const caption = captionFor(req);
@@ -90,6 +90,9 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     task_type: "text2music",
   };
   if (req.duration > 0) base.duration = req.duration;
+  if (req.bpm > 0) base.bpm = req.bpm;
+  if (req.keyscale) base.keyscale = req.keyscale;
+  if (req.timesignature) base.timesignature = req.timesignature;
   applyAdvanced(base, settings, req.seed);
   const plan: Plan = {
     tier,
@@ -162,6 +165,15 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.duration = source.duration + extendBy;
       keepSourceText();
       return { ...plan, kind: "extend", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Extended)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
+    case "prepend": {
+      const extendBy = audio.extendBy || settings.extendSeconds;
+      base.task_type = "repaint";
+      base.repainting_start = -extendBy;
+      base.repainting_end = 0;
+      base.duration = source.duration + extendBy;
+      keepSourceText();
+      return { ...plan, kind: "extend", taskType: "repaint", needsLm: false, title: plan.title || `${source.title} (Intro)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
     }
     case "replace":
       base.task_type = "repaint";

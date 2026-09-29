@@ -23,6 +23,9 @@ type Fields = {
   styleInfluence: number;
   audioInfluence: number;
   duration: number;
+  bpm: number;
+  keyscale: string;
+  timesignature: string;
   audio: AudioSelection;
   lora: LoraPick | null;
   clips: number | null;
@@ -63,6 +66,9 @@ const blankFields: Fields = {
   styleInfluence: 50,
   audioInfluence: 25,
   duration: 0,
+  bpm: 0,
+  keyscale: "",
+  timesignature: "",
   audio: null,
   lora: null,
   clips: null,
@@ -116,7 +122,7 @@ export const useCreateStore = create<CreateState>()(
               lyrics: song.instrumental ? "" : song.lyrics,
               instrumental: song.instrumental,
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, lora: null, clips: null, seed: -1, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", lora: null, clips: null, seed: -1, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -148,6 +154,9 @@ export function optionsDirty(s: Fields) {
     s.styleInfluence !== 50 ||
     s.audioInfluence !== 25 ||
     s.duration !== 0 ||
+    s.bpm !== 0 ||
+    s.keyscale !== "" ||
+    s.timesignature !== "" ||
     s.lora !== null ||
     s.clips !== null ||
     s.seed >= 0 ||

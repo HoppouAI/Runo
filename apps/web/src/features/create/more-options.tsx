@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react";
-import { yue2CotInfo, yue2Steps, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { bpmLimits, keyRoots, yue2CotInfo, yue2Steps, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { formatDuration } from "@/lib/format";
 import { LoraBlockedRow, LoraRows } from "@/features/loras/lora-rows";
@@ -21,7 +22,7 @@ const sampleUses: { value: SamplePlacement; label: string }[] = [
   { value: "intro", label: "As-is" },
 ];
 
-const clipOptions = [1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }));
+const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
 const renderOptions = [
   { value: yue2Steps.fast, label: "Fast" },
@@ -53,7 +54,7 @@ function audioLabel(v: number) {
 }
 
 const minDuration = 30;
-const maxDuration = 480;
+const maxDuration = 600;
 
 function durationLabel(v: number) {
   return v === 0 ? "Auto" : formatDuration(v);
@@ -65,10 +66,46 @@ function parseClock(text: string) {
   return Number(m[1] ?? 0) * 60 + Number(m[2] || 0);
 }
 
+const keyOptions = [
+  { value: "", label: "Auto" },
+  ...keyRoots.map((k) => ({ value: `${k} major`, label: `${k} major`, group: "Major" })),
+  ...keyRoots.map((k) => ({ value: `${k} minor`, label: `${k} minor`, group: "Minor" })),
+];
+
+const timeOptions = [
+  { value: "", label: "Auto" },
+  { value: "2", label: "2/4" },
+  { value: "3", label: "3/4" },
+  { value: "4", label: "4/4" },
+  { value: "6", label: "6/8" },
+];
+
+const bpmLabel = (v: number) => (v === 0 ? "Auto" : `${v} BPM`);
+const fixBpm = (v: number) => (v > 0 && v < bpmLimits.min ? bpmLimits.min : v);
+
+function BpmRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <Row label="BPM" hint="Tempo of the new song. Auto lets the composer pick one that fits the style" onReset={value === 0 ? undefined : () => onChange(0)}>
+      <TickSlider label="BPM" value={value} min={0} max={bpmLimits.max} step={1} ticks={12} onChange={(v) => onChange(fixBpm(v))} thresholdLabel={bpmLabel} />
+      <EditableValue label="BPM" value={value} onCommit={(v) => onChange(fixBpm(v))} onClear={() => onChange(0)} text={value === 0 ? "Auto" : String(value)} suffix="" clamp={(v) => Math.min(bpmLimits.max, Math.max(0, Math.round(v)))} title="Double click to type a tempo, leave the box empty for Auto" />
+    </Row>
+  );
+}
+
+function KeyRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Row label="Key" hint="Musical key of the new song. Auto lets the composer pick" onReset={value === "" ? undefined : () => onChange("")}>
+      <div className="-mr-2 flex flex-1 justify-end">
+        <Select ariaLabel="Key" size="sm" value={value} onChange={onChange} options={keyOptions} />
+      </div>
+    </Row>
+  );
+}
+
 function DurationRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <Row label="Duration" hint="How long the song should be. Auto lets the composer decide from the lyrics" onReset={value === 0 ? undefined : () => onChange(0)}>
-      <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={9} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
+      <TickSlider label="Duration" value={value} min={0} max={maxDuration} step={10} ticks={11} onChange={(v) => onChange(v > 0 && v < minDuration ? minDuration : v)} thresholdLabel={durationLabel} />
       <EditableValue
         label="Duration"
         value={value}
@@ -97,6 +134,7 @@ export function MoreOptionsCard() {
   const sampleLoop = sampling && (s.audio?.placement ?? "loop") === "loop";
   const showDuration = (!s.audio || s.audio.mode === "sample") && !yue2;
   const showPlanning = yue2 && !s.audio;
+  const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
   const steps = s.yue2Steps ?? settings?.yue2.steps ?? yue2Steps.fast;
@@ -118,6 +156,9 @@ export function MoreOptionsCard() {
         {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
         {showAudio && <CoverSliderRows />}
         {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} />}
+        {showMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} />}
+        {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
+        {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}
         <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />
         {showAudio && <CoverToggleRows />}
         {sampling && s.audio && <ChoiceRow label="Sample Use" hint="Chop loops the slice through the whole new song and flips it into your styles. As-is opens the new song with the slice untouched and writes the rest fresh" value={s.audio.placement ?? "loop"} options={sampleUses} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, placement: v } })} />}
