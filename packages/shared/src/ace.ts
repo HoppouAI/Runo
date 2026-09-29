@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const taskTypes = ["text2music", "cover", "cover-nofsq", "repaint", "lego", "extract", "complete"] as const;
+export const taskTypes = ["text2music", "cover", "cover-nofsq", "repaint", "lego", "extract", "complete", "remake"] as const;
 export const TaskType = z.enum(taskTypes);
 export type TaskType = z.infer<typeof TaskType>;
 
@@ -89,6 +89,7 @@ export const AceRequest = z.object({
   flow_edit: z.boolean().optional(),
   flow_edit_source_caption: z.string().optional(),
   flow_edit_source_lyrics: z.string().optional(),
+  source_lyrics: z.string().optional(),
   flow_edit_n_min: z.number().min(0).max(1).optional(),
   flow_edit_n_max: z.number().min(0).max(1).optional(),
   flow_edit_n_avg: z.number().int().min(1).max(8).optional(),

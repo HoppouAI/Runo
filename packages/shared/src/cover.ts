@@ -27,6 +27,24 @@ export function melodyFromPercent(percent: number) {
 export const coverV2KeepMax = 0.5;
 export const coverV2AutoRetention = 50;
 
+export const coverV3Limits = { min: 30, max: 580 } as const;
+
+function sungWords(lyrics: string) {
+  return lyrics
+    .split("\n")
+    .filter((line) => line.trim() && !/^\s*\[.*\]\s*$/.test(line))
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+export function coverV3Length(sourceDuration: number, sourceLyrics: string, lyrics: string) {
+  const from = sungWords(sourceLyrics);
+  const to = sungWords(lyrics);
+  const ratio = from > 0 && to > 0 ? Math.min(2, Math.max(0.5, to / from)) : 1;
+  return Math.round(Math.min(coverV3Limits.max, Math.max(coverV3Limits.min, sourceDuration * ratio)));
+}
+
 export function melodyToPercent(noise: number) {
   return Math.round((noise / coverMelodyMax) * 100);
 }

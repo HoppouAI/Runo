@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, coverV3Length, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -158,6 +158,20 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       if (tempoPercent !== 100) extras.tempo_scale = tempo;
       const transform = req.cover.pitch !== 0 || tempoPercent !== 100 ? { pitch: req.cover.pitch, tempo } : undefined;
       return { ...plan, kind: "cover", taskType, needsLm: false, title: plan.title || `${source.title} (${v2 ? "Cover V2" : "Cover"})`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", transform, extras, meta };
+    }
+    case "cover-v3": {
+      base.task_type = "remake";
+      if (!base.caption) base.caption = source.caption;
+      const reuseLyrics = !base.lyrics && !req.instrumental;
+      if (reuseLyrics) base.lyrics = source.lyrics;
+      base.source_lyrics = source.lyrics.trim() && !source.instrumental ? source.lyrics : "[Instrumental]";
+      base.duration = req.duration > 0 ? req.duration : coverV3Length(source.duration, source.lyrics, base.lyrics ?? "");
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = req.instrumental ? "" : reuseLyrics ? source.vocalLanguage : settings.vocalLanguage || source.vocalLanguage;
+      const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
+      return { ...plan, kind: "cover", taskType: "remake", needsLm: false, title: plan.title || `${source.title} (Cover V3)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", meta };
     }
     case "remaster":
       base.task_type = "cover-nofsq";

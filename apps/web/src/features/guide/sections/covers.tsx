@@ -28,12 +28,13 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="The five modes">
+      <GuideSection title="The modes">
         <Table
           head={["Mode", "What it does", "Length", "Uses"]}
           rows={[
             ["Cover", "Keeps the song's structure, melody and rhythm, rebuilds everything else from your Styles and Lyrics.", "Same as source", "Genre swaps, new lyrics on a known tune, reinterpretations."],
             ["Cover V2", "Edits the original recording toward your Styles and Lyrics instead of rebuilding it, so the melody, vocal line and timing stay put. Style Influence sets how hard it pushes, Source Retention around 50 keeps the melody and vocal line, Audio Influence and Fine Detail do not apply.", "Same as source", "Parodies and remixes where the tune has to stay exact but the sound and words change."],
+            ["Cover V3", "Plays the whole original to the model as a reference, then has it write and sing a brand new take after it. The melody, flow and vocal delivery carry over, but nothing is locked to the original's timing, so new lyrics with a different syllable count still land cleanly and it sounds as bright as a fresh song. Set the length under Duration, Auto matches the original scaled to your lyrics. It follows the original about half the time, so make a few.", "Up to you", "Parodies with rewritten lyrics, full genre swaps that should still sound like the same song."],
             ["Remaster", "Same song, cleaner render. Feeds the untouched source detail to the model and uses the source as its own timbre reference.", "Same as source", "Fixing a rough take, upgrading an old generation to a better model."],
             ["Extend", "Continues the song after its end. Drag the marker on the waveform to choose how much to add, 10 seconds to 5 minutes.", "Source plus the extension", "Songs that stopped early, adding an outro or another verse."],
             ["Add Intro", "Writes a new opening before the song starts. Drag the marker to choose how long, 10 seconds to 5 minutes.", "Source plus the intro", "Songs that start too abruptly, adding a build up or a spoken intro."],
@@ -178,7 +179,7 @@ export function CoversSection() {
             <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
             <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
             <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
-            <>Cover V2, New Render, Remaster, Extend, Add Intro, Join, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
+            <>Cover V2, Cover V3, New Render, Remaster, Extend, Add Intro, Join, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
           ]}
         />
       </GuideSection>

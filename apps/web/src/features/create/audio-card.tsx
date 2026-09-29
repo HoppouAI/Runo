@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, ChevronDown, Combine, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, ChevronDown, Combine, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, WandSparkles, X } from "lucide-react";
 import { joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -19,11 +19,12 @@ import { clockTenths, parseClockTenths, RangeWaveform } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
-type Mode = Extract<AudioMode, "cover" | "cover-v2" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "join" | "replace">;
+type Mode = Extract<AudioMode, "cover" | "cover-v2" | "cover-v3" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "join" | "replace">;
 
 const modeOptions: { value: Mode; label: string; description: string; group: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles", group: "Remix" },
   { value: "cover-v2", label: "Cover V2", description: "Keep the melody and vocal line, restyle the rest", group: "Remix" },
+  { value: "cover-v3", label: "Cover V3", description: "A new song that follows the original's flow", group: "Remix" },
   { value: "sample", label: "Sample", description: "Use a slice of audio inside a new track", group: "Remix" },
   { value: "rerender", label: "New Render", description: "Same composition, rendered again", group: "Remix" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render", group: "Edit" },
@@ -36,6 +37,7 @@ const modeOptions: { value: Mode; label: string; description: string; group: str
 const modeIcons: Record<Mode, ReactNode> = {
   cover: <Disc3 strokeWidth={1.75} />,
   "cover-v2": <Mic2 strokeWidth={1.75} />,
+  "cover-v3": <WandSparkles strokeWidth={1.75} />,
   sample: <AudioWaveform strokeWidth={1.75} />,
   rerender: <RefreshCw strokeWidth={1.75} />,
   remaster: <Sparkles strokeWidth={1.75} />,
@@ -47,11 +49,12 @@ const modeIcons: Record<Mode, ReactNode> = {
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
 
-const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", sample: "range", rerender: "plain", remaster: "plain", extend: "extend", prepend: "prepend", join: "plain", replace: "range" };
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", "cover-v3": "plain", sample: "range", rerender: "plain", remaster: "plain", extend: "extend", prepend: "prepend", join: "plain", replace: "range" };
 
 const hint: Record<Mode, string> = {
   cover: "",
   "cover-v2": "",
+  "cover-v3": "Listens to the whole song, then writes and sings a brand new take on it in your styles and lyrics. It is not locked to the original's timing, so the length is up to you under More Options. It lands about half the time, so make a few.",
   sample: "",
   rerender: "Keeps the melody, lyrics and structure the composer wrote and renders them again with the model, seed and LoRA you pick.",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
@@ -64,6 +67,7 @@ const hint: Record<Mode, string> = {
 const yue2Hint: Record<Mode, string> = {
   cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
   "cover-v2": "YuE2 cannot do Cover V2, pick an ACE-Step model or use Cover.",
+  "cover-v3": "YuE2 cannot do Cover V3, pick an ACE-Step model or use Cover.",
   sample: "YuE2 cannot sample, pick an ACE-Step model.",
   rerender: "YuE2 cannot render an ACE-Step composition, pick an ACE-Step model.",
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
@@ -192,7 +196,9 @@ export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const yue2 = useModelEngine() === "yue2";
-  const flowEdit = useEngineStatus().data?.features?.flowEdit ?? false;
+  const features = useEngineStatus().data?.features;
+  const flowEdit = features?.flowEdit ?? false;
+  const remake = features?.remake ?? false;
   const detail = useSong(audio?.songId ?? null);
   const song = detail.data?.song;
   const ready = sourceReady(song, yue2);
@@ -224,9 +230,10 @@ export function AudioCard() {
   const renderable = composed || !!song?.hasLatent;
   const options = yue2
     ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" }))
-    : modeOptions.map((m) => (m.value === "cover-v2" && !flowEdit ? { ...m, disabled: true, description: "Needs a newer engine build" } : m.value === "rerender" && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
+    : modeOptions.map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) ? { ...m, disabled: true, description: "Needs a newer engine build" } : m.value === "rerender" && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
-  const note = ready ? (yue2 ? yue2Hint[mode] : mode === "cover-v2" && !flowEdit ? "The installed engine build does not support Cover V2 yet, use Cover." : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
+  const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake);
+  const note = ready ? (yue2 ? yue2Hint[mode] : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null });
 
   const onPlay = () => {
@@ -305,7 +312,7 @@ export function AudioCard() {
                 <TimePill label="Selection end" value={rangeEnd} onCommit={(v) => onRange(rangeStart, Math.min(duration, Math.max(v, rangeStart + 1)))} />
               </div>
             )}
-            {ready && (mode === "cover" || mode === "cover-v2") && !yue2 && <CoverGoalRow />}
+            {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && !yue2 && <CoverGoalRow />}
             {mode === "join" && !yue2 && <JoinRow first={song} />}
             {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
           </div>
