@@ -42,10 +42,17 @@ if not defined NOWAIT (
   )
 )
 
-if not exist "node_modules" (
-  echo Installing dependencies, this only happens once...
-  call pnpm install || (echo Install failed. & pause & exit /b 1)
-)
+set "LOCKSTAMP=node_modules\.opensuno-lock"
+if not exist "node_modules" goto install
+fc /b pnpm-lock.yaml "%LOCKSTAMP%" >nul 2>nul || goto install
+goto installed
+
+:install
+echo Installing dependencies, this can take a minute...
+call pnpm install || (echo Install failed. & pause & exit /b 1)
+copy /y pnpm-lock.yaml "%LOCKSTAMP%" >nul
+
+:installed
 
 if /i not "%~1"=="dev" (
   echo Building the web app...
