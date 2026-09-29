@@ -1,19 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { SharedSong } from "@opensuno/shared";
-import { Download, Headphones, Pause, Play, Wand2 } from "lucide-react";
+import { Download, Headphones, Link2, Pause, Play, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toaster, toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { api, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { formatDuration, songArtUrl, styleChips } from "@/lib/format";
 import { OpenSunoLogo } from "@/app/logo";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth } from "@/features/auth/use-auth";
-import { ProgressBar } from "@/features/player/progress-bar";
 import { formatDate, tierLabel } from "@/features/song/song-meta";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { useRemixShared, useSharedSong } from "./use-share";
+import { SharePlayerBar, useShareAudio } from "./share-player";
+import { ShareLyrics } from "./share-lyrics";
 
 export function SharePage() {
   const { token = "" } = useParams<{ token: string }>();
@@ -25,7 +26,7 @@ export function SharePage() {
 
   return (
     <div className="h-dvh overflow-y-auto bg-background-primary text-foreground-primary">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+      <header className="relative z-10 mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
         <Link to="/create" aria-label="Open OpenSuno">
           <OpenSunoLogo className="h-4 w-auto" />
         </Link>
@@ -33,18 +34,16 @@ export function SharePage() {
           Make your own
         </Link>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-12">
-        {shared.isPending ? (
-          <div className="h-96 rounded-xl bg-background-secondary" />
-        ) : shared.data ? (
-          <SharedView key={token} song={shared.data} />
-        ) : (
-          <div className="flex flex-col items-center gap-3 rounded-xl bg-background-secondary px-6 py-20 text-center">
-            <p className="font-serif text-3xl">This link doesn't work anymore</p>
-            <p className="max-w-sm text-sm text-foreground-tertiary">The owner may have stopped sharing the song, made a new link, or deleted it.</p>
-          </div>
-        )}
-      </main>
+      {shared.isPending ? (
+        <div className="mx-auto h-96 max-w-5xl rounded-xl bg-background-secondary" />
+      ) : shared.data ? (
+        <SharedView key={token} song={shared.data} />
+      ) : (
+        <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 rounded-xl bg-background-secondary px-6 py-20 text-center">
+          <p className="font-serif text-3xl">This link doesn't work anymore</p>
+          <p className="max-w-sm text-sm text-foreground-tertiary">The owner may have stopped sharing the song, made a new link, or deleted it.</p>
+        </div>
+      )}
       <Toaster />
     </div>
   );
@@ -55,39 +54,10 @@ function SharedView({ song }: { song: SharedSong }) {
   const [params] = useSearchParams();
   const auth = useAuth();
   const remix = useRemixShared(song.token);
-  const audio = useRef<HTMLAudioElement>(null);
-  const counted = useRef(false);
-  const [playing, setPlaying] = useState(false);
-  const [position, setPosition] = useState(0);
-  const [duration, setDuration] = useState(song.duration);
+  const audio = useShareAudio(song, Math.max(0, Number(params.get("t")) || 0));
   const [expanded, setExpanded] = useState(false);
-  const [tab, setTab] = useState<"lyrics" | "details">(song.showPrompt ? "lyrics" : "details");
-  const start = Math.max(0, Number(params.get("t")) || 0);
   const signedIn = !!auth.data?.user;
 
-  const onLoaded = () => {
-    const el = audio.current;
-    if (!el) return;
-    if (Number.isFinite(el.duration)) setDuration(el.duration);
-    if (start > 0 && start < el.duration) {
-      el.currentTime = start;
-      setPosition(start);
-    }
-  };
-  const toggle = () => {
-    const el = audio.current;
-    if (!el) return;
-    if (!el.paused) return el.pause();
-    void el.play().catch(() => toast.error("The browser blocked playback, press play again"));
-    if (!counted.current) {
-      counted.current = true;
-      void api.post(`/share/${song.token}/play`).catch(() => undefined);
-    }
-  };
-  const seek = (seconds: number) => {
-    if (audio.current) audio.current.currentTime = seconds;
-    setPosition(seconds);
-  };
   const onRemix = () => {
     if (!signedIn) {
       toast.info("Sign in to OpenSuno to remix this song");
@@ -102,12 +72,22 @@ function SharedView({ song }: { song: SharedSong }) {
       onError: (err) => toast.error(err instanceof ApiError ? err.message : "Could not remix this song"),
     });
   };
+  const copyLink = () => {
+    const url = `${window.location.origin}${window.location.pathname}`;
+    void navigator.clipboard.writeText(url).then(
+      () => toast.success("Link copied"),
+      () => toast.error("Could not copy the link"),
+    );
+  };
 
-  const chips = styleChips(song.caption, 40);
-  const long = song.caption.length > 160;
+  const allChips = styleChips(song.caption, 40);
+  const tags = allChips.length > 0 && allChips.every((c) => c.length <= 32);
+  const chips = expanded ? allChips : allChips.slice(0, 8);
+  const more = tags ? allChips.length > chips.length : song.caption.length > 180;
+  const model = song.modelTier ? (tierLabel[song.modelTier] ?? song.modelTier) : "";
   const details: [string, string][] = [
-    ["Duration", formatDuration(duration)],
-    ["Model", song.modelTier ? (tierLabel[song.modelTier] ?? song.modelTier) : ""],
+    ["Duration", formatDuration(audio.duration)],
+    ["Model", model],
     ["Tempo", song.bpm ? `${song.bpm} bpm` : ""],
     ["Key", song.keyscale],
     ["Time signature", song.timesignature],
@@ -117,100 +97,110 @@ function SharedView({ song }: { song: SharedSong }) {
   ];
 
   return (
-    <div className="flex flex-col rounded-xl bg-background-secondary">
-      <audio
-        ref={audio}
-        src={`/media/share/${song.token}.mp3`}
-        preload="metadata"
-        onLoadedMetadata={onLoaded}
-        onTimeUpdate={(e) => setPosition(e.currentTarget.currentTime)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-      />
-      <div className="flex flex-wrap gap-5 p-4 sm:p-6">
-        <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="group relative aspect-square w-full shrink-0 overflow-hidden rounded-xl ring-1 ring-border-primary ring-inset outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 sm:size-75">
-          <img src={songArtUrl(song.artSeed)} alt="" className="size-full object-cover" />
-          <span className={cn("absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity", playing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
-            {playing ? <Pause size={48} fill="currentColor" strokeWidth={0} /> : <Play size={48} fill="currentColor" strokeWidth={0} className="ml-2" />}
-          </span>
-        </button>
-        <div className="flex min-w-0 flex-1 basis-72 flex-col gap-3">
-          <h1 className="font-serif text-4xl leading-tight tracking-tight wrap-break-word">{song.title}</h1>
-          <div className="flex items-center gap-2 text-sm">
-            <UserAvatar user={song.owner} className="size-6" />
-            <span className="font-medium">{song.owner.displayName}</span>
-          </div>
-          {chips.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <p className={cn("text-xs leading-4 text-foreground-secondary", !expanded && "line-clamp-2")}>{chips.join(", ")}</p>
-              {long && (
-                <button type="button" onClick={() => setExpanded((v) => !v)} className="self-start text-xs text-foreground-tertiary underline-offset-2 hover:underline">
-                  {expanded ? "Show less" : "+ Show full styles"}
-                </button>
-              )}
-            </div>
-          )}
-          <p className="text-sm text-foreground-secondary">
-            {formatDate(song.createdAt)}
-            {song.modelTier && <span className="ml-2 rounded-[0.5em] bg-background-fog-thin px-1 font-mono text-[10px] uppercase ring-1 ring-current/40 ring-inset">{tierLabel[song.modelTier] ?? song.modelTier}</span>}
-          </p>
-          {song.origin && <OriginCard origin={song.origin} />}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-background-tertiary px-3 text-sm tabular-nums" title="Plays">
-              <Headphones size={15} strokeWidth={1.75} />
-              {song.playCount}
+    <>
+      {audio.element}
+      <section className="relative -mt-16 overflow-hidden pt-16">
+        <div aria-hidden="true" className="absolute inset-0">
+          <div className="absolute inset-0 scale-110 bg-cover bg-center opacity-60 blur-3xl" style={{ backgroundImage: `url(${songArtUrl(song.artSeed)})` }} />
+          <div className="absolute inset-0 bg-linear-to-b from-background-primary/40 via-background-primary/70 to-background-primary" />
+        </div>
+        <div className="relative mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-4 pb-8 sm:flex-row sm:items-end">
+          <button type="button" onClick={audio.toggle} aria-label={audio.playing ? "Pause" : "Play"} className="group relative aspect-square w-full max-w-72 shrink-0 self-center overflow-hidden rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 sm:size-60 sm:self-auto">
+            <img src={songArtUrl(song.artSeed)} alt="" className="size-full object-cover" />
+            <span className={cn("absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity", audio.playing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+              {audio.playing ? <Pause size={48} fill="currentColor" strokeWidth={0} /> : <Play size={48} fill="currentColor" strokeWidth={0} className="ml-2" />}
             </span>
-            {song.allowDownload && (
-              <a href={`/media/share/${song.token}.mp3?download`} download aria-label="Download MP3" className="inline-flex size-10 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200">
-                <Download size={16} strokeWidth={1.75} />
-              </a>
+          </button>
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <h1 className="font-serif text-4xl leading-tight tracking-tight wrap-break-word sm:text-5xl">{song.title}</h1>
+            <div className="flex items-center gap-2 text-sm">
+              <UserAvatar user={song.owner} className="size-7" />
+              <span className="font-medium">{song.owner.displayName}</span>
+            </div>
+            {!tags && song.caption && (
+              <div className="flex max-w-2xl flex-col items-start gap-1">
+                <p className={cn("text-sm leading-5 text-foreground-secondary", !expanded && "line-clamp-2")}>{song.caption}</p>
+                {more && (
+                  <button type="button" onClick={() => setExpanded((v) => !v)} className="text-xs text-foreground-tertiary hover:text-foreground-primary">
+                    {expanded ? "Show less" : "Show full styles"}
+                  </button>
+                )}
+              </div>
             )}
-          </div>
-          <div className="flex items-center gap-2">
-            {song.allowRemix && (
-              <Button variant="standard" size="lg" onClick={onRemix} disabled={remix.isPending}>
-                <Wand2 size={16} strokeWidth={1.75} />
-                Remix
+            {tags && (
+              <div className="flex flex-wrap gap-1.5">
+                {chips.map((chip, i) => (
+                  <span key={i} className="rounded-full bg-background-glass-thin px-2.5 py-1 text-xs text-foreground-secondary ring-1 ring-border-primary ring-inset">
+                    {chip}
+                  </span>
+                ))}
+                {more && (
+                  <button type="button" onClick={() => setExpanded(true)} className="rounded-full px-2 py-1 text-xs text-foreground-tertiary hover:text-foreground-primary">
+                    + more
+                  </button>
+                )}
+              </div>
+            )}
+            <p className="flex flex-wrap items-center gap-x-2 text-sm text-foreground-tertiary">
+              <span>{formatDate(song.createdAt)}</span>
+              <span aria-hidden>·</span>
+              <span className="tabular-nums">{formatDuration(audio.duration)}</span>
+              <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Headphones size={14} strokeWidth={1.75} />
+                {song.playCount}
+              </span>
+              {model && <span className="rounded-[0.5em] bg-background-fog-thin px-1 font-mono text-[10px] text-foreground-secondary uppercase ring-1 ring-current/40 ring-inset">{model}</span>}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button variant="primary" size="lg" onClick={audio.toggle} className="px-6">
+                {audio.playing ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
+                {audio.playing ? "Pause" : "Play"}
               </Button>
-            )}
-            <Button variant="primary" size="lg" onClick={toggle} className="px-6" aria-label={playing ? "Pause" : "Play"}>
-              {playing ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
-            </Button>
+              {song.allowRemix && (
+                <Button variant="standard" size="lg" onClick={onRemix} disabled={remix.isPending}>
+                  <Wand2 size={16} strokeWidth={1.75} />
+                  Remix
+                </Button>
+              )}
+              {song.allowDownload && (
+                <a href={`/media/share/${song.token}.mp3?download`} download aria-label="Download MP3" title="Download MP3" className="inline-flex size-12 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200">
+                  <Download size={18} strokeWidth={1.75} />
+                </a>
+              )}
+              <Button variant="standard" size="icon-lg" aria-label="Copy link" title="Copy link" onClick={copyLink}>
+                <Link2 size={18} strokeWidth={1.75} />
+              </Button>
+            </div>
           </div>
-          <ProgressBar position={position} duration={duration} onSeek={seek} className="max-w-md pt-1" />
         </div>
-      </div>
-      <div className="flex flex-col gap-4 px-4 pb-6 sm:px-6">
-        <div role="tablist" className="flex gap-2">
-          {(song.showPrompt ? (["lyrics", "details"] as const) : (["details"] as const)).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={cn("rounded-md px-3 py-2 text-sm font-medium transition-colors", tab === t ? "bg-foreground-primary text-background-primary" : "bg-background-tertiary text-foreground-primary hover:bg-foreground-primary/30")}
-            >
-              {t === "lyrics" ? "Lyrics" : "Details"}
-            </button>
-          ))}
-        </div>
-        {tab === "lyrics" ? (
-          <div className="rounded-lg bg-background-primary p-3 text-base leading-6 whitespace-pre-wrap">{song.instrumental ? "[Instrumental]" : song.lyrics || "No lyrics for this one."}</div>
-        ) : (
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 rounded-lg bg-background-primary p-4 text-sm">
-            {details
-              .filter(([, v]) => v)
-              .map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-foreground-tertiary">{label}</dt>
-                  <dd className="wrap-break-word">{value}</dd>
-                </div>
-              ))}
-          </dl>
+      </section>
+      <main className={cn("mx-auto grid max-w-5xl gap-6 px-4 pb-32", song.showPrompt && "md:grid-cols-[minmax(0,1fr)_18rem]")}>
+        {song.showPrompt && (
+          <section className="rounded-xl bg-background-secondary p-5">
+            <h2 className="mb-3 text-sm font-medium text-foreground-tertiary">Lyrics</h2>
+            <ShareLyrics song={song} audio={audio} />
+          </section>
         )}
-      </div>
-    </div>
+        <aside className="flex flex-col gap-4 self-start">
+          {song.origin && <OriginCard origin={song.origin} />}
+          <section className="rounded-xl bg-background-secondary p-5">
+            <h2 className="mb-3 text-sm font-medium text-foreground-tertiary">Details</h2>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+              {details
+                .filter(([, v]) => v)
+                .map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="text-foreground-tertiary">{label}</dt>
+                    <dd className="wrap-break-word">{value}</dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+        </aside>
+      </main>
+      <SharePlayerBar song={song} audio={audio} />
+    </>
   );
 }
 
@@ -218,12 +208,12 @@ function OriginCard({ origin }: { origin: NonNullable<SharedSong["origin"]> }) {
   const body = (
     <>
       <img src={songArtUrl(origin.artSeed)} alt="" className="size-10 rounded-md object-cover" />
-      <span className={cn("min-w-0 truncate text-xs leading-4 font-medium", origin.token && "hover:underline")}>{origin.title}</span>
+      <span className={cn("min-w-0 truncate text-sm leading-5 font-medium", origin.token && "hover:underline")}>{origin.title}</span>
     </>
   );
   return (
-    <div className="max-w-55 rounded-lg bg-background-tertiary px-3 py-3">
-      <p className="mb-1 text-xs leading-4 text-foreground-tertiary">{origin.label}</p>
+    <div className="rounded-xl bg-background-secondary p-4">
+      <p className="mb-2 text-xs leading-4 text-foreground-tertiary">{origin.label}</p>
       {origin.token ? (
         <Link to={`/s/${origin.token}`} className="flex items-center gap-3">
           {body}
