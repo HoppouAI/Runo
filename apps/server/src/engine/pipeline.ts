@@ -16,7 +16,7 @@ import { toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { sepEngineRequest, type SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2 } from "./yue2/run";
-import { transformSourceLatent } from "./transform";
+import { sampleSourceLatent, transformSourceLatent } from "./transform";
 
 export type QueuedJob = {
   job: Job;
@@ -225,6 +225,14 @@ export class Pipeline {
       parts = { ...parts, srcLatents };
       const duration = latentDuration(srcLatents.length);
       requests = requests.map((r) => ({ ...r, duration }));
+      item.seconds = duration;
+    }
+    if (plan.sample && sourceId) {
+      this.progress.phase(jobId, "encode", "Cutting the sample");
+      const srcLatents = await sampleSourceLatent(client, sourceId, plan.sample, signal, (s) => this.progress.engine(jobId, s));
+      parts = { ...(parts ?? {}), srcLatents };
+      const duration = latentDuration(srcLatents.length);
+      requests = requests.map((r) => ({ ...r, duration, ...(r.task_type === "repaint" ? { repainting_end: duration } : {}) }));
       item.seconds = duration;
     }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);

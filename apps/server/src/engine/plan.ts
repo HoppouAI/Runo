@@ -4,6 +4,8 @@ export type LoraRef = { id: string; family: LoraFamily };
 
 export type SourceTransform = { pitch: number; tempo: number };
 
+export type SampleCut = { start: number; end: number; length: number; loop: boolean };
+
 export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string };
 
 export type Plan = {
@@ -22,6 +24,7 @@ export type Plan = {
   instrumental: boolean;
   tracks?: StemTrack[];
   transform?: SourceTransform;
+  sample?: SampleCut;
   extras?: PlanExtras;
   meta?: SongMeta;
 };

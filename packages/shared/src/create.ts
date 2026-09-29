@@ -27,9 +27,16 @@ export const audioModes = [
   "add-stem",
   "edit-vocals",
   "edit-instruments",
+  "sample",
 ] as const;
 export const AudioMode = z.enum(audioModes);
 export type AudioMode = z.infer<typeof AudioMode>;
+
+export const samplePlacements = ["loop", "intro"] as const;
+export const SamplePlacement = z.enum(samplePlacements);
+export type SamplePlacement = z.infer<typeof SamplePlacement>;
+export const sampleLimits = { min: 1, pick: 60, song: 120 } as const;
+export const sampleSongLength = (slice: number) => Math.min(600, Math.max(sampleLimits.song, Math.round(slice + 60)));
 
 export const coverGoals = ["restyle", "instruments", "vocals", "lyrics"] as const;
 export const CoverGoal = z.enum(coverGoals);
@@ -50,6 +57,7 @@ export const AudioCondition = z.object({
   speed: z.number().min(0.25).max(4).default(1),
   fadeSeconds: z.number().min(0.1).max(60).default(3),
   tracks: z.array(StemTrack).default([]),
+  placement: SamplePlacement.default("loop"),
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 

@@ -1,5 +1,5 @@
 import type { AceClient, WaitOptions } from "./client";
-import type { SourceTransform } from "./plan";
+import type { SampleCut, SourceTransform } from "./plan";
 import { songMp3Path } from "../audio/files";
 import { toWav48k } from "../audio/ffmpeg";
 
@@ -22,8 +22,62 @@ export function transformFilter({ pitch, tempo }: SourceTransform) {
   return chain.join(",");
 }
 
+export function sampleFilter({ start, end }: SampleCut) {
+  const slice = end - start;
+  const edge = Math.min(0.003, slice / 4);
+  return [`atrim=start=${start.toFixed(3)}:end=${end.toFixed(3)}`, "asetpts=PTS-STARTPTS", `aresample=${rate}`, `afade=t=in:d=${edge}`, `afade=t=out:st=${(slice - edge).toFixed(3)}:d=${edge}`].join(",");
+}
+
+function dataOffset(wav: Buffer) {
+  let at = 12;
+  while (at + 8 <= wav.length) {
+    const size = wav.readUInt32LE(at + 4);
+    if (wav.toString("ascii", at, at + 4) === "data") return at + 8;
+    at += 8 + size + (size & 1);
+  }
+  return 44;
+}
+
+function wavHeader(bytes: number) {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0, "ascii");
+  h.writeUInt32LE(36 + bytes, 4);
+  h.write("WAVEfmt ", 8, "ascii");
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(2, 22);
+  h.writeUInt32LE(rate, 24);
+  h.writeUInt32LE(rate * 4, 28);
+  h.writeUInt16LE(4, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36, "ascii");
+  h.writeUInt32LE(bytes, 40);
+  return h;
+}
+
+export function layoutSample(wav: Buffer, cut: SampleCut) {
+  const pcm = wav.subarray(dataOffset(wav));
+  const slice = pcm.subarray(0, pcm.length - (pcm.length % 4));
+  if (!slice.length) throw new Error("The sample came out empty, pick another part of the song");
+  const out = Buffer.alloc(Math.round(cut.length * rate) * 4);
+  if (cut.loop) for (let at = 0; at < out.length; at += slice.length) slice.copy(out, at, 0, Math.min(slice.length, out.length - at));
+  else slice.copy(out, 0, 0, Math.min(slice.length, out.length));
+  return Buffer.concat([wavHeader(out.length), out]);
+}
+
 export async function transformSourceLatent(client: AceClient, sourceId: string, transform: SourceTransform, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
-  const wav = await toWav48k(songMp3Path(sourceId), transformFilter(transform));
+  return encodeSource(client, sourceId, transformFilter(transform), signal, onProgress);
+}
+
+export async function sampleSourceLatent(client: AceClient, sourceId: string, cut: SampleCut, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
+  return encodeWav(client, layoutSample(await toWav48k(songMp3Path(sourceId), sampleFilter(cut)), cut), signal, onProgress);
+}
+
+async function encodeSource(client: AceClient, sourceId: string, filter: string, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
+  return encodeWav(client, await toWav48k(songMp3Path(sourceId), filter), signal, onProgress);
+}
+
+async function encodeWav(client: AceClient, wav: Buffer, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
   const id = await client.submitVae({ audio: wav });
   const status = await client.wait(id, { signal, onProgress });
   if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The engine could not encode the changed source audio");
