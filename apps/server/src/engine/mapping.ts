@@ -37,7 +37,7 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
     base.inference_steps = Math.min(maxCoverSteps, Math.ceil(wanted / kept));
     return;
   }
-  if (adv.guidance <= 0) base.guidance_scale = round4(5 + 5 * style);
+  if (adv.guidance <= 0) base.guidance_scale = round4(1 + 1.5 * style);
 }
 
 function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
