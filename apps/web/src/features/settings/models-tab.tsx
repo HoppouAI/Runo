@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes } from "@/lib/format";
+import { useEngineStatus } from "@/features/engine/use-engine";
 import { lmOptions, QualityChips } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
@@ -14,6 +15,7 @@ type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; p
 
 export function ModelsTab({ settings, update, pending }: Props) {
   const setup = useSetupState();
+  const remote = useEngineStatus().data?.remote ?? false;
   const downloadModels = useDownloadModels();
   const cancelDownloads = useCancelDownloads();
 
@@ -60,6 +62,11 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      {remote && (
+        <p className="rounded-xl bg-accent-warning/10 px-4 py-3 text-xs text-accent-warning">
+          Songs render on another server right now, so they use the models that server has. Everything on this page is for the engine on this computer.
+        </p>
+      )}
       <section className="flex flex-col gap-4">
         <header className="flex flex-col gap-1">
           <h2 className="text-base font-medium text-foreground-primary">Sound model</h2>
