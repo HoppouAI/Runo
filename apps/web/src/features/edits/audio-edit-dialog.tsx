@@ -21,7 +21,7 @@ export function useSongEdit() {
   });
 }
 
-type Props = { song: Song; kind: Exclude<EditKind, "reverse">; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: Song; kind: Exclude<EditKind, "reverse" | "crop">; open: boolean; onOpenChange: (open: boolean) => void };
 
 const speedPresets = [0.75, 1, 1.25, 1.5];
 
