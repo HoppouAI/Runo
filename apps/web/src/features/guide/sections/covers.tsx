@@ -274,9 +274,10 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="Reverse, Adjust Speed, Fade In, Fade Out" body="Plain audio edits, no model involved. Each one makes a copy of the song with an Edit badge and leaves the original alone.">
+      <GuideSection title="Crop, Reverse, Adjust Speed, Fade In, Fade Out" body="Plain audio edits, no model involved. Each one makes a copy of the song with an Edit badge and leaves the original alone.">
         <Terms
           rows={[
+            { term: "Crop", body: "Drag the handles or type the start and end times to keep only that part, at least 1 second long. The play button only plays the selection. The ends are cut clean, so trim at a quiet spot or add a Fade Out afterwards." },
             { term: "Reverse", body: "Plays the whole song backwards. Runs straight from the menu, no dialog." },
             { term: "Adjust Speed", body: "0.5x to 2x with presets at 0.75, 1.25 and 1.5. Keep pitch on (the default) changes only the tempo. Off gives the tape effect where faster is higher. The copy's tempo is updated to match, and its key is cleared when the pitch moved." },
             { term: "Fade In", body: "Fades up from silence over the first 0.5 to 30 seconds." },
@@ -284,7 +285,7 @@ export function CoversSection() {
           ]}
         />
         <P>
-          Edits take a few seconds. The copy is re encoded for the engine when it finishes, so you can cover, extend or split a reversed or sped up version like any other song. If the engine is off the copy still plays but cannot be a source until you import it again.
+          Edits take a few seconds. The copy is re encoded for the engine when it finishes, so you can cover, extend or split a cropped, reversed or sped up version like any other song. If the engine is off the copy still plays but cannot be a source until you import it again.
         </P>
       </GuideSection>
     </>

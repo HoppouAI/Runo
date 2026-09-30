@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { SongEditRequest, editSuffix, type Song } from "@opensuno/shared";
+import { SongEditRequest, cropMinSeconds, editSuffix, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
@@ -8,8 +8,20 @@ import { checkQueueLimit } from "../auth/limits";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const edgeFade = 0.015;
+
+function cropFilter(start: number, end: number, duration: number) {
+  const len = round2(end - start);
+  const parts = [`atrim=start=${round2(start)}:end=${round2(end)}`, "asetpts=PTS-STARTPTS"];
+  if (start > 0) parts.push(`afade=t=in:st=0:d=${edgeFade}`);
+  if (end < duration) parts.push(`afade=t=out:st=${round2(len - edgeFade)}:d=${edgeFade}`);
+  return parts.join(",");
+}
+
 export function editFilter(edit: SongEditRequest, duration: number) {
   switch (edit.kind) {
+    case "crop":
+      return cropFilter(edit.start, edit.end, duration);
     case "reverse":
       return "areverse";
     case "speed": {
@@ -31,7 +43,13 @@ export function editRoutes(ctx: AppContext) {
     checkQueueLimit(ctx);
     const source = ctx.songs.get(edit.songId);
     if (!source || source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The source song is not ready");
-    if (edit.kind !== "reverse" && edit.kind !== "speed" && edit.fadeSeconds >= source.duration) return badRequest("The fade is longer than the song");
+    const fade = edit.kind === "fade-in" || edit.kind === "fade-out";
+    if (fade && edit.fadeSeconds >= source.duration) return badRequest("The fade is longer than the song");
+    if (edit.kind === "crop") {
+      edit.end = Math.min(edit.end, source.duration);
+      if (edit.end - edit.start < cropMinSeconds) return badRequest(`The crop has to be longer than ${cropMinSeconds} second`);
+      if (edit.start <= 0.05 && edit.end >= source.duration - 0.05) return badRequest("Move the handles in to crop something off");
+    }
     const id = newId();
     const speed = edit.kind === "speed" ? edit.speed : 1;
     const song: Song = {
@@ -43,7 +61,7 @@ export function editRoutes(ctx: AppContext) {
       error: "",
       parentId: source.id,
       track: "",
-      duration: round2(source.duration / speed),
+      duration: edit.kind === "crop" ? round2(edit.end - edit.start) : round2(source.duration / speed),
       bpm: Math.round(source.bpm * speed),
       keyscale: edit.kind === "speed" && !edit.keepPitch ? "" : source.keyscale,
       seed: -1,
