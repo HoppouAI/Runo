@@ -215,6 +215,7 @@ export const EngineStatus = z.object({
   installedTiers: z.array(ModelTier),
   installedLm: z.array(LmSize),
   stemsReady: z.boolean().default(false),
+  remote: z.boolean().default(false),
   features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false }),
 });
 export type EngineStatus = z.infer<typeof EngineStatus>;

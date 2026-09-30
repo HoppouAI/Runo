@@ -176,15 +176,15 @@ export function engineInstalled() {
   return readdirSync(paths.engine).some((file) => file.startsWith("libggml"));
 }
 
-export function resolveInstalledModel(file: string) {
-  if (existsSync(resolve(config.modelsDir, file))) return file;
+export function pickModelFile(files: string[], file: string) {
+  if (files.includes(file)) return file;
   const name = file.replace(/\.gguf$/, "");
   const match = name.match(/^(.+)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)$/);
   if (!match) return file;
   const family = match[1];
   const wanted = match[2] as ModelQuality;
   const rank = (quality: ModelQuality) => modelQualities.indexOf(quality);
-  const installed = readdirSync(config.modelsDir)
+  const installed = files
     .map((f) => f.match(/^(.+)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)\.gguf$/))
     .filter((m): m is RegExpMatchArray => m !== null && m[1] === family)
     .map((m) => m[2] as ModelQuality)
@@ -192,4 +192,9 @@ export function resolveInstalledModel(file: string) {
   if (installed.length === 0) return file;
   const lower = installed.filter((quality) => rank(quality) <= rank(wanted));
   return `${family}-${lower.length > 0 ? lower[lower.length - 1] : installed[0]}.gguf`;
+}
+
+export function resolveInstalledModel(file: string) {
+  if (existsSync(resolve(config.modelsDir, file))) return file;
+  return pickModelFile(readdirSync(config.modelsDir), file);
 }

@@ -42,6 +42,9 @@ export const DecodeTile = z.union([z.literal(0), z.literal(1024), z.literal(512)
 export const ModelMemory = z.enum(["unload", "fit", "all"]);
 export type ModelMemory = z.infer<typeof ModelMemory>;
 
+export const EngineMode = z.enum(["local", "remote"]);
+export type EngineMode = z.infer<typeof EngineMode>;
+
 export const UploadAnalysis = z.enum(["ask", "full", "skip"]);
 export type UploadAnalysis = z.infer<typeof UploadAnalysis>;
 
@@ -69,6 +72,8 @@ export const Settings = z.object({
   extendSeconds: z.number().int().min(5).max(300).default(60),
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
+  engineMode: EngineMode.default("local"),
+  engineUrl: z.string().max(300).default(""),
   geminiApiKey: z.string().max(200).default(""),
   transcribeProvider: TranscribeProvider.default("auto"),
   captionProvider: CaptionProvider.default("engine"),
@@ -119,6 +124,8 @@ export const SettingsPatch = z.object({
   extendSeconds: z.number().int().min(5).max(300),
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),
+  engineMode: EngineMode,
+  engineUrl: z.string().max(300),
   geminiApiKey: z.string().max(200),
   transcribeProvider: TranscribeProvider,
   captionProvider: CaptionProvider,
@@ -173,7 +180,7 @@ export const defaultSettings: Settings = Settings.parse({});
 
 export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "advanced"] as const;
 export const userYue2Keys = ["cot", "steps"] as const;
-export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret"] as const;
+export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret", "engineUrl"] as const;
 export const maskedSecret = "********";
 
 export function isUserPrefKey(key: string) {

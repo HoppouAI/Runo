@@ -61,7 +61,7 @@ if (existsSync(config.webDist)) {
 
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
   console.log(`opensuno server on http://${config.host}:${info.port}`);
-  if (ctx.settings.server().autoStartEngine && ctx.engine.status().state === "stopped") void ctx.engine.start();
+  if ((ctx.settings.server().autoStartEngine || ctx.engine.isRemote()) && ctx.engine.status().state === "stopped") void ctx.engine.start();
 });
 
 if (config.host === "127.0.0.1") serve({ fetch: app.fetch, port: config.port, hostname: "::1" }).on("error", () => undefined);

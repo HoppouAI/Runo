@@ -11,13 +11,24 @@ export function prettyModelName(stem: string) {
     .join(" ");
 }
 
-export function listCustomModels(names: Map<string, string> = new Map()): CustomModel[] {
-  let files: string[];
+function localFiles() {
   try {
-    files = readdirSync(config.modelsDir);
+    return readdirSync(config.modelsDir);
   } catch {
     return [];
   }
+}
+
+function fileSize(file: string) {
+  try {
+    return statSync(resolve(config.modelsDir, file)).size;
+  } catch {
+    return 0;
+  }
+}
+
+export function listCustomModels(names: Map<string, string> = new Map(), remote: string[] | null = null): CustomModel[] {
+  const files = remote ?? localFiles();
   const out: CustomModel[] = [];
   for (const file of files) {
     const m = file.match(customModelPattern);
@@ -32,12 +43,12 @@ export function listCustomModels(names: Map<string, string> = new Map()): Custom
       lora: stem,
       tier,
       quality: m[3] as ModelQuality,
-      bytes: statSync(resolve(config.modelsDir, file)).size,
+      bytes: remote ? 0 : fileSize(file),
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function findCustomModel(file: string) {
-  return listCustomModels().find((m) => m.file === file) ?? null;
+export function findCustomModel(file: string, remote: string[] | null = null) {
+  return listCustomModels(new Map(), remote).find((m) => m.file === file) ?? null;
 }

@@ -122,6 +122,7 @@ export const AceProps = z.object({
     embedding: z.array(z.string()).default([]),
     dit: z.array(z.string()).default([]),
     vae: z.array(z.string()).default([]),
+    sep: z.array(z.string()).default([]),
   }),
   adapters: z.array(z.string()).default([]),
   cli: z.object({ max_batch: z.number().int().default(1) }).partial().default({}),
