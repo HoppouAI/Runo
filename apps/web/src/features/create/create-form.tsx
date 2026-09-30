@@ -87,6 +87,7 @@ export function CreateForm() {
       lora: s.lora,
       clips: s.clips ?? undefined,
       seed: s.seed,
+      maxMode: s.maxMode,
       yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio

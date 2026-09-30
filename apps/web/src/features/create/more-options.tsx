@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, keyRoots, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { bpmLimits, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -26,6 +26,10 @@ const sampleUses: { value: SamplePlacement; label: string }[] = [
 const coverOrders: { value: CoverV3Order; label: string }[] = [
   { value: "after", label: "After" },
   { value: "before", label: "Before" },
+];
+const onOff = [
+  { value: "off", label: "Off" },
+  { value: "on", label: "On" },
 ];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
@@ -153,6 +157,8 @@ export function MoreOptionsCard() {
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
   const steps = s.yue2Steps ?? settings?.yue2.steps ?? yue2Steps.fast;
+  const turbo = settings ? tierInfo[settings.modelTier] : null;
+  const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Advanced is set to ${settings.advanced.steps}` : ""}`;
   return (
     <ResizableCard
       title="More Options"
@@ -172,6 +178,7 @@ export function MoreOptionsCard() {
         {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
         {showAudio && <CoverSliderRows />}
         {showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />}
+        {!yue2 && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />}
         {showMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} />}
         {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
         {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}
