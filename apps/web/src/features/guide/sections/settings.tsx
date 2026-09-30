@@ -80,7 +80,7 @@ export function SettingsSection() {
         <Terms
           rows={[
             { term: "Diffusion steps", body: "Auto uses 8 for Fast models and 50 for Quality and Studio. On covers the number means steps that actually run after Source Retention is applied, so the engine is asked for more than you set. Fast models stop asking at 32, so a high number plus a high Source Retention lands short of what you typed." },
-            { term: "Guidance", body: "Prompt adherence for Quality and Studio models, roughly 5 to 10 is useful. Fast models ignore it. Overrides what Style Influence would set." },
+            { term: "Guidance", body: "Prompt adherence for Quality and Studio models. Around 2 to 3 is safe, higher follows the prompt harder but garbles cover vocals fast. Fast models ignore it. Overrides what Style Influence would set." },
             { term: "Shift", body: "Timestep schedule. 3 for Fast, 1 for Quality and Studio. Higher puts more effort into the big picture, lower into details." },
             { term: "Seed", body: "A fixed number makes the same prompt, model and settings reproduce the exact same song. Multi song runs count up from it. Random picks fresh noise every time. A number typed into the Seed row under More Options wins over this." },
             { term: "Composer temperature", body: "Same thing as Weirdness, as a raw number. 0.85 is the default." },

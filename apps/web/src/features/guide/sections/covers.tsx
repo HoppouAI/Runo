@@ -148,7 +148,7 @@ export function CoversSection() {
             ],
             [
               "Quality, XL Quality",
-              "50 steps with guidance. Style Influence maps to guidance 5 to 10, so a high value forces the new genre through even at high Audio Influence. Best detail and lyric accuracy.",
+              "50 steps with guidance. Style Influence maps to guidance 1 to 2.5, kept low on purpose because more guidance garbles the vocals on a cover. Set Source Retention around 60 to keep the original tune.",
               "The cover drifts from your Styles, or the vocals miss lines on Fast models.",
             ],
             [
