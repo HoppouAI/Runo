@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { songCodes, type Song } from "@opensuno/shared";
-import { AudioLines, AudioWaveform, Captions, Clock, Combine, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -14,6 +14,7 @@ import { CreateVoiceDialog } from "@/features/voices/create-voice-dialog";
 import { GetStemsDialog } from "@/features/stems/get-stems-dialog";
 import { AddStemDialog } from "@/features/stems/add-stem-dialog";
 import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog";
+import { CropDialog } from "@/features/edits/crop-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
@@ -42,7 +43,8 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [stemsOpen, setStemsOpen] = useState(false);
   const [addStemOpen, setAddStemOpen] = useState(false);
-  const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse"> | null>(null);
+  const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse" | "crop"> | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const ensureShare = useSaveShare(song.id);
   const shareUrl = useShareUrl();
@@ -121,6 +123,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Replace Section", icon: <Scissors />, onClick: remix("replace") },
             { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
             { type: "separator" },
+            { label: "Crop", icon: <Crop />, onClick: () => setCropOpen(true) },
             {
               label: "Reverse",
               icon: <Rewind />,
@@ -201,6 +204,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
       <CreateVoiceDialog song={song} open={voiceOpen} onOpenChange={setVoiceOpen} />
       <GetStemsDialog song={song} open={stemsOpen} onOpenChange={setStemsOpen} />
       <AddStemDialog song={song} open={addStemOpen} onOpenChange={setAddStemOpen} />
+      {cropOpen && <CropDialog song={song} open onOpenChange={setCropOpen} />}
       {editKind && <AudioEditDialog song={song} kind={editKind} open onOpenChange={(o) => !o && setEditKind(null)} />}
     </>
   );

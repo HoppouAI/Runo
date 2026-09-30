@@ -15,7 +15,7 @@ import { useCreateStore } from "./create-store";
 import { CoverGoalRow } from "./cover-goals";
 import { LibraryPicker } from "./library-picker";
 import { guardedAttach } from "./overwrite-guard";
-import { clockTenths, parseClockTenths, RangeWaveform } from "./range-waveform";
+import { RangeWaveform, TimePill } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
@@ -86,34 +86,6 @@ const preparing: Partial<Record<Song["status"], string>> = {
 
 export function sourceReady(song: Song | undefined, yue2 = false) {
   return !!song && song.status === "done" && (yue2 || song.hasLatent);
-}
-
-function TimePill({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <input
-      aria-label={label}
-      value={draft ?? clockTenths(value)}
-      onFocus={(e) => {
-        setDraft(clockTenths(value));
-        e.currentTarget.select();
-      }}
-      onChange={(e) => setDraft(e.target.value.replace(/[^\d.:]/g, ""))}
-      onBlur={() => {
-        const n = draft === null ? null : parseClockTenths(draft);
-        if (n !== null) onCommit(Math.round(n * 10) / 10);
-        setDraft(null);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          setDraft(null);
-          e.currentTarget.blur();
-        }
-      }}
-      className="w-[4.75rem] rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-center text-sm text-foreground-secondary tabular-nums outline-none focus:border-white/30 focus:text-foreground-primary"
-    />
-  );
 }
 
 function JoinRow({ first }: { first: Song | undefined }) {
