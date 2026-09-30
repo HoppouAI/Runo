@@ -6,7 +6,6 @@ import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
 import { hasSongAudio, readLatent, readVoiceRef } from "../audio/files";
 import { buildTimbreReference } from "../engine/timbre";
-import { resolveInstalledModel } from "../setup/manifest";
 import { findCustomModel } from "../setup/custom-models";
 import type { AudioParts } from "../engine/client";
 import { checkInviteQuota, checkQueueLimit, spendInviteSongs } from "../auth/limits";
@@ -60,6 +59,10 @@ export function createRoutes(ctx: AppContext) {
     const yue2 = tierInfo[req.modelTier ?? settings.modelTier].engine === "yue2";
     if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
     if (!yue2 && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
+    if (!yue2 && ctx.engine.isRemote() && !ctx.engine.isReady()) {
+      const status = await ctx.engine.start();
+      if (status.state !== "ready" && status.state !== "busy") return badRequest(status.message || "The engine server is not connected");
+    }
     if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
     if (!yue2 && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
     if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
@@ -100,6 +103,7 @@ export function createRoutes(ctx: AppContext) {
     if (req.lora && !yue2) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
+      if (!ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
       lora = { id: found.id, family: found.family };
       ctx.loras.ensureLoaded(found.id);
     }
@@ -135,13 +139,16 @@ export function createRoutes(ctx: AppContext) {
 }
 
 function resolvePlanModels(ctx: AppContext, plan: Plan): Plan {
-  const custom = findCustomModel(ctx.settings.get().customModel);
+  const remote = ctx.engine.isRemote();
+  const custom = findCustomModel(ctx.settings.get().customModel, ctx.engine.remoteModels());
   const useCustom = !!custom && custom.tier === plan.tier;
-  const synth = useCustom ? custom.file : resolveInstalledModel(String(plan.base.synth_model));
-  const lm = resolveInstalledModel(String(plan.base.lm_model));
-  if ((!useCustom && synth !== plan.base.synth_model) || lm !== plan.base.lm_model) {
-    ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
+  const synth = useCustom ? custom.file : ctx.engine.resolveModel(String(plan.base.synth_model));
+  const lm = ctx.engine.resolveModel(String(plan.base.lm_model));
+  if ((!useCustom && synth !== plan.base.synth_model) || (plan.needsLm && lm !== plan.base.lm_model)) {
+    ctx.events.toast("info", remote ? "The engine server does not have the selected model quality, using what it has instead" : "The selected model quality is not downloaded, using the installed one instead");
   }
+  if (!ctx.engine.hasModel(synth)) badRequest(`The engine server does not have the ${tierInfo[plan.tier].label} model, pick another one`);
+  if (plan.needsLm && !ctx.engine.hasModel(lm)) badRequest("The engine server has no composer model, put one in its models folder first");
   if (useCustom && plan.base.adapter && bakedLoraClash(String(plan.base.adapter), custom)) {
     badRequest(`${custom.name} already has that LoRA baked in, remove the LoRA or switch to the plain ${tierInfo[custom.tier].label} model`);
   }

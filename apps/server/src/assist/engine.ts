@@ -9,7 +9,6 @@ import {
   type Settings,
 } from "@opensuno/shared";
 import type { EngineSupervisor } from "../engine/supervisor";
-import { resolveInstalledModel } from "../setup/manifest";
 import { AssistError, styleHint, tidyCaption } from "./common";
 
 export async function engineEnhance(input: EnhanceRequest, settings: Settings, engine: EngineSupervisor, signal?: AbortSignal): Promise<EnhanceResult> {
@@ -47,7 +46,7 @@ async function runLm(req: AceRequestInput, settings: Settings, engine: EngineSup
   engine.setBusy(true);
   try {
     const client = engine.client;
-    const lmModel = resolveInstalledModel(`${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`);
+    const lmModel = engine.resolveModel(`${lmFileFor(settings.lmSize, settings.lmQuality)}.gguf`);
     const id = await client.submitLm({ ...req, lm_model: lmModel });
     const status = await client.wait(id, { signal });
     if (status !== "done") throw new AssistError(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
