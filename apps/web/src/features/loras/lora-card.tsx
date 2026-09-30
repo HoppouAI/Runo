@@ -116,7 +116,7 @@ export function LoraCard({ lora, selected, disabledReason, onSelect, extraItems,
         </div>
         {lora.notes && <p className="line-clamp-2 text-xs text-foreground-secondary">{lora.notes}</p>}
         {footer}
-        {engineUp && !lora.loaded && <span className="self-start rounded-full bg-accent-warning/10 px-2 py-0.5 text-[11px] font-medium text-accent-warning">Not loaded yet, the engine restarts when it is free</span>}
+        {engineUp && !lora.loaded && <span className="self-start rounded-full bg-accent-warning/10 px-2 py-0.5 text-[11px] font-medium text-accent-warning">{engine.data?.remote ? "Not on the engine server, copy it into the adapters folder there" : "Not loaded yet, the engine restarts when it is free"}</span>}
         <LoraDialog open={edit} onOpenChange={setEdit} lora={lora} />
         <Dialog
           open={confirm}
