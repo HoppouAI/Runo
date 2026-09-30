@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -30,7 +30,7 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   base.cover_noise_strength = round4(req.cover.melody === null ? autoMelody(req.audioInfluence) : melodyFromPercent(req.cover.melody));
   if (info.turbo) {
     if (base.cover_noise_strength === 0) return;
-    const wanted = adv.steps > 0 ? adv.steps : info.steps;
+    const wanted = base.inference_steps ?? info.steps;
     const shift = adv.shift > 0 ? adv.shift : 3;
     const level = 1 - base.cover_noise_strength;
     const kept = level / (shift - (shift - 1) * level);
@@ -103,6 +103,8 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   if (req.timesignature) base.timesignature = req.timesignature;
   if (req.excludeStyles.trim()) base.lm_negative_prompt = req.excludeStyles.trim();
   applyAdvanced(base, settings, req.seed);
+  const max = req.maxMode && info.turbo && settings.advanced.steps <= 0;
+  if (max) base.inference_steps = info.steps * maxModeFactor;
   const plan: Plan = {
     tier,
     engine: "ace",
@@ -118,8 +120,8 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     lyrics,
     instrumental: req.instrumental,
   };
-  if (!req.audio || !source) return applyLora(plan, req, lora);
-  return applyLora(applyAudioMode(plan, req, source, settings, partner), req, lora);
+  const done = applyLora(!req.audio || !source ? plan : applyAudioMode(plan, req, source, settings, partner), req, lora);
+  return max ? { ...done, extras: { ...done.extras, max_mode: true } } : done;
 }
 
 function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings, partner: Song | null): Plan {

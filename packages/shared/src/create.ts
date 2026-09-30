@@ -125,6 +125,7 @@ export const CreateRequest = z.object({
   modelTier: ModelTier.optional(),
   clips: z.number().int().min(1).max(maxClips).optional(),
   seed: z.number().int().min(-1).max(seedMax).default(-1),
+  maxMode: z.boolean().default(false),
   yue2: Yue2Quick.prefault({}),
   cover: CoverOptions.prefault({}),
   audio: AudioCondition.nullable().default(null),

@@ -31,6 +31,7 @@ type Fields = {
   lora: LoraPick | null;
   clips: number | null;
   seed: number;
+  maxMode: boolean;
   yue2Cot: Yue2Cot | null;
   yue2Steps: number | null;
   cover: CoverOptions;
@@ -75,6 +76,7 @@ const blankFields: Fields = {
   lora: null,
   clips: null,
   seed: -1,
+  maxMode: false,
   yue2Cot: null,
   yue2Steps: null,
   cover: coverOptionsDefault,
@@ -124,7 +126,7 @@ export const useCreateStore = create<CreateState>()(
               lyrics: song.instrumental ? "" : song.lyrics,
               instrumental: song.instrumental,
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -163,6 +165,7 @@ export function optionsDirty(s: Fields) {
     s.lora !== null ||
     s.clips !== null ||
     s.seed >= 0 ||
+    s.maxMode ||
     s.yue2Cot !== null ||
     s.yue2Steps !== null ||
     coverDirty(s.cover)

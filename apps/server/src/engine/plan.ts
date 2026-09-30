@@ -8,7 +8,7 @@ export type SampleCut = { start: number; end: number; length: number; loop: bool
 
 export type JoinCut = { first: string; second: string; bridge: number };
 
-export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string };
+export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string; max_mode?: boolean };
 
 export type Plan = {
   tier: ModelTier;
