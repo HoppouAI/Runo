@@ -50,6 +50,7 @@ export function songKnobs(song: Song): Knob[] {
   const classic = song.kind === "cover" && !coverV2 && request.task_type !== "remake";
   if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span), dial: true });
   if (classic) knobs.push(...coverKnobs(request, num, cover));
+  if (request.max_mode === true) knobs.push({ label: "Max Mode", value: "On" });
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
   const reference = typeof request.reference_song_id === "string" ? request.reference_song_id : "";
