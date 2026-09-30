@@ -17,7 +17,7 @@ import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { newId, nowIso } from "../db/database";
 import { checkQueueLimit } from "../auth/limits";
-import { missingSepModels, planSeparation } from "../engine/separate";
+import { planSeparation } from "../engine/separate";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -61,8 +61,8 @@ export function songRoutes(ctx: AppContext) {
     if (body.mode === "advanced" && body.parts.length === 0) return badRequest("Pick at least one part to extract");
     if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
     const plan = planSeparation(body);
-    const missing = missingSepModels(plan.models);
-    if (missing.length) return badRequest("The stem separation models are not installed, put them in the models folder first");
+    const missing = ctx.engine.missingSep(plan.models);
+    if (missing.length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the stem separation models" : "The stem separation models are not installed, put them in the models folder first");
     checkQueueLimit(ctx);
     const jobId = newId();
     const label = `${source.title} (${plan.summary})`;

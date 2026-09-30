@@ -35,17 +35,26 @@ export type WaitOptions = {
 
 export class AceClient {
   constructor(
-    private baseUrl: string,
+    private base: () => string,
     private vae: () => string = () => "",
   ) {}
 
+  private async call(path: string, init?: RequestInit) {
+    try {
+      return await fetch(`${this.base()}${path}`, init);
+    } catch (err) {
+      if (init?.signal?.aborted) throw err;
+      throw new EngineError("Could not reach the engine, check that it is still running");
+    }
+  }
+
   async health(signal?: AbortSignal) {
-    const res = await fetch(`${this.baseUrl}/health`, { signal });
+    const res = await this.call("/health", { signal });
     return res.ok;
   }
 
   async props(signal?: AbortSignal) {
-    const res = await fetch(`${this.baseUrl}/props`, { signal });
+    const res = await this.call("/props", { signal });
     if (!res.ok) throw new EngineError(`props failed: ${res.status}`, res.status);
     return AceProps.parse(await res.json());
   }
@@ -72,7 +81,7 @@ export class AceClient {
     const form = new FormData();
     form.append("request", JSON.stringify(request));
     form.append("src_latents", new Blob([new Uint8Array(latent)]), "src.vae");
-    const res = await fetch(`${this.baseUrl}/align`, { method: "POST", body: form });
+    const res = await this.call("/align", { method: "POST", body: form });
     return this.readJobId(res);
   }
 
@@ -80,12 +89,12 @@ export class AceClient {
     const form = new FormData();
     form.append("request", JSON.stringify(request));
     form.append("audio", new Blob([new Uint8Array(audio)]), "src.wav");
-    const res = await fetch(`${this.baseUrl}/separate`, { method: "POST", body: form });
+    const res = await this.call("/separate", { method: "POST", body: form });
     return this.readJobId(res);
   }
 
   async status(id: string, signal?: AbortSignal): Promise<AceJobStatus> {
-    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}`, { signal });
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     const data = (await res.json()) as { status: AceJobStatus };
     return data.status;
@@ -93,14 +102,14 @@ export class AceClient {
 
   async state(id: string, since?: number, signal?: AbortSignal): Promise<EngineJobState> {
     const wait = since === undefined ? "" : `&since=${since}`;
-    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}${wait}`, { signal });
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}${wait}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     return (await res.json()) as EngineJobState;
   }
 
   async cancel(id: string) {
     try {
-      await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" });
+      await this.call(`/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" });
     } catch {
       return;
     }
@@ -130,7 +139,7 @@ export class AceClient {
   }
 
   async resultRaw(id: string): Promise<{ body: Buffer; contentType: string }> {
-    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&result=1`);
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}&result=1`);
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     return { body: Buffer.from(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "" };
   }
@@ -155,7 +164,7 @@ export class AceClient {
   }
 
   private async submitJson(path: string, request: unknown) {
-    const res = await fetch(`${this.baseUrl}${path}`, {
+    const res = await this.call(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),
@@ -170,7 +179,7 @@ export class AceClient {
     else if (parts.audio) form.append("audio", new Blob([new Uint8Array(parts.audio)]), "src.wav");
     if (parts.refLatents) form.append("ref_latents", new Blob([new Uint8Array(parts.refLatents)]), "ref.vae");
     else if (parts.refAudio) form.append("ref_audio", new Blob([new Uint8Array(parts.refAudio)]), "ref.wav");
-    const res = await fetch(`${this.baseUrl}${path}`, { method: "POST", body: form });
+    const res = await this.call(path, { method: "POST", body: form });
     return this.readJobId(res);
   }
 

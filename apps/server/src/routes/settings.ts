@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { maskedSecret, secretSettingKeys, SettingsPatch, type Settings } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { isStaff } from "../auth/scope";
+import { cleanEngineUrl } from "../engine/remote";
 import { parseBody } from "./validate";
 
 function view(settings: Settings): Settings {
@@ -22,11 +23,15 @@ export function settingsRoutes(ctx: AppContext) {
     const staff = isStaff();
     if (patch.loginRequired && !ctx.settings.server().loginRequired && !ctx.auth.localUser().discordLinked) throw new HTTPException(400, { message: "Link your Discord first so you keep staff once sign in is on" });
     if (!staff && ctx.settings.changesServer(patch)) throw new HTTPException(403, { message: "Only staff can change server settings" });
+    if (patch.engineUrl?.trim() && !cleanEngineUrl(patch.engineUrl)) throw new HTTPException(400, { message: "The engine server address has to start with http:// or https://" });
+    if (patch.engineUrl !== undefined) patch.engineUrl = cleanEngineUrl(patch.engineUrl);
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);
     const after = ctx.settings.server();
     const engineChanged = before.backend !== after.backend || before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile;
-    if (engineChanged && ctx.engine.isReady()) void ctx.engine.restart();
+    const moved = before.engineMode !== after.engineMode || (after.engineMode === "remote" && before.engineUrl !== after.engineUrl);
+    if (moved) void ctx.engine.retarget();
+    else if (engineChanged && !ctx.engine.isRemote() && ctx.engine.isReady()) void ctx.engine.restart();
     const yue2Changed = engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8;
     if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();
     return c.json(view(ctx.settings.get()));
