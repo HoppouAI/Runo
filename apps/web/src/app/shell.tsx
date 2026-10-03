@@ -16,6 +16,7 @@ import { AuthGate } from "@/features/auth/auth-gate";
 import { useAudioElement } from "@/features/player/use-audio-element";
 import { MiniPlayer, MobileSheets } from "@/features/player/mobile-player";
 import { useIsMobile } from "@/lib/use-mobile";
+import { MaintenanceBanner } from "@/features/maintenance/maintenance-banner";
 import { MobileNav, MoreSheet } from "./mobile-nav";
 
 export function Shell() {
@@ -34,6 +35,7 @@ function SignedInShell() {
   if (mobile) return <MobileShell />;
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary text-foreground-primary">
+      <MaintenanceBanner />
       <div className="relative flex min-h-0 flex-1">
         <Sidebar />
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -59,6 +61,7 @@ function MobileShell() {
   useEffect(() => setSheet(null), [location.key, setSheet]);
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary pt-[env(safe-area-inset-top)] text-foreground-primary">
+      <MaintenanceBanner />
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Outlet />
       </main>

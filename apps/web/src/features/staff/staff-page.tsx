@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { StaffJobsTab } from "./staff-jobs";
 import { StaffMonitorTab } from "./staff-monitor";
+import { MaintenanceCard } from "@/features/maintenance/maintenance-card";
 import { useStaffJobs } from "./use-staff";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes, formatRelative } from "@/lib/format";
@@ -191,6 +192,7 @@ export function StaffPage() {
     <Panel className="h-full overflow-y-auto">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
         <PageTitle>Staff</PageTitle>
+        <MaintenanceCard />
         <SegmentedTabs variant="underline" ariaLabel="Staff sections" value={active} onChange={(v) => void navigate(v === "people" ? "/staff" : `/staff/${v}`)} tabs={labelled} />
         <div key={active} className="animate-fade-in">
           {active === "people" && <PeopleTab />}

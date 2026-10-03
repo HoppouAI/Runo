@@ -4,6 +4,8 @@ import { SplitPane } from "@/components/ui/split-pane";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { useUi } from "@/app/ui-store";
 import { useElementWidth, useIsMobile } from "@/lib/use-mobile";
+import { cn } from "@/lib/cn";
+import { useMaintenance } from "@/features/maintenance/use-maintenance";
 import { CreateForm } from "./create-form";
 import { useCreateStore } from "./create-store";
 import { SongsPanel } from "./songs-panel";
@@ -15,6 +17,15 @@ const views = [
 
 const minForm = 368;
 const minSongs = 400;
+
+function GatedForm() {
+  const { blocked } = useMaintenance();
+  return (
+    <div inert={blocked} aria-disabled={blocked || undefined} className={cn("flex h-full min-h-0 flex-col transition-opacity", blocked && "pointer-events-none select-none opacity-40 grayscale")}>
+      <CreateForm />
+    </div>
+  );
+}
 
 export function CreatePage() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
@@ -37,10 +48,10 @@ export function CreatePage() {
       {tabbed ? (
         <>
           <SegmentedTabs ariaLabel="Create or songs" value={view} onChange={setView} tabs={views} variant="underline" className="shrink-0 [&>div]:justify-center [&>div>button]:flex-1" />
-          <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <CreateForm /> : <SongsPanel workspaceId={workspaceId} />}</div>
+          <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <GatedForm /> : <SongsPanel workspaceId={workspaceId} />}</div>
         </>
       ) : (
-        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<CreateForm />} right={<SongsPanel workspaceId={workspaceId} />} />
+        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<GatedForm />} right={<SongsPanel workspaceId={workspaceId} />} />
       )}
     </div>
   );
