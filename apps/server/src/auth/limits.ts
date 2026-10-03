@@ -2,7 +2,15 @@ import { HTTPException } from "hono/http-exception";
 import type { AppContext } from "../context";
 import { currentUser, isStaff } from "./scope";
 
+export function checkMaintenance(ctx: AppContext) {
+  const { maintenance, maintenanceMessage } = ctx.settings.server();
+  if (!maintenance || isStaff()) return;
+  const note = maintenanceMessage.trim();
+  throw new HTTPException(503, { message: note ? `OpenSuno is down for maintenance: ${note}` : "OpenSuno is down for maintenance, creating is paused for now" });
+}
+
 export function checkQueueLimit(ctx: AppContext) {
+  checkMaintenance(ctx);
   if (isStaff()) return;
   const limit = ctx.settings.server().maxQueuedPerUser;
   const waiting = ctx.jobs.active().length;

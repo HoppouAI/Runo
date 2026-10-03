@@ -6,6 +6,7 @@ import { assistModelItems, installedAssistQualities, installedWhisperModels, vad
 import { remoteModelList } from "../assist/remote";
 import { openaiTarget } from "../assist/openai";
 import { AssistError } from "../assist/common";
+import { checkMaintenance } from "../auth/limits";
 
 const isManagedItem = (item: { id: string }) => item.id.startsWith("assist:") || item.id.startsWith("whisper:");
 
@@ -13,11 +14,13 @@ export function assistRoutes(ctx: AppContext) {
   const app = new Hono();
 
   app.post("/enhance", async (c) => {
+    checkMaintenance(ctx);
     const body = await parseBody(c, EnhanceRequest);
     return c.json(await ctx.assist.enhance(body, c.req.raw.signal));
   });
 
   app.post("/lyrics", async (c) => {
+    checkMaintenance(ctx);
     const body = await parseBody(c, LyricsRequest);
     return c.json(await ctx.assist.lyrics(body, c.req.raw.signal));
   });
