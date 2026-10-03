@@ -53,7 +53,7 @@ export function useServerEvents() {
       };
       source.onmessage = () => undefined;
       for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));
-      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "queue", "toast"]) {
+      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "queue", "toast", "maintenance"]) {
         source.addEventListener(type, (raw) => {
           lastSeen = Date.now();
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
@@ -79,6 +79,7 @@ export function useServerEvents() {
     if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);
       if (event.type === "queue") useProgress.getState().setQueue(event.queue);
+      if (event.type === "maintenance") void client.invalidateQueries({ queryKey: ["settings"] });
       if (event.type === "song" || event.type === "songRemoved") {
         void client.invalidateQueries({ queryKey: ["songs"] });
         void client.invalidateQueries({ queryKey: ["playlists"] });
