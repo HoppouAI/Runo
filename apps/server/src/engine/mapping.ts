@@ -223,7 +223,8 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const names = [...new Set(parts.map((p) => p.song.title))];
       const title = names.length === 2 ? `${names[0]} x ${names[1]}` : `${source.title} (Mashup)`;
       const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
-      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || title, caption: base.caption ?? "", lyrics: base.lyrics ?? "", meta };
+      const extras: PlanExtras = { mashup_song_ids: [...new Set(parts.map((p) => p.songId))] };
+      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || title, caption: base.caption ?? "", lyrics: base.lyrics ?? "", extras, meta };
     }
     case "join": {
       if (!partner) throw new PlanError("Pick the song that comes next");

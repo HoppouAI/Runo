@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverRanges, coverV2AutoRetention, coverV2KeepMax, coverV3Influence, loraDisplayName, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2KeepMax, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -127,15 +127,31 @@ export function KnobRows({ knobs }: { knobs: Knob[] }) {
 }
 
 export function SourceCard({ song }: { song: Song }) {
+  const mashup = mashupSongIds(song);
+  const ids = mashup.length ? mashup : song.parentId ? [song.parentId] : [];
+  const first = useSong(ids[0] ?? null).data?.song;
+  if (!first) return null;
+  const cover = coverLabel(song);
+  const label = cover ? `${cover} of` : (sourceLabel[song.kind] ?? "Based on");
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-background-fog-thin p-4">
+      <div className="-mb-1 text-xs leading-4 text-foreground-tertiary">{label}</div>
+      {ids.map((id) => (
+        <SourceRow key={id} id={id} />
+      ))}
+    </div>
+  );
+}
+
+function SourceRow({ id }: { id: string }) {
   const navigate = useNavigate();
-  const detail = useSong(song.parentId);
-  const parent = detail.data?.song ?? null;
+  const parent = useSong(id).data?.song ?? null;
   const current = usePlayer((s) => (parent ? s.queue[s.index]?.id === parent.id : false));
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
-  if (!song.parentId || !parent) return null;
-  const label = sourceLabel[song.kind] ?? "Based on";
+  if (!parent) return null;
   const active = current && playing;
   const onPlay = () => {
     if (current) toggle();
@@ -143,33 +159,30 @@ export function SourceCard({ song }: { song: Song }) {
   };
 
   return (
-    <div className="rounded-2xl bg-background-fog-thin p-4">
-      <div className="mb-1 text-xs leading-4 text-foreground-tertiary">{label}</div>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onPlay}
-          aria-label={active ? `Pause ${parent.title}` : `Play ${parent.title}`}
-          disabled={parent.status !== "done"}
-          className="group/art relative size-10 shrink-0 overflow-hidden rounded-lg disabled:opacity-50"
-        >
-          <img src={songArtUrl(parent.artSeed)} alt="" className="size-full object-cover" />
-          <span className={cn("absolute inset-0 flex items-center justify-center bg-background-primary/50 text-foreground-primary transition-opacity", active ? "opacity-100" : "opacity-0 group-hover/art:opacity-100")}>
-            {active ? <Pause size={16} strokeWidth={2} fill="currentColor" /> : <Play size={16} strokeWidth={2} fill="currentColor" />}
-          </span>
-        </button>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs leading-4">
-          <Link to={`/song/${parent.id}`} className="truncate font-medium text-foreground-primary hover:underline">
-            {parent.title}
-          </Link>
-          <span className="truncate text-foreground-tertiary">
-            {formatDuration(parent.duration)}
-            {parent.kind === "upload" ? ", Upload" : ""}
-          </span>
-        </div>
-        <div className="-mr-2 shrink-0">
-          <SongMenu song={parent} onRename={() => void navigate(`/song/${parent.id}`)} />
-        </div>
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        onClick={onPlay}
+        aria-label={active ? `Pause ${parent.title}` : `Play ${parent.title}`}
+        disabled={parent.status !== "done"}
+        className="group/art relative size-10 shrink-0 overflow-hidden rounded-lg disabled:opacity-50"
+      >
+        <img src={songArtUrl(parent.artSeed)} alt="" className="size-full object-cover" />
+        <span className={cn("absolute inset-0 flex items-center justify-center bg-background-primary/50 text-foreground-primary transition-opacity", active ? "opacity-100" : "opacity-0 group-hover/art:opacity-100")}>
+          {active ? <Pause size={16} strokeWidth={2} fill="currentColor" /> : <Play size={16} strokeWidth={2} fill="currentColor" />}
+        </span>
+      </button>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs leading-4">
+        <Link to={`/song/${parent.id}`} className="truncate font-medium text-foreground-primary hover:underline">
+          {parent.title}
+        </Link>
+        <span className="truncate text-foreground-tertiary">
+          {formatDuration(parent.duration)}
+          {parent.kind === "upload" ? ", Upload" : ""}
+        </span>
+      </div>
+      <div className="-mr-2 shrink-0">
+        <SongMenu song={parent} onRename={() => void navigate(`/song/${parent.id}`)} />
       </div>
     </div>
   );
