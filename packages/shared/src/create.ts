@@ -78,16 +78,32 @@ export function mashupLength(parts: { start: number; end: number }[]) {
 }
 
 export function sliceLyrics(lyrics: string, start: number, end: number, duration: number) {
-  const lines = lyrics.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const sung = lines.flatMap((l, i) => (l.startsWith("[") ? [] : [i]));
-  if (!sung.length || duration <= 0) return "";
-  const from = Math.floor((Math.max(0, start) / duration) * sung.length);
-  const to = Math.min(sung.length, Math.ceil((Math.min(duration, end) / duration) * sung.length));
-  if (to <= from) return "";
-  const first = sung[from] as number;
-  const tag = lines.slice(0, first).findLast((l) => l.startsWith("["));
-  const picked = lines.slice(first, (sung[to - 1] as number) + 1);
-  return [tag, ...picked].filter(Boolean).join("\n");
+  const blocks: { lines: string[]; sung: number }[] = [];
+  for (const line of lyrics.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const last = blocks.at(-1);
+    if (line.startsWith("[")) {
+      if (!last || last.sung > 0) blocks.push({ lines: [line], sung: 0 });
+      else last.lines.push(line);
+      continue;
+    }
+    const block = last ?? { lines: [], sung: 0 };
+    if (!last) blocks.push(block);
+    block.lines.push(line);
+    block.sung++;
+  }
+  const total = blocks.reduce((sum, b) => sum + b.sung, 0);
+  if (!total || duration <= 0) return "";
+  let done = 0;
+  const spans = blocks.map((b) => {
+    const from = (done / total) * duration;
+    done += b.sung;
+    return { ...b, from, to: (done / total) * duration };
+  });
+  const overlap = (b: { from: number; to: number }) => Math.min(end, b.to) - Math.max(start, b.from);
+  const inside = spans.filter((b) => b.sung > 0 && (b.from + b.to) / 2 >= start && (b.from + b.to) / 2 < end);
+  const best = spans.filter((b) => b.sung > 0 && overlap(b) > 0).sort((x, y) => overlap(y) - overlap(x))[0];
+  const picked = inside.length ? inside : best ? [best] : [];
+  return picked.map((b) => b.lines.join("\n")).join("\n");
 }
 
 export type TimedLine = { text: string; start: number };
