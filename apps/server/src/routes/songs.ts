@@ -6,7 +6,7 @@ import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
-import { LyricSyncError, readLyricSync, syncSongLyrics } from "../audio/lyric-sync";
+import { LyricSyncError, readLyricSync, removeLyricSync, syncSongLyrics } from "../audio/lyric-sync";
 import { hasSungLyrics, songSections } from "../audio/sections";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
@@ -142,7 +142,7 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (song.status !== "done") badRequest("The song is not ready yet");
     try {
-      return c.json({ sync: await syncSongLyrics(ctx.engine, song) });
+      return c.json({ sync: await syncSongLyrics(ctx.engine, song, c.req.query("fresh") === "1") });
     } catch (err) {
       if (err instanceof LyricSyncError) badRequest(err.message);
       throw err;
@@ -222,12 +222,14 @@ export function songRoutes(ctx: AppContext) {
 
   app.patch("/:id", async (c) => {
     const id = c.req.param("id");
-    if (!ctx.songs.get(id)) return notFound("song");
+    const before = ctx.songs.get(id);
+    if (!before) return notFound("song");
     const patch = await parseBody(c, SongPatch);
     if (patch.liked) patch.disliked = false;
     if (patch.disliked) patch.liked = false;
     if (patch.lyrics !== undefined && patch.instrumental === undefined) patch.instrumental = /^\s*\[instrumental\]\s*$/i.test(patch.lyrics);
     if (patch.vocalLanguage !== undefined) patch.vocalLanguage = patch.vocalLanguage.trim().toLowerCase();
+    if (patch.lyrics !== undefined && patch.lyrics.trim() !== before.lyrics.trim()) await removeLyricSync(id);
     const song = ctx.songs.update(id, patch);
     if (song) ctx.events.emit({ type: "song", song });
     return c.json(song);
