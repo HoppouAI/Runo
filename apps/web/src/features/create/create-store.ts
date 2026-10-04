@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 
-export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean };
+export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
 
 export function mashupSong(song: Song): MashupSong {
   return { songId: song.id, title: song.title, artSeed: song.artSeed, duration: song.duration, bpm: song.bpm, lyrics: song.lyrics, instrumental: song.instrumental };

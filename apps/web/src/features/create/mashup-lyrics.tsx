@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Loader2 } from "lucide-react";
-import { mashupCuts, mashupLimits, mashupLyrics, type Song } from "@opensuno/shared";
+import { mashupCuts, mashupLimits, mashupLyrics, type Song, type SongSections } from "@opensuno/shared";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -20,7 +21,32 @@ export function mashupText(songs: MashupSong[]) {
 
 const usePendingMashup = create<{ song: Song | null; set: (song: Song | null) => void }>()((set) => ({ song: null, set: (song) => set({ song }) }));
 
-export function addMashupSong(song: Song) {
+const loading = new Map<string, Promise<void>>();
+
+function storeSections(id: string, found: SongSections) {
+  const audio = useCreateStore.getState().audio;
+  if (!audio?.mashup) return;
+  useCreateStore.getState().set({ audio: { ...audio, mashup: audio.mashup.map((s) => (s.songId === id ? { ...s, sections: found.sections, timed: found.lines } : s)) } });
+}
+
+export async function loadSections() {
+  const missing = (useCreateStore.getState().audio?.mashup ?? []).filter((s) => !s.sections);
+  await Promise.all(
+    missing.map((s) => {
+      const pending =
+        loading.get(s.songId) ??
+        api
+          .get<SongSections>(`/songs/${s.songId}/sections`)
+          .then((found) => storeSections(s.songId, found))
+          .catch(() => undefined)
+          .finally(() => loading.delete(s.songId));
+      loading.set(s.songId, pending);
+      return pending;
+    }),
+  );
+}
+
+export async function addMashupSong(song: Song) {
   const store = useCreateStore.getState();
   const audio = store.audio;
   if (!audio || audio.mode !== "mashup") return;
@@ -28,11 +54,13 @@ export function addMashupSong(song: Song) {
   const next = [...songs.slice(0, mashupLimits.songs - 1), mashupSong(song)];
   const first = next[0] as MashupSong;
   store.set({ audio: { ...audio, mashup: next, songId: first.songId, title: first.title, duration: first.duration } });
+  await loadSections();
+  const lyrics = useCreateStore.getState().lyrics;
   const incoming = song.instrumental ? "" : song.lyrics.trim();
-  if (!store.lyrics.trim()) {
-    const text = mashupText(next);
-    store.set({ lyrics: text, instrumental: !text });
-  } else if (incoming && incoming !== store.lyrics.trim()) usePendingMashup.getState().set(song);
+  if (!lyrics.trim()) {
+    const text = mashupText(useCreateStore.getState().audio?.mashup ?? next);
+    useCreateStore.getState().set({ lyrics: text, instrumental: !text });
+  } else if (incoming && incoming !== lyrics.trim()) usePendingMashup.getState().set(song);
 }
 
 function bothSongs(current: string, incoming: string) {

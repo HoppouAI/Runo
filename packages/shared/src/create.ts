@@ -63,7 +63,7 @@ export function joinLyrics(first: string, second: string) {
   return parts.length ? parts.join("\n\n") : "[Instrumental]";
 }
 
-export const mashupLimits = { songs: 2, parts: 64, min: 1, total: 600, blend: 0.4, chunk: 20 } as const;
+export const mashupLimits = { songs: 2, parts: 64, min: 1, total: 600, blend: 0.4, piece: 15 } as const;
 
 export const MashupPart = z.object({
   songId: z.string(),
@@ -90,29 +90,62 @@ export function sliceLyrics(lyrics: string, start: number, end: number, duration
   return [tag, ...picked].filter(Boolean).join("\n");
 }
 
-export type MashupSource = { songId: string; duration: number; bpm: number; lyrics: string; instrumental: boolean };
+export type TimedLine = { text: string; start: number };
+
+export type SongSections = { sections: number[]; lines: TimedLine[] | null };
+
+export type MashupSource = { songId: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
+
+function barGrid(song: MashupSource, piece: number) {
+  const bar = 240 / (song.bpm > 0 ? song.bpm : 120);
+  const step = bar * Math.max(1, Math.round(piece / bar));
+  const marks = [];
+  for (let t = 0; t < song.duration - step / 2; t += step) marks.push(t);
+  return [...marks, song.duration];
+}
+
+function nearest(marks: number[], at: number) {
+  let best = 0;
+  for (let i = 0; i < marks.length - 1; i++) if (Math.abs((marks[i] as number) - at) < Math.abs((marks[best] as number) - at)) best = i;
+  return best;
+}
 
 export function mashupCuts<T extends MashupSource>(songs: T[], length = 0) {
   if (songs.length < 2) return [];
   const average = songs.reduce((sum, s) => sum + s.duration, 0) / songs.length;
   const total = Math.min(mashupLimits.total, length > 0 ? length : average);
-  const count = Math.max(2, Math.round(total / mashupLimits.chunk));
-  const piece = total / count + mashupLimits.blend;
-  const onBar = (seconds: number, song: T) => {
-    const bar = 240 / (song.bpm > 0 ? song.bpm : 120);
-    return Math.min(song.duration, Math.round(seconds / bar) * bar);
-  };
-  return Array.from({ length: count }, (_, i) => {
+  const piece = Math.min(mashupLimits.piece, total / 3);
+  const cuts: { song: T; start: number; end: number }[] = [];
+  let made = 0;
+  for (let i = 0; cuts.length < mashupLimits.parts; i++) {
     const song = songs[i % songs.length] as T;
-    const room = Math.max(0, song.duration - piece);
-    const start = i === 0 ? 0 : i === count - 1 ? onBar(room, song) : onBar(Math.min(room, (i / count) * song.duration), song);
-    const end = i === count - 1 ? song.duration : onBar(Math.min(song.duration, start + piece), song);
-    return { song, start, end };
-  }).filter((c) => c.end - c.start >= mashupLimits.min);
+    const marks = song.sections && song.sections.length > 2 && song.duration >= mashupLimits.piece * 3 ? song.sections : barGrid(song, piece);
+    const left = total - made;
+    const last = i > 0 && left < piece * 1.5;
+    const from = i === 0 ? 0 : nearest(marks, last ? song.duration - left : (made / total) * song.duration);
+    const start = marks[from] as number;
+    let to = from + 1;
+    while (to < marks.length - 1 && (marks[to] as number) - start < piece) to++;
+    const end = last || (i > 0 && song.duration - (marks[to] as number) < piece) ? song.duration : (marks[to] as number);
+    if (end - start >= mashupLimits.min) {
+      cuts.push({ song, start, end });
+      made += end - start - mashupLimits.blend;
+    }
+    if (cuts.length >= 2 && (last || made >= total - mashupLimits.min)) break;
+  }
+  return cuts;
 }
 
-export function mashupLyrics(parts: { lyrics: string; instrumental: boolean; duration: number; start: number; end: number }[]) {
-  const chunks = parts.filter((p) => !p.instrumental).map((p) => sliceLyrics(p.lyrics, p.start, p.end, p.duration)).filter(Boolean);
+function timedLyrics(lines: TimedLine[], start: number, end: number) {
+  const inside = lines.filter((l) => !l.text.trim().startsWith("[") && l.start >= start - 0.5 && l.start < end - 0.5);
+  const first = inside[0];
+  if (!first) return "";
+  const tag = lines.filter((l) => l.text.trim().startsWith("[") && l.start <= first.start + 0.5).at(-1);
+  return [tag?.text.trim(), ...inside.map((l) => l.text.trim())].filter(Boolean).join("\n");
+}
+
+export function mashupLyrics(parts: { lyrics: string; instrumental: boolean; duration: number; start: number; end: number; timed?: TimedLine[] | null }[]) {
+  const chunks = parts.filter((p) => !p.instrumental).map((p) => (p.timed?.length ? timedLyrics(p.timed, p.start, p.end) : sliceLyrics(p.lyrics, p.start, p.end, p.duration))).filter(Boolean);
   return chunks.length ? chunks.join("\n\n") : "[Instrumental]";
 }
 
