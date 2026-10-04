@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, ListPlus, X } from "lucide-react";
-import { modelTiers, stemLabels, stemTracks, tierInfo, type ModelTier, type Song, type StemTrack } from "@opensuno/shared";
+import { stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";
@@ -9,21 +9,10 @@ import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
-import { useEngineStatus } from "@/features/engine/use-engine";
-import { useSettings } from "@/features/setup/use-setup";
 import { useCreate } from "@/features/songs/use-songs";
+import { useStemModels } from "./use-stem-models";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
-
-export function useStemTiers() {
-  const status = useEngineStatus();
-  const settings = useSettings();
-  const installed = status.data?.installedTiers ?? [];
-  const tiers = modelTiers.filter((t) => tierInfo[t].stems && installed.includes(t));
-  const current = settings.data?.modelTier;
-  const preferred = current && tiers.includes(current) ? current : tiers[0] ?? null;
-  return { tiers, preferred, loading: status.isLoading || settings.isLoading };
-}
 
 const ideas: Partial<Record<StemTrack, string>> = {
   vocals: "soft female lead vocal, close and breathy, sits on top of the mix",
@@ -46,8 +35,8 @@ export function AddStemDialog({ song, open, onOpenChange }: Props) {
   const [track, setTrack] = useState<StemTrack>("guitar");
   const [description, setDescription] = useState("");
   const [lyrics, setLyrics] = useState("");
-  const [tier, setTier] = useState<ModelTier | null>(null);
-  const { tiers, preferred, loading } = useStemTiers();
+  const [pick, setPick] = useState<string | null>(null);
+  const { models, preferred, loading } = useStemModels();
   const create = useCreate();
 
   useEffect(() => {
@@ -55,10 +44,10 @@ export function AddStemDialog({ song, open, onOpenChange }: Props) {
     setTrack("guitar");
     setDescription("");
     setLyrics("");
-    setTier(null);
+    setPick(null);
   }, [open]);
 
-  const chosen = tier && tiers.includes(tier) ? tier : preferred;
+  const chosen = models.find((m) => m.value === pick) ?? preferred;
   const vocal = isVocal(track);
   const ready = !!chosen && description.trim().length > 0 && (!vocal || lyrics.trim().length > 0);
 
@@ -71,7 +60,8 @@ export function AddStemDialog({ song, open, onOpenChange }: Props) {
         lyrics: vocal ? lyrics.trim() : "",
         instrumental: !vocal,
         workspaceId: song.workspaceId,
-        modelTier: chosen,
+        modelTier: chosen.modelTier,
+        customModel: chosen.customModel,
         audio: { source: { songId: song.id }, mode: "add-stem", tracks: [track] },
       },
       {
@@ -135,13 +125,13 @@ export function AddStemDialog({ song, open, onOpenChange }: Props) {
           </Field>
         )}
 
-        {tiers.length > 0 ? (
+        {models.length > 0 ? (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-background-glass-thin px-4 py-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground-primary">Model</span>
               <span className="text-xs text-foreground-tertiary">Only the Studio models can play along to a song. The new part follows the tempo, key and length of the source.</span>
             </div>
-            <Select ariaLabel="Add stem model" value={chosen ?? tiers[0]!} onChange={setTier} variant="standard" size="sm" options={tiers.map((t) => ({ value: t, label: tierInfo[t].label }))} />
+            <Select ariaLabel="Add stem model" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
           </div>
         ) : (
           <div className="flex flex-col gap-1 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-3 text-sm">

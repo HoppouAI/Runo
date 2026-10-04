@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -77,7 +77,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
 
 export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = []): Plan {
   const tier = req.modelTier ?? settings.modelTier;
-  const info = tierInfo[tier];
+  const info = tierFor(tier, req.customModel ?? settings.customModel);
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
@@ -102,6 +102,10 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   if (req.keyscale) base.keyscale = req.keyscale;
   if (req.timesignature) base.timesignature = req.timesignature;
   if (req.excludeStyles.trim()) base.lm_negative_prompt = req.excludeStyles.trim();
+  if (info.turboMerge) {
+    base.inference_steps = info.steps;
+    base.shift = turboMergeShift;
+  }
   applyAdvanced(base, settings, req.seed);
   const max = req.maxMode && info.turbo && settings.advanced.steps <= 0;
   if (max) base.inference_steps = info.steps * maxModeFactor;
@@ -142,7 +146,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       if (v2) applyCoverV2(base, req, source);
       else {
         base.task_type = req.cover.detail ? "cover-nofsq" : "cover";
-        applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+        applyCoverTuning(base, tierFor(plan.tier, req.customModel ?? settings.customModel), req, settings);
       }
       const taskType = base.task_type ?? "cover";
       const tempoPercent = req.cover.tempo ?? 100;
@@ -213,7 +217,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
     case "mashup": {
       const parts = audio.parts.map((p) => ({ ...p, song: mashup.find((s) => s.id === p.songId) as Song }));
       base.task_type = "cover";
-      applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+      applyCoverTuning(base, tierFor(plan.tier, req.customModel ?? settings.customModel), req, settings);
       keepSourceText();
       base.bpm = 0;
       base.keyscale = "";
@@ -269,7 +273,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.timesignature = source.timesignature;
       if (loop) {
         base.task_type = "cover";
-        applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+        applyCoverTuning(base, tierFor(plan.tier, req.customModel ?? settings.customModel), req, settings);
       } else {
         base.task_type = "repaint";
         base.repainting_start = round4(slice);
@@ -297,7 +301,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.keyscale = source.keyscale;
       base.timesignature = source.timesignature;
       base.vocal_language = vocal ? settings.vocalLanguage || source.vocalLanguage : "";
-      if (settings.advanced.shift <= 0) base.shift = 1;
+      base.shift ??= 1;
       if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
       return { ...plan, kind: "layer", taskType: "lego", needsLm: false, clips: 1, tracks: [track], title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: !vocal };
     }
@@ -314,7 +318,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.keyscale = source.keyscale;
       base.timesignature = source.timesignature;
       base.vocal_language = source.vocalLanguage;
-      if (settings.advanced.shift <= 0) base.shift = 1;
+      base.shift ??= 1;
       if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
       const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
       const vocalsOnly = !(source.kind === "stem" && source.track && isVocalStem(source.track));
