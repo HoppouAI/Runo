@@ -71,6 +71,8 @@ export function stemLabel(track: string): string {
 
 const vocalTracks = new Set(["vocals", "lead_vocal", "backing_vocals", "dry_vocals", "reverb"]);
 
+export const isVocalStem = (track: string) => track.startsWith(dryPrefix) || ["vocals", "lead_vocal", "backing_vocals", "dry_vocals"].includes(track);
+
 export function stemHasVocals(track: string) {
   if (track.startsWith(dryPrefix)) return true;
   return vocalTracks.has(track) || track.startsWith(restPrefix);

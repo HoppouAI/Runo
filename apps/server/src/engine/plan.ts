@@ -28,6 +28,7 @@ export type Plan = {
   transform?: SourceTransform;
   sample?: SampleCut;
   join?: JoinCut;
+  vocalsOnly?: boolean;
   extras?: PlanExtras;
   meta?: SongMeta;
   lengthPick?: { min: number; max: number };
