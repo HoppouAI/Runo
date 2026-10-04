@@ -9,9 +9,31 @@ import { toast } from "@/components/ui/toaster";
 import { mashupSong, useCreateStore, type MashupSong } from "./create-store";
 import { useWriteLyrics } from "./use-assist";
 
-const sliceFor = 2300;
+const budget = 4600;
 
-const mashupAsk = "Mash these two songs up into one duet, the way a mashup sounds. Keep their original lines word for word wherever you can, trade sections between them so the song moves back and forth, and land on a final chorus where both hooks meet. Mark each section tag with who sings it, like [Verse 1 - Singer A], [Chorus - Singer B] or [Final Chorus - Both]. Keep the length of a normal song.";
+const mashupAsk = "These are the pieces of a mashup in the order they play, each cut from Song A or Song B. Write the final lyrics with exactly one section per piece, in the same order. Keep each piece's own lines and line count so they still fit the melody under them, only change a few words so the two songs flow into each other and the story holds together. Use a plain section tag for each piece like [Verse], [Chorus] or [Bridge], no singer names or notes inside the tags. A piece marked instrumental becomes just an [Instrumental Break] tag.";
+
+const singerNote = /^\[([^\]]*?)\s*-\s*(?:singer|both|duet|song [ab])[^\]]*\]$/i;
+
+function plainTags(text: string) {
+  return text
+    .split("\n")
+    .map((line) => line.trim().replace(singerNote, "[$1]"))
+    .join("\n");
+}
+
+function piecesText(songs: MashupSong[]) {
+  const cuts = mashupCuts(songs, useCreateStore.getState().duration);
+  const each = Math.floor(budget / Math.max(1, cuts.length)) - 60;
+  return cuts
+    .map((c, i) => {
+      const words = mashupLyrics([{ ...c.song, start: c.start, end: c.end }]);
+      const who = c.song.songId === songs[0]?.songId ? "Song A" : "Song B";
+      const lines = words === "[Instrumental]" ? "(instrumental)" : words.slice(0, each);
+      return `Piece ${i + 1}, ${who}, ${Math.round(c.end - c.start)} seconds:\n${lines}`;
+    })
+    .join("\n\n");
+}
 
 export function mashupText(songs: MashupSong[]) {
   if (songs.length < 2) return songs[0]?.instrumental ? "" : (songs[0]?.lyrics ?? "");
@@ -63,13 +85,6 @@ export async function addMashupSong(song: Song) {
   } else if (incoming && incoming !== lyrics.trim()) usePendingMashup.getState().set(song);
 }
 
-function bothSongs(current: string, incoming: string) {
-  return [
-    `Song A lyrics:\n${current.slice(0, sliceFor)}`,
-    `Song B lyrics:\n${incoming.slice(0, sliceFor)}`,
-  ].join("\n\n");
-}
-
 export function MashupLyricsDialog() {
   const song = usePendingMashup((s) => s.song);
   const clear = () => usePendingMashup.getState().set(null);
@@ -85,12 +100,12 @@ export function MashupLyricsDialog() {
     clear();
   };
   const mashup = () => {
-    const { lyrics, styles } = useCreateStore.getState();
+    const { audio, styles } = useCreateStore.getState();
     write.mutate(
-      { prompt: mashupAsk, current: bothSongs(lyrics, song.lyrics), styles: styles.slice(0, 1000) },
+      { prompt: mashupAsk, current: piecesText(audio?.mashup ?? []), styles: styles.slice(0, 1000) },
       {
         onSuccess: (res) => {
-          useCreateStore.getState().set({ lyrics: res.lyrics, instrumental: false });
+          useCreateStore.getState().set({ lyrics: plainTags(res.lyrics), instrumental: false });
           clear();
         },
         onError: (err) => toast.error(err.message),
