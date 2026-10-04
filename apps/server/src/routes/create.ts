@@ -88,9 +88,11 @@ export function createRoutes(ctx: AppContext) {
         if (cuts.some((p) => p.end - p.start < mashupLimits.min)) return badRequest(`Every mashup part has to be at least ${mashupLimits.min} second long`);
         if (mashupLength(cuts) > mashupLimits.total) return badRequest("The mashup is longer than 10 minutes, trim some parts");
         const loaded: { part: (typeof cuts)[number]; latent: Buffer }[] = [];
+        const cache = new Map<string, Buffer | null>();
         for (const part of cuts) {
           const song = mashup.find((s) => s.id === part.songId) ?? ctx.songs.get(part.songId);
-          const latent = song?.status === "done" ? await readLatent(song.id) : null;
+          if (song?.status === "done" && !cache.has(song.id)) cache.set(song.id, await readLatent(song.id));
+          const latent = song ? cache.get(song.id) : null;
           if (!song || !latent) return badRequest("One of the mashup songs is not ready or has no saved latent, swap it for another one");
           if (!mashup.includes(song)) mashup.push(song);
           loaded.push({ part, latent });
