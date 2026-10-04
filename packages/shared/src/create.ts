@@ -92,18 +92,21 @@ export function sliceLyrics(lyrics: string, start: number, end: number, duration
 
 export type MashupSource = { songId: string; duration: number; bpm: number; lyrics: string; instrumental: boolean };
 
-export function mashupCuts<T extends MashupSource>(songs: T[]) {
+export function mashupCuts<T extends MashupSource>(songs: T[], length = 0) {
   if (songs.length < 2) return [];
   const average = songs.reduce((sum, s) => sum + s.duration, 0) / songs.length;
-  const count = Math.max(2, Math.round(average / mashupLimits.chunk));
+  const total = Math.min(mashupLimits.total, length > 0 ? length : average);
+  const count = Math.max(2, Math.round(total / mashupLimits.chunk));
+  const piece = total / count + mashupLimits.blend;
   const onBar = (seconds: number, song: T) => {
     const bar = 240 / (song.bpm > 0 ? song.bpm : 120);
     return Math.min(song.duration, Math.round(seconds / bar) * bar);
   };
   return Array.from({ length: count }, (_, i) => {
     const song = songs[i % songs.length] as T;
-    const start = i === 0 ? 0 : onBar((i / count) * song.duration, song);
-    const end = i === count - 1 ? song.duration : onBar(((i + 1) / count) * song.duration, song);
+    const room = Math.max(0, song.duration - piece);
+    const start = i === 0 ? 0 : i === count - 1 ? onBar(room, song) : onBar(Math.min(room, (i / count) * song.duration), song);
+    const end = i === count - 1 ? song.duration : onBar(Math.min(song.duration, start + piece), song);
     return { song, start, end };
   }).filter((c) => c.end - c.start >= mashupLimits.min);
 }

@@ -14,7 +14,7 @@ const mashupAsk = "Mash these two songs up into one duet, the way a mashup sound
 
 export function mashupText(songs: MashupSong[]) {
   if (songs.length < 2) return songs[0]?.instrumental ? "" : (songs[0]?.lyrics ?? "");
-  const text = mashupLyrics(mashupCuts(songs).map((c) => ({ ...c.song, start: c.start, end: c.end })));
+  const text = mashupLyrics(mashupCuts(songs, useCreateStore.getState().duration).map((c) => ({ ...c.song, start: c.start, end: c.end })));
   return text === "[Instrumental]" ? "" : text;
 }
 

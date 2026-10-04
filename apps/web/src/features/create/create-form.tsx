@@ -92,7 +92,7 @@ export function CreateForm() {
       yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio
-        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: s.audio.mode === "mashup" ? mashupCuts(s.audio.mashup ?? []).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }
+        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: s.audio.mode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }
         : null,
     };
     create.mutate(body, {
