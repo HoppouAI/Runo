@@ -40,6 +40,7 @@ export function CoversSection() {
             ["Add Intro", "Writes a new opening before the song starts. Drag the marker to choose how long, 10 seconds to 5 minutes.", "Source plus the intro", "Songs that start too abruptly, adding a build up or a spoken intro."],
             ["Join", "Runs the song into another one. Pick the next song under Then and set how long the new bridge between them is, 0 to 60 seconds. The last and first few seconds around the bridge get rewritten too so the join blends.", "Both songs plus the bridge", "Stitching two takes into one long track, a mixtape style transition."],
             ["New Render", "Takes the melody, lyrics and structure the composer wrote for a song and renders them again. Pick another model, seed, LoRA or Styles and the song stays the same song. Songs the composer did not write (uploads, covers, edits) get their melody and structure read back out of the audio instead, which lands very close but not note for note.", "Same as source", "Hearing one composition on Quality or Studio, or through a LoRA, without rolling the dice on the writing again."],
+            ["Mashup", "Stitches parts of your songs together, in the order you list them, and sings the result again as one song. Add up to 8 parts, each a song plus the range you drag on its waveform. The cuts snap to the 0.2 second grid the model thinks in and blend over a short overlap, then the whole thing renders as a cover, so Audio Influence sets how close it stays to the parts. Leave Lyrics empty and each part brings the lines that roughly fall in its range.", "All parts added up", "Chorus of one song into the verse of another, a medley of your favourite takes, a remix built from pieces."],
             ["Replace Section", "Regenerates only the range between the two handles and keeps the rest untouched.", "Same as source", "A weak intro, a flubbed line, a section that needs different lyrics."],
           ]}
         />
@@ -179,7 +180,7 @@ export function CoversSection() {
             <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
             <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
             <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
-            <>Cover V2, Cover V3, New Render, Remaster, Extend, Add Intro, Join, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
+            <>Cover V2, Cover V3, New Render, Mashup, Remaster, Extend, Add Intro, Join, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,
           ]}
         />
       </GuideSection>

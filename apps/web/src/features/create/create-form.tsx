@@ -50,7 +50,8 @@ export function CreateForm() {
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
-  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (s.audio.mode === "join" && !s.audio.joinSongId));
+  const mashupShort = s.audio?.mode === "mashup" && (s.audio.parts?.length ?? 0) < 2;
+  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (s.audio.mode === "join" && !s.audio.joinSongId) || mashupShort);
   const canCreate = hasText && !audioBlocked;
   const engineMissing = yue2 ? !installed.includes("yue2") : engine.data?.state === "missing";
   const dirty = isDirty(s);
@@ -91,7 +92,7 @@ export function CreateForm() {
       yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio
-        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault }
+        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: (s.audio.parts ?? []).map(({ songId, start, end }) => ({ songId, start, end })) }
         : null,
     };
     create.mutate(body, {
@@ -163,7 +164,7 @@ export function CreateForm() {
           </Button>
           <Button variant={canCreate ? "aura" : "standard"} size="lg" className={cn("flex-1 p-3", !canCreate && "text-foreground-inactive")} disabled={!canCreate || create.isPending} onClick={submit}>
             <Sparkles size={18} strokeWidth={2} />
-            {engineMissing ? "Finish setup" : create.isPending ? "Sending..." : audioBlocked ? "Preparing audio..." : "Create"}
+            {engineMissing ? "Finish setup" : create.isPending ? "Sending..." : mashupShort ? "Add another part" : audioBlocked ? "Preparing audio..." : "Create"}
           </Button>
         </div>
       </div>
