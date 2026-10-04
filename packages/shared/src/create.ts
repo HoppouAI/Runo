@@ -32,6 +32,7 @@ export const audioModes = [
   "sample",
   "rerender",
   "join",
+  "mashup",
 ] as const;
 export const AudioMode = z.enum(audioModes);
 export type AudioMode = z.infer<typeof AudioMode>;
@@ -62,6 +63,38 @@ export function joinLyrics(first: string, second: string) {
   return parts.length ? parts.join("\n\n") : "[Instrumental]";
 }
 
+export const mashupLimits = { parts: 8, min: 1, total: 600, blend: 0.4 } as const;
+
+export const MashupPart = z.object({
+  songId: z.string(),
+  start: z.number().min(0),
+  end: z.number().min(0),
+});
+export type MashupPart = z.infer<typeof MashupPart>;
+
+export function mashupLength(parts: { start: number; end: number }[]) {
+  const total = parts.reduce((sum, p) => sum + Math.max(0, p.end - p.start), 0);
+  return Math.max(0, total - mashupLimits.blend * Math.max(0, parts.length - 1));
+}
+
+export function sliceLyrics(lyrics: string, start: number, end: number, duration: number) {
+  const lines = lyrics.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const sung = lines.flatMap((l, i) => (l.startsWith("[") ? [] : [i]));
+  if (!sung.length || duration <= 0) return "";
+  const from = Math.floor((Math.max(0, start) / duration) * sung.length);
+  const to = Math.min(sung.length, Math.ceil((Math.min(duration, end) / duration) * sung.length));
+  if (to <= from) return "";
+  const first = sung[from] as number;
+  const tag = lines.slice(0, first).findLast((l) => l.startsWith("["));
+  const picked = lines.slice(first, (sung[to - 1] as number) + 1);
+  return [tag, ...picked].filter(Boolean).join("\n");
+}
+
+export function mashupLyrics(parts: { lyrics: string; instrumental: boolean; duration: number; start: number; end: number }[]) {
+  const chunks = parts.filter((p) => !p.instrumental).map((p) => sliceLyrics(p.lyrics, p.start, p.end, p.duration)).filter(Boolean);
+  return chunks.length ? chunks.join("\n\n") : "[Instrumental]";
+}
+
 export const coverGoals = ["restyle", "instruments", "vocals", "lyrics"] as const;
 export const CoverGoal = z.enum(coverGoals);
 export type CoverGoal = z.infer<typeof CoverGoal>;
@@ -86,6 +119,7 @@ export const AudioCondition = z.object({
   influence: z.number().int().min(0).max(100).default(100),
   joinSongId: z.string().nullable().default(null),
   bridge: z.number().min(0).max(joinLimits.bridge).default(joinLimits.bridgeDefault),
+  parts: z.array(MashupPart).max(mashupLimits.parts).default([]),
 });
 export type AudioCondition = z.infer<typeof AudioCondition>;
 
