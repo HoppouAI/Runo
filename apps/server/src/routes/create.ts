@@ -137,7 +137,7 @@ export function createRoutes(ctx: AppContext) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
     if (req.audio?.mode === "mashup" && parts?.srcLatents) plan = { ...plan, base: { ...plan.base, duration: latentDuration(parts.srcLatents.length) } };
-    if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan);
+    if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan, req.customModel);
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     checkInviteQuota(ctx, plan.clips);
@@ -158,9 +158,9 @@ export function createRoutes(ctx: AppContext) {
   return app;
 }
 
-function resolvePlanModels(ctx: AppContext, plan: Plan): Plan {
+function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
   const remote = ctx.engine.isRemote();
-  const custom = findCustomModel(ctx.settings.get().customModel, ctx.engine.remoteModels());
+  const custom = findCustomModel(pick ?? ctx.settings.get().customModel, ctx.engine.remoteModels());
   const useCustom = !!custom && custom.tier === plan.tier;
   const synth = useCustom ? custom.file : ctx.engine.resolveModel(String(plan.base.synth_model));
   const lm = ctx.engine.resolveModel(String(plan.base.lm_model));

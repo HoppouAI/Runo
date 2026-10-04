@@ -227,6 +227,7 @@ export const CreateRequest = z.object({
   timesignature: z.string().max(8).default(""),
   excludeStyles: z.string().max(500).default(""),
   modelTier: ModelTier.optional(),
+  customModel: z.string().max(260).optional(),
   clips: z.number().int().min(1).max(maxClips).optional(),
   seed: z.number().int().min(-1).max(seedMax).default(-1),
   maxMode: z.boolean().default(false),
