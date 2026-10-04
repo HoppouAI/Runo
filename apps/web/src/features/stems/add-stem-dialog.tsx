@@ -15,7 +15,7 @@ import { useCreate } from "@/features/songs/use-songs";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
 
-function useStemTiers() {
+export function useStemTiers() {
   const status = useEngineStatus();
   const settings = useSettings();
   const installed = status.data?.installedTiers ?? [];

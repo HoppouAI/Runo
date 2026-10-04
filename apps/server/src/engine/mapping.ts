@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -300,6 +300,25 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       if (settings.advanced.shift <= 0) base.shift = 1;
       if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
       return { ...plan, kind: "layer", taskType: "lego", needsLm: false, clips: 1, tracks: [track], title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: !vocal };
+    }
+    case "edit-instruments": {
+      if (!tierInfo[plan.tier].stems) throw new PlanError("Adding an instrumental needs a Studio model, pick one in the dialog or download it under Settings");
+      if (source.instrumental || !source.lyrics.trim() || source.lyrics.trim() === "[Instrumental]") throw new PlanError("This song has no vocals to build an instrumental under");
+      const parts = audio.tracks.length ? audio.tracks : instrumentalParts;
+      base.task_type = "complete";
+      base.track = parts.map((t) => t.toUpperCase()).join(" | ");
+      base.caption = req.styles.trim() || source.caption;
+      base.lyrics = source.lyrics;
+      base.duration = source.duration;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = source.vocalLanguage;
+      if (settings.advanced.shift <= 0) base.shift = 1;
+      if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
+      const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
+      const vocalsOnly = !(source.kind === "stem" && source.track && isVocalStem(source.track));
+      return { ...plan, kind: "layer", taskType: "complete", needsLm: false, title: plan.title || `${source.title} (New Instrumental)`, caption: base.caption, lyrics: base.lyrics, vocalsOnly, meta };
     }
     default:
       return plan;

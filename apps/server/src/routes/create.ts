@@ -132,6 +132,7 @@ export function createRoutes(ctx: AppContext) {
       if (err instanceof PlanError) return badRequest(err.message);
       throw err;
     }
+    if (plan.vocalsOnly && ctx.engine.missingSep(["vocals"]).length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the vocal separation model" : "The vocal separation model is not installed, put it in the models folder first");
     if (!String(plan.base.caption ?? "").trim()) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }

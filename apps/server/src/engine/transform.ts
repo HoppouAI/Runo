@@ -2,6 +2,7 @@ import type { AceClient, WaitOptions } from "./client";
 import type { JoinCut, Plan, SampleCut, SourceTransform } from "./plan";
 import { songMp3Path } from "../audio/files";
 import { joinToWav48k, toWav48k } from "../audio/ffmpeg";
+import { planSeparation, sepEngineRequest } from "./separate";
 
 const rate = 48000;
 
@@ -78,10 +79,11 @@ export async function joinSourceLatent(client: AceClient, join: JoinCut, signal:
 }
 
 export function sourcePrep(client: AceClient, plan: Plan, encodedId: string | null | undefined, sourceId: string | null | undefined, signal: AbortSignal, onProgress: WaitOptions["onProgress"]): [string, () => Promise<Buffer>] | null {
-  const { transform, sample, join } = plan;
+  const { transform, sample, join, vocalsOnly } = plan;
   if (transform && encodedId) return ["Changing the key and tempo of the source", () => transformSourceLatent(client, encodedId, transform, signal, onProgress)];
   if (sample && sourceId) return ["Cutting the sample", () => sampleSourceLatent(client, sourceId, sample, signal, onProgress)];
   if (join) return ["Joining the songs", () => joinSourceLatent(client, join, signal, onProgress)];
+  if (vocalsOnly && sourceId) return ["Pulling the vocals out of the song", () => vocalsSourceLatent(client, sourceId, signal, onProgress)];
   return null;
 }
 
@@ -95,4 +97,14 @@ async function encodeWav(client: AceClient, wav: Buffer, signal: AbortSignal, on
   if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The engine could not encode the changed source audio");
   const { body } = await client.resultRaw(id);
   return body;
+}
+
+async function vocalsSourceLatent(client: AceClient, sourceId: string, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
+  const plan = planSeparation({ mode: "split", target: "vocals", parts: [], dry: false });
+  const id = await client.submitSeparate(await toWav48k(songMp3Path(sourceId)), sepEngineRequest(plan));
+  const status = await client.wait(id, { signal, onProgress });
+  if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The engine could not pull the vocals out of the song");
+  const vocals = (await client.resultParts(id)).find((p) => p.name === "vocals");
+  if (!vocals) throw new Error("The engine did not return the vocals");
+  return encodeWav(client, Buffer.from(vocals.body), signal, onProgress);
 }
