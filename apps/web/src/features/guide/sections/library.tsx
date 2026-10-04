@@ -53,7 +53,7 @@ export function LibrarySection() {
         <Table
           head={["Entry", "Contains", "Notes"]}
           rows={[
-            ["Remix", "Cover, Cover V2, Sample this song, New Render, Reuse Prompt, Voice", "Cover, Sample and Voice need a finished song with saved audio. New Render needs a song the composer wrote or one with saved audio. Voice is off for instrumentals. Reuse Prompt loads the song's text and sliders back into Create."],
+            ["Remix", "Cover, Cover V2, Sample this song, New Render, Mashup, Reuse Prompt, Voice", "Cover, Sample, Mashup and Voice need a finished song with saved audio. New Render needs a song the composer wrote or one with saved audio. Voice is off for instrumentals. Reuse Prompt loads the song's text and sliders back into Create."],
             ["Edit", "Extend, Add Intro, Join With a Song, Replace Section, Remaster, then Reverse, Adjust Speed, Fade In, Fade Out, then Extract Stems, Add Stem", "The first five attach the song and open Create in that mode. The rest run on the spot or open a small dialog, see Covers and edits."],
             ["Download", "MP3, WAV", "WAV is decoded from the saved engine audio on demand and needs the engine running. A toast tells you when it starts."],
             ["Manage", "Song Details, Rename, Move to Workspace", "Song Details opens the full editor, see below."],

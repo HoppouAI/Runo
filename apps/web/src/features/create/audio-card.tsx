@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, ChevronDown, Combine, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, WandSparkles, X } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, Blend, ChevronDown, Combine, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, WandSparkles, X } from "lucide-react";
 import { joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -11,15 +11,16 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { useModelEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
-import { useCreateStore } from "./create-store";
+import { mashupPick, useCreateStore } from "./create-store";
 import { CoverGoalRow } from "./cover-goals";
 import { LibraryPicker } from "./library-picker";
+import { MashupParts } from "./mashup-parts";
 import { guardedAttach } from "./overwrite-guard";
 import { RangeWaveform, TimePill } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 
-type Mode = Extract<AudioMode, "cover" | "cover-v2" | "cover-v3" | "sample" | "rerender" | "remaster" | "extend" | "prepend" | "join" | "replace">;
+type Mode = Extract<AudioMode, "cover" | "cover-v2" | "cover-v3" | "sample" | "rerender" | "mashup" | "remaster" | "extend" | "prepend" | "join" | "replace">;
 
 const modeOptions: { value: Mode; label: string; description: string; group: string }[] = [
   { value: "cover", label: "Cover", description: "Reinterpret the song in your styles", group: "Remix" },
@@ -27,6 +28,7 @@ const modeOptions: { value: Mode; label: string; description: string; group: str
   { value: "cover-v3", label: "Cover V3", description: "A new song that follows the original's flow", group: "Remix" },
   { value: "sample", label: "Sample", description: "Use a slice of audio inside a new track", group: "Remix" },
   { value: "rerender", label: "New Render", description: "Same composition, rendered again", group: "Remix" },
+  { value: "mashup", label: "Mashup", description: "Stitch parts of songs into one new song", group: "Remix" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render", group: "Edit" },
   { value: "extend", label: "Extend", description: "Continue the song from the end", group: "Edit" },
   { value: "prepend", label: "Add Intro", description: "Write a new opening before the song", group: "Edit" },
@@ -40,6 +42,7 @@ const modeIcons: Record<Mode, ReactNode> = {
   "cover-v3": <WandSparkles strokeWidth={1.75} />,
   sample: <AudioWaveform strokeWidth={1.75} />,
   rerender: <RefreshCw strokeWidth={1.75} />,
+  mashup: <Blend strokeWidth={1.75} />,
   remaster: <Sparkles strokeWidth={1.75} />,
   extend: <ArrowRightToLine strokeWidth={1.75} />,
   prepend: <ArrowLeftToLine strokeWidth={1.75} />,
@@ -49,7 +52,7 @@ const modeIcons: Record<Mode, ReactNode> = {
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
 
-const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", "cover-v3": "plain", sample: "range", rerender: "plain", remaster: "plain", extend: "extend", prepend: "prepend", join: "plain", replace: "range" };
+const waveformMode: Record<Mode, WaveformMode> = { cover: "plain", "cover-v2": "plain", "cover-v3": "plain", sample: "range", rerender: "plain", mashup: "plain", remaster: "plain", extend: "extend", prepend: "prepend", join: "plain", replace: "range" };
 
 const hint: Record<Mode, string> = {
   cover: "",
@@ -57,6 +60,7 @@ const hint: Record<Mode, string> = {
   "cover-v3": "Listens to the whole song, then writes and sings a brand new take on it in your styles and lyrics. It is not locked to the original's timing, so the length is up to you under More Options. It lands about half the time, so make a few.",
   sample: "",
   rerender: "Keeps the melody, lyrics and structure the composer wrote and renders them again with the model, seed and LoRA you pick.",
+  mashup: "Pick parts from your songs in order. They get stitched together on the beat grid and sung again as one song in your styles. Audio Influence sets how close it stays to the parts, and the lyrics fill in from each part unless you write your own.",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   prepend: "Drag the marker to pick how long the new intro runs before the song starts.",
@@ -70,6 +74,7 @@ const yue2Hint: Record<Mode, string> = {
   "cover-v3": "YuE2 cannot do Cover V3, pick an ACE-Step model or use Cover.",
   sample: "YuE2 cannot sample, pick an ACE-Step model.",
   rerender: "YuE2 cannot render an ACE-Step composition, pick an ACE-Step model.",
+  mashup: "YuE2 cannot make mashups, pick an ACE-Step model.",
   remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
   extend: "YuE2 cannot extend, pick an ACE-Step model.",
   prepend: "YuE2 cannot add an intro, pick an ACE-Step model.",
@@ -189,6 +194,7 @@ export function AudioCard() {
   const rangeEnd = Math.min(audio.rangeEnd || duration, duration);
   const update = (patch: Partial<NonNullable<typeof audio>>) => set({ audio: { ...audio, ...patch } });
   const changeMode = (next: Mode) => {
+    if (next === "mashup" && !audio.parts?.length && song) return update({ mode: next, parts: [mashupPick(song, rangeStart, rangeEnd)] });
     if (next !== "sample" || audio.mode === "sample") return update({ mode: next });
     const whole = audio.rangeStart <= 0 && (audio.rangeEnd || duration) >= duration;
     const end = whole ? Math.min(duration, sampleLimits.pick) : rangeEnd;
@@ -258,7 +264,9 @@ export function AudioCard() {
         </div>
         {open && (
           <div className="flex flex-col gap-2 px-3">
-            {!peaks.data ? (
+            {mode === "mashup" ? (
+              <MashupParts />
+            ) : !peaks.data ? (
               <div className={cn("h-20 w-full rounded-xl border border-white/20 bg-background-secondary", ranged && "mt-[15px]")} />
             ) : ranged ? (
               <RangeWaveform peaks={peaks.data.peaks} duration={duration} start={rangeStart} end={rangeEnd} onRange={onRange} position={position} playing={current && playing} onSeek={song?.status === "done" ? onSeek : undefined} />
