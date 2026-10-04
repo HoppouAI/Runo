@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierInfo, transposeKey, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -75,7 +75,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
   if (a.latentRescale !== 1) base.latent_rescale = a.latentRescale;
 }
 
-export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null): Plan {
+export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = []): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierInfo[tier];
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
@@ -120,11 +120,11 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     lyrics,
     instrumental: req.instrumental,
   };
-  const done = applyLora(!req.audio || !source ? plan : applyAudioMode(plan, req, source, settings, partner), req, lora);
+  const done = applyLora(!req.audio || !source ? plan : applyAudioMode(plan, req, source, settings, partner, mashup), req, lora);
   return max ? { ...done, extras: { ...done.extras, max_mode: true } } : done;
 }
 
-function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings, partner: Song | null): Plan {
+function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: Settings, partner: Song | null, mashup: Song[]): Plan {
   const audio = req.audio as NonNullable<CreateRequest["audio"]>;
   const base = plan.base;
   const keepSourceText = () => {
@@ -209,6 +209,18 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       }
       const taskType = base.task_type;
       return { ...plan, kind: "song", taskType, needsLm: false, title: plan.title || `${source.title} (New Render)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
+    case "mashup": {
+      const parts = audio.parts.map((p) => ({ ...p, song: mashup.find((s) => s.id === p.songId) as Song }));
+      base.task_type = "cover";
+      applyCoverTuning(base, tierInfo[plan.tier], req, settings);
+      keepSourceText();
+      base.duration = round4(mashupLength(parts));
+      if (!req.lyrics.trim() || req.instrumental) base.lyrics = req.instrumental ? "[Instrumental]" : mashupLyrics(parts.map((p) => ({ ...p, lyrics: p.song.lyrics, instrumental: p.song.instrumental, duration: p.song.duration })));
+      const names = [...new Set(parts.map((p) => p.song.title))];
+      const title = names.length === 2 ? `${names[0]} x ${names[1]}` : `${source.title} (Mashup)`;
+      const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
+      return { ...plan, kind: "cover", taskType: "cover", needsLm: false, title: plan.title || title, caption: base.caption ?? "", lyrics: base.lyrics ?? "", meta };
     }
     case "join": {
       if (!partner) throw new PlanError("Pick the song that comes next");

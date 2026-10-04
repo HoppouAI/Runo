@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { bakedLoraClash, CreateRequest, songCodes, tierInfo, type Song } from "@opensuno/shared";
+import { bakedLoraClash, CreateRequest, mashupLength, mashupLimits, songCodes, tierInfo, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
 import { hasSongAudio, readLatent, readVoiceRef } from "../audio/files";
 import { buildTimbreReference } from "../engine/timbre";
+import { spliceMashup } from "../engine/mashup";
 import { findCustomModel } from "../setup/custom-models";
 import type { AudioParts } from "../engine/client";
 import { checkInviteQuota, checkQueueLimit, spendInviteSongs } from "../auth/limits";
@@ -70,6 +71,7 @@ export function createRoutes(ctx: AppContext) {
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
     let partner: Song | null = null;
+    let mashup: Song[] = [];
     let parts: AudioParts | null = null;
     if (req.audio?.source.songId) {
       source = ctx.songs.get(req.audio.source.songId);
@@ -80,6 +82,20 @@ export function createRoutes(ctx: AppContext) {
         partner = req.audio.joinSongId ? ctx.songs.get(req.audio.joinSongId) : null;
         if (!partner || partner.status !== "done") return badRequest("Pick a finished song to join on");
         if (!hasSongAudio(source.id) || !hasSongAudio(partner.id)) return badRequest("One of the songs has no audio file to join");
+      } else if (req.audio.mode === "mashup") {
+        const cuts = req.audio.parts;
+        if (cuts.length < 2) return badRequest("A mashup needs at least two parts");
+        if (cuts.some((p) => p.end - p.start < mashupLimits.min)) return badRequest(`Every mashup part has to be at least ${mashupLimits.min} second long`);
+        if (mashupLength(cuts) > mashupLimits.total) return badRequest("The mashup is longer than 10 minutes, trim some parts");
+        const loaded: { part: (typeof cuts)[number]; latent: Buffer }[] = [];
+        for (const part of cuts) {
+          const song = mashup.find((s) => s.id === part.songId) ?? ctx.songs.get(part.songId);
+          const latent = song?.status === "done" ? await readLatent(song.id) : null;
+          if (!song || !latent) return badRequest("One of the mashup songs is not ready or has no saved latent, swap it for another one");
+          if (!mashup.includes(song)) mashup.push(song);
+          loaded.push({ part, latent });
+        }
+        parts = { srcLatents: spliceMashup(loaded) };
       } else if (req.audio.mode !== "rerender" || !songCodes(source.requestJson)) {
         const latent = await readLatent(source.id);
         if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
@@ -109,7 +125,7 @@ export function createRoutes(ctx: AppContext) {
     }
     let plan: Plan;
     try {
-      plan = planCreate(req, settings, source, lora, partner);
+      plan = planCreate(req, settings, source, lora, partner, mashup);
     } catch (err) {
       if (err instanceof PlanError) return badRequest(err.message);
       throw err;
