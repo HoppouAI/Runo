@@ -5,6 +5,7 @@ import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type
 const modeLabels: Record<string, string> = {
   "cover-v2": "Cover V2",
   "cover-v3": "Cover V3",
+  mashup: "Mashup",
   remaster: "Remaster",
   extend: "Extend",
   sample: "Sample",
