@@ -3,6 +3,8 @@ import { bool, nowIso, num, str, type Db, type Row } from "../database";
 import { refreshSearch, searchClauses, searchColumns } from "../search";
 import { currentUserId } from "../../auth/scope";
 
+const songTier = (tier: string, model: string) => (tier === "xl-studio" && model.includes("+turbo_studio") ? "turbo-studio" : tier);
+
 const columns = [
   "id",
   "title",
@@ -53,7 +55,7 @@ function rowToSong(row: Row): Song {
     track: str(row.track),
     workspaceId: str(row.workspace_id),
     voiceId: row.voice_id == null ? null : str(row.voice_id),
-    modelTier: row.model_tier == null ? null : str(row.model_tier),
+    modelTier: row.model_tier == null ? null : songTier(str(row.model_tier), str(row.model_name)),
     modelName: str(row.model_name),
     duration: num(row.duration),
     bpm: num(row.bpm),

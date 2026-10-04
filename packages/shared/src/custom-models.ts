@@ -29,7 +29,7 @@ export function parseCustomModel(file: string) {
 export function tierFor(tier: ModelTier, customFile: string | null | undefined): TierInfo & { turboMerge: boolean } {
   const info = tierInfo[tier];
   const custom = customFile ? parseCustomModel(customFile) : null;
-  const turboMerge = !!custom && custom.tier === tier && custom.turbo;
+  const turboMerge = !!info.merge || (!!custom && custom.tier === tier && custom.turbo);
   return turboMerge ? { ...info, turbo: true, steps: turboMergeSteps, turboMerge } : { ...info, turboMerge };
 }
 

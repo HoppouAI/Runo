@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
-import { bakedLoraClash, tierInfo, turboMergeSteps, type CustomModel, type ModelTier } from "@opensuno/shared";
+import { bakedLoraClash, tierFor, tierInfo, turboMergeSteps, type CustomModel, type ModelTier } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -32,7 +32,7 @@ export function ModelPicker() {
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
-  const mine = (customs.data ?? []).filter((m) => m.turbo || installed.includes(m.tier));
+  const mine = (customs.data ?? []).filter((m) => tierFor(m.tier, m.file).turboMerge || installed.includes(m.tier));
   const tiers = (Object.keys(tierInfo) as ModelTier[]).filter((t) => installed.includes(t));
   const active = (customs.data ?? []).find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
   const label = active ? active.name : tierInfo[tier].label;
@@ -70,7 +70,7 @@ export function ModelPicker() {
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-foreground-primary">{m.name}</span>
                         <span className="truncate text-xs text-foreground-tertiary">
-                          Built on {tierInfo[m.tier].label}, {m.quality}{m.turbo ? `, ${turboMergeSteps} steps` : ""}
+                          Built on {tierInfo[m.tier].label}, {m.quality}{tierFor(m.tier, m.file).turboMerge ? `, ${turboMergeSteps} steps` : ""}
                         </span>
                       </span>
                       {staff && (
