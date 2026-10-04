@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { coverLabel, type Song } from "@opensuno/shared";
+import { coverLabel, mashupSongIds, type Song } from "@opensuno/shared";
 import { ChevronLeft, Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
@@ -92,15 +92,11 @@ export function SongPage() {
           )}
           <SongMeta song={song} />
           {parent && kindLabel[song.kind] && (
-            <div className="max-w-55 rounded-lg bg-background-tertiary px-3 py-3">
-              <p className="mb-1 text-xs leading-4 text-foreground-tertiary">{coverLabel(song) ? `${coverLabel(song)} of` : kindLabel[song.kind]}</p>
-              <Link to={`/song/${parent.id}`} className="flex items-center gap-3">
-                <img src={songArtUrl(parent.artSeed)} alt="" className="size-10 rounded-md object-cover" />
-                <span className="flex min-w-0 flex-col text-xs leading-4">
-                  <span className="truncate font-medium hover:underline">{parent.title}</span>
-                  <span className="text-foreground-tertiary">{formatDuration(parent.duration)}</span>
-                </span>
-              </Link>
+            <div className="flex max-w-55 flex-col gap-2 rounded-lg bg-background-tertiary px-3 py-3">
+              <p className="-mb-1 text-xs leading-4 text-foreground-tertiary">{coverLabel(song) ? `${coverLabel(song)} of` : kindLabel[song.kind]}</p>
+              {(mashupSongIds(song).length ? mashupSongIds(song) : [parent.id]).map((sid) => (
+                <SourceLink key={sid} id={sid} />
+              ))}
             </div>
           )}
           <div className="flex items-center gap-2 pt-1">
@@ -160,5 +156,19 @@ export function SongPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function SourceLink({ id }: { id: string }) {
+  const source = useSong(id).data?.song;
+  if (!source) return null;
+  return (
+    <Link to={`/song/${source.id}`} className="flex items-center gap-3">
+      <img src={songArtUrl(source.artSeed)} alt="" className="size-10 rounded-md object-cover" />
+      <span className="flex min-w-0 flex-col text-xs leading-4">
+        <span className="truncate font-medium hover:underline">{source.title}</span>
+        <span className="text-foreground-tertiary">{formatDuration(source.duration)}</span>
+      </span>
+    </Link>
   );
 }
