@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { Captions, Download, FileText } from "lucide-react";
+import { Captions, Download, FileText, RefreshCw } from "lucide-react";
 import { activeLine, isTagLine, toLrc, toSrt, type LyricSync, type Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
@@ -18,8 +18,8 @@ export function canSyncLyrics(song: Song) {
   return song.status === "done" && song.hasLatent && song.modelTier !== "yue2" && !song.instrumental && !!text && text !== "[Instrumental]";
 }
 
-async function fetchSync(client: QueryClient, id: string) {
-  const { sync } = await api.post<{ sync: LyricSync }>(`/songs/${id}/lyric-sync`);
+async function fetchSync(client: QueryClient, id: string, fresh = false) {
+  const { sync } = await api.post<{ sync: LyricSync }>(`/songs/${id}/lyric-sync${fresh ? "?fresh=1" : ""}`);
   client.setQueryData(syncKey(id), sync);
   return sync;
 }
@@ -55,7 +55,7 @@ export function SyncedLyrics({ song, className }: { song: Song; className?: stri
     staleTime: Infinity,
   });
   const sync = eligible ? (query.data ?? null) : null;
-  const run = useMutation({ mutationFn: () => fetchSync(client, song.id), onError: (err: Error) => toast.error(err.message) });
+  const run = useMutation({ mutationFn: (fresh: boolean) => fetchSync(client, song.id, fresh), onError: (err: Error) => toast.error(err.message) });
   const position = usePlayer((s) => (s.queue[s.index]?.id === song.id ? s.position : -1));
   const playing = usePlayer((s) => s.playing && s.queue[s.index]?.id === song.id);
   const active = sync && position >= 0 ? activeLine(sync.lines, position) : -1;
@@ -118,9 +118,13 @@ export function SyncedLyrics({ song, className }: { song: Song; className?: stri
                   { label: "LRC lyrics", icon: <FileText />, onClick: () => download(song, "lrc") },
                 ]}
               />
+              <Button variant="ghost" size="xs" disabled={run.isPending} onClick={() => run.mutate(true)} title="Time the lyrics to the song again, use it when the lines drift or after fixing the words">
+                <RefreshCw size={14} strokeWidth={1.75} className={cn(run.isPending && "animate-spin")} />
+                {run.isPending ? "Re-syncing..." : "Re-sync"}
+              </Button>
             </>
           ) : (
-            <Button variant="ghost" size="xs" disabled={run.isPending || query.isPending} onClick={() => run.mutate()} title="Time every lyric line to the song so it follows along while playing" className="-ml-3">
+            <Button variant="ghost" size="xs" disabled={run.isPending || query.isPending} onClick={() => run.mutate(false)} title="Time every lyric line to the song so it follows along while playing" className="-ml-3">
               <Captions size={14} strokeWidth={1.75} />
               {run.isPending ? "Syncing lyrics..." : "Sync lyrics to the song"}
             </Button>

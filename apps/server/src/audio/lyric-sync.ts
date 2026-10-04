@@ -30,10 +30,10 @@ export async function removeLyricSync(id: string) {
   await rm(lyricSyncPath(id), { force: true });
 }
 
-export function syncSongLyrics(engine: EngineSupervisor, song: Song): Promise<LyricSync> {
+export function syncSongLyrics(engine: EngineSupervisor, song: Song, fresh = false): Promise<LyricSync> {
   const inflight = pending.get(song.id);
   if (inflight) return inflight;
-  const task = runAlign(engine, song).finally(() => pending.delete(song.id));
+  const task = runAlign(engine, song, fresh).finally(() => pending.delete(song.id));
   pending.set(song.id, task);
   return task;
 }
@@ -45,13 +45,13 @@ function alignRequest(song: Song) {
   } catch {
     request = {};
   }
-  const lyrics = typeof request.lyrics === "string" && request.lyrics.trim() ? request.lyrics : song.lyrics;
+  const lyrics = song.lyrics.trim() || typeof request.lyrics !== "string" ? song.lyrics : request.lyrics;
   const caption = typeof request.caption === "string" && request.caption.trim() ? request.caption : song.caption;
   return { ...request, lyrics, caption, vocal_language: request.vocal_language || song.vocalLanguage || "", task_type: "text2music" };
 }
 
-async function runAlign(engine: EngineSupervisor, song: Song): Promise<LyricSync> {
-  const cached = await readLyricSync(song.id);
+async function runAlign(engine: EngineSupervisor, song: Song, fresh: boolean): Promise<LyricSync> {
+  const cached = fresh ? null : await readLyricSync(song.id);
   if (cached) return cached;
   if (song.instrumental || !song.lyrics.trim() || song.lyrics.trim() === "[Instrumental]") throw new LyricSyncError("This song has no lyrics to sync");
   const latent = await readLatent(song.id);
