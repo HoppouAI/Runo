@@ -62,8 +62,18 @@ export function isCoverV3(song: Pick<Song, "taskType">) {
   return song.taskType === "remake";
 }
 
+export function mashupSongIds(song: Pick<Song, "kind" | "requestJson">) {
+  if (song.kind !== "cover" || !song.requestJson.includes("mashup_song_ids")) return [];
+  try {
+    const ids = (JSON.parse(song.requestJson) as { mashup_song_ids?: unknown }).mashup_song_ids;
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export function coverLabel(song: Pick<Song, "kind" | "requestJson" | "taskType">) {
-  return isCoverV3(song) ? "Cover V3" : isCoverV2(song) ? "Cover V2" : null;
+  return mashupSongIds(song).length ? "Mashup" : isCoverV3(song) ? "Cover V3" : isCoverV2(song) ? "Cover V2" : null;
 }
 
 export const SongPatch = z
