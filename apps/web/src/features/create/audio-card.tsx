@@ -11,10 +11,10 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { useModelEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
-import { mashupPick, useCreateStore } from "./create-store";
+import { mashupSong, useCreateStore } from "./create-store";
 import { CoverGoalRow } from "./cover-goals";
 import { LibraryPicker } from "./library-picker";
-import { MashupParts } from "./mashup-parts";
+import { MashupSongs } from "./mashup-songs";
 import { guardedAttach } from "./overwrite-guard";
 import { RangeWaveform, TimePill } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
@@ -28,7 +28,7 @@ const modeOptions: { value: Mode; label: string; description: string; group: str
   { value: "cover-v3", label: "Cover V3", description: "A new song that follows the original's flow", group: "Remix" },
   { value: "sample", label: "Sample", description: "Use a slice of audio inside a new track", group: "Remix" },
   { value: "rerender", label: "New Render", description: "Same composition, rendered again", group: "Remix" },
-  { value: "mashup", label: "Mashup", description: "Stitch parts of songs into one new song", group: "Remix" },
+  { value: "mashup", label: "Mashup", description: "Mix two songs into one new song", group: "Remix" },
   { value: "remaster", label: "Remaster", description: "Same song, cleaner render", group: "Edit" },
   { value: "extend", label: "Extend", description: "Continue the song from the end", group: "Edit" },
   { value: "prepend", label: "Add Intro", description: "Write a new opening before the song", group: "Edit" },
@@ -60,7 +60,7 @@ const hint: Record<Mode, string> = {
   "cover-v3": "Listens to the whole song, then writes and sings a brand new take on it in your styles and lyrics. It is not locked to the original's timing, so the length is up to you under More Options. It lands about half the time, so make a few.",
   sample: "",
   rerender: "Keeps the melody, lyrics and structure the composer wrote and renders them again with the model, seed and LoRA you pick.",
-  mashup: "Pick parts from your songs in order. They get stitched together on the beat grid and sung again as one song in your styles. Audio Influence sets how close it stays to the parts, and the lyrics fill in from each part unless you write your own.",
+  mashup: "",
   remaster: "Keeps the melody and structure, re-renders it with the source as a timbre reference.",
   extend: "Drag the marker to pick how much to add after the end.",
   prepend: "Drag the marker to pick how long the new intro runs before the song starts.",
@@ -194,7 +194,7 @@ export function AudioCard() {
   const rangeEnd = Math.min(audio.rangeEnd || duration, duration);
   const update = (patch: Partial<NonNullable<typeof audio>>) => set({ audio: { ...audio, ...patch } });
   const changeMode = (next: Mode) => {
-    if (next === "mashup" && !audio.parts?.length && song) return update({ mode: next, parts: [mashupPick(song, rangeStart, rangeEnd)] });
+    if (next === "mashup" && !audio.mashup?.length && song) return update({ mode: next, mashup: [mashupSong(song)] });
     if (next !== "sample" || audio.mode === "sample") return update({ mode: next });
     const whole = audio.rangeStart <= 0 && (audio.rangeEnd || duration) >= duration;
     const end = whole ? Math.min(duration, sampleLimits.pick) : rangeEnd;
@@ -236,69 +236,71 @@ export function AudioCard() {
           <Trash2 size={16} strokeWidth={1.75} />
         </Button>
       </div>
-      <div className="mx-2 flex flex-col gap-2 rounded-[20px] bg-background-glass-thin py-2">
-        <div className="flex items-center gap-2 px-3">
-          <Button variant="tertiary" size="icon" aria-label={open ? "Collapse" : "Expand"} aria-expanded={open} onClick={() => setOpen(!open)} className="-ml-1">
-            <ChevronDown size={16} strokeWidth={1.75} className={cn("transition-transform duration-200", !open && "-rotate-90")} />
-          </Button>
-          <button type="button" onClick={onPlay} disabled={!song || song.status !== "done"} aria-label={current && playing ? "Pause" : "Play"} className="group relative size-10 shrink-0 overflow-hidden rounded-xl">
-            <img src={songArtUrl(song?.artSeed ?? audio.songId)} alt="" className={cn("size-full object-cover", status && "animate-shimmer")} />
-            {song?.status === "done" && (
-              <span className={cn("absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity", current && playing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
-                {current && playing ? <Pause size={14} fill="currentColor" strokeWidth={0} /> : <Play size={14} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
-              </span>
-            )}
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{song?.title ?? audio.title}</p>
-            {(status || failed) && (
-              <p className={cn("flex items-center gap-1 text-xs", failed ? "text-accent-error" : "text-foreground-tertiary")}>
-                {status && <Loader2 size={12} className="animate-spin" />}
-                {failed ? song?.error || "Import failed" : status}
-              </p>
-            )}
+      {mode === "mashup" ? (
+        <MashupSongs />
+      ) : (
+        <div className="mx-2 flex flex-col gap-2 rounded-[20px] bg-background-glass-thin py-2">
+          <div className="flex items-center gap-2 px-3">
+            <Button variant="tertiary" size="icon" aria-label={open ? "Collapse" : "Expand"} aria-expanded={open} onClick={() => setOpen(!open)} className="-ml-1">
+              <ChevronDown size={16} strokeWidth={1.75} className={cn("transition-transform duration-200", !open && "-rotate-90")} />
+            </Button>
+            <button type="button" onClick={onPlay} disabled={!song || song.status !== "done"} aria-label={current && playing ? "Pause" : "Play"} className="group relative size-10 shrink-0 overflow-hidden rounded-xl">
+              <img src={songArtUrl(song?.artSeed ?? audio.songId)} alt="" className={cn("size-full object-cover", status && "animate-shimmer")} />
+              {song?.status === "done" && (
+                <span className={cn("absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity", current && playing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+                  {current && playing ? <Pause size={14} fill="currentColor" strokeWidth={0} /> : <Play size={14} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
+                </span>
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{song?.title ?? audio.title}</p>
+              {(status || failed) && (
+                <p className={cn("flex items-center gap-1 text-xs", failed ? "text-accent-error" : "text-foreground-tertiary")}>
+                  {status && <Loader2 size={12} className="animate-spin" />}
+                  {failed ? song?.error || "Import failed" : status}
+                </p>
+              )}
+            </div>
+            <Button variant="tertiary" size="icon" aria-label="Remove audio" onClick={remove}>
+              <X size={16} strokeWidth={1.75} />
+            </Button>
           </div>
-          <Button variant="tertiary" size="icon" aria-label="Remove audio" onClick={remove}>
-            <X size={16} strokeWidth={1.75} />
-          </Button>
+          {open && (
+            <div className="flex flex-col gap-2 px-3">
+              {!peaks.data ? (
+                <div className={cn("h-20 w-full rounded-xl border border-white/20 bg-background-secondary", ranged && "mt-[15px]")} />
+              ) : ranged ? (
+                <RangeWaveform peaks={peaks.data.peaks} duration={duration} start={rangeStart} end={rangeEnd} onRange={onRange} position={position} playing={current && playing} onSeek={song?.status === "done" ? onSeek : undefined} />
+              ) : (
+                <Waveform
+                  peaks={peaks.data.peaks}
+                  duration={duration}
+                  mode={waveformMode[mode]}
+                  rangeStart={rangeStart}
+                  rangeEnd={rangeEnd}
+                  extendBy={audio.extendBy}
+                  onExtend={(extendBy) => update({ extendBy })}
+                  position={position}
+                  playing={current && playing}
+                  onSeek={song?.status === "done" ? onSeek : undefined}
+                />
+              )}
+              {ranged && (
+                <div className="flex items-center gap-2 rounded-xl bg-background-glass-thin px-4 py-2">
+                  <span className="text-foreground-tertiary">Selection</span>
+                  <TimePill label="Selection start" value={rangeStart} onCommit={(v) => onRange(Math.min(v, rangeEnd - 1), rangeEnd)} />
+                  <span aria-hidden className="h-px w-2 bg-foreground-tertiary" />
+                  <TimePill label="Selection end" value={rangeEnd} onCommit={(v) => onRange(rangeStart, Math.min(duration, Math.max(v, rangeStart + 1)))} />
+                </div>
+              )}
+              {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && !yue2 && <CoverGoalRow />}
+              {mode === "join" && !yue2 && <JoinRow first={song} />}
+              {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
+            </div>
+          )}
         </div>
-        {open && (
-          <div className="flex flex-col gap-2 px-3">
-            {mode === "mashup" ? (
-              <MashupParts />
-            ) : !peaks.data ? (
-              <div className={cn("h-20 w-full rounded-xl border border-white/20 bg-background-secondary", ranged && "mt-[15px]")} />
-            ) : ranged ? (
-              <RangeWaveform peaks={peaks.data.peaks} duration={duration} start={rangeStart} end={rangeEnd} onRange={onRange} position={position} playing={current && playing} onSeek={song?.status === "done" ? onSeek : undefined} />
-            ) : (
-              <Waveform
-                peaks={peaks.data.peaks}
-                duration={duration}
-                mode={waveformMode[mode]}
-                rangeStart={rangeStart}
-                rangeEnd={rangeEnd}
-                extendBy={audio.extendBy}
-                onExtend={(extendBy) => update({ extendBy })}
-                position={position}
-                playing={current && playing}
-                onSeek={song?.status === "done" ? onSeek : undefined}
-              />
-            )}
-            {ranged && (
-              <div className="flex items-center gap-2 rounded-xl bg-background-glass-thin px-4 py-2">
-                <span className="text-foreground-tertiary">Selection</span>
-                <TimePill label="Selection start" value={rangeStart} onCommit={(v) => onRange(Math.min(v, rangeEnd - 1), rangeEnd)} />
-                <span aria-hidden className="h-px w-2 bg-foreground-tertiary" />
-                <TimePill label="Selection end" value={rangeEnd} onCommit={(v) => onRange(rangeStart, Math.min(duration, Math.max(v, rangeStart + 1)))} />
-              </div>
-            )}
-            {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && !yue2 && <CoverGoalRow />}
-            {mode === "join" && !yue2 && <JoinRow first={song} />}
-            {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
-          </div>
-        )}
-      </div>
-      <ReplaceZone mode={mode} />
+      )}
+      {mode !== "mashup" && <ReplaceZone mode={mode} />}
     </section>
   );
 }

@@ -2,13 +2,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 
-export type MashupPick = { songId: string; title: string; artSeed: string; duration: number; start: number; end: number; lyrics: string; instrumental: boolean };
+export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean };
 
-export function mashupPick(song: Song, start = 0, end = song.duration): MashupPick {
-  return { songId: song.id, title: song.title, artSeed: song.artSeed, duration: song.duration, start, end, lyrics: song.lyrics, instrumental: song.instrumental };
+export function mashupSong(song: Song): MashupSong {
+  return { songId: song.id, title: song.title, artSeed: song.artSeed, duration: song.duration, bpm: song.bpm, lyrics: song.lyrics, instrumental: song.instrumental };
 }
 
-export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; placement?: SamplePlacement; order?: CoverV3Order; influence?: number; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number; joinSongId?: string | null; joinTitle?: string; bridge?: number; parts?: MashupPick[] } | null;
+export type AudioSelection = { songId: string; mode: AudioMode; goal?: CoverGoal; placement?: SamplePlacement; order?: CoverV3Order; influence?: number; title: string; duration: number; rangeStart: number; rangeEnd: number; extendBy: number; joinSongId?: string | null; joinTitle?: string; bridge?: number; mashup?: MashupSong[] } | null;
 
 export type SoundReference = { songId: string; title: string; artSeed: string } | null;
 
@@ -126,7 +126,7 @@ export const useCreateStore = create<CreateState>()(
         mode === "sample"
           ? set({ audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60 })
           : set({
-              audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { parts: [mashupPick(song)] } : {}) },
+              audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
               styles: song.caption,
               lyrics: song.instrumental ? "" : song.lyrics,
