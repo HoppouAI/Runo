@@ -84,7 +84,7 @@ export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQu
     modelItem(lmFileFor(lm, lmQuality), `Composer ${lm}`),
   ];
   for (const tier of tiers) {
-    if (tierInfo[tier].engine !== "ace") continue;
+    if (tierInfo[tier].engine !== "ace" || tierInfo[tier].merge) continue;
     items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
   }
   return items;
