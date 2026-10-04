@@ -4,7 +4,7 @@ import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
-import { hasSongAudio, readLatent, readVoiceRef } from "../audio/files";
+import { hasSongAudio, latentDuration, readLatent, readVoiceRef } from "../audio/files";
 import { buildTimbreReference } from "../engine/timbre";
 import { spliceMashup } from "../engine/mashup";
 import { findCustomModel } from "../setup/custom-models";
@@ -133,6 +133,7 @@ export function createRoutes(ctx: AppContext) {
     if (!String(plan.base.caption ?? "").trim()) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
+    if (req.audio?.mode === "mashup" && parts?.srcLatents) plan = { ...plan, base: { ...plan.base, duration: latentDuration(parts.srcLatents.length) } };
     if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan);
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
