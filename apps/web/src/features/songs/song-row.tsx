@@ -40,7 +40,7 @@ const uploadStatusLabel: Record<Song["status"], string> = {
   cancelled: "Cancelled",
 };
 
-const kindLabel: Partial<Record<Song["kind"], string>> = {
+export const kindLabel: Partial<Record<Song["kind"], string>> = {
   cover: "Cover",
   remaster: "Remaster",
   extend: "Extend",
@@ -52,7 +52,7 @@ const kindLabel: Partial<Record<Song["kind"], string>> = {
   sample: "Sample",
 };
 
-const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", yue2: "yue2" };
+export const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", yue2: "yue2" };
 
 export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) {
   const navigate = useNavigate();
