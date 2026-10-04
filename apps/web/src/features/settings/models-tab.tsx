@@ -76,7 +76,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
         </header>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {aceTiers.map((t) => {
+          {aceTiers.filter((t) => !tierInfo[t].merge || (installedQualities[t] ?? []).length > 0).map((t) => {
             const info = tierInfo[t];
             const quality = resolveQuality(ditQualities[t], settings.modelQuality);
             const have = installedQualities[t] ?? [];
@@ -93,7 +93,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
                 installed={have.includes(quality)}
                 otherInstalled={have.filter((q) => q !== quality)}
                 onClick={() => update({ modelTier: t })}
-                onDownload={() => handleDownloadTier(t)}
+                onDownload={info.merge ? undefined : () => handleDownloadTier(t)}
                 download={download}
               />
             );
