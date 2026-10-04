@@ -275,6 +275,21 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
+      <GuideSection title="Add Instrumental" body="Keeps the singing and plays a whole new band around it, like recording a vocal and handing it to a different group of musicians.">
+        <Steps
+          items={[
+            <>
+              Song menu, <Path parts={["Edit", "Add Instrumental"]} />. Tick the instruments you want, drums, bass, guitar and keyboard are on by default.
+            </>,
+            <>Describe the new sound in the style box, or leave it empty to keep the song's own styles.</>,
+            <>Pick Studio or XL Studio and hit <Ui>Add instrumental</Ui>. The vocals are pulled out of the song first, then the new band is built around them at the same tempo, key and length.</>,
+          ]}
+        />
+        <Note kind="info" title="Good to know">
+          Run it on a Vocals stem from Extract Stems and the separation step is skipped. The singing is re rendered together with the new band, so it can come out slightly different from the original take. Instrumentals have nothing to build under, so the menu item is greyed out for them.
+        </Note>
+      </GuideSection>
+
       <GuideSection title="Crop, Reverse, Adjust Speed, Fade In, Fade Out" body="Plain audio edits, no model involved. Each one makes a copy of the song with an Edit badge and leaves the original alone.">
         <Terms
           rows={[

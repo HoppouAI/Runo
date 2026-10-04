@@ -18,6 +18,8 @@ export const stemTracks = [
   "brass",
   "woodwinds",
 ] as const;
+
+export const instrumentalParts: StemTrack[] = ["drums", "bass", "guitar", "keyboard"];
 export const StemTrack = z.enum(stemTracks);
 export type StemTrack = z.infer<typeof StemTrack>;
 
