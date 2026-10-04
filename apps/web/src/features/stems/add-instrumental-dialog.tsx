@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, Piano, X } from "lucide-react";
-import { instrumentalParts, stemLabels, stemTracks, tierInfo, type ModelTier, type Song, type StemTrack } from "@opensuno/shared";
+import { instrumentalParts, stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { useCreate } from "@/features/songs/use-songs";
-import { useStemTiers } from "./add-stem-dialog";
+import { useStemModels } from "./use-stem-models";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -19,18 +19,18 @@ const choices = stemTracks.filter((t) => t !== "vocals" && t !== "backing_vocals
 export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
   const [parts, setParts] = useState<StemTrack[]>(instrumentalParts);
   const [styles, setStyles] = useState("");
-  const [tier, setTier] = useState<ModelTier | null>(null);
-  const { tiers, preferred, loading } = useStemTiers();
+  const [pick, setPick] = useState<string | null>(null);
+  const { models, preferred, loading } = useStemModels();
   const create = useCreate();
 
   useEffect(() => {
     if (!open) return;
     setParts(instrumentalParts);
     setStyles("");
-    setTier(null);
+    setPick(null);
   }, [open]);
 
-  const chosen = tier && tiers.includes(tier) ? tier : preferred;
+  const chosen = models.find((m) => m.value === pick) ?? preferred;
   const ready = !!chosen && parts.length > 0;
   const toggle = (t: StemTrack) => setParts((cur) => (cur.includes(t) ? cur.filter((p) => p !== t) : [...cur, t]));
 
@@ -41,7 +41,8 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
         mode: "advanced",
         styles: styles.trim(),
         workspaceId: song.workspaceId,
-        modelTier: chosen,
+        modelTier: chosen.modelTier,
+        customModel: chosen.customModel,
         audio: { source: { songId: song.id }, mode: "edit-instruments", tracks: parts },
       },
       {
@@ -98,13 +99,13 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
           <Textarea value={styles} onChange={(e) => setStyles(e.target.value.slice(0, 1000))} placeholder={song.caption || "upbeat funk, slap bass, tight drums, bright rhodes"} className="min-h-20" />
         </Field>
 
-        {tiers.length > 0 ? (
+        {models.length > 0 ? (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-background-glass-thin px-4 py-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground-primary">Model</span>
               <span className="text-xs text-foreground-tertiary">Only the Studio models can build a band around a vocal. It keeps the tempo, key and length of the song.</span>
             </div>
-            <Select ariaLabel="Add instrumental model" value={chosen ?? tiers[0]!} onChange={setTier} variant="standard" size="sm" options={tiers.map((t) => ({ value: t, label: tierInfo[t].label }))} />
+            <Select ariaLabel="Add instrumental model" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
           </div>
         ) : (
           <div className="flex flex-col gap-1 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-3 text-sm">

@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { aceTiers, customModelPattern, tierInfo, type CustomModel, type ModelQuality } from "@opensuno/shared";
+import { parseCustomModel, type CustomModel } from "@opensuno/shared";
 import { config } from "../config";
 
 export function prettyModelName(stem: string) {
@@ -31,18 +31,17 @@ export function listCustomModels(names: Map<string, string> = new Map(), remote:
   const files = remote ?? localFiles();
   const out: CustomModel[] = [];
   for (const file of files) {
-    const m = file.match(customModelPattern);
-    if (!m) continue;
-    const tier = aceTiers.find((t) => tierInfo[t].dit === m[1]);
-    if (!tier) continue;
-    const stem = m[2]!;
+    const parsed = parseCustomModel(file);
+    if (!parsed) continue;
+    const { tier, stem, quality, turbo } = parsed;
     const named = names.get(`${stem}.safetensors`);
     out.push({
       file,
       name: named && named !== stem ? named : prettyModelName(stem),
       lora: stem,
       tier,
-      quality: m[3] as ModelQuality,
+      quality,
+      turbo,
       bytes: remote ? 0 : fileSize(file),
     });
   }
