@@ -72,6 +72,8 @@ export function detectSections(latent: Buffer, bpm: number) {
   return [0, ...cuts.sort((a, b) => a - b), duration];
 }
 
+export const hasSungLyrics = (song: Song) => !song.instrumental && !!song.lyrics.trim() && song.lyrics.trim() !== "[Instrumental]";
+
 const isTag = (text: string) => /^\[[^\]]*\]$/.test(text.trim());
 
 function tagStarts(lines: { text: string; start: number }[]) {
