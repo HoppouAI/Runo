@@ -16,7 +16,7 @@ export type SongListState = {
   page: number;
 };
 
-const sortOptions: { value: SongSort; label: string }[] = [
+export const sortOptions: { value: SongSort; label: string }[] = [
   { value: "newest", label: "Newest" },
   { value: "oldest", label: "Oldest" },
   { value: "title", label: "Title" },
@@ -50,7 +50,7 @@ export function useSongListState(initial: Partial<SongListState> = {}) {
   return { state, extra, update, setPage, loadMore };
 }
 
-function SearchBox({ value, onCommit, placeholder }: { value: string; onCommit: (search: string) => void; placeholder: string }) {
+export function SearchBox({ value, onCommit, placeholder }: { value: string; onCommit: (search: string) => void; placeholder: string }) {
   const [draft, setDraft] = useState(value);
   const committed = useRef(value);
   const commitRef = useRef(onCommit);
