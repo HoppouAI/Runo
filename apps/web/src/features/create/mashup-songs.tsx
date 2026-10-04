@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pause, Play, Plus, X } from "lucide-react";
 import { mashupLimits } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
@@ -8,7 +8,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { useSong } from "@/features/songs/use-songs";
 import { mashupSong, useCreateStore, type MashupSong } from "./create-store";
 import { LibraryPicker } from "./library-picker";
-import { addMashupSong } from "./mashup-lyrics";
+import { addMashupSong, loadSections } from "./mashup-lyrics";
 
 function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void }) {
   const song = useSong(item.songId).data?.song;
@@ -42,6 +42,10 @@ export function MashupSongs() {
   const set = useCreateStore((s) => s.set);
   const [browse, setBrowse] = useState(false);
   const fallback = useSong(audio?.mashup?.length ? null : (audio?.songId ?? null)).data?.song;
+  const unscanned = audio?.mashup?.some((s) => !s.sections) ?? false;
+  useEffect(() => {
+    if (unscanned) void loadSections();
+  }, [unscanned]);
   if (!audio) return null;
   const songs = audio.mashup?.length ? audio.mashup : fallback ? [mashupSong(fallback)] : [];
 
@@ -63,7 +67,7 @@ export function MashupSongs() {
         </button>
       )}
       <p className="px-1 text-xs text-foreground-tertiary">
-        {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade sections every few bars and get sung again as one song in your styles. Edit the lyrics freely."}
+        {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade whole sections, verse for chorus, and get sung again as one song in your styles. Edit the lyrics freely."}
       </p>
       <LibraryPicker
         open={browse}
@@ -72,7 +76,7 @@ export function MashupSongs() {
         description="Pick the song to mash up with."
         onPick={(song) => {
           if (!audio.mashup?.length) set({ audio: { ...audio, mashup: songs } });
-          addMashupSong(song);
+          void addMashupSong(song);
         }}
       />
     </div>

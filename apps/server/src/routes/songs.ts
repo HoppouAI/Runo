@@ -6,6 +6,7 @@ import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
+import { songSections } from "../audio/sections";
 import { LyricSyncError, readLyricSync, syncSongLyrics } from "../audio/lyric-sync";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
@@ -121,6 +122,12 @@ export function songRoutes(ctx: AppContext) {
     const { detail } = parseQuery(c, PeaksQuery);
     c.header("cache-control", "private, max-age=31536000, immutable");
     return c.json(await songPeaks(id, detail));
+  });
+
+  app.get("/:id/sections", async (c) => {
+    const song = ctx.songs.get(c.req.param("id"));
+    if (!song) return notFound("song");
+    return c.json(await songSections(song));
   });
 
   app.get("/:id/lyric-sync", async (c) => {
