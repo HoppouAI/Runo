@@ -6,8 +6,8 @@ import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
-import { songSections } from "../audio/sections";
 import { LyricSyncError, readLyricSync, syncSongLyrics } from "../audio/lyric-sync";
+import { hasSungLyrics, songSections } from "../audio/sections";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
@@ -127,6 +127,7 @@ export function songRoutes(ctx: AppContext) {
   app.get("/:id/sections", async (c) => {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
+    if (hasSungLyrics(song) && ctx.engine.status().state === "ready" && !(await readLyricSync(song.id))) await syncSongLyrics(ctx.engine, song).catch(() => null);
     return c.json(await songSections(song));
   });
 

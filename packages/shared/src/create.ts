@@ -63,7 +63,7 @@ export function joinLyrics(first: string, second: string) {
   return parts.length ? parts.join("\n\n") : "[Instrumental]";
 }
 
-export const mashupLimits = { songs: 2, parts: 64, min: 1, total: 600, blend: 0.4, piece: 15 } as const;
+export const mashupLimits = { songs: 2, parts: 64, min: 1, total: 600, blend: 1.2, piece: 15 } as const;
 
 export const MashupPart = z.object({
   songId: z.string(),

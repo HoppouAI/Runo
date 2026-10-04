@@ -215,6 +215,9 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.task_type = "cover";
       applyCoverTuning(base, tierInfo[plan.tier], req, settings);
       keepSourceText();
+      base.bpm = 0;
+      base.keyscale = "";
+      base.timesignature = "";
       base.duration = round4(mashupLength(parts));
       if (!req.lyrics.trim() || req.instrumental) base.lyrics = req.instrumental ? "[Instrumental]" : mashupLyrics(parts.map((p) => ({ ...p, lyrics: p.song.lyrics, instrumental: p.song.instrumental, duration: p.song.duration })));
       const names = [...new Set(parts.map((p) => p.song.title))];
