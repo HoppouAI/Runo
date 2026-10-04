@@ -4,6 +4,7 @@ import type { AudioMode, Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useCreateStore } from "./create-store";
+import { addMashupSong } from "./mashup-lyrics";
 
 export type OverwriteChoice = "lyrics" | "styles" | "both" | "keep";
 
@@ -31,6 +32,8 @@ function conflicts(song: Song) {
 }
 
 export function guardedAttach(song: Song, mode: AudioMode) {
+  const current = useCreateStore.getState().audio;
+  if (mode === "mashup" && current?.mode === "mashup" && current.mashup?.length && current.songId !== song.id) return addMashupSong(song);
   const { lyrics, styles } = conflicts(song);
   if (mode === "sample" || (!lyrics && !styles)) return useCreateStore.getState().attachAudio(song, mode);
   useOverwriteGuard.getState().ask({ song, mode, lyrics, styles });

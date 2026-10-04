@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pause, Play, Plus, X } from "lucide-react";
-import { mashupCuts, mashupLimits, mashupLyrics } from "@opensuno/shared";
+import { mashupLimits } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -8,19 +8,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { useSong } from "@/features/songs/use-songs";
 import { mashupSong, useCreateStore, type MashupSong } from "./create-store";
 import { LibraryPicker } from "./library-picker";
-
-const norm = (text: string) =>
-  text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
-
-export function mashupText(songs: MashupSong[]) {
-  if (songs.length < 2) return songs[0]?.instrumental ? "" : (songs[0]?.lyrics ?? "");
-  const text = mashupLyrics(mashupCuts(songs).map((c) => ({ ...c.song, start: c.start, end: c.end })));
-  return text === "[Instrumental]" ? "" : text;
-}
+import { addMashupSong } from "./mashup-lyrics";
 
 function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void }) {
   const song = useSong(item.songId).data?.song;
@@ -51,25 +39,22 @@ function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void })
 
 export function MashupSongs() {
   const audio = useCreateStore((s) => s.audio);
-  const lyrics = useCreateStore((s) => s.lyrics);
   const set = useCreateStore((s) => s.set);
   const [browse, setBrowse] = useState(false);
   const fallback = useSong(audio?.mashup?.length ? null : (audio?.songId ?? null)).data?.song;
   if (!audio) return null;
   const songs = audio.mashup?.length ? audio.mashup : fallback ? [mashupSong(fallback)] : [];
 
-  const commit = (next: MashupSong[]) => {
+  const remove = (id: string) => {
+    const next = songs.filter((s) => s.songId !== id);
     const first = next[0];
-    if (!first) return set({ audio: null });
-    const own = !lyrics.trim() || norm(lyrics) === norm(mashupText(songs));
-    const text = mashupText(next);
-    set({ audio: { ...audio, mashup: next, songId: first.songId, title: first.title, duration: first.duration }, ...(own ? { lyrics: text, instrumental: !text } : {}) });
+    set({ audio: first ? { ...audio, mashup: next, songId: first.songId, title: first.title, duration: first.duration } : null });
   };
 
   return (
     <div className="flex flex-col gap-2 px-2">
-      {songs.map((item, i) => (
-        <SongRow key={item.songId} item={item} onRemove={() => commit(songs.filter((_, j) => j !== i))} />
+      {songs.map((item) => (
+        <SongRow key={item.songId} item={item} onRemove={() => remove(item.songId)} />
       ))}
       {songs.length < mashupLimits.songs && (
         <button type="button" onClick={() => setBrowse(true)} className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/15 text-sm text-foreground-primary transition-colors hover:border-white/30 hover:bg-background-glass-thin">
@@ -78,7 +63,7 @@ export function MashupSongs() {
         </button>
       )}
       <p className="px-1 text-xs text-foreground-tertiary">
-        {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade sections every few bars and get sung again as one song in your styles. The lyrics follow the same sections unless you write your own."}
+        {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade sections every few bars and get sung again as one song in your styles. Edit the lyrics freely."}
       </p>
       <LibraryPicker
         open={browse}
@@ -86,8 +71,8 @@ export function MashupSongs() {
         title="Add a song to the mashup"
         description="Pick the song to mash up with."
         onPick={(song) => {
-          if (songs.some((s) => s.songId === song.id)) return;
-          commit([...songs, mashupSong(song)]);
+          if (!audio.mashup?.length) set({ audio: { ...audio, mashup: songs } });
+          addMashupSong(song);
         }}
       />
     </div>
