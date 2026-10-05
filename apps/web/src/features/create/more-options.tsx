@@ -12,7 +12,7 @@ import { useModelEngine, useSettings } from "@/features/setup/use-setup";
 import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
-import { CoverSliderRows, CoverToggleRows } from "./cover-options";
+import { CoverSliderRows, CoverToggleRows, SourceRetentionRow } from "./cover-options";
 import { ResizableCard } from "./resizable-card";
 
 const genders: { value: VocalGender; label: string }[] = [
@@ -163,7 +163,8 @@ export function MoreOptionsCard() {
   const turbo = settings ? tierInfo[settings.modelTier] : null;
   const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Advanced is set to ${settings.advanced.steps}` : ""}`;
   const advanced = s.optionsView === "advanced";
-  const hiddenChanges = !advanced && advancedDirty(s);
+  const simpleRetention = coverV2 && !yue2;
+  const hiddenChanges = !advanced && advancedDirty(s, simpleRetention);
   const sourceRows = showAudio || coverV3 || sampling;
 
   const feel = (
@@ -196,6 +197,7 @@ export function MoreOptionsCard() {
       {!advanced ? (
         <div className="flex flex-col gap-2 px-3 pb-3">
           {feel}
+          {simpleRetention && <SourceRetentionRow />}
           {duration}
           {max}
           {hiddenChanges && (

@@ -64,16 +64,12 @@ function useCoverOptions() {
   return { cover, patch, source, audioInfluence: s.audioInfluence, v2: s.audio?.mode === "cover-v2" };
 }
 
-export function CoverSliderRows() {
-  const { cover, patch, source, audioInfluence, v2 } = useCoverOptions();
+export function SourceRetentionRow() {
+  const { cover, patch, audioInfluence, v2 } = useCoverOptions();
   const autoPercent = melodyToPercent(autoMelody(audioInfluence));
-  const sourceBpm = source?.bpm ?? 0;
-  const bpm = cover.tempo !== null && sourceBpm > 0 ? scaledBpm(sourceBpm, cover.tempo) : 0;
   const onMelody = (v: number) => patch({ melody: v < 0 ? null : v });
-  const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
-    <>
-      <Row label="Source Retention" hint={v2 ? "How much of the original stays locked in before the edit starts. Around 50 keeps the melody and vocal line while Style Influence restyles the sound. Lower lets the melody drift, higher keeps more of the original sound and less of your style" : "How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place"} onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
+    <Row label="Source Retention" hint={v2 ? "How much of the original stays locked in before the edit starts. Around 50 keeps the melody and vocal line while Style Influence restyles the sound. Lower lets the melody drift, higher keeps more of the original sound and less of your style" : "How much of the original take the render starts from: tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low (10 to 20) for new lyrics or a new singer, the structure and tune already come through Audio Influence. High values hold the original words and voice in place"} onReset={cover.melody === null ? undefined : () => patch({ melody: null })}>
         <TickSlider label="Source Retention" value={cover.melody ?? melodyAuto} min={melodyAuto} ticks={12} onChange={onMelody} thresholdLabel={(v) => (v2 ? retentionLabel(v) : melodyLabel(v, autoPercent))} />
         <EditableValue
           label="Source Retention"
@@ -85,7 +81,18 @@ export function CoverSliderRows() {
           clamp={(v) => Math.max(0, Math.round(v))}
           title="Double click to type an exact value, leave the box empty for Auto"
         />
-      </Row>
+    </Row>
+  );
+}
+
+export function CoverSliderRows() {
+  const { cover, patch, source } = useCoverOptions();
+  const sourceBpm = source?.bpm ?? 0;
+  const bpm = cover.tempo !== null && sourceBpm > 0 ? scaledBpm(sourceBpm, cover.tempo) : 0;
+  const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
+  return (
+    <>
+      <SourceRetentionRow />
       <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results" onReset={cover.tempo === null ? undefined : () => patch({ tempo: null })}>
         <TickSlider label="Tempo" value={cover.tempo ?? tempoAuto} min={tempoAuto} max={coverTempoRange.max} step={tempoStep} ticks={9} onChange={onTempo} thresholdLabel={(v) => tempoLabel(v <= tempoAuto ? null : v, sourceBpm)} />
         <EditableValue
