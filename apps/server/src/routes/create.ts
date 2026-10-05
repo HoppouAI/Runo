@@ -16,12 +16,13 @@ const vocalTracks = new Set(["vocals", "backing_vocals"]);
 function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index: number, jobId: string): Song {
   const id = newId();
   const track = plan.tracks?.[index];
+  const isolated = track && plan.kind !== "layer";
   return {
     id,
     title: track ? stemTitle(plan.title, track, plan.kind === "layer") : plan.title || (plan.needsLm ? "Untitled" : `Untitled ${index + 1}`),
     caption: plan.caption,
-    lyrics: track && !vocalTracks.has(track) ? "" : plan.lyrics,
-    instrumental: track ? !vocalTracks.has(track) : plan.instrumental,
+    lyrics: isolated && !vocalTracks.has(track) ? "" : plan.lyrics,
+    instrumental: isolated ? !vocalTracks.has(track) : plan.instrumental,
     kind: plan.kind,
     taskType: plan.taskType,
     status: "queued",

@@ -52,6 +52,12 @@ export function joinToWav48k(first: string, second: string, gap: number) {
   return run(["-i", first, "-i", second, "-filter_complex", graph, "-map", "[out]", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
+export function layerOverWav48k(base: string, layer: Buffer, gain = 0.7) {
+  const norm = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo";
+  const graph = `[0:a]${norm}[a];[1:a]${norm},volume=${gain}[b];[a][b]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.97:level=false[out]`;
+  return run(["-i", base, "-i", "pipe:0", "-filter_complex", graph, "-map", "[out]", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"], layer);
+}
+
 export function toWav16k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "1", "-ar", "16000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
