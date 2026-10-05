@@ -1,15 +1,34 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { AlertTriangle, Info, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export function GuideSection({ title, body, children }: { title: string; body?: string; children: ReactNode }) {
+export const anchorId = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+export function AnchorLink({ id, title }: { id: string; title: string }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-base font-medium text-foreground-primary">{title}</h2>
-        {body && <p className="text-sm text-foreground-secondary">{body}</p>}
+    <Link to={`#${id}`} replace aria-label={`Link to ${title}`} className="font-normal text-foreground-inactive opacity-0 transition-opacity group-hover:opacity-100 hover:text-accent-brand focus-visible:opacity-100">
+      #
+    </Link>
+  );
+}
+
+export function GuideSection({ title, body, children }: { title: string; body?: string; children: ReactNode }) {
+  const id = anchorId(title);
+  return (
+    <section data-anchor={id} data-title={title} className="flex scroll-mt-6 flex-col gap-4 border-t border-border-primary pt-10 first:border-t-0 first:pt-0">
+      <header className="flex flex-col gap-2">
+        <h2 className="group flex items-baseline gap-2 text-xl font-semibold tracking-tight text-foreground-primary">
+          {title}
+          <AnchorLink id={id} title={title} />
+        </h2>
+        {body && <p className="text-[15px] leading-7 text-foreground-secondary">{body}</p>}
       </header>
-      <div className="flex flex-col gap-4 text-sm leading-relaxed text-foreground-secondary">{children}</div>
+      <div className="flex flex-col gap-4 text-[15px] leading-7 text-foreground-secondary">{children}</div>
     </section>
   );
 }
