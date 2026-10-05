@@ -122,7 +122,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
   "turbo-studio": {
     tier: "turbo-studio",
     label: "Turbo Studio",
-    blurb: "XL Studio merged with XL Quality and XL Fast, stems and covers in 8 steps",
+    blurb: "XL Studio merged with XL Quality and XL Fast, adds parts and does covers in 8 steps, cannot extract stems",
     dit: "acestep-v15-xl-turbostudio",
     engine: "ace",
     family: "xl",
