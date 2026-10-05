@@ -3,7 +3,7 @@ import { SongEditRequest, cropMinSeconds, editSuffix, type Song } from "@opensun
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
-import { hasSongAudio, songMp3Path } from "../audio/files";
+import { hasSongAudio, songSourcePath } from "../audio/files";
 import { checkQueueLimit } from "../auth/limits";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -79,7 +79,7 @@ export function editRoutes(ctx: AppContext) {
     ctx.events.emit({ type: "song", song });
     const fullJob = ctx.jobs.get(job.id) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
-    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songMp3Path(source.id), edit: { filter: editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate } });
+    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songSourcePath(source.id), edit: { filter: editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate } });
     return c.json({ song, job: fullJob }, 201);
   });
 

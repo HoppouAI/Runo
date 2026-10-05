@@ -152,7 +152,6 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             {
               label: "WAV",
               icon: <FileAudio2 />,
-              disabled: !song.hasLatent,
               onClick: () => {
                 toast.info("Decoding the WAV, the download starts when it is ready");
                 download(`/media/songs/${song.id}.wav`, `${song.title}.wav`);
