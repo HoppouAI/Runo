@@ -53,15 +53,15 @@ export function Select<T extends string>({ value, onChange, options, ariaLabel, 
       <BaseSelect.Trigger
         aria-label={ariaLabel}
         className={cn(
-          "group inline-flex items-center justify-between gap-2 rounded-full font-medium text-foreground-primary outline-none select-none focus-visible:ring-2 focus-visible:ring-border-focus/60 data-disabled:opacity-40",
+          "group inline-flex max-w-full items-center justify-between gap-2 rounded-full font-medium whitespace-nowrap text-foreground-primary outline-none select-none focus-visible:ring-2 focus-visible:ring-border-focus/60 data-disabled:opacity-40",
           variants[variant],
           size === "sm" ? "h-10 px-4 text-xs" : "h-10 px-4 text-[15px]",
           className,
         )}
       >
         {icon && <span className="text-foreground-primary [&>svg]:size-4">{icon}</span>}
-        <BaseSelect.Value />
-        <BaseSelect.Icon className={cn("text-foreground-tertiary", chevronFlip)}>
+        <BaseSelect.Value className="min-w-0 truncate" />
+        <BaseSelect.Icon className={cn("shrink-0 text-foreground-tertiary", chevronFlip)}>
           <ChevronDown size={14} />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>

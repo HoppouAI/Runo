@@ -317,7 +317,9 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       base.vocal_language = vocal ? settings.vocalLanguage || source.vocalLanguage : "";
       base.shift ??= 1;
       if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
-      return { ...plan, kind: "layer", taskType: "lego", needsLm: false, clips: 1, tracks: [track], title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: !vocal };
+      const caption = [source.caption, base.caption].filter(Boolean).join(", ");
+      const lyrics = vocal && source.instrumental ? base.lyrics : source.lyrics;
+      return { ...plan, kind: "layer", taskType: "lego", needsLm: false, clips: 1, tracks: [track], title: source.title, caption, lyrics, instrumental: source.instrumental && !vocal };
     }
     case "edit-instruments": {
       if (!tierInfo[plan.tier].stems) throw new PlanError("Adding an instrumental needs a Studio model, pick one in the dialog or download it under Settings");
