@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { GuideSection, Note, Path, Strong, Ui } from "../guide-ui";
+import { AnchorLink, anchorId, GuideSection, Note, Path, Strong, Ui } from "../guide-ui";
 
 function Qa({ q, children }: { q: string; children: ReactNode }) {
+  const id = anchorId(q);
   return (
-    <div className="flex flex-col gap-1.5">
-      <h3 className="text-sm font-medium text-foreground-primary">{q}</h3>
+    <div data-anchor={id} data-title={q} data-kind="question" className="flex scroll-mt-6 flex-col gap-1.5">
+      <h3 className="group flex items-baseline gap-2 text-base font-medium text-foreground-primary">
+        {q}
+        <AnchorLink id={id} title={q} />
+      </h3>
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   );
