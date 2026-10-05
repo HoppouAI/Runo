@@ -287,6 +287,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const tracks = [...new Set(audio.tracks)];
       if (tracks.length === 0) throw new PlanError("Pick at least one stem");
       if (!tierInfo[plan.tier].stems) throw new PlanError("Extracting with a model needs a Studio model, pick one in the dialog or switch to the UVR models");
+      if (tierFor(plan.tier, req.customModel ?? settings.customModel).turboMerge) throw new PlanError("Turbo Studio models cannot pull parts out of a song, they hand back the whole mix. Use XL Studio or the UVR models");
       base.task_type = "extract";
       base.duration = source.duration;
       base.caption = source.caption || "full mix";

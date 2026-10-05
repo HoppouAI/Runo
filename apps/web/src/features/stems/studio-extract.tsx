@@ -14,7 +14,7 @@ const starting: StemTrack[] = ["vocals", "drums", "bass", "guitar", "keyboard"];
 export function StudioExtract({ song, onDone }: { song: Song; onDone: () => void }) {
   const [tracks, setTracks] = useState<StemTrack[]>(starting);
   const [pick, setPick] = useState<string | null>(null);
-  const { models, preferred, loading } = useStemModels();
+  const { models, preferred, loading } = useStemModels({ extract: true });
   const create = useCreate();
   const chosen = models.find((m) => m.value === pick) ?? preferred;
   const ordered = stemTracks.filter((t) => tracks.includes(t));
@@ -45,7 +45,7 @@ export function StudioExtract({ song, onDone }: { song: Song; onDone: () => void
   if (models.length === 0) {
     return (
       <p className="mt-3 text-xs text-accent-warning">
-        {loading ? "Checking installed models" : <>Extracting with a model needs a Studio model, get one under <Link to="/settings/models" className="text-accent-brand hover:underline" onClick={onDone}>Settings, Models</Link> or use the UVR models.</>}
+        {loading ? "Checking installed models" : <>Extracting with a model needs XL Studio or Studio, the Turbo Studio models only hand back the whole song. Get one under <Link to="/settings/models" className="text-accent-brand hover:underline" onClick={onDone}>Settings, Models</Link> or use the UVR models.</>}
       </p>
     );
   }
