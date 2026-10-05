@@ -184,6 +184,7 @@ export function optionsDirty(s: Fields) {
   );
 }
 
-export function advancedDirty(s: Fields) {
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(s.cover);
+export function advancedDirty(s: Fields, retentionShown = false) {
+  const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(cover);
 }
