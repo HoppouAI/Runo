@@ -9,7 +9,7 @@ const useFor: Record<ModelTier, string> = {
   "xl-quality": "Highest audio quality overall. Slow, worth it for the keeper.",
   studio: "Stems, layering and the most literal covers. Rawer sound.",
   "xl-studio": "Same jobs as Studio with the 4B sound. The slowest model here.",
-  "turbo-studio": "XL Studio jobs in 8 steps with cleaner instrumentals. Not a download, it only shows up if the merged file is in your models folder.",
+  "turbo-studio": "Add Stem, Add Instrumental and covers in 8 steps with cleaner instrumentals. It cannot pull stems out of a song, use XL Studio or the UVR models for that. Not a download, it only shows up if the merged file is in your models folder.",
   yue2: "A different model family. Lead sheet first, then the performance. Parodies and melody faithful covers, expressive singing.",
 };
 
