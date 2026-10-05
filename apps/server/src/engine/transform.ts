@@ -1,7 +1,8 @@
 import type { AceClient, WaitOptions } from "./client";
+import type { TrackResult } from "./multipart";
 import type { JoinCut, Plan, SampleCut, SourceTransform } from "./plan";
 import { songMp3Path } from "../audio/files";
-import { joinToWav48k, toWav48k } from "../audio/ffmpeg";
+import { joinToWav48k, layerOverWav48k, toWav48k } from "../audio/ffmpeg";
 import { planSeparation, sepEngineRequest } from "./separate";
 
 const rate = 48000;
@@ -107,4 +108,11 @@ async function vocalsSourceLatent(client: AceClient, sourceId: string, signal: A
   const vocals = (await client.resultParts(id)).find((p) => p.name === "vocals");
   if (!vocals) throw new Error("The engine did not return the vocals");
   return encodeWav(client, Buffer.from(vocals.body), signal, onProgress);
+}
+
+export async function layerOverSource(client: AceClient, sourceId: string, track: TrackResult, signal: AbortSignal): Promise<TrackResult> {
+  const wav = await layerOverWav48k(songMp3Path(sourceId), track.audio);
+  const vae = await client.submitVae({ audio: wav });
+  const latent = (await client.wait(vae, { signal })) === "done" ? (await client.resultRaw(vae)).body : null;
+  return { audio: wav, audioType: "audio/wav", latent };
 }

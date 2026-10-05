@@ -16,7 +16,7 @@ import { toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
 import { sepEngineRequest, type SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2 } from "./yue2/run";
-import { sourcePrep } from "./transform";
+import { layerOverSource, sourcePrep } from "./transform";
 
 export type QueuedJob = {
   job: Job;
@@ -230,6 +230,7 @@ export class Pipeline {
       requests = requests.map((r) => ({ ...r, duration, ...(plan.sample && r.task_type === "repaint" ? { repainting_end: duration } : {}) }));
       item.seconds = duration;
     }
+    const under = plan.taskType === "lego" && sourceId ? sourceId : null;
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
     const saves: Promise<void>[] = [];
     try {
@@ -249,7 +250,7 @@ export class Pipeline {
           continue;
         }
         this.setSongStatus(songId, "finishing");
-        saves.push(this.saveClip(songId, track, request, seed ?? -1, plan).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
+        saves.push((under ? layerOverSource(client, under, track, signal) : Promise.resolve(track)).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
       }
     } finally {
       if (saves.length) {

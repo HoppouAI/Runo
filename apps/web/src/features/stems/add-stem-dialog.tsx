@@ -127,11 +127,11 @@ export function AddStemDialog({ song, open, onOpenChange }: Props) {
 
         {models.length > 0 ? (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-background-glass-thin px-4 py-3">
-            <div className="flex flex-col gap-0.5">
+            <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground-primary">Model</span>
               <span className="text-xs text-foreground-tertiary">Only the Studio models can play along to a song. The new part follows the tempo, key and length of the source.</span>
             </div>
-            <Select ariaLabel="Add stem model" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
+            <Select ariaLabel="Add stem model" className="max-w-[13rem] shrink-0" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
           </div>
         ) : (
           <div className="flex flex-col gap-1 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-3 text-sm">

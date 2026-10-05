@@ -74,7 +74,7 @@ export function StudioExtract({ song, onDone }: { song: Song; onDone: () => void
       </div>
       <p className="mt-3 text-xs text-foreground-primary/40">The model rebuilds each part from the mix instead of cutting it out, so a stem can drift from the original a little.</p>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <Select ariaLabel="Extract model" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
+        <Select ariaLabel="Extract model" className="min-w-0" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
         <Button variant="aura" size="sm" onClick={submit} disabled={!ready} className="h-8 w-[6.75rem] shrink-0 text-xs">
           {create.isPending ? "Starting" : "Extract"}
         </Button>
