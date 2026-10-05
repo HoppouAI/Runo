@@ -43,9 +43,12 @@ type Fields = {
   cover: CoverOptions;
 };
 
+export type OptionsView = "simple" | "advanced";
+
 type Layout = {
   heights: Record<CardKey, number>;
   collapsed: Record<CardKey, boolean>;
+  optionsView: OptionsView;
 };
 
 type CreateState = Fields &
@@ -53,6 +56,7 @@ type CreateState = Fields &
     set: (patch: Partial<Fields>) => void;
     setHeight: (key: CardKey, height: number) => void;
     toggleCard: (key: CardKey) => void;
+    setOptionsView: (view: OptionsView) => void;
     prefill: (song: Song) => void;
     attachAudio: (song: Song, mode: AudioMode) => void;
     resetOptions: () => void;
@@ -102,6 +106,7 @@ export function loraFromSong(song: Song): LoraPick | null {
 const defaultLayout: Layout = {
   heights: { lyrics: 360, styles: 100, description: 100, more: 0 },
   collapsed: { lyrics: false, styles: false, description: false, more: true },
+  optionsView: "simple",
 };
 
 export const useCreateStore = create<CreateState>()(
@@ -112,6 +117,7 @@ export const useCreateStore = create<CreateState>()(
       set: (patch) => set(patch),
       setHeight: (key, height) => set((s) => ({ heights: { ...s.heights, [key]: height } })),
       toggleCard: (key) => set((s) => ({ collapsed: { ...s.collapsed, [key]: !s.collapsed[key] } })),
+      setOptionsView: (optionsView) => set({ optionsView }),
       prefill: (song) =>
         set({
           mode: "advanced",
@@ -176,4 +182,8 @@ export function optionsDirty(s: Fields) {
     s.yue2Steps !== null ||
     coverDirty(s.cover)
   );
+}
+
+export function advancedDirty(s: Fields) {
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(s.cover);
 }
