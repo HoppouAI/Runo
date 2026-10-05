@@ -283,8 +283,22 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const meta = { bpm: source.bpm, keyscale: source.keyscale, timesignature: source.timesignature };
       return { ...plan, kind: "sample", taskType, needsLm: false, title: plan.title || `${source.title} (Sample)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", sample: { start: round4(start), end: round4(end), length, loop }, meta };
     }
-    case "stems":
-      throw new PlanError("Stems come from Extract Stems in the song menu now");
+    case "stems": {
+      const tracks = [...new Set(audio.tracks)];
+      if (tracks.length === 0) throw new PlanError("Pick at least one stem");
+      if (!tierInfo[plan.tier].stems) throw new PlanError("Extracting with a model needs a Studio model, pick one in the dialog or switch to the UVR models");
+      base.task_type = "extract";
+      base.duration = source.duration;
+      base.caption = source.caption || "full mix";
+      base.lyrics = source.instrumental ? "[Instrumental]" : source.lyrics;
+      base.bpm = source.bpm;
+      base.keyscale = source.keyscale;
+      base.timesignature = source.timesignature;
+      base.vocal_language = source.vocalLanguage;
+      base.shift ??= 1;
+      if (settings.advanced.guidance <= 0) base.guidance_scale = 1;
+      return { ...plan, kind: "stem", taskType: "extract", needsLm: false, clips: tracks.length, tracks, title: source.title, caption: base.caption, lyrics: base.lyrics, instrumental: source.instrumental };
+    }
     case "add-stem": {
       const track = audio.tracks[0];
       if (!track) throw new PlanError("Pick which part to add");
