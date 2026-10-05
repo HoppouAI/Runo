@@ -113,7 +113,7 @@ export class Archives {
         const song = songs[i]!;
         a.detail = format === "wav" ? `Decoding ${i + 1} of ${songs.length}` : `Gathering ${i + 1} of ${songs.length}`;
         try {
-          const src = format === "wav" ? await decodeSongWav(this.engine, song.id) : songMp3Path(song.id);
+          const src = format === "wav" ? await decodeSongWav(this.engine, song) : songMp3Path(song.id);
           place(src, resolve(files, uniqueName(song.title, format, used)));
           placed++;
         } catch {

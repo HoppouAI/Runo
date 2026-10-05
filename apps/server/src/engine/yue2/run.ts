@@ -1,8 +1,8 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { clipSeed, type ProgressPhase, type Song, type Yue2RequestInput } from "@opensuno/shared";
-import { toMp3, wavDuration } from "../../audio/ffmpeg";
-import { songYue2LatentPath, writeSongFiles } from "../../audio/files";
+import { toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
+import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import type { Yue2Progress, Yue2Tracks } from "./client";
 import { transcribeSong } from "./abc";
@@ -81,6 +81,7 @@ async function saveClip(deps: PipelineDeps, songId: string, request: Yue2Request
     const meta = abcMetadata(abc);
     const mp3 = await toMp3(tracks.audio, bitrate);
     await writeSongFiles(songId, mp3, null);
+    await writeFlac(tracks.audio, songMasterPath(songId));
     if (tracks.latent) await writeFile(songYue2LatentPath(songId), tracks.latent);
     const song = deps.songs.update(songId, {
       status: "done",

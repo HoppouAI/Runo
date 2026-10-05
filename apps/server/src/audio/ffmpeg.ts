@@ -58,6 +58,14 @@ export function layerOverWav48k(base: string, layer: Buffer, gain = 0.7) {
   return run(["-i", base, "-i", "pipe:0", "-filter_complex", graph, "-map", "[out]", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"], layer);
 }
 
+export function writeFlac(wav: Buffer, dest: string) {
+  return run(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", dest], wav);
+}
+
+export function toWavFile(input: string, dest: string) {
+  return run(["-y", "-i", input, "-vn", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", dest]);
+}
+
 export function toWav16k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "1", "-ar", "16000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }

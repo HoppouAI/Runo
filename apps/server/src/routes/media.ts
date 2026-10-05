@@ -75,10 +75,10 @@ export function mediaRoutes(ctx: AppContext) {
     if (file.endsWith(".wav")) {
       const id = file.replace(/\.wav$/, "");
       const song = ctx.songs.get(id);
-      if (!song || !song.hasLatent) return notFound("audio");
+      if (!song || !hasSongAudio(id)) return notFound("audio");
       let path: string;
       try {
-        path = await decodeSongWav(ctx.engine, id);
+        path = await decodeSongWav(ctx.engine, song);
       } catch (err) {
         throw new HTTPException(503, { message: err instanceof Error ? err.message : "Could not decode this song" });
       }

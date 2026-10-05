@@ -1,8 +1,8 @@
 import type { AceClient, WaitOptions } from "./client";
 import type { TrackResult } from "./multipart";
 import type { JoinCut, Plan, SampleCut, SourceTransform } from "./plan";
-import { songMp3Path } from "../audio/files";
-import { joinToWav48k, layerOverWav48k, toWav48k } from "../audio/ffmpeg";
+import { songMasterPath, songSourcePath } from "../audio/files";
+import { joinToWav48k, layerOverWav48k, toWav48k, writeFlac } from "../audio/ffmpeg";
 import { planSeparation, sepEngineRequest } from "./separate";
 
 const rate = 48000;
@@ -72,11 +72,11 @@ export async function transformSourceLatent(client: AceClient, sourceId: string,
 }
 
 export async function sampleSourceLatent(client: AceClient, sourceId: string, cut: SampleCut, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
-  return encodeWav(client, layoutSample(await toWav48k(songMp3Path(sourceId), sampleFilter(cut)), cut), signal, onProgress);
+  return encodeWav(client, layoutSample(await toWav48k(songSourcePath(sourceId), sampleFilter(cut)), cut), signal, onProgress);
 }
 
 export async function joinSourceLatent(client: AceClient, join: JoinCut, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
-  return encodeWav(client, await joinToWav48k(songMp3Path(join.first), songMp3Path(join.second), join.bridge), signal, onProgress);
+  return encodeWav(client, await joinToWav48k(songSourcePath(join.first), songSourcePath(join.second), join.bridge), signal, onProgress);
 }
 
 export function sourcePrep(client: AceClient, plan: Plan, encodedId: string | null | undefined, sourceId: string | null | undefined, signal: AbortSignal, onProgress: WaitOptions["onProgress"]): [string, () => Promise<Buffer>] | null {
@@ -89,7 +89,7 @@ export function sourcePrep(client: AceClient, plan: Plan, encodedId: string | nu
 }
 
 async function encodeSource(client: AceClient, sourceId: string, filter: string, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
-  return encodeWav(client, await toWav48k(songMp3Path(sourceId), filter), signal, onProgress);
+  return encodeWav(client, await toWav48k(songSourcePath(sourceId), filter), signal, onProgress);
 }
 
 async function encodeWav(client: AceClient, wav: Buffer, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
@@ -102,7 +102,7 @@ async function encodeWav(client: AceClient, wav: Buffer, signal: AbortSignal, on
 
 async function vocalsSourceLatent(client: AceClient, sourceId: string, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
   const plan = planSeparation({ mode: "split", target: "vocals", parts: [], dry: false });
-  const id = await client.submitSeparate(await toWav48k(songMp3Path(sourceId)), sepEngineRequest(plan));
+  const id = await client.submitSeparate(await toWav48k(songSourcePath(sourceId)), sepEngineRequest(plan));
   const status = await client.wait(id, { signal, onProgress });
   if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The engine could not pull the vocals out of the song");
   const vocals = (await client.resultParts(id)).find((p) => p.name === "vocals");
@@ -110,8 +110,9 @@ async function vocalsSourceLatent(client: AceClient, sourceId: string, signal: A
   return encodeWav(client, Buffer.from(vocals.body), signal, onProgress);
 }
 
-export async function layerOverSource(client: AceClient, sourceId: string, track: TrackResult, signal: AbortSignal): Promise<TrackResult> {
-  const wav = await layerOverWav48k(songMp3Path(sourceId), track.audio);
+export async function layerOverSource(client: AceClient, songId: string, basePath: string, track: TrackResult, signal: AbortSignal): Promise<TrackResult> {
+  const wav = await layerOverWav48k(basePath, track.audio);
+  await writeFlac(wav, songMasterPath(songId));
   const vae = await client.submitVae({ audio: wav });
   const latent = (await client.wait(vae, { signal })) === "done" ? (await client.resultRaw(vae)).body : null;
   return { audio: wav, audioType: "audio/wav", latent };
