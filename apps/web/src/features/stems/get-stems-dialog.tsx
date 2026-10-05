@@ -14,6 +14,7 @@ import { useSongPeaks } from "@/features/create/use-audio-source";
 import { Waveform } from "@/features/create/waveform";
 import { usePlayer } from "@/features/player/player-store";
 import { useSeparate } from "@/features/songs/use-songs";
+import { StudioExtract } from "./studio-extract";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -25,11 +26,19 @@ const tabs: { value: SeparateMode; label: string }[] = [
 
 const vocalParts = new Set<SepPart>(["vocals", "lead_vocal", "backing_vocals"]);
 
+type Separator = "uvr" | "studio";
+
+const separators: { value: Separator; label: string }[] = [
+  { value: "uvr", label: "UVR models" },
+  { value: "studio", label: "Studio model" },
+];
+
 export function GetStemsDialog({ song, open, onOpenChange }: Props) {
   const [mode, setMode] = useState<SeparateMode>("auto");
   const [target, setTarget] = useState<SplitTarget>("lead_vocal");
   const [parts, setParts] = useState<SepPart[]>(["vocals", "instrumental"]);
   const [dry, setDry] = useState(false);
+  const [separator, setSeparator] = useState<Separator>("uvr");
   const status = useEngineStatus();
   const separate = useSeparate();
   const ready = status.data?.stemsReady ?? false;
@@ -78,49 +87,73 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
           <SourceRows song={song} />
 
           <div className="mt-3 border-t border-border-primary px-4 pt-3 pb-3">
-            <div className="flex gap-1.5" role="tablist" aria-label="Split mode">
-              {tabs.map((t) => (
-                <button
-                  key={t.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === t.value}
-                  onClick={() => setMode(t.value)}
-                  className={cn(
-                    "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full text-xs leading-4 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
-                    mode === t.value ? "bg-foreground-primary text-background-primary" : "bg-background-glass-thick text-foreground-secondary hover:text-foreground-primary",
-                  )}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {mode === "advanced" && <AdvancedPicker parts={parts} onToggle={toggle} dry={dry} onDry={setDry} hasVocal={hasVocal} />}
-
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                {!ready ? (
-                  <span className="text-xs text-accent-warning">{status.isLoading ? "Checking the stem models" : "The stem models are missing from the models folder"}</span>
-                ) : mode === "auto" ? (
-                  <span className="text-xs text-foreground-primary/40">Auto extract from a list of {autoParts.length} instruments. Silent ones are skipped.</span>
-                ) : mode === "split" ? (
-                  <>
-                    <TargetPicker value={target} onChange={setTarget} />
-                    <Plus size={12} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
-                    <span className="truncate rounded-full border border-border-secondary bg-background-glass-thick px-3 py-1 text-xs font-medium text-foreground-secondary">Everything but {sepLabels[target]}</span>
-                  </>
-                ) : (
-                  <span className="text-xs text-foreground-primary/40">{ordered.length === 0 ? "Pick at least one stem" : `${count} ${count === 1 ? "stem" : "stems"}`}</span>
-                )}
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <span className="text-xs text-foreground-tertiary">Separate with</span>
+              <div role="radiogroup" aria-label="Separate with" className="flex gap-0.5 rounded-lg bg-background-glass-thick p-0.5">
+                {separators.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={separator === o.value}
+                    onClick={() => setSeparator(o.value)}
+                    className={cn("rounded-md px-2.5 py-1 text-xs font-medium text-foreground-tertiary transition-colors hover:text-foreground-primary", separator === o.value && "bg-background-fog-thick text-foreground-primary")}
+                  >
+                    {o.label}
+                  </button>
+                ))}
               </div>
-              <Button variant="aura" size="sm" onClick={submit} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
-                {separate.isPending ? "Starting" : "Extract"}
-              </Button>
             </div>
+
+            {separator === "studio" ? (
+              <StudioExtract song={song} onDone={() => onOpenChange(false)} />
+            ) : (
+              <>
+                <div className="flex gap-1.5" role="tablist" aria-label="Split mode">
+                  {tabs.map((t) => (
+                    <button
+                      key={t.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === t.value}
+                      onClick={() => setMode(t.value)}
+                      className={cn(
+                        "flex h-7 flex-1 items-center justify-center gap-1.5 rounded-full text-xs leading-4 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                        mode === t.value ? "bg-foreground-primary text-background-primary" : "bg-background-glass-thick text-foreground-secondary hover:text-foreground-primary",
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {mode === "advanced" && <AdvancedPicker parts={parts} onToggle={toggle} dry={dry} onDry={setDry} hasVocal={hasVocal} />}
+
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    {!ready ? (
+                      <span className="text-xs text-accent-warning">{status.isLoading ? "Checking the stem models" : "The stem models are missing from the models folder"}</span>
+                    ) : mode === "auto" ? (
+                      <span className="text-xs text-foreground-primary/40">Auto extract from a list of {autoParts.length} instruments. Silent ones are skipped.</span>
+                    ) : mode === "split" ? (
+                      <>
+                        <TargetPicker value={target} onChange={setTarget} />
+                        <Plus size={12} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
+                        <span className="truncate rounded-full border border-border-secondary bg-background-glass-thick px-3 py-1 text-xs font-medium text-foreground-secondary">Everything but {sepLabels[target]}</span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-foreground-primary/40">{ordered.length === 0 ? "Pick at least one stem" : `${count} ${count === 1 ? "stem" : "stems"}`}</span>
+                    )}
+                  </div>
+                  <Button variant="aura" size="sm" onClick={submit} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
+                    {separate.isPending ? "Starting" : "Extract"}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </div>
-        {!ready && !status.isLoading && (
+        {separator === "uvr" && !ready && !status.isLoading && (
           <p className="mt-3 text-xs text-foreground-tertiary">Stems use four BS-RoFormer models. Put the files in the models folder, then restart OpenSuno.</p>
         )}
       </div>
