@@ -11,8 +11,9 @@ import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { planWorkload, type QueueEta } from "./queue-eta";
-import { latentDuration, songMp3Path, writeSongFiles } from "../audio/files";
-import { toMp3, toWav48k, wavDuration } from "../audio/ffmpeg";
+import { latentDuration, songMasterPath, writeSongFiles } from "../audio/files";
+import { toMp3, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
+import { bestSongAudio } from "../audio/wav";
 import { sepEngineRequest, type SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2 } from "./yue2/run";
@@ -230,7 +231,6 @@ export class Pipeline {
       requests = requests.map((r) => ({ ...r, duration, ...(plan.sample && r.task_type === "repaint" ? { repainting_end: duration } : {}) }));
       item.seconds = duration;
     }
-    const under = plan.taskType === "lego" && sourceId ? sourceId : null;
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
     const saves: Promise<void>[] = [];
     try {
@@ -250,7 +250,7 @@ export class Pipeline {
           continue;
         }
         this.setSongStatus(songId, "finishing");
-        saves.push((under ? layerOverSource(client, under, track, signal) : Promise.resolve(track)).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
+        saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : Promise.resolve(track)).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
       }
     } finally {
       if (saves.length) {
@@ -276,7 +276,7 @@ export class Pipeline {
     const client = this.engine.client;
     this.stage(item, "synth");
     for (const songId of songIds) this.setSongStatus(songId, "generating");
-    const wav = await toWav48k(songMp3Path(sourceId));
+    const wav = await toWav48k(await bestSongAudio(this.engine, this.songs.get(sourceId), sourceId));
     const passes = plan.steps.length;
     const id = await client.submitSeparate(wav, sepEngineRequest(plan));
     const status = await client.wait(id, {
@@ -307,6 +307,7 @@ export class Pipeline {
       this.setSongStatus(stem.songId, "finishing");
       this.progress.stepTo(jobId, "encode", `Saving ${stem.label.toLowerCase()}, ${i + 1} of ${kept.length}`, i, kept.length);
       const mp3 = await toMp3(stem.wav, bitrate);
+      await writeFlac(stem.wav, songMasterPath(stem.songId));
       const vae = await client.submitVae({ audio: stem.wav });
       const latent = (await client.wait(vae, { signal })) === "done" ? (await client.resultRaw(vae)).body : null;
       await writeSongFiles(stem.songId, mp3, latent);
@@ -351,7 +352,7 @@ export class Pipeline {
       duration,
       hasLatent: !!track.latent,
       seed: requested >= 0 ? requested : engineSeed,
-      requestJson: JSON.stringify({ ...request, ...plan.extras }),
+      requestJson: JSON.stringify({ ...request, vae_model: request.vae_model || this.engine.vaeModel(), ...plan.extras }),
     });
     if (song) this.events.emit({ type: "song", song });
   }

@@ -10,8 +10,8 @@ import type { SettingsRepo } from "../db/repos/settings";
 import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import type { LocalLlama } from "../assist/local";
-import { toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration } from "../audio/ffmpeg";
-import { latentDuration, songMp3Path, songVaePath } from "../audio/files";
+import { toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
+import { latentDuration, songMasterPath, songMp3Path, songVaePath } from "../audio/files";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
@@ -125,6 +125,7 @@ export class Ingest {
     this.setSong(songId, { status: "planning" });
     const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, edit?.filter), toWav48k(sourcePath, edit?.filter)]);
     await writeFile(songMp3Path(songId), mp3);
+    if (/\.(wav|flac|aiff?)$/i.test(sourcePath)) await writeFlac(wav, songMasterPath(songId));
     const duration = wavDuration(wav);
     if (duration < 1) throw new Error("The file is shorter than a second");
     if (duration > 600) throw new Error("Audio longer than 10 minutes cannot be used as a source");
