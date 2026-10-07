@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, Piano, X } from "lucide-react";
-import { instrumentalParts, stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@opensuno/shared";
+import { instrumentalParts, maxModeFactor, stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { useCreate } from "@/features/songs/use-songs";
+import { useSettings } from "@/features/setup/use-setup";
 import { useStemModels } from "./use-stem-models";
 
 type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
@@ -20,7 +22,9 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
   const [parts, setParts] = useState<StemTrack[]>(instrumentalParts);
   const [styles, setStyles] = useState("");
   const [pick, setPick] = useState<string | null>(null);
+  const [max, setMax] = useState(false);
   const { models, preferred, loading } = useStemModels();
+  const overrideSteps = useSettings().data?.advanced.steps ?? 0;
   const create = useCreate();
 
   useEffect(() => {
@@ -28,10 +32,12 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
     setParts(instrumentalParts);
     setStyles("");
     setPick(null);
+    setMax(false);
   }, [open]);
 
   const chosen = models.find((m) => m.value === pick) ?? preferred;
   const ready = !!chosen && parts.length > 0;
+  const turboSteps = chosen?.turbo ? chosen.steps : 0;
   const toggle = (t: StemTrack) => setParts((cur) => (cur.includes(t) ? cur.filter((p) => p !== t) : [...cur, t]));
 
   const submit = () => {
@@ -43,6 +49,7 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
         workspaceId: song.workspaceId,
         modelTier: chosen.modelTier,
         customModel: chosen.customModel,
+        maxMode: turboSteps > 0 && max,
         audio: { source: { songId: song.id }, mode: "edit-instruments", tracks: parts },
       },
       {
@@ -99,7 +106,7 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
           <Textarea value={styles} onChange={(e) => setStyles(e.target.value.slice(0, 1000))} placeholder={song.caption || "upbeat funk, slap bass, tight drums, bright rhodes"} className="min-h-20" />
         </Field>
 
-        {models.length > 0 ? (
+        {models.length > 0 && (
           <div className="flex items-center justify-between gap-4 rounded-xl bg-background-glass-thin px-4 py-3">
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground-primary">Model</span>
@@ -107,7 +114,21 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
             </div>
             <Select ariaLabel="Add instrumental model" className="max-w-[13rem] shrink-0" value={chosen?.value ?? models[0]!.value} onChange={setPick} variant="standard" size="sm" options={models.map(({ value, label, description }) => ({ value, label, description }))} />
           </div>
-        ) : (
+        )}
+
+        {turboSteps > 0 && (
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-background-glass-thin px-4 py-3">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium text-foreground-primary">Max Mode</span>
+              <span className="text-xs text-foreground-tertiary">
+                {overrideSteps > 0 ? `Off for now, your Diffusion steps override under Settings, Advanced is set to ${overrideSteps}.` : `Renders at ${turboSteps * maxModeFactor} steps instead of ${turboSteps} for a cleaner band, takes a bit longer.`}
+              </span>
+            </span>
+            <Switch checked={max && overrideSteps <= 0} onChange={setMax} disabled={overrideSteps > 0} label="Max Mode" />
+          </label>
+        )}
+
+        {models.length === 0 && (
           <div className="flex flex-col gap-1 rounded-xl border border-accent-warning/30 bg-accent-warning/10 px-4 py-3 text-sm">
             <span className="font-medium text-foreground-primary">{loading ? "Checking installed models" : "Adding an instrumental needs a Studio model"}</span>
             {!loading && (

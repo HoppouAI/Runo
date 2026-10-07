@@ -282,7 +282,8 @@ export function CoversSection() {
               Song menu, <Path parts={["Edit", "Add Instrumental"]} />. Tick the instruments you want, drums, bass, guitar and keyboard are on by default.
             </>,
             <>Describe the new sound in the style box, or leave it empty to keep the song's own styles.</>,
-            <>Pick Studio or XL Studio and hit <Ui>Add instrumental</Ui>. The vocals are pulled out of the song first, then the new band is built around them at the same tempo, key and length.</>,
+            <>Pick Studio, XL Studio or Turbo Studio and hit <Ui>Add instrumental</Ui>. The vocals are pulled out of the song first, then the new band is built around them at the same tempo, key and length.</>,
+            <>On Turbo Studio and other 8 step merges a <Ui>Max Mode</Ui> switch shows up. It renders at 16 steps instead of 8 for a cleaner band and takes a bit longer.</>,
           ]}
         />
         <Note kind="info" title="Good to know">
