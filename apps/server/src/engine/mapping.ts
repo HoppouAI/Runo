@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -106,6 +106,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
     base.inference_steps = info.steps;
     base.shift = turboMergeShift;
   }
+  if (settings.fastStudio && info.stems && !info.turbo) base.inference_steps = fastStudioSteps;
   applyAdvanced(base, settings, req.seed);
   const max = req.maxMode && info.turbo && settings.advanced.steps <= 0;
   if (max) base.inference_steps = info.steps * maxModeFactor;
