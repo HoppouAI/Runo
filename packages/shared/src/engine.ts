@@ -201,6 +201,8 @@ export const maxCoverSteps = 32;
 
 export const maxModeFactor = 2;
 
+export const fastStudioSteps = 16;
+
 export const vaeFile = "vae-BF16";
 
 export const EngineState = z.enum(["missing", "stopped", "starting", "ready", "busy", "error"]);
