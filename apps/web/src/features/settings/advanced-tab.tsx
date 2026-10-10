@@ -1,4 +1,4 @@
-import { Settings, timestepsPattern, yue2CotInfo, yue2Steps, type DcwMode, type Solver, type Yue2Cot } from "@opensuno/shared";
+import { fastStudioSteps, Settings, timestepsPattern, yue2CotInfo, yue2Steps, type DcwMode, type Solver, type Yue2Cot } from "@opensuno/shared";
 import { AlertTriangle } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Switch, SwitchRow } from "@/components/ui/switch";
@@ -250,6 +250,15 @@ export function AdvancedTab({ settings, update, pending }: Props) {
           checked={adv.coverTempo}
           onChange={(coverTempo) => setAdv({ coverTempo })}
         />
+        {staff && (
+          <SwitchRow
+            title="16 step Studio"
+            body={`Runs Studio and XL Studio at ${fastStudioSteps} steps instead of 50 for everyone on this server. Much faster, may sound rougher. The Diffusion steps override above still wins.`}
+            label="16 step Studio"
+            checked={settings.fastStudio}
+            onChange={(fastStudio) => update({ fastStudio })}
+          />
+        )}
       </SettingsSection>
 
       <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override above applies to it too.">
