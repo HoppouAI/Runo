@@ -114,6 +114,17 @@ export function useTranscribeSong() {
   });
 }
 
+export function useReencodeSong() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post<{ job: Job }>(`/songs/${id}/reencode`),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: songKeys.all });
+      void client.invalidateQueries({ queryKey: jobKeys.all });
+    },
+  });
+}
+
 export function useDescribeSong() {
   return useMutation({
     mutationFn: (id: string) => api.post<DescribeResult>(`/songs/${id}/describe`),

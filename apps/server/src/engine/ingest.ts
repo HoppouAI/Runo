@@ -1,4 +1,4 @@
-import { rm, writeFile } from "node:fs/promises";
+import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
 import { currentUser, runAs } from "../auth/scope";
@@ -22,7 +22,7 @@ import { researchNote, researchTranscriptSchema } from "../transcribe/research-p
 import { geminiModels } from "../gemini/client";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
@@ -46,9 +46,9 @@ export class Ingest {
 
   private workload(item: IngestItem): Workload {
     const s = this.settings.server();
-    const light = !!item.edit || !!item.skipAnalysis;
+    const light = !!item.edit || !!item.skipAnalysis || !!item.reencode;
     const phases: ProgressPhase[] = light ? ["encode", "save"] : ["encode", "analyze", "save"];
-    const kind = item.youtube ? "youtube" : item.edit ? "edit" : "upload";
+    const kind = item.reencode ? "reencode" : item.youtube ? "youtube" : item.edit ? "edit" : "upload";
     const seconds = item.seconds ?? 0;
     return { phases, kind, model: "import", lm: "", vae: s.vaeModel || "default", analyzer: `${transcriptionProvider(s)}+${captionWriter(s)}`, steps: 0, clips: 1, seconds, sourceSeconds: seconds };
   }
@@ -86,13 +86,13 @@ export class Ingest {
       this.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      this.setSong(item.songId, { status: "failed", error: message });
+      this.setSong(item.songId, item.reencode ? { status: "done", error: "" } : { status: "failed", error: message });
       this.stage(item, "failed", message);
       this.onFailed(item.job.label, message);
-      this.events.toast("error", `${item.edit ? "Could not edit the audio" : "Could not import the audio"}: ${message}`);
+      this.events.toast("error", `${item.reencode ? "Could not re-encode the audio, the old encoding is kept" : item.edit ? "Could not edit the audio" : "Could not import the audio"}: ${message}`);
     } finally {
       if (item.youtube) await cleanupDownload(youtubeDir(item.songId));
-      else if (!item.edit && item.sourcePath) await rm(item.sourcePath, { force: true });
+      else if (!item.edit && !item.reencode && item.sourcePath) await rm(item.sourcePath, { force: true });
       this.progress.end(item.job.id);
       this.running = false;
       this.current = null;
@@ -101,7 +101,34 @@ export class Ingest {
     }
   }
 
+  private async reencode(item: IngestItem) {
+    const { songId } = item;
+    this.stage(item, "encode");
+    this.progress.begin(item.job, ["encode", "save"], 1, "Reading the audio");
+    this.setSong(songId, { status: "generating", jobId: item.job.id });
+    const wav = await toWav48k(item.sourcePath as string);
+    if (!this.engine.isReady()) await this.engine.start();
+    if (!this.engine.isReady()) throw new Error("The engine is not running");
+    this.engine.setBusy(true);
+    try {
+      const client = this.engine.client;
+      this.progress.phase(item.job.id, "encode", "Encoding the audio for the engine");
+      const id = await client.submitVae({ audio: wav });
+      const status = await client.wait(id, { onProgress: (s) => this.progress.engine(item.job.id, s) });
+      if (status !== "done") throw new Error("The engine could not encode the audio");
+      const { body: latent } = await client.resultRaw(id);
+      const temp = `${songVaePath(songId)}.tmp`;
+      await writeFile(temp, latent);
+      await rename(temp, songVaePath(songId));
+      this.setSong(songId, { hasLatent: true, status: "done", error: "" });
+    } finally {
+      this.engine.setBusy(false);
+    }
+    this.stage(item, "done");
+  }
+
   private async run(item: IngestItem) {
+    if (item.reencode) return this.reencode(item);
     const { songId, edit } = item;
     const light = !!edit || !!item.skipAnalysis;
     let sourcePath = item.sourcePath ?? "";

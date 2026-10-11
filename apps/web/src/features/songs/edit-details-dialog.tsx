@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles, Wand2 } from "lucide-react";
+import { Loader2, RefreshCw, Sparkles, Wand2 } from "lucide-react";
 import type { Song, SongPatch } from "@opensuno/shared";
-import { captionWriter, transcriptionProvider } from "@opensuno/shared";
+import { canReencode, captionWriter, transcriptionProvider } from "@opensuno/shared";
+import { vaeTitle } from "@/features/settings/vae-section";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
-import { useDescribeSong, usePatchSong, useTranscribeSong } from "./use-songs";
+import { useDescribeSong, usePatchSong, useReencodeSong, useTranscribeSong } from "./use-songs";
 
 type Form = {
   title: string;
@@ -62,6 +63,10 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
   const geminiCaptions = settings.data ? captionWriter(settings.data) === "gemini" : false;
   const canTranscribe = song.status === "done" && !transcribe.isPending;
   const canDescribe = song.status === "done" && !describe.isPending;
+  const reencode = useReencodeSong();
+  const encoding = reencode.isPending || (song.status !== "done" && song.status !== "failed" && song.status !== "cancelled");
+  const canEncode = song.status === "done" && !reencode.isPending;
+  const decoder = vaeTitle(settings.data?.vaeModel ?? "");
   const [form, setForm] = useState<Form>(() => fromSong(song));
   useEffect(() => {
     if (open) setForm(fromSong(song));
@@ -90,6 +95,11 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not transcribe the lyrics"),
     });
   };
+  const rerunEncode = () =>
+    reencode.mutate(song.id, {
+      onSuccess: () => toast.success(`Re-encoding with ${decoder}`),
+      onError: (err) => toast.error(err instanceof Error ? err.message : "Could not re-encode the audio"),
+    });
   const redescribe = () => {
     if (!geminiCaptions) {
       toast.error("Set Style description to Gemini in Settings under Integrations first");
@@ -191,6 +201,18 @@ export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; op
           </span>
           <Switch checked={form.instrumental} onChange={(instrumental) => set({ instrumental })} label="Instrumental" />
         </label>
+        {canReencode(song) && (
+          <div className="flex items-center justify-between gap-6 rounded-xl bg-background-glass-thin px-3 py-2.5">
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">Encoding</span>
+              <span className="text-xs text-foreground-tertiary">Encodes the audio again with your current decoder ({decoder}), so covers and edits start from the same one that turns them back into audio.</span>
+            </span>
+            <Button variant="standard" size="xs" onClick={rerunEncode} disabled={!canEncode} className="shrink-0 gap-1.5 px-2.5">
+              {encoding ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={2} />}
+              {encoding ? "Encoding" : "Re-encode"}
+            </Button>
+          </div>
+        )}
         <div className="grid grid-cols-4 gap-3">
           <Field label="Tempo">
             <Input inputMode="numeric" value={form.bpm} onChange={(e) => set({ bpm: e.target.value.replace(/[^\d]/g, "") })} placeholder="120" aria-label="Tempo in BPM" />
