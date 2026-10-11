@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const editKinds = ["crop", "reverse", "speed", "fade-in", "fade-out"] as const;
+export const editKinds = ["crop", "reverse", "speed", "fade-in", "fade-out", "normalize"] as const;
 export const EditKind = z.enum(editKinds);
 export type EditKind = z.infer<typeof EditKind>;
 
@@ -24,11 +24,13 @@ export const editLabels: Record<EditKind, string> = {
   speed: "Adjust Speed",
   "fade-in": "Fade In",
   "fade-out": "Fade Out",
+  normalize: "Normalize Volume",
 };
 
 export function editSuffix(edit: SongEditRequest) {
   if (edit.kind === "crop") return "Cropped";
   if (edit.kind === "reverse") return "Reversed";
+  if (edit.kind === "normalize") return "Normalized";
   if (edit.kind === "speed") return `${Number(edit.speed.toFixed(2))}x`;
   return edit.kind === "fade-in" ? "Fade in" : "Fade out";
 }

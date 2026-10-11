@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { songCodes, type Song } from "@opensuno/shared";
-import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -45,7 +45,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const [stemsOpen, setStemsOpen] = useState(false);
   const [addStemOpen, setAddStemOpen] = useState(false);
   const [instrumentalOpen, setInstrumentalOpen] = useState(false);
-  const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse" | "crop"> | null>(null);
+  const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse" | "crop" | "normalize"> | null>(null);
   const [cropOpen, setCropOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const ensureShare = useSaveShare(song.id);
@@ -135,6 +135,11 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Adjust Speed", icon: <Gauge />, onClick: () => setEditKind("speed") },
             { label: "Fade In", icon: <TrendingUp />, onClick: () => setEditKind("fade-in") },
             { label: "Fade Out", icon: <TrendingDown />, onClick: () => setEditKind("fade-out") },
+            {
+              label: "Normalize Volume",
+              icon: <Volume2 />,
+              onClick: () => songEdit.mutate({ songId: song.id, kind: "normalize" }, { onSuccess: (r) => toast.success(`Making ${r.song.title}`), onError: (err) => toast.error(err.message) }),
+            },
             { type: "separator" },
             { label: "Extract Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
             { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
