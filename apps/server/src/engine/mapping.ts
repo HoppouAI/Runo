@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepMax, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepFor, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -47,7 +47,7 @@ function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
   base.cover_noise_strength = 0;
   base.flow_edit_source_caption = source.caption;
   base.flow_edit_source_lyrics = source.lyrics.trim() ? source.lyrics : "[Instrumental]";
-  base.flow_edit_n_min = round4(((req.cover.melody ?? coverV2AutoRetention) / 100) * coverV2KeepMax);
+  base.flow_edit_n_min = round4(coverV2KeepFor(req.cover.melody ?? coverV2AutoRetention));
   base.flow_edit_n_max = 0.5;
   const style = req.styleInfluence / 100;
   base.flow_edit_strength = round4(style <= 0.5 ? 1 + style : 1.5 + (style - 0.5) * 0.5);
