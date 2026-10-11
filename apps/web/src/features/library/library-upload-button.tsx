@@ -6,13 +6,14 @@ import { toast } from "@/components/ui/toaster";
 import { useCreateStore } from "@/features/create/create-store";
 import { transferText, useUploadAudio, type Transfer } from "@/features/create/use-audio-source";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
-import { YoutubeDialog } from "@/features/uploads/youtube-dialog";
+import { YoutubePopover } from "@/features/uploads/youtube-popover";
 
 export function LibraryUploadButton() {
   const upload = useUploadAudio();
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const input = useRef<HTMLInputElement>(null);
   const [youtube, setYoutube] = useState(false);
+  const youtubeButton = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState<Transfer | null>(null);
   const askAnalysis = useAskAnalysis();
 
@@ -43,15 +44,15 @@ export function LibraryUploadButton() {
         <Menu
           align="end"
           trigger={
-            <Button variant="secondary" size="lg" aria-label="More ways to import audio" className="rounded-l-none px-2 py-2.5" disabled={progress !== null}>
+            <Button ref={youtubeButton} variant="secondary" size="lg" aria-label="More ways to import audio" className="rounded-l-none px-2 py-2.5" disabled={progress !== null}>
               <SquarePlay size={16} strokeWidth={1.75} />
             </Button>
           }
-          items={[{ label: "Import from YouTube", icon: <SquarePlay size={16} strokeWidth={1.75} />, onClick: () => setYoutube(true) }]}
+          items={[{ label: "Import from YouTube", icon: <SquarePlay size={16} strokeWidth={1.75} />, onClick: () => requestAnimationFrame(() => setYoutube(true)) }]}
         />
       </div>
       <input ref={input} type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" className="hidden" onChange={(e) => void onFile(e.target.files)} />
-      <YoutubeDialog open={youtube} onOpenChange={setYoutube} workspaceId={workspaceId} onAccepted={(song) => toast.success(`Importing ${song.title}, it shows up under Uploads when ready`)} />
+      <YoutubePopover open={youtube} onOpenChange={setYoutube} anchor={youtubeButton} align="end" workspaceId={workspaceId} onAccepted={(song) => toast.success(`Importing ${song.title}, it shows up under Uploads when ready`)} />
     </>
   );
 }
