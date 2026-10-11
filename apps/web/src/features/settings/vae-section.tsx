@@ -10,6 +10,8 @@ export function vaeTitle(file: string) {
   if (!file || file === original) return "Original";
   const name = file.replace(/\.gguf$/i, "").replace(/-(BF16|F16|F32|Q8_0)$/i, "");
   if (name.toLowerCase() === "scragvae") return "ScragVAE";
+  const merge = name.match(/^scragvae\+regrind(50)?$/i);
+  if (merge) return merge[1] ? "ScragVAE + Regrind, half" : "ScragVAE + Regrind";
   const regrind = name.match(/regrind_v(\w+?)(_blend50)?$/i);
   if (regrind) return `Regrind v${regrind[1]!.toLowerCase()}${regrind[2] ? ", half strength" : ""}`;
   return name;
@@ -17,6 +19,8 @@ export function vaeTitle(file: string) {
 
 function vaeBlurb(file: string) {
   if (file === original) return "The decoder ACE-Step ships with";
+  if (/scragvae\+regrind50/i.test(file)) return "ScragVAE with half of Regrind's hum and fizz cleanup mixed in";
+  if (/scragvae\+regrind/i.test(file)) return "ScragVAE with all of Regrind's hum and fizz cleanup mixed in";
   if (/scrag/i.test(file)) return "Community retrained decoder, aims for brighter highs and crisper transients";
   if (/regrind/i.test(file)) return /blend50/i.test(file) ? "Regrind mixed half and half with the original, gentler cleanup" : "Community retrained decoder that goes after the background hum and fizz";
   return "Extra decoder found in your models folder";
