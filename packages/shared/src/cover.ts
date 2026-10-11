@@ -24,8 +24,16 @@ export function melodyFromPercent(percent: number) {
   return (percent / 100) * coverMelodyMax;
 }
 
-export const coverV2KeepMax = 0.5;
-export const coverV2AutoRetention = 50;
+export const coverV2Keep = { min: 0.25, max: 0.5 } as const;
+export const coverV2AutoRetention = 75;
+
+export function coverV2KeepFor(percent: number) {
+  return coverV2Keep.min + (percent / 100) * (coverV2Keep.max - coverV2Keep.min);
+}
+
+export function coverV2Retention(keep: number) {
+  return Math.round(Math.min(100, Math.max(0, ((keep - coverV2Keep.min) / (coverV2Keep.max - coverV2Keep.min)) * 100)));
+}
 
 export const coverV3Limits = { min: 30, max: 580 } as const;
 export const coverV3Listen = { min: 0.15, span: 0.85 } as const;
