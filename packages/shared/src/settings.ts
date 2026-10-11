@@ -64,6 +64,7 @@ export const Settings = z.object({
   maxQueuedPerUser: z.number().int().min(0).max(50).default(3),
   inviteSongCap: z.number().int().min(0).max(1000).default(50),
   uploadAnalysis: UploadAnalysis.default("ask"),
+  normalizeUploads: z.boolean().default(false),
   backend: GpuBackend.default("auto"),
   decodeTile: DecodeTile.default(0),
   clipsPerCreate: z.number().int().min(1).max(8).default(2),
@@ -119,6 +120,7 @@ export const SettingsPatch = z.object({
   maxQueuedPerUser: z.number().int().min(0).max(50),
   inviteSongCap: z.number().int().min(0).max(1000),
   uploadAnalysis: UploadAnalysis,
+  normalizeUploads: z.boolean(),
   backend: GpuBackend,
   decodeTile: DecodeTile,
   clipsPerCreate: z.number().int().min(1).max(8),
@@ -184,7 +186,7 @@ export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 export const defaultSettings: Settings = Settings.parse({});
 
-export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "advanced"] as const;
+export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads", "advanced"] as const;
 export const userYue2Keys = ["cot", "steps"] as const;
 export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret", "engineUrl"] as const;
 export const maskedSecret = "********";

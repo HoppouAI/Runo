@@ -26,11 +26,11 @@ export function AddAudioRow() {
   const openYoutube = useUi((s) => s.setYoutubeOpen);
 
   const send = async (file: Blob, name: string) => {
-    const skipAnalysis = await askAnalysis(name);
-    if (skipAnalysis === null) return;
+    const choice = await askAnalysis(name);
+    if (!choice) return;
     setProgress({ ratio: 0, eta: null });
     upload.mutate(
-      { file, name, workspaceId, skipAnalysis, onProgress: setProgress },
+      { file, name, workspaceId, ...choice, onProgress: setProgress },
       {
         onSuccess: ({ song }) => guardedAttach(song, "cover"),
         onError: (err) => toast.error(err.message),

@@ -10,7 +10,7 @@ import type { SettingsRepo } from "../db/repos/settings";
 import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import type { LocalLlama } from "../assist/local";
-import { toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
+import { loudnessFilter, toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
 import { latentDuration, songMasterPath, songMp3Path, songVaePath } from "../audio/files";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
@@ -22,7 +22,7 @@ import { researchNote, researchTranscriptSchema } from "../transcribe/research-p
 import { geminiModels } from "../gemini/client";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean; normalize?: boolean };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
@@ -150,7 +150,10 @@ export class Ingest {
     this.stage(item, "encode");
     this.progress.begin(item.job, light ? ["encode", "save"] : ["encode", "analyze", "save"], 1, edit ? "Processing the audio" : "Converting the audio");
     this.setSong(songId, { status: "planning" });
-    const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, edit?.filter), toWav48k(sourcePath, edit?.filter)]);
+    if (item.normalize) this.progress.phase(item.job.id, "encode", "Measuring the loudness");
+    const level = item.normalize ? await loudnessFilter(sourcePath) : "";
+    const filter = [edit?.filter, level].filter(Boolean).join(",") || undefined;
+    const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, filter), toWav48k(sourcePath, filter)]);
     await writeFile(songMp3Path(songId), mp3);
     if (/\.(wav|flac|aiff?)$/i.test(sourcePath)) await writeFlac(wav, songMasterPath(songId));
     const duration = wavDuration(wav);

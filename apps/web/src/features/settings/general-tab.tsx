@@ -1,6 +1,7 @@
 import { Settings, maxClips, type UploadAnalysis } from "@opensuno/shared";
 import { toast } from "@/components/ui/toaster";
 import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 import { NumberSetting, TextSetting } from "./setting-input";
 import { SettingsRow, SettingsSection } from "./settings-section";
 import { ResetButton } from "./reset-button";
@@ -16,6 +17,7 @@ export function GeneralTab({ settings, update, pending }: Props) {
       extendSeconds: d.extendSeconds,
       mp3Bitrate: d.mp3Bitrate,
       uploadAnalysis: d.uploadAnalysis,
+      normalizeUploads: d.normalizeUploads,
     });
     toast.success("Reset general settings");
   };
@@ -76,11 +78,18 @@ export function GeneralTab({ settings, update, pending }: Props) {
             ]}
           />
         </SettingsRow>
+        <SwitchRow
+          title="Normalize audio"
+          body="Turns uploads and YouTube imports that are mastered too loud down to a normal level so they do not clip, and brings quiet ones up a little. The upload choice and the YouTube window have the same switch."
+          label="Normalize audio"
+          checked={settings.normalizeUploads}
+          onChange={(normalizeUploads) => update({ normalizeUploads })}
+        />
       </SettingsSection>
 
       <ResetButton
         title="Reset general settings?"
-        description="This resets songs per create, lyrics language, extend length, MP3 quality and the upload choice back to default values."
+        description="This resets songs per create, lyrics language, extend length, MP3 quality, the upload choice and Normalize audio back to default values."
         onReset={reset}
         disabled={pending}
       />

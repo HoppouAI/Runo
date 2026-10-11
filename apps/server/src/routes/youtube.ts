@@ -38,7 +38,7 @@ export function youtubeRoutes(ctx: AppContext) {
     ctx.events.emit({ type: "song", song });
     const fullJob = ctx.jobs.get(job.id) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
-    ctx.ingest.enqueue({ job: fullJob, songId: id, youtube: { url: req.url.trim() }, skipAnalysis: req.skipAnalysis });
+    ctx.ingest.enqueue({ job: fullJob, songId: id, youtube: { url: req.url.trim() }, skipAnalysis: req.skipAnalysis, normalize: req.normalize });
     return c.json({ song, job: fullJob }, 201);
   });
 

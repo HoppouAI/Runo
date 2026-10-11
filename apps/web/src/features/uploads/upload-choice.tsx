@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { FastForward, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,9 @@ import { toast } from "@/components/ui/toaster";
 import { settingsKeys } from "@/features/setup/use-setup";
 import { api } from "@/lib/api";
 
-type Pending = { name: string; resolve: (skip: boolean | null) => void };
+export type ImportChoice = { skipAnalysis: boolean; normalize: boolean };
+
+type Pending = { name: string; normalize: boolean | null; resolve: (choice: ImportChoice | null) => void };
 
 const useChoice = create<{ pending: Pending | null; open: (p: Pending) => void; close: () => void }>((set) => ({
   pending: null,
@@ -19,12 +21,13 @@ const useChoice = create<{ pending: Pending | null; open: (p: Pending) => void; 
 
 export function useAskAnalysis() {
   const client = useQueryClient();
-  return async (name: string): Promise<boolean | null> => {
+  return async (name: string, normalize?: boolean): Promise<ImportChoice | null> => {
     const settings = client.getQueryData<Settings>(settingsKeys.all) ?? (await client.fetchQuery({ queryKey: settingsKeys.all, queryFn: () => api.get<Settings>("/settings") }).catch(() => null));
     const mode = settings?.uploadAnalysis ?? "ask";
-    if (mode === "full") return false;
-    if (mode === "skip") return true;
-    return new Promise((resolve) => useChoice.getState().open({ name, resolve }));
+    const level = normalize ?? settings?.normalizeUploads ?? false;
+    if (mode === "full") return { skipAnalysis: false, normalize: level };
+    if (mode === "skip") return { skipAnalysis: true, normalize: level };
+    return new Promise((resolve) => useChoice.getState().open({ name, normalize: normalize ?? null, resolve }));
   };
 }
 
@@ -45,9 +48,22 @@ export function UploadChoiceDialog() {
   const close = useChoice((s) => s.close);
   const client = useQueryClient();
   const [remember, setRemember] = useState(false);
+  const saved = client.getQueryData<Settings>(settingsKeys.all)?.normalizeUploads ?? false;
+  const [normalize, setNormalize] = useState(saved);
+  useEffect(() => {
+    if (pending) setNormalize(pending.normalize ?? saved);
+  }, [pending, saved]);
+
+  const changeNormalize = (on: boolean) => {
+    setNormalize(on);
+    api
+      .put<Settings>("/settings", { normalizeUploads: on })
+      .then((data) => client.setQueryData(settingsKeys.all, data))
+      .catch((err: Error) => toast.error(err.message));
+  };
 
   const finish = (skip: boolean | null) => {
-    pending?.resolve(skip);
+    pending?.resolve(skip === null ? null : { skipAnalysis: skip, normalize });
     close();
     if (skip === null || !remember) return;
     setRemember(false);
@@ -64,6 +80,15 @@ export function UploadChoiceDialog() {
     <Dialog open={!!pending} onOpenChange={(open) => !open && finish(null)} title="How should this be imported?" description={pending?.name}>
       <Option icon={<Sparkles size={18} strokeWidth={1.75} />} title="Upload normally" body="Listens to the song to fill in the lyrics, tempo, key and a description. Covers come out better, takes a bit longer." onClick={() => finish(false)} />
       <Option icon={<FastForward size={18} strokeWidth={1.75} />} title="Upload and skip processing" body="Just converts the audio so it is ready right away. No lyrics or description, you can type them in yourself." onClick={() => finish(true)} />
+      {pending?.normalize === null && (
+        <label className="flex cursor-pointer items-center justify-between gap-4 pt-1">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm text-foreground-secondary">Normalize audio</span>
+            <span className="text-xs text-foreground-tertiary">Turns songs that are mastered too loud down to a normal level so they do not clip. Quiet ones come up a little.</span>
+          </span>
+          <Switch checked={normalize} onChange={changeNormalize} label="Normalize audio" />
+        </label>
+      )}
       <label className="flex cursor-pointer items-center justify-between gap-4 pt-1">
         <span className="text-sm text-foreground-secondary">Remember my choice</span>
         <Switch checked={remember} onChange={setRemember} label="Remember my choice" />

@@ -42,6 +42,38 @@ async function runToPath(args: string[]): Promise<Buffer> {
 
 const af = (filter?: string) => (filter ? ["-af", filter] : []);
 
+export const loudnessTarget = { lufs: -14, peak: -1, maxBoost: 12 } as const;
+
+function runLog(args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary(), ["-hide_banner", "-nostats", "-loglevel", "info", "-nostdin", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    const err: Buffer[] = [];
+    child.stderr.on("data", (d: Buffer) => err.push(d));
+    child.on("error", reject);
+    child.on("close", (code) => {
+      const text = Buffer.concat(err).toString("utf8");
+      if (code === 0) resolve(text);
+      else reject(new FfmpegError(text.trim().split("\n").pop() || `ffmpeg exited with ${code}`));
+    });
+  });
+}
+
+export async function measureLoudness(input: string) {
+  const log = await runLog(["-i", input, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"]);
+  const last = (re: RegExp) => [...log.matchAll(re)].pop()?.[1];
+  const lufs = Number(last(/\bI:\s+(-?[\d.]+) LUFS/g));
+  const peakText = last(/\bPeak:\s+(-?[\d.]+|-inf) dBFS/g);
+  const peak = peakText === "-inf" ? -Infinity : Number(peakText);
+  return { lufs, peak };
+}
+
+export async function loudnessFilter(input: string) {
+  const { lufs, peak } = await measureLoudness(input);
+  if (!Number.isFinite(lufs) || lufs <= -69) return "";
+  const gain = Math.min(loudnessTarget.lufs - lufs, loudnessTarget.peak - peak, loudnessTarget.maxBoost);
+  return Number.isFinite(gain) && Math.abs(gain) >= 0.1 ? `volume=${gain.toFixed(2)}dB` : "";
+}
+
 export function toWav48k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
