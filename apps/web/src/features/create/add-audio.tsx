@@ -3,12 +3,12 @@ import { Mic, Mic2, Plus, Search, SquarePlay, Upload } from "lucide-react";
 import type { Song } from "@opensuno/shared";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
-import { useUi } from "@/app/ui-store";
 import { useCreateStore } from "./create-store";
 import { LibraryPicker } from "./library-picker";
 import { RecordDialog } from "./record-dialog";
 import { transferText, useUploadAudio, type Transfer } from "./use-audio-source";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
+import { YoutubePopover } from "@/features/uploads/youtube-popover";
 import { VoicePickerDialog } from "@/features/voices/voice-slot";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 
@@ -23,7 +23,8 @@ export function AddAudioRow() {
   const [voice, setVoice] = useState(false);
   const [progress, setProgress] = useState<Transfer | null>(null);
   const askAnalysis = useAskAnalysis();
-  const openYoutube = useUi((s) => s.setYoutubeOpen);
+  const audioButton = useRef<HTMLButtonElement>(null);
+  const [youtube, setYoutube] = useState(false);
 
   const send = async (file: Blob, name: string) => {
     const choice = await askAnalysis(name);
@@ -59,10 +60,10 @@ export function AddAudioRow() {
             { label: "Browse", icon: <Search />, onClick: () => setBrowse(true) },
             { label: "Upload", icon: <Upload />, onClick: () => fileInput.current?.click() },
             { label: "Record", icon: <Mic />, onClick: () => setRecord(true) },
-            { label: "YouTube", icon: <SquarePlay />, onClick: () => openYoutube(true) },
+            { label: "YouTube", icon: <SquarePlay />, onClick: () => requestAnimationFrame(() => setYoutube(true)) },
           ]}
           trigger={
-            <button type="button" className={segment} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>
+            <button ref={audioButton} type="button" className={segment} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>
               <Plus size={16} strokeWidth={2} />
               {progress === null ? "Audio" : transferText(progress)}
             </button>
@@ -77,6 +78,7 @@ export function AddAudioRow() {
       <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} />
       <RecordDialog open={record} onOpenChange={setRecord} onDone={(file, name) => void send(file, name)} />
       <VoicePickerDialog open={voice} onOpenChange={setVoice} />
+      <YoutubePopover open={youtube} onOpenChange={setYoutube} anchor={audioButton} workspaceId={workspaceId} onAccepted={(song) => guardedAttach(song, "cover")} />
     </>
   );
 }

@@ -20,8 +20,6 @@ import { LyricsCard } from "./lyrics-card";
 import { StylesCard } from "./styles-card";
 import { ModelPicker } from "./model-picker";
 import { VoiceSlot } from "@/features/voices/voice-slot";
-import { YoutubeDialog } from "@/features/uploads/youtube-dialog";
-import { guardedAttach } from "@/features/create/overwrite-guard";
 import { useIsStaff } from "@/features/auth/use-auth";
 
 const modeTabs: { value: CreateMode; label: string }[] = [
@@ -39,8 +37,6 @@ export function CreateForm() {
   const create = useCreate();
   const custom = useActiveCustomModel();
   const source = useSong(s.audio?.songId ?? null);
-  const youtubeOpen = useUi((st) => st.youtubeOpen);
-  const setYoutubeOpen = useUi((st) => st.setYoutubeOpen);
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
@@ -148,7 +144,6 @@ export function CreateForm() {
           </div>
         </div>
       </div>
-      <YoutubeDialog open={youtubeOpen} onOpenChange={setYoutubeOpen} workspaceId={s.workspaceId} onAccepted={(song) => guardedAttach(song, "cover")} />
 
       <div className="relative z-2 flex flex-col gap-2 bg-background-primary p-4">
         <div className="flex items-center gap-4">

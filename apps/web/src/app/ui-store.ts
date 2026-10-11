@@ -19,7 +19,6 @@ type UiState = {
   queueOpen: boolean;
   detailsOpen: boolean;
   detailsSong: Song | null;
-  youtubeOpen: boolean;
   createFormWidth: number;
   detailsWidth: number;
   stylesView: "list" | "grid";
@@ -32,7 +31,6 @@ type UiState = {
   setDetailsOpen: (open: boolean) => void;
   showDetails: (song: Song) => void;
   clearDetailsSong: () => void;
-  setYoutubeOpen: (open: boolean) => void;
   setCreateFormWidth: (width: number) => void;
   setDetailsWidth: (width: number) => void;
 };
@@ -52,7 +50,6 @@ export const useUi = create<UiState>()(
       queueOpen: false,
       detailsOpen: true,
       detailsSong: null,
-      youtubeOpen: false,
       createFormWidth: 450,
       detailsWidth: 300,
       stylesView: "list",
@@ -65,7 +62,6 @@ export const useUi = create<UiState>()(
       setDetailsOpen: (detailsOpen) => set(detailsOpen ? { detailsOpen } : narrow() ? { detailsDrawer: false, detailsSong: null } : { detailsOpen, detailsSong: null }),
       showDetails: (detailsSong) => set({ detailsSong, detailsOpen: true, detailsDrawer: true, queueOpen: false, mobileSheet: window.matchMedia("(max-width: 767px)").matches ? "details" : null }),
       clearDetailsSong: () => set({ detailsSong: null }),
-      setYoutubeOpen: (youtubeOpen) => set({ youtubeOpen }),
       setCreateFormWidth: (createFormWidth) => set({ createFormWidth }),
       setDetailsWidth: (detailsWidth) => set({ detailsWidth }),
     }),
