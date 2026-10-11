@@ -21,6 +21,7 @@ export const YoutubeImportRequest = z.object({
   title: z.string().max(120).default(""),
   workspaceId: z.string().default("default"),
   skipAnalysis: z.boolean().default(false),
+  normalize: z.boolean().default(false),
 });
 export type YoutubeImportRequest = z.infer<typeof YoutubeImportRequest>;
 

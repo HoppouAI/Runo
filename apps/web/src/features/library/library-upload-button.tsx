@@ -20,11 +20,11 @@ export function LibraryUploadButton() {
     const file = list?.[0];
     if (input.current) input.current.value = "";
     if (!file) return;
-    const skipAnalysis = await askAnalysis(file.name);
-    if (skipAnalysis === null) return;
+    const choice = await askAnalysis(file.name);
+    if (!choice) return;
     setProgress({ ratio: 0, eta: null });
     upload.mutate(
-      { file, name: file.name, workspaceId, skipAnalysis, onProgress: setProgress },
+      { file, name: file.name, workspaceId, ...choice, onProgress: setProgress },
       {
         onSuccess: ({ song }) => toast.success(`Importing ${song.title}, it shows up under Uploads when ready`),
         onError: (err) => toast.error(err.message),

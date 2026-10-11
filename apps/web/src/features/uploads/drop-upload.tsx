@@ -62,8 +62,8 @@ export function DropUpload() {
       if (audio.length < files.length) toast.error(`Skipped ${files.length - audio.length} file${files.length - audio.length === 1 ? "" : "s"} that ${files.length - audio.length === 1 ? "is" : "are"} not audio`);
       busy.current = true;
       const { send, workspaceId, onCreate, askAnalysis } = latest.current;
-      const skipAnalysis = await askAnalysis(audio.length === 1 ? (audio[0]?.name ?? "") : `${audio.length} files`);
-      if (skipAnalysis === null) {
+      const choice = await askAnalysis(audio.length === 1 ? (audio[0]?.name ?? "") : `${audio.length} files`);
+      if (!choice) {
         busy.current = false;
         return;
       }
@@ -71,7 +71,7 @@ export function DropUpload() {
       for (const [index, file] of audio.entries()) {
         setProgress({ name: file.name, index, total: audio.length, ratio: 0, eta: null });
         try {
-          const { song } = await send({ file, name: file.name, workspaceId, skipAnalysis, onProgress: (t) => setProgress({ name: file.name, index, total: audio.length, ...t }) });
+          const { song } = await send({ file, name: file.name, workspaceId, ...choice, onProgress: (t) => setProgress({ name: file.name, index, total: audio.length, ...t }) });
           if (onCreate && !attached) {
             guardedAttach(song, "cover");
             attached = true;

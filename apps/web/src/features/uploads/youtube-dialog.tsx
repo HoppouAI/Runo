@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, SquarePlay } from "lucide-react";
-import type { Song } from "@opensuno/shared";
+import type { Settings, Song } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { formatDuration } from "@/lib/format";
+import { api } from "@/lib/api";
+import { settingsKeys, useSettings } from "@/features/setup/use-setup";
 import { useYoutube, useYoutubeStatus } from "./use-youtube";
 import { useAskAnalysis } from "./upload-choice";
 
@@ -18,12 +22,36 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
   const [stage, setStage] = useState<Stage>("input");
   const [error, setError] = useState("");
   const askAnalysis = useAskAnalysis();
+  const client = useQueryClient();
+  const saved = useSettings().data?.normalizeUploads ?? false;
+  const [normalize, setNormalize] = useState(saved);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+  const reset = info.reset;
 
   useEffect(() => {
     if (!open) return;
+    setUrl("");
     setStage("input");
     setError("");
-  }, [open]);
+    setNormalize(savedRef.current);
+    reset();
+  }, [open, reset]);
+
+  const changeNormalize = (on: boolean) => {
+    setNormalize(on);
+    api
+      .put<Settings>("/settings", { normalizeUploads: on })
+      .then((data) => client.setQueryData(settingsKeys.all, data))
+      .catch((err: Error) => toast.error(err.message));
+  };
+
+  const another = () => {
+    setUrl("");
+    setStage("input");
+    setError("");
+    reset();
+  };
 
   const look = () => {
     setError("");
@@ -35,10 +63,10 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
 
   const send = async () => {
     onOpenChange(false);
-    const skipAnalysis = await askAnalysis(info.data?.title ?? url.trim());
-    if (skipAnalysis === null) return;
+    const choice = await askAnalysis(info.data?.title ?? url.trim(), normalize);
+    if (!choice) return;
     start.mutate(
-      { url: url.trim(), title: info.data?.title ?? "", workspaceId, skipAnalysis },
+      { url: url.trim(), title: info.data?.title ?? "", workspaceId, ...choice },
       {
         onSuccess: ({ song }) => onAccepted?.(song),
         onError: (err) => toast.error(err.message),
@@ -57,7 +85,7 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
       footer={
         stage === "ready" ? (
           <>
-            <Button variant="tertiary" size="md" onClick={() => setStage("input")}>
+            <Button variant="tertiary" size="md" onClick={another}>
               Another link
             </Button>
             <Button variant="primary" size="md" onClick={() => void send()}>
@@ -106,6 +134,16 @@ export function YoutubeDialog({ open, onOpenChange, workspaceId, onAccepted }: {
               {info.data.duration > 600 && <p className="text-xs text-accent-warning">Longer than 10 minutes, it cannot be used as a source</p>}
             </div>
           </div>
+        )}
+
+        {stage === "ready" && (
+          <label className="flex cursor-pointer items-center justify-between gap-4">
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm text-foreground-secondary">Normalize audio</span>
+              <span className="text-xs text-foreground-tertiary">Turns songs that are mastered too loud down to a normal level so they do not clip. Quiet ones come up a little.</span>
+            </span>
+            <Switch checked={normalize} onChange={changeNormalize} label="Normalize audio" />
+          </label>
         )}
 
         {stage === "ready" && <p className="text-xs text-foreground-tertiary">Pressing Import closes this window straight away and the download finishes in the background, watch it in the sidebar.</p>}
