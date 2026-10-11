@@ -49,7 +49,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     super(events, ring, "engine.log", "the engine");
     this.client = new AceClient(() => this.baseUrl(), () => this.vaeModel());
     this.refreshInstallState();
-    setInterval(() => void this.checkRemote(), 30000).unref();
+    setInterval(() => void (this.isRemote() ? this.checkRemote() : this.syncModels()), 30000).unref();
   }
 
   isRemote() {
@@ -166,6 +166,21 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     if (this.linked) this.setState(this.isBusy() ? "busy" : "ready", "");
     else this.setState("error", "Could not reach the engine server, check the address under Settings, Engine and that the server is still up");
     return this.status();
+  }
+
+  async syncModels() {
+    if (this.isRemote() || (this.state !== "ready" && this.state !== "busy")) return;
+    const before = JSON.stringify([this.models, this.adapters, this.sep]);
+    try {
+      const props = await this.client.props(AbortSignal.timeout(3000));
+      const { sep, ...models } = props.models;
+      this.models = models;
+      this.sep = sep;
+      this.adapters = props.adapters;
+    } catch {
+      return;
+    }
+    if (before !== JSON.stringify([this.models, this.adapters, this.sep])) this.emitStatus();
   }
 
   private async checkRemote(force = false) {

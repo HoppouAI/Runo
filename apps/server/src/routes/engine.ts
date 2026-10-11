@@ -4,7 +4,10 @@ import type { AppContext } from "../context";
 export function engineRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/status", (c) => c.json(ctx.engine.status()));
+  app.get("/status", async (c) => {
+    await ctx.engine.syncModels();
+    return c.json(ctx.engine.status());
+  });
 
   app.get("/logs", (c) => c.json({ lines: ctx.engine.recentLogs() }));
 
