@@ -134,11 +134,11 @@ function ReplaceZone({ mode }: { mode: AudioMode }) {
     const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("audio/") || audioExt.test(f.name));
     if (!file) return toast.error("That is not an audio file");
     if (progress) return;
-    const skipAnalysis = await askAnalysis(file.name);
-    if (skipAnalysis === null) return;
+    const choice = await askAnalysis(file.name);
+    if (!choice) return;
     setProgress({ ratio: 0, eta: null });
     upload.mutate(
-      { file, name: file.name, workspaceId, skipAnalysis, onProgress: setProgress },
+      { file, name: file.name, workspaceId, ...choice, onProgress: setProgress },
       {
         onSuccess: ({ song }) => guardedAttach(song, mode),
         onError: (err) => toast.error(err.message),

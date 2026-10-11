@@ -21,7 +21,7 @@ export function useSongPeaks(id: string | null, enabled = true, detail: PeaksDet
 
 export type { Transfer };
 
-export type UploadInput = { file: Blob; name: string; title?: string; workspaceId: string; skipAnalysis?: boolean; onProgress?: (transfer: Transfer) => void };
+export type UploadInput = { file: Blob; name: string; title?: string; workspaceId: string; skipAnalysis?: boolean; normalize?: boolean; onProgress?: (transfer: Transfer) => void };
 
 export function transferText(t: Transfer) {
   const percent = `Uploading ${Math.round(t.ratio * 100)}%`;
@@ -31,9 +31,9 @@ export function transferText(t: Transfer) {
   return `${percent}, ${s < 90 ? `${Math.max(1, s)}s` : `${Math.round(s / 60)}m`} left`;
 }
 
-async function uploadWithProgress({ file, name, title, workspaceId, skipAnalysis, onProgress }: UploadInput) {
+async function uploadWithProgress({ file, name, title, workspaceId, skipAnalysis, normalize, onProgress }: UploadInput) {
   const chunkId = await uploadChunked(file, name, onProgress);
-  return api.post<{ song: Song; job: Job }>("/uploads/chunked", { chunkId, title: title || undefined, workspaceId, skipAnalysis: !!skipAnalysis });
+  return api.post<{ song: Song; job: Job }>("/uploads/chunked", { chunkId, title: title || undefined, workspaceId, skipAnalysis: !!skipAnalysis, normalize: !!normalize });
 }
 
 export function useUploadAudio() {
