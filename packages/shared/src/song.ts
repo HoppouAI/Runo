@@ -17,6 +17,10 @@ export const songKinds = [
 export const SongKind = z.enum(songKinds);
 export type SongKind = z.infer<typeof SongKind>;
 
+export function canReencode(song: { kind: SongKind; modelName: string }) {
+  return song.kind === "upload" || song.kind === "edit" || (song.kind === "stem" && song.modelName === "BS-RoFormer");
+}
+
 export const SongStatus = z.enum(["queued", "planning", "generating", "finishing", "done", "failed", "cancelled"]);
 export type SongStatus = z.infer<typeof SongStatus>;
 

@@ -6,8 +6,8 @@ type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
 const original = `${vaeFile}.gguf`;
 
-function vaeTitle(file: string) {
-  if (file === original) return "Original";
+export function vaeTitle(file: string) {
+  if (!file || file === original) return "Original";
   const name = file.replace(/\.gguf$/i, "").replace(/-(BF16|F16|F32|Q8_0)$/i, "");
   if (name.toLowerCase() === "scragvae") return "ScragVAE";
   const regrind = name.match(/regrind_v(\w+?)(_blend50)?$/i);
