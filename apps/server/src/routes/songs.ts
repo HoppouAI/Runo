@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@opensuno/shared";
+import { BulkSongBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
-import { hasSongAudio, removeSongFiles, songMp3Path } from "../audio/files";
+import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
 import { LyricSyncError, readLyricSync, removeLyricSync, syncSongLyrics } from "../audio/lyric-sync";
 import { hasSungLyrics, songSections } from "../audio/sections";
@@ -200,6 +200,19 @@ export function songRoutes(ctx: AppContext) {
       signal,
     });
     return c.json(transcriptResult(outcome.transcript));
+  });
+
+  app.post("/:id/reencode", (c) => {
+    const song = ctx.songs.get(c.req.param("id"));
+    if (!song) return notFound("song");
+    if (!canReencode(song)) badRequest("Only uploaded, edited and separated audio can be encoded again, generated songs already have their own latents");
+    if (song.status !== "done" || !hasSongAudio(song.id)) badRequest("The song is not ready yet");
+    if (ctx.engine.status().state === "missing") badRequest("Finish setup first, the engine or models are not installed");
+    checkQueueLimit(ctx);
+    const job = ctx.jobs.insert(newId(), `Re-encode ${song.title}`, { reencode: song.id });
+    ctx.events.emit({ type: "job", job });
+    ctx.ingest.enqueue({ job, songId: song.id, sourcePath: songSourcePath(song.id), reencode: true });
+    return c.json({ job }, 201);
   });
 
   app.post("/:id/describe", async (c) => {
