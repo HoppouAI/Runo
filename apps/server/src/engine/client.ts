@@ -159,8 +159,8 @@ export class AceClient {
   }
 
   private withVae(request: AceRequestInput): AceRequestInput {
-    const vae = this.vae();
-    return vae && !request.vae_model ? { ...request, vae_model: vae } : request;
+    const vae = request.vae_model || this.vae();
+    return vae ? { ...request, vae_model: vae, vae } : request;
   }
 
   private async submitJson(path: string, request: unknown) {
