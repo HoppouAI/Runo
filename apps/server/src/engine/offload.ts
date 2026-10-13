@@ -67,7 +67,7 @@ export class Offload {
   usable(task: OffloadTask, need: Need = {}) {
     if (this.state !== "online" || !this.settings.server().offloadTasks[task]) return false;
     const m = this.models;
-    if (task === "encode") return m.vae.includes(need.vae || this.engine.vaeModel());
+    if (task === "encode" || task === "decode") return m.vae.includes(need.vae || this.engine.vaeModel());
     if (task === "analyze") return m.lm.length > 0 && m.dit.length > 0 && m.embedding.length > 0;
     if (task === "lyrics") return m.embedding.length > 0 && (need.dit ? m.dit.includes(need.dit) : m.dit.length > 0);
     return need.sep ? missingRemoteSep(m.sep, need.sep).length === 0 : m.sep.length > 0;
@@ -87,7 +87,7 @@ export class Offload {
   }
 
   status(): OffloadStatus {
-    const ready = { encode: this.usable("encode"), analyze: this.usable("analyze"), lyrics: this.usable("lyrics"), stems: this.usable("stems") };
+    const ready = { decode: this.usable("decode"), encode: this.usable("encode"), analyze: this.usable("analyze"), lyrics: this.usable("lyrics"), stems: this.usable("stems") };
     return { state: this.state, message: this.message, ready, vae: this.models.vae, dit: this.models.dit.length, lm: this.models.lm.length, sep: this.models.sep.length };
   }
 }

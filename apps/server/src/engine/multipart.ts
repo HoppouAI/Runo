@@ -53,10 +53,10 @@ export function pairTracks(parts: MultipartPart[]): TrackResult[] {
       tracks.push({ audio: part.body, audioType: part.contentType, latent: null });
       continue;
     }
-    if (part.name === "latent" && tracks.length > 0) {
-      const last = tracks[tracks.length - 1]!;
-      if (!last.latent) last.latent = part.body;
-    }
+    if (part.name !== "latent") continue;
+    const last = tracks.at(-1);
+    if (last && !last.latent) last.latent = part.body;
+    else tracks.push({ audio: Buffer.alloc(0), audioType: "", latent: part.body });
   }
   return tracks;
 }

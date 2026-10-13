@@ -110,6 +110,7 @@ export const AceRequest = z.object({
   lm_model: z.string().default(""),
   vae_model: z.string().optional(),
   vae: z.string().optional(),
+  skip_decode: z.boolean().optional(),
   adapter: z.string().default(""),
   adapter_scale: z.number().default(1),
 });
