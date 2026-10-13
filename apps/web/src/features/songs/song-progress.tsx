@@ -26,6 +26,8 @@ export function statusLine(song: Song, eta: JobEta | null) {
   if (!eta) return null;
   if (eta.state === "queued") return `#${eta.position} in queue, ${waitText(eta.startsIn)}`;
   const p = eta.progress;
+  const side = p?.side?.[song.id];
+  if (side) return side.total > 0 && side.step > 0 ? `${side.detail} ${Math.round((side.step / side.total) * 100)}%` : side.detail;
   const parts: string[] = [];
   if (p && song.kind === "upload") parts.push(p.total > 0 ? `${p.detail || phaseWord[p.phase]} ${Math.round((p.step / p.total) * 100)}%` : p.detail || phaseWord[p.phase]);
   else if (p && song.kind === "stem" && p.detail) parts.push(p.detail);
@@ -50,8 +52,9 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
   const role = split && eta.state === "running" && eta.progress ? clipRole(eta.progress, song) : "active";
   const waiting = role === "waiting";
   const clipFraction = role === "saving" ? 1 : eta.state === "running" ? (eta.clip?.fraction ?? eta.fraction) : 0;
+  const side = eta.state === "running" ? eta.progress?.side?.[song.id] : undefined;
   const raw = eta.state !== "running" || waiting ? 0 : split ? clipFraction : eta.fraction;
-  const fraction = waiting ? 0 : Math.max(peak.current, raw);
+  const fraction = side ? (side.total > 0 ? Math.min(0.99, side.step / side.total) : 0) : waiting ? 0 : Math.max(peak.current, raw);
   peak.current = fraction;
   const percent = Math.round(fraction * 100);
   return (

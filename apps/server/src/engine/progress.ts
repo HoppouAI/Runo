@@ -105,7 +105,7 @@ export class ProgressTracker {
     const phase = steps[0] ?? "queued";
     this.timing.set(job.id, { phaseAt: Date.now(), durations: this.timing.get(job.id)?.durations ?? {}, clip: {} });
     this.seeds = [];
-    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip, songId: "", clipElapsed: 0 });
+    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip, songId: "", clipElapsed: 0, side: {} });
   }
 
   phase(jobId: string, phase: ProgressPhase, detail = "") {
@@ -154,6 +154,18 @@ export class ProgressTracker {
     }
     if (next.phase === p.phase && next.detail === p.detail && next.step === p.step && next.total === p.total) return;
     this.put(next);
+  }
+
+  side(jobId: string, songId: string, label: string, s: EngineJobState | null) {
+    const p = this.jobs.get(jobId);
+    if (!p) return;
+    const side = { ...p.side };
+    if (!s) delete side[songId];
+    else side[songId] = s.phase === "load" ? { detail: `${label}, loading the decoder`, step: 0, total: 0 } : { detail: label, step: s.step ?? 0, total: s.total ?? 0 };
+    const before = p.side[songId];
+    const after = side[songId];
+    if (before?.detail === after?.detail && before?.step === after?.step && before?.total === after?.total) return;
+    this.put({ ...p, side });
   }
 
   end(jobId: string) {
