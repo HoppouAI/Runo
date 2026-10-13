@@ -36,6 +36,8 @@ export const config = {
   host: env.OPENSUNO_HOST ?? "127.0.0.1",
   enginePort: Number(env.ACE_PORT ?? 8085),
   yue2Port: Number(env.YUE2_PORT ?? 8090),
+  offload: env.OPENSUNO_OFFLOAD === "1" || process.argv.includes("--offload"),
+  offloadPort: Number(env.OPENSUNO_OFFLOAD_PORT ?? 8788),
   dataDir: resolve(env.OPENSUNO_DATA ?? resolve(root, "data")),
   binDir: resolve(env.OPENSUNO_BIN ?? resolve(root, "bin")),
   modelsDir: folderPath("models"),

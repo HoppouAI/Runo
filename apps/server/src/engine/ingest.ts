@@ -2,6 +2,7 @@ import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
 import { currentUser, runAs } from "../auth/scope";
+import type { AceClient } from "./client";
 import type { QueueEta, Workload } from "./queue-eta";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
@@ -107,24 +108,36 @@ export class Ingest {
     this.progress.begin(item.job, ["encode", "save"], 1, "Reading the audio");
     this.setSong(songId, { status: "generating", jobId: item.job.id });
     const wav = await toWav48k(item.sourcePath as string);
+    const latent = await this.encodeAudio(item, wav);
+    if (!latent) throw new Error("The engine is not running");
+    const temp = `${songVaePath(songId)}.tmp`;
+    await writeFile(temp, latent);
+    await rename(temp, songVaePath(songId));
+    this.setSong(songId, { hasLatent: true, status: "done", error: "" });
+    this.stage(item, "done");
+  }
+
+  private async onMain<T>(work: (client: AceClient) => Promise<T>): Promise<T | null> {
     if (!this.engine.isReady()) await this.engine.start();
-    if (!this.engine.isReady()) throw new Error("The engine is not running");
+    if (!this.engine.isReady()) return null;
     this.engine.setBusy(true);
     try {
-      const client = this.engine.client;
-      this.progress.phase(item.job.id, "encode", "Encoding the audio for the engine");
-      const id = await client.submitVae({ audio: wav });
-      const status = await client.wait(id, { onProgress: (s) => this.progress.engine(item.job.id, s) });
-      if (status !== "done") throw new Error("The engine could not encode the audio");
-      const { body: latent } = await client.resultRaw(id);
-      const temp = `${songVaePath(songId)}.tmp`;
-      await writeFile(temp, latent);
-      await rename(temp, songVaePath(songId));
-      this.setSong(songId, { hasLatent: true, status: "done", error: "" });
+      return await work(this.engine.client);
     } finally {
       this.engine.setBusy(false);
     }
-    this.stage(item, "done");
+  }
+
+  private encodeAudio(item: IngestItem, wav: Buffer) {
+    const offload = this.engine.offload;
+    const encode = async (client: AceClient) => {
+      const id = await client.submitVae({ audio: wav });
+      const status = await client.wait(id, { onProgress: (s) => this.progress.engine(item.job.id, s) });
+      if (status !== "done") throw new Error("The engine could not encode the audio");
+      return (await client.resultRaw(id)).body;
+    };
+    this.progress.phase(item.job.id, "encode", offload.usable("encode") ? "Encoding the audio on the offload server" : "Encoding the audio for the engine");
+    return offload.use<Buffer | null>("encode", {}, encode, () => this.onMain(encode));
   }
 
   private async run(item: IngestItem) {
@@ -166,8 +179,8 @@ export class Ingest {
     const transcript = provider && provider !== "engine" ? this.startTranscription(item, duration, provider) : null;
     const caption = light ? null : this.startCaption(item, duration);
 
-    if (!this.engine.isReady()) await this.engine.start();
-    if (!this.engine.isReady()) {
+    const latent = await this.encodeAudio(item, wav);
+    if (!latent) {
       await this.applyCaption(item, caption);
       await this.applyTranscript(item, transcript, provider);
       this.setSong(songId, { status: "done", error: "" });
@@ -175,22 +188,11 @@ export class Ingest {
       this.events.toast("info", edit ? "Edited without latents because the engine is not running, so this version cannot be a source yet" : "Audio imported without latents because the engine is not running, start it and import again to use it as a source");
       return;
     }
-    this.engine.setBusy(true);
-    try {
-      const client = this.engine.client;
-      this.progress.phase(item.job.id, "encode", "Encoding the audio for the engine");
-      const encodeId = await client.submitVae({ audio: wav });
-      const encodeStatus = await client.wait(encodeId, { onProgress: (s) => this.progress.engine(item.job.id, s) });
-      if (encodeStatus !== "done") throw new Error("The engine could not encode the audio");
-      const { body: latent } = await client.resultRaw(encodeId);
-      await writeFile(songVaePath(songId), latent);
-      this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
-      if (!light) {
-        this.progress.phase(item.job.id, "analyze", "Listening for lyrics, tempo and key");
-        await this.understand(songId, latent, item.job.id);
-      }
-    } finally {
-      this.engine.setBusy(false);
+    await writeFile(songVaePath(songId), latent);
+    this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
+    if (!light) {
+      this.progress.phase(item.job.id, "analyze", this.engine.offload.usable("analyze") ? "Listening for lyrics, tempo and key on the offload server" : "Listening for lyrics, tempo and key");
+      await this.understand(songId, latent, item.job.id);
     }
     await this.applyCaption(item, caption);
     await this.applyTranscript(item, transcript, provider);
@@ -298,16 +300,19 @@ export class Ingest {
   }
 
   private async understand(songId: string, latent: Buffer, jobId: string) {
-    const client = this.engine.client;
-    try {
+    const listen = async (client: AceClient) => {
       const id = await client.submitUnderstand({ srcLatents: latent });
       const status = await client.wait(id, { onProgress: (s) => this.progress.engine(jobId, s) });
-      if (status !== "done") return;
+      if (status !== "done") throw new Error("The engine could not listen to the song");
       const parts = await client.resultParts(id);
       const json = parts.find((p) => p.contentType.startsWith("application/json"));
-      if (!json) return;
+      if (!json) throw new Error("The engine sent back no details");
       const [raw] = JSON.parse(json.body.toString("utf8")) as unknown[];
-      const filled = AceRequest.parse(raw);
+      return AceRequest.parse(raw);
+    };
+    try {
+      const filled = await this.engine.offload.use("analyze", {}, listen, () => this.onMain(listen));
+      if (!filled) return;
       const current = this.songs.get(songId);
       this.setSong(songId, {
         caption: filled.caption || current?.caption || "",

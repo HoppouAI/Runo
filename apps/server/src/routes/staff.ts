@@ -29,7 +29,7 @@ export function staffRoutes(ctx: AppContext) {
       const info = songInfo.get({ id }) as Row | undefined;
       const kind = info ? (str(info.kind) as SongKind) : null;
       const imported = place(queue.imports, id);
-      const spot = place(queue, id) ?? imported ?? { position: -1, estimate: 0, elapsed: 0 };
+      const spot = place(queue, id) ?? imported ?? place(queue.offload, id) ?? { position: -1, estimate: 0, elapsed: 0 };
       return {
         id,
         label: str(r.label),

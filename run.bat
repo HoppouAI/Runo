@@ -25,6 +25,10 @@ if errorlevel 1 (
 
 set "URL=http://localhost:8787"
 set "RUN=npm start"
+if /i "%~1"=="offload" (
+  set "OPENSUNO_OFFLOAD=1"
+  title OpenSuno offload server
+)
 if /i "%~1"=="dev" (
   set "URL=http://localhost:5173"
   set "RUN=npm run dev"

@@ -39,7 +39,7 @@ export const QueueLane = z.object({
 });
 export type QueueLane = z.infer<typeof QueueLane>;
 
-export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }) });
+export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }), offload: QueueLane.default({ running: null, waiting: [] }) });
 export type QueueSnapshot = z.infer<typeof QueueSnapshot>;
 
 export const ServerEvent = z.discriminatedUnion("type", [

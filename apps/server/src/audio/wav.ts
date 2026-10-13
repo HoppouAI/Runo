@@ -43,22 +43,28 @@ async function runDecode(engine: EngineSupervisor, song: Song, target: string) {
     if (!hasSongAudio(song.id)) throw new Error("This song has no audio to export");
     return convert(songMp3Path(song.id), target);
   }
-  if (!engine.isReady()) {
-    await engine.start();
-    if (!engine.isReady()) throw new Error(engine.status().message || "The engine is not running");
-  }
   const latent = await readLatent(song.id);
   if (!latent) throw new Error("This song has no saved latents to decode");
-  engine.setBusy(true);
-  try {
-    const vae = songVae(song);
-    const body = (await decodeLatent(engine.client, latent, vae)) ?? (vae ? await decodeLatent(engine.client, latent, "") : null);
+  const vae = songVae(song);
+  const decode = async (client: AceClient) => {
+    const body = (await decodeLatent(client, latent, vae)) ?? (vae ? await decodeLatent(client, latent, "") : null);
     if (!body) throw new Error("The engine could not decode this song");
-    await writeFile(target, body);
-    return target;
-  } finally {
-    engine.setBusy(false);
-  }
+    return body;
+  };
+  const body = await engine.offload.use("encode", { vae: vae || undefined }, decode, async () => {
+    if (!engine.isReady()) {
+      await engine.start();
+      if (!engine.isReady()) throw new Error(engine.status().message || "The engine is not running");
+    }
+    engine.setBusy(true);
+    try {
+      return await decode(engine.client);
+    } finally {
+      engine.setBusy(false);
+    }
+  });
+  await writeFile(target, body);
+  return target;
 }
 
 async function convert(input: string, target: string) {

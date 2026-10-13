@@ -5,6 +5,7 @@ import { AssistProvider } from "./assist";
 import { TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
 import { Yue2Cot } from "./yue2";
+import { OffloadTasks } from "./offload";
 
 export const Yue2Settings = z.object({
   cot: Yue2Cot.default("full"),
@@ -75,6 +76,10 @@ export const Settings = z.object({
   autoStartEngine: z.boolean().default(true),
   engineMode: EngineMode.default("local"),
   engineUrl: z.string().max(300).default(""),
+  offloadUrl: z.string().max(300).default(""),
+  offloadKey: z.string().max(200).default(""),
+  offloadTasks: OffloadTasks.prefault({}),
+  offloadServeKey: z.string().max(200).default(""),
   maintenance: z.boolean().default(false),
   maintenanceMessage: z.string().max(300).default(""),
   geminiApiKey: z.string().max(200).default(""),
@@ -131,6 +136,10 @@ export const SettingsPatch = z.object({
   autoStartEngine: z.boolean(),
   engineMode: EngineMode,
   engineUrl: z.string().max(300),
+  offloadUrl: z.string().max(300),
+  offloadKey: z.string().max(200),
+  offloadTasks: z.object({ encode: z.boolean(), analyze: z.boolean(), lyrics: z.boolean(), stems: z.boolean() }),
+  offloadServeKey: z.string().max(200),
   maintenance: z.boolean(),
   maintenanceMessage: z.string().max(300),
   geminiApiKey: z.string().max(200),
@@ -188,7 +197,7 @@ export const defaultSettings: Settings = Settings.parse({});
 
 export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads", "advanced"] as const;
 export const userYue2Keys = ["cot", "steps"] as const;
-export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret", "engineUrl"] as const;
+export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadKey", "offloadServeKey"] as const;
 export const maskedSecret = "********";
 
 export function isUserPrefKey(key: string) {
