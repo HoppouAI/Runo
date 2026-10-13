@@ -92,10 +92,10 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
 function SongTitle({ id, fallback }: { id: string; fallback: string }) {
   const detail = useSong(id);
   const title = detail.data?.song.title;
-  if (fallback) return <span className="text-foreground-tertiary">{fallback}</span>;
+  if (fallback) return <span className="min-w-0 break-words text-foreground-tertiary">{fallback}</span>;
   if (!title) return <span className="text-foreground-tertiary">{detail.isError ? "a deleted song" : ""}</span>;
   return (
-    <Link to={`/song/${id}`} className="truncate text-foreground-tertiary hover:underline">
+    <Link to={`/song/${id}`} className="min-w-0 truncate text-foreground-tertiary hover:underline">
       {title}
     </Link>
   );
@@ -103,7 +103,7 @@ function SongTitle({ id, fallback }: { id: string; fallback: string }) {
 
 function KnobRow({ knob }: { knob: Knob }) {
   return (
-    <div className="flex items-baseline gap-1.5 text-xs leading-4">
+    <div className="flex min-w-0 items-baseline gap-1.5 text-xs leading-4">
       <span className="font-medium text-foreground-primary">{knob.label}</span>
       {knob.songId ? <SongTitle id={knob.songId} fallback={knob.value} /> : <span className="text-foreground-tertiary tabular-nums">{knob.value}</span>}
     </div>
