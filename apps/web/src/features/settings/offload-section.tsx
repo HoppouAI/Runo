@@ -68,7 +68,7 @@ export function OffloadSection({ settings, update }: Props) {
             <span className={cn("size-3 shrink-0 rounded-full", stateDot[state])} />
             <div className="flex min-w-0 flex-col">
               <span className="text-sm font-medium text-foreground-primary">{stateText[state]}</span>
-              {status?.message ? <span className="text-xs text-foreground-tertiary">{status.message}</span> : null}
+              {status?.message ? <span className="text-xs wrap-anywhere text-foreground-tertiary">{status.message}</span> : null}
               {state === "online" && status && (
                 <span className="text-xs text-foreground-tertiary">
                   {status.dit} sound {status.dit === 1 ? "model" : "models"}, {status.lm} {status.lm === 1 ? "composer" : "composers"}, {status.vae.length} {status.vae.length === 1 ? "decoder" : "decoders"}, {status.sep} separation {status.sep === 1 ? "model" : "models"}

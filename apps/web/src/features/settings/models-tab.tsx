@@ -195,7 +195,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
                   <div className="h-2 w-full overflow-hidden rounded-full bg-background-glass-thick">
                     <div style={{ width: `${Math.max(2, pct)}%` }} className="h-full bg-accent-brand transition-[width] duration-300" />
                   </div>
-                  {item.error && <span className="text-xs text-accent-error">{item.error}</span>}
+                  {item.error && <span className="text-xs wrap-anywhere text-accent-error">{item.error}</span>}
                 </div>
               );
             })}

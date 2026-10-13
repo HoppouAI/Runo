@@ -45,7 +45,7 @@ export function Toaster({ children }: { children?: ReactNode }) {
           )}
         >
           <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", item.level === "error" ? "bg-accent-error" : item.level === "success" ? "bg-accent-success" : "bg-accent-brand")} />
-          <span className="flex-1 text-foreground-primary">{item.message}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere text-foreground-primary">{item.message}</span>
           <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss" className="text-foreground-tertiary hover:text-foreground-primary">
             <X size={14} />
           </button>

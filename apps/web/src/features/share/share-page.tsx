@@ -115,11 +115,11 @@ function SharedView({ song }: { song: SharedSong }) {
             <h1 className="font-serif text-4xl leading-tight tracking-tight wrap-break-word sm:text-5xl">{song.title}</h1>
             <div className="flex items-center gap-2 text-sm">
               <UserAvatar user={song.owner} className="size-7" />
-              <span className="font-medium">{song.owner.displayName}</span>
+              <span className="min-w-0 truncate font-medium">{song.owner.displayName}</span>
             </div>
             {!tags && song.caption && (
               <div className="flex max-w-2xl flex-col items-start gap-1">
-                <p className={cn("text-sm leading-5 text-foreground-secondary", !expanded && "line-clamp-2")}>{song.caption}</p>
+                <p className={cn("text-sm leading-5 wrap-anywhere text-foreground-secondary", !expanded && "line-clamp-2")}>{song.caption}</p>
                 {more && (
                   <button type="button" onClick={() => setExpanded((v) => !v)} className="text-xs text-foreground-tertiary hover:text-foreground-primary">
                     {expanded ? "Show less" : "Show full styles"}

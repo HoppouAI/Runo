@@ -61,7 +61,7 @@ export function LoginPage({ ready, name = "" }: { ready: boolean; name?: string 
         <h1 className="text-lg font-medium">Sign in to make songs</h1>
         <p className="text-sm text-foreground-tertiary">This server uses your Discord account. We only see your name and profile picture.</p>
       </div>
-      {error && <p className="w-full rounded-lg bg-accent-error/10 px-3 py-2 text-sm text-accent-error">{error}</p>}
+      {error && <p className="w-full rounded-lg bg-accent-error/10 px-3 py-2 text-sm wrap-anywhere text-accent-error">{error}</p>}
       <a href="/api/auth/discord" className={buttonClass("primary", "lg", "pill", "w-full gap-2 bg-[#5865F2] text-white hover:bg-[#4752c4]")}>
         <DiscordMark />
         Continue with Discord
@@ -104,7 +104,7 @@ export function WaitingPage({ user, name = "" }: { user: User; name?: string }) 
     <Frame name={name}>
       <div className="flex items-center gap-3">
         <UserAvatar user={user} className="size-10" />
-        <span className="text-sm font-medium">{user.displayName}</span>
+        <span className="min-w-0 truncate text-sm font-medium">{user.displayName}</span>
       </div>
       <div className="flex flex-col items-center gap-1.5">
         {banned ? <Ban size={20} className="text-accent-error" /> : <Clock size={20} className="text-foreground-tertiary" />}

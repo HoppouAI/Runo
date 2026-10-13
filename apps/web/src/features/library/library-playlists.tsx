@@ -30,11 +30,11 @@ export function PlaylistCover({ seeds, className }: { seeds: string[]; className
 
 function PlaylistTile({ playlist }: { playlist: Playlist }) {
   return (
-    <Link to={`/playlist/${playlist.id}`} className="group flex flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60">
+    <Link to={`/playlist/${playlist.id}`} className="group flex min-w-0 flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60">
       <div className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-border-primary ring-inset">
         <PlaylistCover seeds={playlist.coverSeeds} className="size-full transition-transform duration-300 group-hover:scale-105" />
       </div>
-      <div className="flex flex-col gap-0.5 px-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
         <span className="truncate text-base font-medium">{playlist.name}</span>
         <span className="text-sm text-foreground-tertiary">{playlist.songCount === 1 ? "1 song" : `${playlist.songCount} songs`}</span>
       </div>
