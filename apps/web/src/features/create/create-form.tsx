@@ -8,7 +8,6 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { useSettings } from "@/features/setup/use-setup";
 import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { isDirty, useCreateStore } from "./create-store";
 import { useActiveCustomModel } from "./use-custom-models";
@@ -31,34 +30,30 @@ export function CreateForm() {
   const s = useCreateStore();
   const navigate = useNavigate();
   const staff = useIsStaff();
-  const settings = useSettings();
   const engine = useEngineStatus();
   const workspaces = useWorkspaces();
   const create = useCreate();
   const custom = useActiveCustomModel();
   const source = useSong(s.audio?.songId ?? null);
 
-  const installed = engine.data?.installedTiers ?? [];
-  const tier = settings.data?.modelTier ?? "fast";
-  const yue2 = tierInfo[tier].engine === "yue2";
   const wsList = (workspaces.data ?? []).filter((w) => !w.archived);
   const workspaceOptions = wsList.map((w) => ({ value: w.id, label: w.name }));
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
   const mashupShort = s.audio?.mode === "mashup" && (s.audio.mashup?.length ?? 0) < 2;
-  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (s.audio.mode === "join" && !s.audio.joinSongId) || mashupShort);
+  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song) || (s.audio.mode === "join" && !s.audio.joinSongId) || mashupShort);
   const canCreate = hasText && !audioBlocked;
-  const engineMissing = yue2 ? !installed.includes("yue2") : engine.data?.state === "missing";
+  const engineMissing = engine.data?.state === "missing";
   const dirty = isDirty(s);
 
   const submit = () => {
-    if (!yue2 && custom && bakedLoraClash(s.lora?.id, custom)) {
+    if (custom && bakedLoraClash(s.lora?.id, custom)) {
       toast.error(`${custom.name} already has that LoRA baked in. Remove the LoRA under More Options or pick the plain ${tierInfo[custom.tier].label} model`);
       return;
     }
     if (engineMissing) {
-      if (staff) void navigate(yue2 ? "/settings/models" : "/setup");
+      if (staff) void navigate("/setup");
       else toast.error("That model is not installed on this server yet, ask staff to set it up");
       return;
     }
@@ -85,7 +80,6 @@ export function CreateForm() {
       clips: s.clips ?? undefined,
       seed: s.seed,
       maxMode: s.maxMode,
-      yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: s.audio.mode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }

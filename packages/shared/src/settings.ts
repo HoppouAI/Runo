@@ -4,15 +4,7 @@ import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
-import { Yue2Cot } from "./yue2";
 import { OffloadTasks } from "./offload";
-
-export const Yue2Settings = z.object({
-  cot: Yue2Cot.default("full"),
-  steps: z.number().int().min(4).max(64).default(16),
-  kvQ8: z.boolean().default(false),
-});
-export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
 const CustomTimesteps = z.string().max(400).refine((v) => !v.trim() || timestepsPattern.test(v), "Write the schedule as numbers separated by commas, like 0.97, 0.76, 0.5, 0.28, 0");
 
@@ -50,7 +42,7 @@ export const UploadAnalysis = z.enum(["ask", "full", "skip"]);
 export type UploadAnalysis = z.infer<typeof UploadAnalysis>;
 
 export const Settings = z.object({
-  modelTier: ModelTier.default("fast"),
+  modelTier: ModelTier.catch("fast").default("fast"),
   lmSize: LmSize.default("1.7B"),
   modelQuality: ModelQuality.default("Q8_0"),
   lmQuality: ModelQuality.default("Q8_0"),
@@ -104,7 +96,6 @@ export const Settings = z.object({
   assistQuality: z.string().max(16).default(""),
   fastStudio: z.boolean().default(false),
   advanced: AdvancedOverrides.prefault({}),
-  yue2: Yue2Settings.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
 export type SettingsInput = z.input<typeof Settings>;
@@ -183,20 +174,12 @@ export const SettingsPatch = z.object({
       latentRescale: z.number().min(0.25).max(2),
     })
     .partial(),
-  yue2: z
-    .object({
-      cot: Yue2Cot,
-      steps: z.number().int().min(4).max(64),
-      kvQ8: z.boolean(),
-    })
-    .partial(),
 }).partial();
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 export const defaultSettings: Settings = Settings.parse({});
 
 export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads", "advanced"] as const;
-export const userYue2Keys = ["cot", "steps"] as const;
 export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadKey", "offloadServeKey"] as const;
 export const maskedSecret = "********";
 

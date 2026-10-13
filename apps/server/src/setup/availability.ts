@@ -62,8 +62,6 @@ const knownBytes: Record<string, number> = {
   "Qwen3-Embedding-0.6B-BF16": 1196890592,
   "Qwen3-Embedding-0.6B-Q8_0": 784144960,
   "vae-BF16": 337420928,
-  "yue2-3b-q8_0": 3807465536,
-  "yue2-3b-bf16": 7163809856,
 };
 
 let liveBytes: Record<string, number> = {};

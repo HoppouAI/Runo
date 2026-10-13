@@ -24,7 +24,7 @@ export type StaffJob = {
 
 export type StaffJobs = { active: StaffJob[]; recent: StaffJob[] };
 
-export type IncidentSource = "engine" | "yue2" | "server";
+export type IncidentSource = "engine" | "server";
 
 export type Incident = {
   id: number;
@@ -49,7 +49,6 @@ export type ServerMonitor = {
   uptime: number;
   memory: { rss: number; heap: number };
   engine: ProcessHealth;
-  yue2: ProcessHealth;
   window: { hours: number; done: number; failed: number; cancelled: number };
   failures: FailureGroup[];
   incidents: Incident[];

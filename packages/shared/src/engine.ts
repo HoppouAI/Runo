@@ -1,12 +1,8 @@
 import { z } from "zod";
 
-export const modelTiers = ["fast", "quality", "xl-fast", "xl-blend", "xl-quality", "studio", "xl-studio", "turbo-studio", "yue2"] as const;
+export const modelTiers = ["fast", "quality", "xl-fast", "xl-blend", "xl-quality", "studio", "xl-studio", "turbo-studio"] as const;
 export const ModelTier = z.enum(modelTiers);
 export type ModelTier = z.infer<typeof ModelTier>;
-
-export const modelEngines = ["ace", "yue2"] as const;
-export const ModelEngine = z.enum(modelEngines);
-export type ModelEngine = z.infer<typeof ModelEngine>;
 
 export const lmSizes = ["0.6B", "1.7B", "4B"] as const;
 export const LmSize = z.enum(lmSizes);
@@ -25,8 +21,7 @@ export type TierInfo = {
   label: string;
   blurb: string;
   dit: string;
-  engine: ModelEngine;
-  family: "2b" | "xl" | "none";
+  family: "2b" | "xl";
   steps: number;
   turbo: boolean;
   stems: boolean;
@@ -40,7 +35,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Fast",
     blurb: "8 step turbo model, a full song in seconds",
     dit: "acestep-v15-turbo",
-    engine: "ace",
     family: "2b",
     steps: 8,
     turbo: true,
@@ -52,7 +46,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Quality",
     blurb: "50 step model, cleaner mixes and vocals",
     dit: "acestep-v15-sft",
-    engine: "ace",
     family: "2b",
     steps: 50,
     turbo: false,
@@ -64,7 +57,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Fast",
     blurb: "4B turbo model, richer sound, needs more VRAM",
     dit: "acestep-v15-xl-turbo",
-    engine: "ace",
     family: "xl",
     steps: 8,
     turbo: true,
@@ -76,7 +68,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Blend",
     blurb: "Community merge of XL Fast and XL Quality, 8 steps with more detail",
     dit: "acestep-v15-xl-sftturbo50",
-    engine: "ace",
     family: "xl",
     steps: 8,
     turbo: true,
@@ -88,7 +79,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Quality",
     blurb: "4B 50 step model, best audio quality",
     dit: "acestep-v15-xl-sft",
-    engine: "ace",
     family: "xl",
     steps: 50,
     turbo: false,
@@ -100,7 +90,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Studio",
     blurb: "Base model that powers stems and layering",
     dit: "acestep-v15-base",
-    engine: "ace",
     family: "2b",
     steps: 50,
     turbo: false,
@@ -112,7 +101,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "XL Studio",
     blurb: "4B base model, follows covers closest and powers stems, slowest",
     dit: "acestep-v15-xl-base",
-    engine: "ace",
     family: "xl",
     steps: 50,
     turbo: false,
@@ -124,7 +112,6 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     label: "Turbo Studio",
     blurb: "XL Studio merged with XL Quality and XL Fast, adds parts and does covers in 8 steps, cannot extract stems",
     dit: "acestep-v15-xl-turbostudio",
-    engine: "ace",
     family: "xl",
     steps: 8,
     turbo: true,
@@ -132,21 +119,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     sizeGb: 4.9,
     merge: true,
   },
-  yue2: {
-    tier: "yue2",
-    label: "YuE2",
-    blurb: "3B song model that writes a score first, covers re-sing the melody",
-    dit: "yue2-3b",
-    engine: "yue2",
-    family: "none",
-    steps: 16,
-    turbo: false,
-    stems: false,
-    sizeGb: 3.8,
-  },
 };
-
-export const aceTiers = modelTiers.filter((tier) => tierInfo[tier].engine === "ace");
 
 export const ditQualities: Record<ModelTier, ModelQuality[]> = {
   fast: [...modelQualities],
@@ -157,7 +130,6 @@ export const ditQualities: Record<ModelTier, ModelQuality[]> = {
   studio: [...modelQualities],
   "xl-studio": [...modelQualities],
   "turbo-studio": ["Q8_0"],
-  yue2: ["Q8_0", "BF16"],
 };
 
 export const lmQualities: Record<LmSize, ModelQuality[]> = {
@@ -181,7 +153,7 @@ export function resolveQuality(available: readonly ModelQuality[], wanted: Model
 
 export function ditFile(tier: ModelTier, quality: ModelQuality) {
   const resolved = resolveQuality(ditQualities[tier], quality);
-  return `${tierInfo[tier].dit}-${tierInfo[tier].engine === "yue2" ? resolved.toLowerCase() : resolved}`;
+  return `${tierInfo[tier].dit}-${resolved}`;
 }
 
 export function lmFileFor(size: LmSize, quality: ModelQuality) {

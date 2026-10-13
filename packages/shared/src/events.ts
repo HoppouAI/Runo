@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { Song, Job } from "./song";
 import { EngineStatus, DownloadItem } from "./engine";
-import { Yue2Status } from "./yue2";
 
 export const ProgressPhase = z.enum(["queued", "compose", "encode", "analyze", "render", "decode", "save"]);
 export type ProgressPhase = z.infer<typeof ProgressPhase>;
@@ -48,7 +47,6 @@ export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("songRemoved"), id: z.string() }),
   z.object({ type: z.literal("job"), job: Job }),
   z.object({ type: z.literal("engine"), status: EngineStatus }),
-  z.object({ type: z.literal("yue2"), status: Yue2Status }),
   z.object({ type: z.literal("download"), item: DownloadItem }),
   z.object({ type: z.literal("log"), line: z.string() }),
   z.object({ type: z.literal("progress"), progress: Progress.nullable(), jobId: z.string().optional() }),

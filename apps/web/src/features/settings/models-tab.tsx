@@ -1,4 +1,4 @@
-import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, yue2Bytes, yue2LmFile, type LmSize, type ModelTier } from "@opensuno/shared";
+import { ditQualities, lmQualities, modelTiers, resolveQuality, Settings, tierInfo, type LmSize, type ModelTier } from "@opensuno/shared";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -9,7 +9,6 @@ import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features
 import { ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
 import { VaeSection } from "./vae-section";
-import { Yue2Models } from "./yue2-models";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
@@ -24,15 +23,10 @@ export function ModelsTab({ settings, update, pending }: Props) {
   const downloads = setup.data?.downloads ?? [];
   const activeDownloads = downloads.filter((d) => d.state === "downloading" || d.state === "pending");
   const hasDownloads = setup.data?.downloading || activeDownloads.length > 0;
-  const aceTier: ModelTier = tierInfo[settings.modelTier].engine === "ace" ? settings.modelTier : "fast";
-  const ditQuality = resolveQuality(ditQualities[aceTier], settings.modelQuality);
+  const ditQuality = resolveQuality(ditQualities[settings.modelTier], settings.modelQuality);
   const lmQuality = resolveQuality(lmQualities[settings.lmSize], settings.lmQuality);
   const ditGb = (tier: ModelTier) => qualityOptions?.dit[tier]?.find((o) => o.quality === resolveQuality(ditQualities[tier], settings.modelQuality))?.sizeGb ?? tierInfo[tier].sizeGb;
   const lmGb = (size: LmSize) => qualityOptions?.lm[size]?.find((o) => o.quality === resolveQuality(lmQualities[size], settings.lmQuality))?.sizeGb;
-  const yue2Quality = resolveQuality(ditQualities.yue2, settings.modelQuality);
-  const yue2Have = installedQualities.yue2 ?? [];
-  const yue2Ready = setup.data?.installedTiers.includes("yue2") ?? false;
-  const yue2Gb = Math.round(((yue2Bytes[yue2LmFile(yue2Quality)] ?? 0) / 1e9) * 10) / 10;
 
   const handleDownloadTier = (tier: ModelTier) => {
     downloadModels.mutate(
@@ -71,12 +65,12 @@ export function ModelsTab({ settings, update, pending }: Props) {
         <header className="flex flex-col gap-1">
           <h2 className="text-base font-medium text-foreground-primary">Sound model</h2>
           <p className="text-xs text-foreground-tertiary">
-            The model the Create picker uses. Fast models run in 8 steps, Quality models run in 50. YuE2 is a separate engine, its parts are listed further down.
+            The model the Create picker uses. Fast models run in 8 steps, Quality models run in 50.
           </p>
         </header>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {aceTiers.filter((t) => !tierInfo[t].merge || (installedQualities[t] ?? []).length > 0).map((t) => {
+          {modelTiers.filter((t) => !tierInfo[t].merge || (installedQualities[t] ?? []).length > 0).map((t) => {
             const info = tierInfo[t];
             const quality = resolveQuality(ditQualities[t], settings.modelQuality);
             const have = installedQualities[t] ?? [];
@@ -98,15 +92,6 @@ export function ModelsTab({ settings, update, pending }: Props) {
               />
             );
           })}
-          <ModelCard
-            title={tierInfo.yue2.label}
-            blurb={tierInfo.yue2.blurb}
-            meta={`${yue2Gb} GB at ${yue2Quality}, ${tierInfo.yue2.steps} steps, second engine`}
-            selected={settings.modelTier === "yue2"}
-            installed={yue2Ready && yue2Have.includes(yue2Quality)}
-            otherInstalled={yue2Ready ? yue2Have.filter((q) => q !== yue2Quality) : []}
-            onClick={() => update({ modelTier: "yue2" })}
-          />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -114,7 +99,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
             <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
             <p className="text-xs text-foreground-tertiary">Smaller files use less video memory, BF16 is the original weights. Q8_0 is the default and sounds almost the same.</p>
           </div>
-          <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[aceTier]} />
+          <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[settings.modelTier]} />
         </div>
       </section>
 
@@ -159,8 +144,6 @@ export function ModelsTab({ settings, update, pending }: Props) {
       </section>
 
       <VaeSection settings={settings} update={update} />
-
-      <Yue2Models settings={settings} update={update} />
 
       {hasDownloads && (
         <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">

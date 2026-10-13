@@ -10,7 +10,6 @@ const useFor: Record<ModelTier, string> = {
   studio: "Stems, layering and the most literal covers. Rawer sound.",
   "xl-studio": "Same jobs as Studio with the 4B sound. The slowest model here.",
   "turbo-studio": "Add Stem, Add Instrumental and covers in 8 steps with cleaner instrumentals. It cannot pull stems out of a song, use XL Studio or the UVR models for that. Not a download, it only shows up if the merged file is in your models folder.",
-  yue2: "A different model family. Lead sheet first, then the performance. Parodies and melody faithful covers, expressive singing.",
 };
 
 export function ModelsSection() {
@@ -51,32 +50,7 @@ export function ModelsSection() {
               <Ui>Studio</Ui> models are the untuned base the others were trained from. Slightly rawer for plain songs, but the only ones that can split or add stems, and they follow a cover source most faithfully.
             </>,
             <>XL models have a 4B parameter sound model instead of 2B. Cleaner mixes, more detail, more video memory. They need about 12 GB to run comfortably.</>,
-            <>
-              <Ui>YuE2</Ui> is a separate engine, not an ACE-Step variant. It is in the same picker so you can flip between them on the same prompt, see the section below for what changes.
-            </>,
             <>Songs remember which model made them. The tier shows on the row and in the details panel, so you can compare models on the same prompt and seed.</>,
-          ]}
-        />
-      </GuideSection>
-
-      <GuideSection title="YuE2" body="A 3B song model from the YuE team, ported to run locally next to ACE-Step. It plans a lead sheet (melody, chords, sections) before it sings, then performs it. Expressive vocals, strong on covers and parodies.">
-        <Terms
-          rows={[
-            { term: "What it needs", body: "Style and lyrics. Simple mode still works: the lyrics helper (composer or Gemini, whichever you picked under Integrations) writes the words from your description first, then YuE2 sings them. Instrumental sends an instrumental marker instead of words." },
-            { term: "What it ignores", body: "Duration (the lyrics decide), LoRAs, Voices, and the Composer size and quality. Vocal Gender still works because it lands in the style prompt. Extend, Replace Section, Remaster, stems and layering need an ACE-Step model." },
-            { term: "Weirdness", body: "Middle is the model's own sampling. Left is a more literal performance of the score, right a looser one." },
-            { term: "Style Influence", body: "Up to the middle nothing changes. Above it turns on text guidance, which follows the style prompt harder and roughly doubles the composing time." },
-            { term: "Planning", body: "The Planning row under More Options, default under Settings, Advanced, YuE2. Full score (melody and chords) is the default and most coherent, Melody is what covers use, None skips the score for the fastest and loosest result." },
-            { term: "Render quality", body: "Also under More Options and Advanced settings. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
-            { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models. Settings, Models has a YuE2 card in the sound model grid and a YuE2 parts section at the bottom that shows what is found. The tier appears in the picker once the engine, the model and the codec are there." },
-          ]}
-        />
-        <Bullets
-          items={[
-            <>A 100 second song lands in about 90 seconds on a 12 GB card with Q8_0. The sidebar shows the score being written (notes so far), the performance being composed (music so far) and the render steps.</>,
-            <>YuE2 keeps its weights in video memory after the first song. Starting an ACE-Step song stops it to make room, and unless Model memory is set to Unload after each step, a YuE2 song stops the ACE-Step engine first. Both restart on their own when needed.</>,
-            <>Finished YuE2 songs get ACE-Step latents right after the render when that engine is installed, so they can be covered, extended, remastered and turned into voices like any other song. The details panel shows the planning mode, render steps and seed that made them.</>,
-            <>Q8_0 is the file for 12 GB cards. BF16 is twice the size and evicts the transcriber while composing, which costs a reload on every cover.</>,
           ]}
         />
       </GuideSection>

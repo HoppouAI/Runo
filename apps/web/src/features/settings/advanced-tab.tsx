@@ -1,4 +1,4 @@
-import { fastStudioSteps, Settings, timestepsPattern, yue2CotInfo, yue2Steps, type DcwMode, type Solver, type Yue2Cot } from "@opensuno/shared";
+import { fastStudioSteps, Settings, timestepsPattern, type DcwMode, type Solver } from "@opensuno/shared";
 import { AlertTriangle } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Switch, SwitchRow } from "@/components/ui/switch";
@@ -23,13 +23,6 @@ const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
   { value: "high", label: "High band", description: "Corrects fine detail and sizzle" },
   { value: "double", label: "Both bands", description: "Separate strengths for broad shape and fine detail" },
   { value: "pix", label: "Whole signal", description: "One correction over everything, no band split" },
-];
-
-const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((value) => ({ value, label: yue2CotInfo[value].label, description: yue2CotInfo[value].body }));
-
-const yue2StepOptions = [
-  { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
-  { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
 ];
 
 function OverrideRow({
@@ -89,13 +82,10 @@ export function AdvancedTab({ settings, update, pending }: Props) {
   const staff = useIsStaff();
   const adv = settings.advanced;
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
-  const yue2 = settings.yue2;
-  const setYue2 = (patch: Partial<Settings["yue2"]>) => update({ yue2: { ...yue2, ...patch } });
-  const stepValue = yue2StepOptions.some((o) => o.value === String(yue2.steps)) ? String(yue2.steps) : String(yue2Steps.fast);
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: d.advanced, yue2: d.yue2 });
+    update({ advanced: d.advanced });
     toast.success("Reset advanced overrides");
   };
 
@@ -257,24 +247,6 @@ export function AdvancedTab({ settings, update, pending }: Props) {
             label="16 step Studio"
             checked={settings.fastStudio}
             onChange={(fastStudio) => update({ fastStudio })}
-          />
-        )}
-      </SettingsSection>
-
-      <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override above applies to it too.">
-        <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
-          <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => setYue2({ cot })} options={cotOptions} />
-        </SettingsRow>
-        <SettingsRow title="Render quality" body="Flow matching steps for the final audio. The planning and composing time stays the same.">
-          <Select ariaLabel="YuE2 render quality" value={stepValue} onChange={(v) => setYue2({ steps: Number(v) })} options={yue2StepOptions} />
-        </SettingsRow>
-        {staff && (
-          <SwitchRow
-            title="Compact memory"
-            body="Halves the video memory the composing stage needs for long songs. Restarts YuE2 when changed."
-            label="Compact YuE2 memory"
-            checked={yue2.kvQ8}
-            onChange={(kvQ8) => setYue2({ kvQ8 })}
           />
         )}
       </SettingsSection>

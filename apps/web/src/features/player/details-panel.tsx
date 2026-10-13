@@ -15,7 +15,7 @@ import { StemsCard } from "@/features/stems/stems-list";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { SyncedLyrics } from "@/features/song/synced-lyrics";
 
-const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", "turbo-studio": "Turbo Studio", yue2: "YuE2" };
+const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", "turbo-studio": "Turbo Studio" };
 
 function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
   const copy = () => {

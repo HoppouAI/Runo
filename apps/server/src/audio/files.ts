@@ -15,10 +15,6 @@ export function songVaePath(id: string) {
   return resolve(userDir("songs"), `${id}.vae`);
 }
 
-export function songYue2LatentPath(id: string) {
-  return resolve(userDir("songs"), `${id}.yue2.vae`);
-}
-
 export function songMasterPath(id: string) {
   return resolve(userDir("songs"), `${id}.flac`);
 }
@@ -69,10 +65,8 @@ export async function removeSongFiles(id: string) {
   await rm(songVaePath(id), { force: true });
   await rm(songMasterPath(id), { force: true });
   await rm(resolve(paths.wavCache, `${id}.v2.wav`), { force: true });
-  await rm(songYue2LatentPath(id), { force: true });
   await rm(resolve(paths.wavCache, `${id}.wav`), { force: true });
   await rm(resolve(paths.peaksCache, `${id}.json`), { force: true });
   await rm(resolve(paths.peaksCache, `${id}.fine.json`), { force: true });
-  await rm(resolve(paths.abcCache, `${id}.json`), { force: true });
   await rm(resolve(paths.lyricsCache, `${id}.json`), { force: true });
 }

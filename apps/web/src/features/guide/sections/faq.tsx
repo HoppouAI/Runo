@@ -81,7 +81,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="How do I reproduce a song or test one setting?">
           <p>
-            Type its seed into <Ui>Seed</Ui> under More Options (the details panel shows it under Show More) and change one thing. Covers, Extends, Remasters and YuE2 reproduce exactly. Plain text to music runs through the composer first, which reports its own seed, so a fixed seed narrows the result rather than pinning it. Batches count up from the seed you set.
+            Type its seed into <Ui>Seed</Ui> under More Options (the details panel shows it under Show More) and change one thing. Covers, Extends and Remasters reproduce exactly. Plain text to music runs through the composer first, which reports its own seed, so a fixed seed narrows the result rather than pinning it. Batches count up from the seed you set.
           </p>
         </Qa>
         <Qa q="Long songs repeat themselves or fall apart.">
@@ -107,20 +107,20 @@ export function FaqSection() {
             <Link to="/guide/covers" className={go}>
               Covers and edits
             </Link>
-            . If you want the same tune with new words and nothing of the recording, that is a <Ui>YuE2</Ui> cover.
+            .
           </p>
         </Qa>
         <Qa q="Which model for covers?">
-          <p>Fast models for exploring (seconds per try), Quality models when the genre will not take or lines get lost, Studio models when the melody must stay recognisable. Every ACE-Step model covers, YuE2 re-sings the melody from a transcription instead.</p>
+          <p>Fast models for exploring (seconds per try), Quality models when the genre will not take or lines get lost, Studio models when the melody must stay recognisable. Every model covers.</p>
         </Qa>
         <Qa q="The voice I made does not sound like the singer.">
           <p>
-            A voice is a fingerprint of timbre, mixing and delivery averaged over the parts you picked, about 30 seconds of it. Instruments in those parts end up in the fingerprint too. Pick parts where the lead vocal is loud and dry, or make the voice from a Vocals stem. Then say the voice type in Styles as well (warm male vocal), the reference nudges, the caption instructs. Voices do not work on Remaster, and YuE2 has no voice input at all.
+            A voice is a fingerprint of timbre, mixing and delivery averaged over the parts you picked, about 30 seconds of it. Instruments in those parts end up in the fingerprint too. Pick parts where the lead vocal is loud and dry, or make the voice from a Vocals stem. Then say the voice type in Styles as well (warm male vocal), the reference nudges, the caption instructs. Voices do not work on Remaster.
           </p>
         </Qa>
         <Qa q="Can I keep the original singer on a cover?">
           <p>
-            On ACE-Step, yes: pick the <Ui>New instruments</Ui> goal, or leave the vocal out of your Styles so the original description's singer stays, and keep Audio Influence at 60 or higher. On YuE2, no, the singer is whatever you describe.
+            Yes: pick the <Ui>New instruments</Ui> goal, or leave the vocal out of your Styles so the original description's singer stays, and keep Audio Influence at 60 or higher.
           </p>
         </Qa>
         <Qa q="The singer will not change, no matter what I write.">
@@ -130,7 +130,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="My parody keeps singing the old words.">
           <p>
-            Check the details panel of the cover under Show More. If it lists a high Source Retention (50 or more) with a low Audio Influence, the render started from a third of the original take, words included, and the new lyrics never had a chance on any model. Turn it around: Audio Influence 70 to 80 carries the structure and tune through the codes, Source Retention 10 to 20 keeps a light anchor without the words, Fine Detail off. XL Quality with Style Influence 60 to 70 renders that cleanly. Keep the section tags, line count and syllables of the original. If nothing of the recording should survive at all, a <Ui>YuE2</Ui> cover re-sings the transcribed melody with your words.
+            Check the details panel of the cover under Show More. If it lists a high Source Retention (50 or more) with a low Audio Influence, the render started from a third of the original take, words included, and the new lyrics never had a chance on any model. Turn it around: Audio Influence 70 to 80 carries the structure and tune through the codes, Source Retention 10 to 20 keeps a light anchor without the words, Fine Detail off. XL Quality with Style Influence 60 to 70 renders that cleanly. Keep the section tags, line count and syllables of the original.
           </p>
         </Qa>
         <Qa q="How do I get a cover that really sounds like another genre?">
@@ -148,7 +148,7 @@ export function FaqSection() {
       <GuideSection title="Models and hardware">
         <Qa q="Which model should I use day to day?">
           <p>
-            XL Fast or XL Blend for everything you iterate on, XL Quality when a keeper needs more detail or the prompt needs forcing, Studio or XL Studio only for stems and layering. Small cards use the 2B versions. YuE2 is a different engine for expressive vocals and melody true covers. Details in{" "}
+            XL Fast or XL Blend for everything you iterate on, XL Quality when a keeper needs more detail or the prompt needs forcing, Studio or XL Studio only for stems and layering. Small cards use the 2B versions. Details in{" "}
             <Link to="/guide/models" className={go}>
               Models
             </Link>
@@ -157,7 +157,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="I get out of memory errors.">
           <p>
-            Read where it died. If the sidebar said Decoding audio, the song was already rendered and only the codec ran out, pick a smaller <Path parts={["Settings", "Engine", "Decode tile"]} />. Otherwise set <Path parts={["Settings", "Engine", "Model memory"]} /> to Unload after each step, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8. YuE2 in Q8_0 fits 12 GB, BF16 evicts the transcriber while composing.
+            Read where it died. If the sidebar said Decoding audio, the song was already rendered and only the codec ran out, pick a smaller <Path parts={["Settings", "Engine", "Decode tile"]} />. Otherwise set <Path parts={["Settings", "Engine", "Model memory"]} /> to Unload after each step, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8.
           </p>
         </Qa>
         <Qa q="The engine says the CUDA or Vulkan backend could not be loaded, or every song takes ages.">
@@ -171,7 +171,7 @@ export function FaqSection() {
           </p>
         </Qa>
         <Qa q="Why does the first song take so long?">
-          <p>The engine loads the model on the first request, a few seconds for 2B and longer for XL, and the composer runs once per song. Later songs skip the load while the engine stays up. YuE2 keeps its weights in memory after the first song.</p>
+          <p>The engine loads the model on the first request, a few seconds for 2B and longer for XL, and the composer runs once per song. Later songs skip the load while the engine stays up.</p>
         </Qa>
       </GuideSection>
 

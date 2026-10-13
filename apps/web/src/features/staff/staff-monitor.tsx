@@ -26,7 +26,7 @@ const stateColor: Record<string, string> = {
 
 const stateWord: Record<string, string> = { ready: "Ready", busy: "Working", starting: "Starting", stopped: "Stopped", missing: "Not installed", error: "Crashed" };
 
-const sourceWord: Record<string, string> = { engine: "Engine", yue2: "YuE2", server: "Server" };
+const sourceWord: Record<string, string> = { engine: "Engine", server: "Server" };
 
 function uptime(seconds: number) {
   const d = Math.floor(seconds / 86400);
@@ -95,9 +95,8 @@ export function StaffMonitorTab() {
       {!m && <p className="text-sm text-foreground-tertiary">Checking the server</p>}
       {m && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <Health label="Engine" health={m.engine} />
-            <Health label="YuE2" health={m.yue2} />
             <Tile label="Server uptime" value={uptime(m.uptime)} />
             <Tile label="Server memory" value={formatBytes(m.memory.rss)} sub={`${formatBytes(m.memory.heap)} heap`} />
             <Tile label="Success rate" value={rate === null ? "n/a" : `${rate}%`} sub={`${m.window.done.toLocaleString()} finished`} dot={rate === null ? undefined : rate >= 95 ? "bg-accent-green" : rate >= 80 ? "bg-accent-warning" : "bg-accent-error"} />
