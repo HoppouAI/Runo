@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { progressFraction, type Progress, type ProgressPhase, type QueueLane, type QueueSnapshot } from "@opensuno/shared";
 
-type Tracked = { progress: Progress; at: number };
+export type Tracked = { progress: Progress; at: number };
 
 type ProgressState = {
   jobs: Record<string, Tracked>;
