@@ -58,8 +58,8 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
-              <BaseDialog.Title className="text-lg font-medium text-foreground-primary">{title}</BaseDialog.Title>
-              {description && <BaseDialog.Description className="text-sm text-foreground-tertiary">{description}</BaseDialog.Description>}
+              <BaseDialog.Title className="text-lg font-medium wrap-anywhere text-foreground-primary">{title}</BaseDialog.Title>
+              {description && <BaseDialog.Description className="text-sm wrap-anywhere text-foreground-tertiary">{description}</BaseDialog.Description>}
             </div>
             <BaseDialog.Close
               render={

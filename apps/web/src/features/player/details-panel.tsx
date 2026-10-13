@@ -103,7 +103,7 @@ export function Details({ song }: { song: Song }) {
       <SourceCard song={song} />
       <StemsCard song={song} />
       <div className="relative">
-        <SyncedLyrics song={song} className="pr-6 text-sm leading-normal break-words" />
+        <SyncedLyrics song={song} className="pr-6 text-sm leading-normal wrap-anywhere" />
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
       </div>
       <div className="text-center text-xs text-foreground-tertiary">{formatRelative(song.createdAt)}</div>

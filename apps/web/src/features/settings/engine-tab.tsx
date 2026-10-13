@@ -90,7 +90,7 @@ export function EngineTab({ settings, update, pending }: Props) {
             <span className={cn("size-3.5 rounded-full shrink-0", dotColor[state] ?? "bg-foreground-inactive")} />
             <div className="flex flex-col">
               <span className="text-base font-medium text-foreground-primary">{(remote && remoteState[state]) || humanState[state] || state}</span>
-              {engine.data?.message && <span className="text-xs text-foreground-tertiary">{engine.data.message}</span>}
+              {engine.data?.message && <span className="text-xs wrap-anywhere text-foreground-tertiary">{engine.data.message}</span>}
             </div>
           </div>
 

@@ -78,11 +78,11 @@ export function LoraRows() {
           )}
         </div>
       </Row>
-      {missing && <p className="-mt-1 px-1 text-xs text-accent-warning">That LoRA is gone from the folder, pick another one or remove it.</p>}
-      {old && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for ACE-Step 1.0 and the engine only runs 1.5 models. Pick another LoRA before creating.</p>}
-      {wrong && picked && <p className="-mt-1 px-1 text-xs text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {familyName}. Switch the model or the LoRA before creating.</p>}
+      {missing && <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">That LoRA is gone from the folder, pick another one or remove it.</p>}
+      {old && picked && <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">{picked.name} was made for ACE-Step 1.0 and the engine only runs 1.5 models. Pick another LoRA before creating.</p>}
+      {wrong && picked && <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {familyName}. Switch the model or the LoRA before creating.</p>}
       {baked && custom && (
-        <p className="-mt-1 px-1 text-xs text-accent-warning">
+        <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">
           {custom.name} already has {picked?.name ?? "this LoRA"} baked in, adding it again stacks it twice. Remove the LoRA or pick the plain {tierInfo[custom.tier].label} model.
         </p>
       )}

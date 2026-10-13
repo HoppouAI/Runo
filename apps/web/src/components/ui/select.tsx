@@ -43,8 +43,8 @@ export function Select<T extends string>({ value, onChange, options, ariaLabel, 
         <Check size={14} />
       </BaseSelect.ItemIndicator>
       <BaseSelect.ItemText className="col-start-2 flex flex-col">
-        <span className="text-foreground-primary">{o.label}</span>
-        {o.description && <span className="text-xs text-foreground-tertiary">{o.description}</span>}
+        <span className="wrap-anywhere text-foreground-primary">{o.label}</span>
+        {o.description && <span className="text-xs wrap-anywhere text-foreground-tertiary">{o.description}</span>}
       </BaseSelect.ItemText>
     </BaseSelect.Item>
   );
