@@ -73,7 +73,7 @@ export function Details({ song }: { song: Song }) {
           <Download size={16} strokeWidth={1.75} />
         </a>
       </div>
-      <h3 className="text-lg leading-normal font-normal">
+      <h3 className="text-lg leading-normal font-normal break-words">
         <Link to={`/song/${song.id}`} className="hover:underline">
           {song.title}
         </Link>
@@ -89,7 +89,7 @@ export function Details({ song }: { song: Song }) {
       <div className="rounded-2xl bg-background-fog-thin p-4">
         <div className="mb-1 text-xs leading-4 text-foreground-tertiary">Styles</div>
         <div className="flex items-start gap-2">
-          <p className={cn("min-w-0 flex-1 text-xs leading-[1.3] text-foreground-tertiary", !stylesOpen && "line-clamp-2")}>{song.caption || "No style yet"}</p>
+          <p className={cn("min-w-0 flex-1 text-xs leading-[1.3] break-words text-foreground-tertiary", !stylesOpen && "line-clamp-2")}>{song.caption || "No style yet"}</p>
           <CopyButton text={song.caption} label="Styles" />
         </div>
         {stylesOpen && <KnobRows knobs={knobs} />}
@@ -103,7 +103,7 @@ export function Details({ song }: { song: Song }) {
       <SourceCard song={song} />
       <StemsCard song={song} />
       <div className="relative">
-        <SyncedLyrics song={song} className="pr-6 text-sm leading-normal" />
+        <SyncedLyrics song={song} className="pr-6 text-sm leading-normal break-words" />
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
       </div>
       <div className="text-center text-xs text-foreground-tertiary">{formatRelative(song.createdAt)}</div>
