@@ -154,7 +154,7 @@ function laneEta(jobId: string, lane: QueueLane, queueAt: number, jobs: Record<s
 
 export function jobEta(jobId: string, queue: QueueSnapshot | null, queueAt: number, jobs: Record<string, Tracked>, now: number): JobEta | null {
   if (!queue) return null;
-  return laneEta(jobId, queue, queueAt, jobs, now) ?? laneEta(jobId, queue.imports, queueAt, jobs, now);
+  return laneEta(jobId, queue, queueAt, jobs, now) ?? laneEta(jobId, queue.imports, queueAt, jobs, now) ?? laneEta(jobId, queue.offload, queueAt, jobs, now);
 }
 
 export function useNow(active: boolean) {

@@ -16,6 +16,7 @@ import { LogRing } from "./engine/process";
 import { Yue2Supervisor } from "./engine/yue2/supervisor";
 import { Pipeline } from "./engine/pipeline";
 import { Ingest } from "./engine/ingest";
+import { Offload } from "./engine/offload";
 import { ProgressTracker } from "./engine/progress";
 import { QueueEta } from "./engine/queue-eta";
 import { Downloader } from "./setup/downloads";
@@ -70,6 +71,7 @@ export function createContext(): AppContext {
   const ring = new LogRing();
   const engine = new EngineSupervisor(events, ring, settings, progress);
   const yue2 = new Yue2Supervisor(events, ring, settings);
+  engine.offload = new Offload(settings, engine, () => pipeline.emitQueueNow());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
   const eta = new QueueEta(db);

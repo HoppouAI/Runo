@@ -9,6 +9,7 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { backendOptions } from "@/features/setup/choices";
 import { useEngineAction } from "@/features/setup/use-setup";
 import { EngineLog } from "./engine-log";
+import { OffloadSection } from "./offload-section";
 import { ResetButton } from "./reset-button";
 import { TextSetting } from "./setting-input";
 import { SettingsRow, SettingsSection } from "./settings-section";
@@ -153,6 +154,8 @@ export function EngineTab({ settings, update, pending }: Props) {
           </SettingsRow>
         )}
       </SettingsSection>
+
+      <OffloadSection settings={settings} update={update} />
 
       <Yue2EngineCard />
 
