@@ -18,6 +18,7 @@ import type { SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2 } from "./yue2/run";
 import { SeparationJob, type SeparationHelpers } from "./separation-job";
+import { decodeElsewhere, decodeTrack } from "./remote-decode";
 import { layerOverSource, sourcePrep } from "./transform";
 
 export type QueuedJob = {
@@ -303,14 +304,14 @@ export class Pipeline {
           this.progress.phase(jobId, plan.needsLm ? "render" : "encode", detail);
         }
         this.progress.takeSeeds();
-        const [track, engineSeeds] = await this.synthOne(jobId, request, parts, signal);
+        const [track, engineSeeds] = await this.synthOne(jobId, decodeElsewhere(this.engine, plan, request) ? { ...request, skip_decode: true } : request, parts, signal);
         const seed = engineSeeds.at(-1) ?? this.progress.takeSeeds().at(-1);
         if (!track) {
           this.setSongStatus(songId, "failed", "The engine did not return a track");
           continue;
         }
         this.setSongStatus(songId, "finishing");
-        saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : Promise.resolve(track)).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
+        saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : decodeTrack(this.engine, () => this.ensureEngine(), track, request, signal)).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
       }
     } finally {
       if (saves.length) {

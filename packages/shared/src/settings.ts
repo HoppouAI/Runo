@@ -138,7 +138,7 @@ export const SettingsPatch = z.object({
   engineUrl: z.string().max(300),
   offloadUrl: z.string().max(300),
   offloadKey: z.string().max(200),
-  offloadTasks: z.object({ encode: z.boolean(), analyze: z.boolean(), lyrics: z.boolean(), stems: z.boolean() }),
+  offloadTasks: z.object({ decode: z.boolean(), encode: z.boolean(), analyze: z.boolean(), lyrics: z.boolean(), stems: z.boolean() }),
   offloadServeKey: z.string().max(200),
   maintenance: z.boolean(),
   maintenanceMessage: z.string().max(300),
