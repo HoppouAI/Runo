@@ -1,4 +1,4 @@
-import { aceTiers, ditFile, ditQualities, lmFileFor, lmQualities, sepModels, type EngineFeatures, type LmSize, type ModelTier, type SepModel } from "@opensuno/shared";
+import { ditFile, modelTiers, ditQualities, lmFileFor, lmQualities, sepModels, type EngineFeatures, type LmSize, type ModelTier, type SepModel } from "@opensuno/shared";
 
 export function cleanEngineUrl(raw: string) {
   const text = raw.trim().replace(/\/+$/, "");
@@ -20,7 +20,7 @@ export function engineHost(url: string) {
 }
 
 export function remoteTiers(dit: string[]): ModelTier[] {
-  return aceTiers.filter((tier) => ditQualities[tier].some((quality) => dit.includes(`${ditFile(tier, quality)}.gguf`)));
+  return modelTiers.filter((tier) => ditQualities[tier].some((quality) => dit.includes(`${ditFile(tier, quality)}.gguf`)));
 }
 
 export function remoteLmSizes(lm: string[]): LmSize[] {

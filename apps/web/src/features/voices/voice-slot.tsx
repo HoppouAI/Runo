@@ -3,7 +3,6 @@ import { Mic2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { useCreateStore } from "@/features/create/create-store";
-import { useModelEngine } from "@/features/setup/use-setup";
 import { useVoice } from "./use-voices";
 import { VoiceArt } from "./voice-art";
 import { VoiceBrowser } from "./voice-browser";
@@ -35,21 +34,14 @@ export function VoiceSlot() {
   const reference = useCreateStore((s) => s.reference);
   const hasAudio = useCreateStore((s) => !!s.audio);
   const set = useCreateStore((s) => s.set);
-  const yue2 = useModelEngine() === "yue2";
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
   const picked = !!voiceId || !!reference;
-  if (yue2 && !picked) return null;
-  if (!yue2 && !picked && !hasAudio) return null;
-
-  const banner = yue2 ? (
-    <p className="px-1 text-xs text-accent-warning">YuE2 does not use voice or sound references, describe the singer in Styles instead. Remove it here or pick an ACE-Step model.</p>
-  ) : null;
+  if (!picked && !hasAudio) return null;
 
   if (reference)
     return (
       <>
-        {banner}
         <SoundReferenceCard />
       </>
     );
@@ -71,7 +63,6 @@ export function VoiceSlot() {
 
   return (
     <>
-      {banner}
       <div className="flex items-center gap-3 rounded-2xl bg-background-fog-thin p-2 pr-3">
         {voice ? <VoiceArt seed={voice.artSeed} className="size-11" /> : <Mic2 size={18} strokeWidth={1.75} className="mx-3 text-foreground-tertiary" />}
         <div className="min-w-0 flex-1">

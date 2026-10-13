@@ -70,7 +70,7 @@ if (config.offload) startOffloadServer(ctx);
 if (config.host === "127.0.0.1") serve({ fetch: app.fetch, port: config.port, hostname: "::1" }).on("error", () => undefined);
 
 const shutdown = () => {
-  void Promise.all([ctx.engine.stop(), ctx.yue2.stop()]).finally(() => process.exit(0));
+  void ctx.engine.stop().finally(() => process.exit(0));
 };
 process.on("unhandledRejection", (err) => {
   console.error(err);

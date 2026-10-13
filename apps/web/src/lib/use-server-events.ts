@@ -31,7 +31,6 @@ export function useServerEvents() {
       void client.invalidateQueries({ queryKey: ["jobs"] });
       void client.invalidateQueries({ queryKey: ["playlists"] });
       void client.invalidateQueries({ queryKey: engineKeys.status });
-      void client.invalidateQueries({ queryKey: engineKeys.yue2 });
     };
 
     const connect = () => {
@@ -76,7 +75,6 @@ export function useServerEvents() {
     const dispatch = (event: ServerEvent) => {
       if (event.type === "toast") toast[event.level](event.message);
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
-    if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);
       if (event.type === "queue") useProgress.getState().setQueue(event.queue);
       if (event.type === "maintenance") void client.invalidateQueries({ queryKey: ["settings"] });

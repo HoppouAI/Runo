@@ -1,6 +1,5 @@
 import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepFor, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@opensuno/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
-import { planYue2 } from "./yue2/mapping";
 
 export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras, type SourceTransform } from "./plan";
 
@@ -78,7 +77,6 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
 export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = []): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierFor(tier, req.customModel ?? settings.customModel);
-  if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
@@ -112,13 +110,11 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   if (max) base.inference_steps = info.steps * maxModeFactor;
   const plan: Plan = {
     tier,
-    engine: "ace",
     kind: "song",
     taskType: "text2music",
     needsLm: true,
     clips,
     base,
-    yue2: null,
     needsLyrics: false,
     title: req.title.trim(),
     caption,

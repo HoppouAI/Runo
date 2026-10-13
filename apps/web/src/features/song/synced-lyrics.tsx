@@ -15,7 +15,7 @@ const syncKey = (id: string) => ["songs", "lyric-sync", id] as const;
 
 export function canSyncLyrics(song: Song) {
   const text = song.lyrics.trim();
-  return song.status === "done" && song.hasLatent && song.modelTier !== "yue2" && !song.instrumental && !!text && text !== "[Instrumental]";
+  return song.status === "done" && song.hasLatent && !song.instrumental && !!text && text !== "[Instrumental]";
 }
 
 async function fetchSync(client: QueryClient, id: string, fresh = false) {

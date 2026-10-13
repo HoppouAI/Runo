@@ -38,7 +38,7 @@ export const Song = z.object({
   track: z.string().default(""),
   workspaceId: z.string(),
   voiceId: z.string().nullable(),
-  modelTier: ModelTier.nullable(),
+  modelTier: ModelTier.nullable().catch(null),
   modelName: z.string(),
   duration: z.number(),
   bpm: z.number().int(),

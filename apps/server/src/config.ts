@@ -35,7 +35,6 @@ export const config = {
   port: Number(env.OPENSUNO_PORT ?? 8787),
   host: env.OPENSUNO_HOST ?? "127.0.0.1",
   enginePort: Number(env.ACE_PORT ?? 8085),
-  yue2Port: Number(env.YUE2_PORT ?? 8090),
   offload: env.OPENSUNO_OFFLOAD === "1" || process.argv.includes("--offload"),
   offloadPort: Number(env.OPENSUNO_OFFLOAD_PORT ?? 8788),
   dataDir: resolve(env.OPENSUNO_DATA ?? resolve(root, "data")),
@@ -54,15 +53,10 @@ export const paths = {
   voices: resolve(config.dataDir, "voices"),
   wavCache: resolve(config.dataDir, "cache", "wav"),
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
-  abcCache: resolve(config.dataDir, "cache", "abc"),
   lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
   engine: resolve(env.OPENSUNO_ENGINE ?? resolve(config.binDir, "acestep")),
-  yue2Engine: resolve(env.OPENSUNO_YUE2_ENGINE ?? resolve(config.binDir, "yue2")),
-  get yue2Models() {
-    return resolve(env.OPENSUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
-  },
   youtube: resolve(env.OPENSUNO_YTDLP ?? resolve(config.binDir, "yt-dlp")),
 };
 

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender } from "@opensuno/shared";
 
 export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
 
@@ -38,8 +38,6 @@ type Fields = {
   clips: number | null;
   seed: number;
   maxMode: boolean;
-  yue2Cot: Yue2Cot | null;
-  yue2Steps: number | null;
   cover: CoverOptions;
 };
 
@@ -87,8 +85,6 @@ const blankFields: Fields = {
   clips: null,
   seed: -1,
   maxMode: false,
-  yue2Cot: null,
-  yue2Steps: null,
   cover: coverOptionsDefault,
 };
 
@@ -138,7 +134,7 @@ export const useCreateStore = create<CreateState>()(
               lyrics: song.instrumental ? "" : song.lyrics,
               instrumental: song.instrumental,
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     { name: "opensuno-create" },
@@ -178,13 +174,11 @@ export function optionsDirty(s: Fields) {
     s.clips !== null ||
     s.seed >= 0 ||
     s.maxMode ||
-    s.yue2Cot !== null ||
-    s.yue2Steps !== null ||
     coverDirty(s.cover)
   );
 }
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || coverDirty(cover);
 }

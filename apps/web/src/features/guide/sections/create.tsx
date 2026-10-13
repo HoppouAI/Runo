@@ -90,19 +90,17 @@ export function CreateSection() {
         <Table
           head={["Control", "What it changes", "Zones"]}
           rows={[
-            ["Weirdness", "How adventurous the composer gets with structure, melody and lyrics. Low is safe and predictable, high is chaotic. On YuE2 it is how freely the score gets performed.", "Very predictable, Safe, Expected results, Experimental, Chaotic"],
-            ["Style Influence", "How strictly the result follows your Styles text. On Quality and Studio models it also drives the diffusion guidance. On YuE2 anything above the middle turns on text guidance.", "Loose, Light, Moderate, Strong, Strict"],
+            ["Weirdness", "How adventurous the composer gets with structure, melody and lyrics. Low is safe and predictable, high is chaotic.", "Very predictable, Safe, Expected results, Experimental, Chaotic"],
+            ["Style Influence", "How strictly the result follows your Styles text. On Quality and Studio models it also drives the diffusion guidance.", "Loose, Light, Moderate, Strong, Strict"],
             ["Audio Influence", "Only with a Cover or Cover V3 source on an ACE-Step model. On Cover it sets how much of the original survives, on Cover V3 how long the model keeps listening to the original before it finishes the song on its own. See the Covers section.", "Reimagined, Loose cover, Balanced, Faithful, Close to the original"],
             ["Source Retention", "Cover only. How much of the original take the render starts from, tune, sound and words together. All the way left is Auto, which follows Audio Influence. Keep it low for new lyrics or a new singer. Details in the Covers section.", "Auto, or Fresh start to Almost the same take"],
             ["Tempo", "Cover only. Speeds the source up or slows it down before the cover, the new BPM is shown on the right and the length changes to match. All the way left is Auto, the original tempo.", "Auto, or 50% to 200%"],
-            ["Duration", "Target length in seconds, 30 to 600. Auto lets the composer decide, on Cover V3 each take gets its own length around the original's, scaled to your lyrics with room for an intro. Hidden when a source song sets the length and on YuE2, where the lyrics decide.", "Auto or a number"],
+            ["Duration", "Target length in seconds, 30 to 600. Auto lets the composer decide, on Cover V3 each take gets its own length around the original's, scaled to your lyrics with room for an intro. Hidden when a source song sets the length.", "Auto or a number"],
             ["New Song Goes", "Cover V3 only. Whether the model writes the new song as if it comes after the original or before it, like Add Intro does. Both return only the new song, they just come out differently, so try both.", "After or Before"],
-            ["Exclude Styles","Styles the composer should steer away from, like autotune or trap drums. It shapes the melody, structure and arrangement it writes, the sound itself still follows your Styles. Only shows when the composer runs, so not on covers and edits, and not on YuE2.", "Free text"],
+            ["Exclude Styles","Styles the composer should steer away from, like autotune or trap drums. It shapes the melody, structure and arrangement it writes, the sound itself still follows your Styles. Only shows when the composer runs, so not on covers and edits.", "Free text"],
             ["Vocal Gender", "Adds male vocals or female vocals to the style prompt. Click again to clear.", "Male, Female"],
             ["Key", "Cover only. Shifts the source up or down in semitones before the cover, the new key is shown next to it.", "-12 to +12 semitones"],
             ["Fine Detail", "Cover only. Skips the tokenizer step on the source so textures and mix details survive, the same path Remaster uses. Keeps the original singer too, turn it off for a voice or lyrics change.", "Standard, Keep the source texture"],
-            ["Planning", "YuE2 only, without a source. What the model writes down before it sings. Full score is melody and chords, Melody is just the vocal line, None goes straight to audio. Covers always plan from the transcribed melody.", "Full score, Melody, None"],
-            ["Render Quality", "YuE2 only. Fast is 16 render steps for auditioning, Quality is 32, the model's default. Composing time is the same either way.", "Fast, Quality"],
             ["Max Mode", "Renders at 16 steps instead of 8 on the 8 step models (Fast, XL Fast and XL Blend) for a little more detail. It only adds a few seconds, most of the time goes to decoding the audio either way. Hidden on the 50 step models, which already take the long way. A Diffusion steps override under Advanced settings wins over it. Songs made with it say Max Mode On in the details panel.", "Off or On"],
             ["Songs", "How many versions this Create makes. Starts on the Songs per Create value from General settings, the pick here wins for the form until you reset.", "1 to 4"],
             ["Seed", "Type a number to reproduce a song exactly with the same prompt, model and settings, extra songs count up from it. The dice rolls a random seed you can keep. Empty means fresh noise every time, unless a Seed is set under Advanced settings, which then applies. A number here always wins.", "Random or a number"],
@@ -111,14 +109,14 @@ export function CreateSection() {
           ]}
         />
         <Note kind="info" title="Defaults are the sweet spot">
-          Weirdness 50 and Style Influence 50 match the engine authors' defaults. The reset arrow on the card puts everything back, including Songs, Seed, the cover rows and the YuE2 rows. Songs remember what you used, open the details panel and hit Show More to see it.
+          Weirdness 50 and Style Influence 50 match the engine authors' defaults. The reset arrow on the card puts everything back, including Songs, Seed, the cover rows. Songs remember what you used, open the details panel and hit Show More to see it.
         </Note>
       </GuideSection>
 
       <GuideSection title="Everything else on the form">
         <Terms
           rows={[
-            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. YuE2 is a different engine in the same list, picking it hides the controls it does not use (Duration, Audio Influence, Voice, LoRA) and limits the source card to Cover. A voice, sound reference or LoRA you picked earlier stays visible with a warning and a remove button so you are never stuck. Details in the Models section." },
+            { term: "Model picker", body: "Top right of the form. Only installed models are selectable, the rest say Not installed. Details in the Models section." },
             { term: "Audio", body: "Browse your library, Upload a file, Record a clip or import from YouTube to use as a source. Dropping an audio file anywhere on the page does the same as Upload. Once attached, the card switches to Cover mode with a waveform and a row of cover goals (Restyle, New instruments, New singer, New lyrics) that set up the sliders and boxes for what you want to change." },
             { term: "YouTube", body: "Paste a video link and the audio is downloaded on this machine and imported like an upload. It reads the video first so you can check the title and length, then Import closes the window and the download finishes in the background, watch the sidebar until the song shows up in your Library. Longer than 10 minutes cannot be used as a source. The first import downloads the downloader itself (about 17 MB) once. Only links you have the right to use." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
@@ -134,9 +132,6 @@ export function CreateSection() {
         <Steps
           items={[
             <>The engine starts if it was stopped. The sidebar badge shows the phases: compose, render, decode, save. Decode turns the finished latents into audio, save encodes the MP3s (all clips at once) and writes them to disk.</>,
-            <>
-              With YuE2 the phases are analyze (covers only, the melody gets transcribed), compose (the score, then the performance, with notes and music time counting up), render, decode and save, followed by a short Preparing the songs for remixing step that gives the songs ACE-Step latents.
-            </>,
             <>
               Rows appear in the Library right away with a shimmer while they render. For text prompts the composer runs once per song, so each version gets its own lyrics and structure.
             </>,
