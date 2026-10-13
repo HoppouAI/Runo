@@ -154,7 +154,10 @@ function laneEta(jobId: string, lane: QueueLane, queueAt: number, jobs: Record<s
 
 export function jobEta(jobId: string, queue: QueueSnapshot | null, queueAt: number, jobs: Record<string, Tracked>, now: number): JobEta | null {
   if (!queue) return null;
-  return laneEta(jobId, queue, queueAt, jobs, now) ?? laneEta(jobId, queue.imports, queueAt, jobs, now) ?? laneEta(jobId, queue.offload, queueAt, jobs, now);
+  const lane = laneEta(jobId, queue, queueAt, jobs, now) ?? laneEta(jobId, queue.imports, queueAt, jobs, now) ?? laneEta(jobId, queue.offload, queueAt, jobs, now);
+  const tracked = jobs[jobId]?.progress;
+  if (lane || !tracked || !Object.keys(tracked.side ?? {}).length) return lane;
+  return { state: "running", fraction: progressFraction(tracked), remaining: 0, progress: tracked, clip: null };
 }
 
 export function useNow(active: boolean) {

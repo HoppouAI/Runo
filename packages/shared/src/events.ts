@@ -21,6 +21,7 @@ export const Progress = z.object({
   perClip: z.boolean().default(false),
   songId: z.string().default(""),
   clipElapsed: z.number().default(0),
+  side: z.record(z.string(), z.object({ detail: z.string(), step: z.number(), total: z.number() })).default({}),
 });
 export type Progress = z.infer<typeof Progress>;
 

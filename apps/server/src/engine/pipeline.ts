@@ -282,7 +282,7 @@ export class Pipeline {
           continue;
         }
         this.setSongStatus(songId, "finishing");
-        saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : decodeTrack(this.engine, () => this.ensureEngine(), track, request, signal)).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
+        saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : decodeTrack(this.engine, () => this.ensureEngine(), track, request, signal, (label, s) => this.progress.side(jobId, songId, label, s))).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
       }
     } catch (err) {
       await Promise.allSettled(saves);

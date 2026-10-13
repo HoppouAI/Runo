@@ -1,5 +1,5 @@
 import type { AceRequestInput } from "@opensuno/shared";
-import type { AceClient } from "./client";
+import type { AceClient, EngineJobState } from "./client";
 import type { TrackResult } from "./multipart";
 import type { Plan } from "./plan";
 import type { EngineSupervisor } from "./supervisor";
@@ -10,18 +10,25 @@ export function decodeElsewhere(engine: EngineSupervisor, plan: Plan, request: A
   return !splicing.has(plan.taskType) && engine.offload.usable("decode", { vae: request.vae_model || undefined });
 }
 
-export async function decodeTrack(engine: EngineSupervisor, ensureEngine: () => Promise<void>, track: TrackResult, request: AceRequestInput, signal: AbortSignal): Promise<TrackResult> {
+type Report = (label: string, state: EngineJobState | null) => void;
+
+export async function decodeTrack(engine: EngineSupervisor, ensureEngine: () => Promise<void>, track: TrackResult, request: AceRequestInput, signal: AbortSignal, report: Report = () => undefined): Promise<TrackResult> {
   if (track.audio.length || !track.latent) return track;
   const latent = track.latent;
   const vae = request.vae_model || engine.vaeModel();
-  const decode = async (client: AceClient) => {
-    const id = await client.submitVae({ srcLatents: latent }, { output_format: "wav16", vae_model: vae });
-    if ((await client.wait(id, { signal })) !== "done") throw new Error("The decoder could not turn this song into audio");
-    return (await client.resultRaw(id)).body;
+  const decode = async (client: AceClient, label: string) => {
+    report(label, { status: "running", phase: "decode", step: 0, total: 0 } as EngineJobState);
+    try {
+      const id = await client.submitVae({ srcLatents: latent }, { output_format: "wav16", vae_model: vae });
+      if ((await client.wait(id, { signal, onProgress: (s) => report(label, s) })) !== "done") throw new Error("The decoder could not turn this song into audio");
+      return (await client.resultRaw(id)).body;
+    } finally {
+      report(label, null);
+    }
   };
-  const audio = await engine.offload.use("decode", { vae }, decode, async () => {
+  const audio = await engine.offload.use("decode", { vae }, (client) => decode(client, "Decoding on the offload server"), async () => {
     await ensureEngine();
-    return decode(engine.client);
+    return decode(engine.client, "Decoding");
   });
   return { ...track, audio, audioType: "audio/wav" };
 }
