@@ -1,6 +1,6 @@
 import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
+import { AceRequest, captionWriter, geminiOnlyImports, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { AceClient } from "./client";
 import type { QueueEta, Workload } from "./queue-eta";
@@ -51,7 +51,7 @@ export class Ingest {
     const phases: ProgressPhase[] = light ? ["encode", "save"] : ["encode", "analyze", "save"];
     const kind = item.reencode ? "reencode" : item.youtube ? "youtube" : item.edit ? "edit" : "upload";
     const seconds = item.seconds ?? 0;
-    return { phases, kind, model: "import", lm: "", vae: s.vaeModel || "default", analyzer: `${transcriptionProvider(s)}+${captionWriter(s)}`, steps: 0, clips: 1, seconds, sourceSeconds: seconds };
+    return { phases, kind, model: "import", lm: "", vae: s.vaeModel || "default", analyzer: `${transcriptionProvider(s)}+${captionWriter(s)}${geminiOnlyImports(s) ? "+only" : ""}`, steps: 0, clips: 1, seconds, sourceSeconds: seconds };
   }
 
   snapshot(): QueueLane {
@@ -190,7 +190,7 @@ export class Ingest {
     }
     await writeFile(songVaePath(songId), latent);
     this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
-    if (!light) {
+    if (!light && !geminiOnlyImports(this.settings.get())) {
       this.progress.phase(item.job.id, "analyze", this.engine.offload.usable("analyze") ? "Listening for lyrics, tempo and key on the offload server" : "Listening for lyrics, tempo and key");
       await this.understand(songId, latent, item.job.id);
     }
@@ -258,7 +258,7 @@ export class Ingest {
       if (caption) this.setSong(item.songId, { caption });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      this.events.toast("error", `Kept the engine description, Gemini could not describe the sound: ${message}`);
+      this.events.toast("error", geminiOnlyImports(this.settings.get()) ? `No style description was added, Gemini could not describe the sound: ${message}` : `Kept the engine description, Gemini could not describe the sound: ${message}`);
     }
   }
 
@@ -295,7 +295,7 @@ export class Ingest {
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      this.events.toast("error", `Kept the engine lyrics, ${label} transcription failed: ${message}`);
+      this.events.toast("error", geminiOnlyImports(this.settings.get()) ? `No lyrics were added, ${label} transcription failed: ${message}` : `Kept the engine lyrics, ${label} transcription failed: ${message}`);
     }
   }
 
