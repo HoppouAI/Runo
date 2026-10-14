@@ -3,6 +3,7 @@ import { ExternalLink, Eye, EyeOff } from "lucide-react";
 import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { SwitchRow } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { QualityChips } from "@/features/setup/choices";
 import { TextSetting } from "./setting-input";
@@ -80,6 +81,7 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
   const reset = () => {
     const d = Settings.parse({});
     update({
+      geminiOnlyImports: d.geminiOnlyImports,
       transcribeProvider: d.transcribeProvider,
       captionProvider: d.captionProvider,
       lyricsSearch: d.lyricsSearch,
@@ -106,6 +108,14 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <SettingsSection title="Imported songs" body="Who listens to songs you upload or pull in from YouTube. The same choices drive Retranscribe and Redescribe in Song Details.">
+        <SwitchRow
+          title="Gemini only"
+          body={settings.geminiApiKey.trim() ? "Skips the engine's own listening step, which is what makes imports slow, and lets Gemini write the lyrics and the style description instead. Tempo, key and time signature stay blank. Overrides the two choices below." : "Add a Gemini API key under Gemini below first, without one the engine has to do the listening."}
+          label="Gemini only imports"
+          checked={settings.geminiOnlyImports}
+          disabled={!settings.geminiApiKey.trim()}
+          onChange={(geminiOnlyImports) => update({ geminiOnlyImports })}
+        />
         <SettingsRow title="Lyrics" body="Automatic keeps the usual behavior: Gemini with a key, the built in analysis without one.">
           <Select
             ariaLabel="Transcription provider"
