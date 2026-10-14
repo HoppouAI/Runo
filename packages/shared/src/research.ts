@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Settings } from "./settings";
+import { geminiOnlyImports } from "./transcribe";
 
 export const CaptionProvider = z.enum(["engine", "gemini"]);
 export type CaptionProvider = z.infer<typeof CaptionProvider>;
@@ -16,7 +17,8 @@ export function lyricsSearchReady(settings: LyricsSearchSettings) {
   return settings.lyricsSearch && normalizeSearxngUrl(settings.searxngUrl).length > 0 && settings.geminiApiKey.trim().length > 0;
 }
 
-export function captionWriter(settings: Pick<Settings, "captionProvider" | "geminiApiKey">): CaptionProvider {
+export function captionWriter(settings: Pick<Settings, "captionProvider" | "geminiApiKey" | "geminiOnlyImports">): CaptionProvider {
+  if (geminiOnlyImports(settings)) return "gemini";
   return settings.captionProvider === "gemini" && settings.geminiApiKey.trim().length > 0 ? "gemini" : "engine";
 }
 

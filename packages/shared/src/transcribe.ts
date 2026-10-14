@@ -15,7 +15,12 @@ export const TranscribeProvider = z.enum(["auto", "engine", "gemini", "whisper",
 export type TranscribeProvider = z.infer<typeof TranscribeProvider>;
 export type ResolvedTranscribeProvider = Exclude<TranscribeProvider, "auto">;
 
-export function transcriptionProvider(settings: Pick<Settings, "transcribeProvider" | "geminiApiKey">): ResolvedTranscribeProvider {
+export function geminiOnlyImports(settings: Pick<Settings, "geminiOnlyImports" | "geminiApiKey">) {
+  return settings.geminiOnlyImports && settings.geminiApiKey.trim().length > 0;
+}
+
+export function transcriptionProvider(settings: Pick<Settings, "transcribeProvider" | "geminiApiKey" | "geminiOnlyImports">): ResolvedTranscribeProvider {
+  if (geminiOnlyImports(settings)) return "gemini";
   if (settings.transcribeProvider === "auto") return settings.geminiApiKey.trim() ? "gemini" : "engine";
   return settings.transcribeProvider;
 }
