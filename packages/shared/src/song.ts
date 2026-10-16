@@ -30,7 +30,7 @@ export const Song = z.object({
   caption: z.string(),
   lyrics: z.string(),
   instrumental: z.boolean(),
-  kind: SongKind,
+  kind: SongKind.catch("song"),
   taskType: TaskType,
   status: SongStatus,
   error: z.string().default(""),
