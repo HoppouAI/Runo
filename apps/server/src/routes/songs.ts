@@ -60,9 +60,11 @@ export function songRoutes(ctx: AppContext) {
     if (!source) return notFound("song");
     if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
     if (body.mode === "advanced" && body.parts.length === 0) return badRequest("Pick at least one part to extract");
+    if (body.mode === "mega" && !ctx.settings.get().megaStems) return badRequest("Mega split is turned off on this server");
     if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
     const plan = planSeparation(body);
     const missing = ctx.engine.missingSep(plan.models);
+    if (missing.includes("mega")) return badRequest("The 53 stem model is not in the models folder yet");
     if (missing.length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the stem separation models" : "The stem separation models are not installed, put them in the models folder first");
     checkQueueLimit(ctx);
     const jobId = newId();
