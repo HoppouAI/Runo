@@ -105,6 +105,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       installedTiers: remote ? [...remoteTiers(this.models.dit), ...(yue2Ready() ? (["yue2"] as const) : [])] : installedTiers(),
       installedLm: remote ? remoteLmSizes(this.models.lm) : installedLmSizes(),
       stemsReady: this.missingSep(["vocals", "karaoke", "multi", "dereverb"]).length === 0,
+      megaReady: this.missingSep(["mega"]).length === 0,
       remote,
       features: this.features(),
     };

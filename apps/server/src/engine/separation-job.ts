@@ -83,8 +83,9 @@ export class SeparationJob {
       const songId = songIds[i];
       if (!songId) continue;
       const part = parts.find((p) => p.name === out.track);
-      if (!part) this.h.setSongStatus(songId, "failed", "The engine did not return this stem");
-      else if (plan.dropSilent && (peaks.get(out.track) ?? 1) < silentPeak) this.dropSong(songId);
+      const quiet = plan.dropSilent && (peaks.get(out.track) ?? 1) < (plan.minPeak ?? silentPeak);
+      if (quiet) this.dropSong(songId);
+      else if (!part) this.h.setSongStatus(songId, "failed", "The engine did not return this stem");
       else kept.push({ songId, wav: Buffer.from(part.body), label: out.label });
     }
     const bitrate = this.h.settings.get().mp3Bitrate;
@@ -92,9 +93,7 @@ export class SeparationJob {
       if (signal.aborted) throw new Error("Cancelled");
       this.h.setSongStatus(stem.songId, "finishing");
       this.h.progress.stepTo(jobId, "encode", `Saving ${stem.label.toLowerCase()}, ${i + 1} of ${kept.length}`, i, kept.length);
-      const mp3 = await toMp3(stem.wav, bitrate);
-      await writeFlac(stem.wav, songMasterPath(stem.songId));
-      const latent = await this.encodeStem(stem.wav, signal);
+      const [mp3, , latent] = await Promise.all([toMp3(stem.wav, bitrate), writeFlac(stem.wav, songMasterPath(stem.songId)), this.encodeStem(stem.wav, signal)]);
       await writeSongFiles(stem.songId, mp3, latent);
       const song = this.h.songs.update(stem.songId, { status: "done", error: "", duration: latent ? latentDuration(latent.length) : wavDuration(stem.wav), hasLatent: !!latent });
       if (song) this.h.events.emit({ type: "song", song });

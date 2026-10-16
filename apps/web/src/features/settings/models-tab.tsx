@@ -1,6 +1,7 @@
 import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, yue2Bytes, yue2LmFile, type LmSize, type ModelTier } from "@opensuno/shared";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SwitchRow } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
@@ -15,7 +16,9 @@ type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; p
 
 export function ModelsTab({ settings, update, pending }: Props) {
   const setup = useSetupState();
-  const remote = useEngineStatus().data?.remote ?? false;
+  const engine = useEngineStatus().data;
+  const remote = engine?.remote ?? false;
+  const megaReady = engine?.megaReady ?? false;
   const downloadModels = useDownloadModels();
   const cancelDownloads = useCancelDownloads();
 
@@ -161,6 +164,17 @@ export function ModelsTab({ settings, update, pending }: Props) {
       <VaeSection settings={settings} update={update} />
 
       <Yue2Models settings={settings} update={update} />
+
+      <section className="flex flex-col gap-1">
+        <h2 className="text-base font-medium text-foreground-primary">Stem separation</h2>
+        <SwitchRow
+          title="Mega split"
+          body={megaReady ? "Adds a Mega split tab to Extract Stems that pulls up to 53 instruments out of a song with the MVSep Mega model. It is slow and wants a big graphics card, about as long as the song on a 12 GB card." : "Needs bs-roformer-mega53-mvsep-F16.gguf in the models folder. Without it the tab says the model is missing."}
+          label="Mega split"
+          checked={settings.megaStems}
+          onChange={(megaStems) => update({ megaStems })}
+        />
+      </section>
 
       {hasDownloads && (
         <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">

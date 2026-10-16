@@ -246,6 +246,9 @@ export function CoversSection() {
             <>
               <Ui>Advanced split</Ui> lets you tick exactly the parts you want. <Ui>Remove reverb</Ui> takes the room and echo off the vocal stems and hands you the reverb as its own track.
             </>,
+            <>
+              <Ui>Mega split</Ui> shows up when staff turn it on under <Path parts={["Settings", "Models", "Stem separation"]} />. One big model listens for 53 instruments (kick, snare, hi-hat, violin, sax, banjo and so on) and keeps the ones that are actually there. The stems overlap, Vocals holds both the lead and the backing vocals, Drums holds the kick and snare too. It takes about as long as the song.
+            </>,
           ]}
         />
         <Bullets
