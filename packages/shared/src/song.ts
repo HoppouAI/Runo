@@ -107,6 +107,9 @@ export const BulkSongBody = z.object({
 });
 export type BulkSongBody = z.infer<typeof BulkSongBody>;
 
+export const EmptyTrashBody = z.object({ workspaceId: z.string().optional() });
+export type EmptyTrashBody = z.infer<typeof EmptyTrashBody>;
+
 export const SongSort = z.enum(["newest", "oldest", "title", "duration", "liked"]);
 export type SongSort = z.infer<typeof SongSort>;
 
