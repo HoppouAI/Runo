@@ -7,7 +7,7 @@ import { SongList } from "@/features/songs/song-list";
 import { SongToolbar, useSongListState } from "@/features/songs/song-toolbar";
 import { BulkBar } from "@/features/songs/bulk-bar";
 import { useSongs, useWorkspaces } from "@/features/songs/use-songs";
-import { useBulkSongs } from "./use-playlists";
+import { useEmptyTrash } from "./use-playlists";
 
 export function LibrarySongs({ trash = false }: { trash?: boolean }) {
   const { state, extra, update, setPage, loadMore } = useSongListState(trash ? { filter: "trash", hideDisliked: false } : {});
@@ -15,13 +15,14 @@ export function LibrarySongs({ trash = false }: { trash?: boolean }) {
   const [workspaceId, setWorkspaceId] = useState("all");
   const query = { ...state, workspaceId: workspaceId === "all" ? undefined : workspaceId, pageSize: 50 };
   const list = useSongs(query);
-  const bulk = useBulkSongs();
+  const empty = useEmptyTrash();
   const workspaceOptions = [{ value: "all", label: "All workspaces" }, ...(workspaces.data ?? []).map((w) => ({ value: w.id, label: w.name }))];
 
   const emptyAll = () => {
-    const ids = list.data?.items.map((s) => s.id) ?? [];
-    if (ids.length === 0) return;
-    bulk.mutate({ ids, action: "delete" }, { onSuccess: () => toast.success("Trash emptied") });
+    empty.mutate(workspaceId === "all" ? undefined : workspaceId, {
+      onSuccess: (r) => toast.success(`Trash emptied, ${r.count} ${r.count === 1 ? "song" : "songs"} deleted for good`),
+      onError: (err) => toast.error(err.message),
+    });
   };
 
   return (
@@ -29,7 +30,7 @@ export function LibrarySongs({ trash = false }: { trash?: boolean }) {
       {trash && (
         <div className="flex h-12 shrink-0 items-center justify-between px-6 pt-2">
           <p className="text-sm text-foreground-tertiary">Songs in the trash stay here until you delete them forever or restore them.</p>
-          <Button variant="danger" size="sm" onClick={emptyAll} disabled={!list.data?.items.length || bulk.isPending}>
+          <Button variant="danger" size="sm" onClick={emptyAll} disabled={!list.data?.items.length || empty.isPending}>
             Empty trash
           </Button>
         </div>
