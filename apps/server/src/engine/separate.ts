@@ -1,11 +1,11 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { autoParts, dryTrack, restTrack, sepModels, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@opensuno/shared";
+import { autoParts, dryTrack, megaSilentPeak, megaStems, megaTrack, restTrack, sepModels, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@opensuno/shared";
 import { config } from "../config";
 
 export type SepStep = { model: string; input: string; keep: Record<string, string> };
 export type SepOutput = { track: string; label: string; from: string[] };
-export type SeparationPlan = { steps: SepStep[]; outputs: SepOutput[]; dropSilent: boolean; models: SepModel[]; summary: string };
+export type SeparationPlan = { steps: SepStep[]; outputs: SepOutput[]; dropSilent: boolean; minPeak?: number; models: SepModel[]; summary: string };
 
 export function missingSepModels(models: SepModel[]) {
   return models.filter((m) => !existsSync(resolve(config.modelsDir, sepModels[m])));
@@ -77,6 +77,11 @@ function partBuffer(c: Chain, part: SepPart, vocalSource: () => string) {
 
 export function planSeparation(req: SeparateRequest): SeparationPlan {
   const c = new Chain();
+  if (req.mode === "mega") {
+    c.run("mega", "mix", Object.fromEntries(megaStems.map((s) => [s, `g_${s}`])));
+    for (const s of megaStems) c.out(megaTrack(s), [`g_${s}`]);
+    return { steps: c.steps, outputs: c.outputs, dropSilent: true, minPeak: megaSilentPeak, models: [...c.models], summary: "Mega split" };
+  }
   if (req.mode === "split") {
     const t = req.target;
     let buf: string;
@@ -109,5 +114,6 @@ export function sepEngineRequest(plan: SeparationPlan) {
     steps: plan.steps,
     outputs: plan.outputs.map((o) => ({ name: o.track, from: o.from })),
     overlap: 2,
+    ...(plan.minPeak ? { min_peak: plan.minPeak } : {}),
   };
 }
