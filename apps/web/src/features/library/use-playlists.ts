@@ -81,6 +81,17 @@ export function useReorderPlaylist() {
   });
 }
 
+export function useEmptyTrash() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (workspaceId?: string) => api.post<{ ok: true; count: number }>("/songs/trash/empty", { workspaceId }),
+    onSuccess: () => {
+      void client.resetQueries({ queryKey: songKeys.all });
+      void client.invalidateQueries({ queryKey: playlistKeys.all });
+    },
+  });
+}
+
 export function useBulkSongs() {
   const client = useQueryClient();
   return useMutation({

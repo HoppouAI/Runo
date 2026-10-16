@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@opensuno/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@opensuno/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -43,6 +43,17 @@ export function songRoutes(ctx: AppContext) {
         : body.action === "unlike" ? ctx.songs.update(id, { liked: false })
         : ctx.songs.update(id, { workspaceId: body.workspaceId });
       if (song) ctx.events.emit({ type: "song", song });
+    }
+    return c.json({ ok: true, count: ids.length });
+  });
+
+  app.post("/trash/empty", async (c) => {
+    const body = await parseBody(c, EmptyTrashBody);
+    const ids = ctx.songs.trashedIds(body.workspaceId);
+    for (const id of ids) {
+      ctx.songs.hardDelete(id);
+      await removeSongFiles(id);
+      ctx.events.emit({ type: "songRemoved", id });
     }
     return c.json({ ok: true, count: ids.length });
   });

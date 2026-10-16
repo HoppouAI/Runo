@@ -200,6 +200,12 @@ export class SongsRepo {
     return this.update(id, { deletedAt: nowIso() });
   }
 
+  trashedIds(workspaceId?: string): string[] {
+    const where = workspaceId ? " AND workspace_id = $workspaceId" : "";
+    const rows = this.db.prepare(`SELECT id FROM songs WHERE user_id = $uid AND deleted_at IS NOT NULL${where}`).all({ uid: currentUserId(), ...(workspaceId ? { workspaceId } : {}) }) as Row[];
+    return rows.map((r) => String(r.id));
+  }
+
   restore(id: string) {
     return this.update(id, { deletedAt: null });
   }
