@@ -104,6 +104,7 @@ export const Settings = z.object({
   assistModel: z.string().max(64).default(""),
   assistQuality: z.string().max(16).default(""),
   fastStudio: z.boolean().default(false),
+  megaStems: z.boolean().default(false),
   advanced: AdvancedOverrides.prefault({}),
   yue2: Yue2Settings.prefault({}),
 });
@@ -165,6 +166,7 @@ export const SettingsPatch = z.object({
   assistModel: z.string().max(64),
   assistQuality: z.string().max(16),
   fastStudio: z.boolean(),
+  megaStems: z.boolean(),
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),
