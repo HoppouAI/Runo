@@ -155,7 +155,7 @@ export function MoreOptionsCard() {
   const composes = (!s.audio || s.audio.mode === "sample") && !yue2;
   const mashup = s.audio?.mode === "mashup" && !yue2;
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup) && !yue2;
-  const showPlanning = yue2 && !s.audio;
+  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim();
   const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";

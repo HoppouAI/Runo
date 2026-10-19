@@ -12,6 +12,7 @@ import { ResetButton } from "./reset-button";
 import { SettingsRow, SettingsSection } from "./settings-section";
 import { useAssistState, useDownloadAssistModel, useDownloadWhisperModel } from "./use-assist";
 import { OpenAiSection } from "./openai-section";
+import { AgentSection } from "./agent-section";
 import { WhisperSection } from "./whisper-section";
 import { ResearchSection } from "./research-section";
 
@@ -199,6 +200,8 @@ export function IntegrationsTab({ settings, update, pending }: Props) {
       </SettingsSection>
 
       <OpenAiSection settings={settings} update={update} />
+
+      <AgentSection settings={settings} update={update} />
 
       <SettingsSection title="Local LLM" body="A language model that runs right here for the writing helpers. Nothing leaves your computer.">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">

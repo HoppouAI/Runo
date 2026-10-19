@@ -21,6 +21,8 @@ import { StylesCard } from "./styles-card";
 import { ModelPicker } from "./model-picker";
 import { VoiceSlot } from "@/features/voices/voice-slot";
 import { useIsStaff } from "@/features/auth/use-auth";
+import { ScoreCard } from "@/features/score/score-card";
+import { hasChords } from "@/features/score/use-score";
 
 const modeTabs: { value: CreateMode; label: string }[] = [
   { value: "simple", label: "Simple" },
@@ -62,6 +64,7 @@ export function CreateForm() {
       else toast.error("That model is not installed on this server yet, ask staff to set it up");
       return;
     }
+    const yue2Score = yue2 ? s.yue2Abc.trim() : "";
     const body: CreateRequestInput = {
       mode: s.mode,
       description: s.description,
@@ -85,7 +88,7 @@ export function CreateForm() {
       clips: s.clips ?? undefined,
       seed: s.seed,
       maxMode: s.maxMode,
-      yue2: { cot: s.yue2Cot, steps: s.yue2Steps },
+      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: s.audio.mode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }
@@ -116,6 +119,7 @@ export function CreateForm() {
             <>
               <LyricsCard />
               <StylesCard />
+              {yue2 && !s.audio && <ScoreCard />}
             </>
           )}
           <MoreOptionsCard />
