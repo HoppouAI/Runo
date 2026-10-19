@@ -35,6 +35,19 @@ export class Yue2Client {
     return this.readJobId(res);
   }
 
+  async submitPlan(request: Yue2RequestInput) {
+    const res = await fetch(`${this.baseUrl}/lm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...request, stage: "plan" }),
+    });
+    return this.readJobId(res);
+  }
+
+  async resultPlan(id: string) {
+    return Yue2Result.parse(await this.resultJson<unknown>(id));
+  }
+
   async submitTranscribe(audio: Buffer, melodyOnly = true) {
     const form = new FormData();
     form.append("request", JSON.stringify({ melody_only: melodyOnly }));

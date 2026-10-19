@@ -8,7 +8,7 @@ import type { Yue2Progress, Yue2Tracks } from "./client";
 import { transcribeSong } from "./abc";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
-import { titleFrom } from "../plan";
+import { titleFrom, type PlanExtras } from "../plan";
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
@@ -24,7 +24,7 @@ const synthStages: Record<string, Stage> = {
   decode: { phase: "decode", detail: (p) => (p.total > 1 ? `Decoding audio, tile ${p.done} of ${p.total}` : "Decoding audio"), step: (p) => [p.done, p.total] },
 };
 
-const transcribeDetail: Record<string, string> = {
+export const transcribeDetail: Record<string, string> = {
   "": "Loading the transcriber",
   audio: "Reading the source audio",
   encoding: "Listening to the source",
@@ -43,12 +43,13 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
-  if (cover && source) {
+  if (cover && source && !request.abc) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
-    const transcription = await transcribeSong(client, source.id, { signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
+    const mode = request.cot === "full" ? "full" : "melody";
+    const transcription = await transcribeSong(client, source.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     request.abc = transcription.abc;
-  }
+  } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
@@ -64,7 +65,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     }
     const tracks = await client.resultTracks(id);
     setSongStatus(songId, "finishing");
-    saves.push(saveClip(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus));
+    saves.push(saveClip(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, plan.extras ?? {}));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s): s is Saved => s !== null);
@@ -73,7 +74,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
-async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus): Promise<Saved | null> {
+async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus, extras: PlanExtras): Promise<Saved | null> {
   try {
     const abc = tracks.result.request.abc || tracks.result.plan.abc || request.abc || "";
     const stored: Yue2RequestInput = { ...request, abc, model: tracks.result.request.model || request.model };
@@ -92,7 +93,7 @@ async function saveClip(deps: PipelineDeps, songId: string, request: Yue2Request
       timesignature: meta.timesignature,
       seed: stored.seed ?? -1,
       hasLatent: false,
-      requestJson: JSON.stringify(stored),
+      requestJson: JSON.stringify({ ...stored, ...extras }),
     });
     if (song) deps.events.emit({ type: "song", song });
     return { songId, wav: tracks.audio };
@@ -113,7 +114,7 @@ function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, clip: nu
   } else deps.progress.phase(jobId, stage.phase, detail);
 }
 
-async function claimYue2(deps: PipelineDeps) {
+export async function claimYue2(deps: PipelineDeps) {
   const ace = deps.engine;
   if (deps.settings.get().modelMemory !== "unload" && ace.isRunning() && !ace.isBusy()) await ace.stop();
   if (!deps.yue2.isReady()) {

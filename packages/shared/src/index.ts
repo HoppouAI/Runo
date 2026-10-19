@@ -13,6 +13,8 @@ export * from "./assist";
 export * from "./edits";
 export * from "./loras";
 export * from "./yue2";
+export * from "./abc";
+export * from "./revise";
 export * from "./youtube";
 export * from "./custom-models";
 export * from "./invites";

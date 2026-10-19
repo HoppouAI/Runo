@@ -25,14 +25,18 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   let lyrics = lyricsFor(req);
   if (cover && !lyrics && source) lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim();
   const needsLyrics = !lyrics && !req.instrumental;
-  const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
+  const clips = req.yue2.revisionId ? 1 : Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const influence = req.styleInfluence / 100;
   const model = resolveYue2Model(settings.modelQuality);
+  const supplied = req.yue2.abc.trim();
+  const picked = req.yue2.cot ?? settings.yue2.cot;
+  const cot = cover ? (req.yue2.cot === "full" ? "full" : "melody") : supplied && picked === "off" ? "full" : picked;
   const yue2: Yue2RequestInput = {
     style,
     lyrics,
-    cot: cover ? "melody" : req.yue2.cot ?? settings.yue2.cot,
+    cot,
+    abc: supplied,
     ode_steps: req.yue2.steps ?? settings.yue2.steps,
     output_format: "wav16",
     mp3_bitrate: settings.mp3Bitrate,
@@ -65,6 +69,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     caption: style,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
+    extras: { score_origin: supplied ? "supplied" : cover ? "transcribed" : cot === "off" ? "none" : "planned", ...(req.yue2.revisionId ? { revision_id: req.yue2.revisionId } : {}) },
   };
 }
 
