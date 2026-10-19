@@ -19,6 +19,7 @@ import { guardedAttach } from "./overwrite-guard";
 import { RangeWaveform, TimePill } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
+import { CoverScore } from "@/features/score/cover-score";
 
 type Mode = Extract<AudioMode, "cover" | "cover-v2" | "cover-v3" | "sample" | "rerender" | "mashup" | "remaster" | "extend" | "prepend" | "join" | "replace">;
 
@@ -212,7 +213,7 @@ export function AudioCard() {
   const ranged = waveformMode[mode] === "range";
   const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake);
   const note = ready ? (yue2 ? yue2Hint[mode] : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
-  const remove = () => set({ audio: null });
+  const remove = () => set({ audio: null, yue2Abc: "" });
 
   const onPlay = () => {
     if (!song || song.status !== "done") return;
@@ -295,6 +296,7 @@ export function AudioCard() {
               )}
               {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && !yue2 && <CoverGoalRow />}
               {mode === "join" && !yue2 && <JoinRow first={song} />}
+              {ready && yue2 && mode === "cover" && <CoverScore songId={audio.songId} title={song?.title ?? audio.title} />}
               {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
             </div>
           )}

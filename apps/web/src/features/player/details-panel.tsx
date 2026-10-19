@@ -14,6 +14,7 @@ import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 import { StemsCard } from "@/features/stems/stems-list";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { SyncedLyrics } from "@/features/song/synced-lyrics";
+import { SongScoreCard } from "@/features/score/song-score";
 
 const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", "turbo-studio": "Turbo Studio", yue2: "YuE2" };
 
@@ -102,6 +103,7 @@ export function Details({ song }: { song: Song }) {
       </div>
       <SourceCard song={song} />
       <StemsCard song={song} />
+      <SongScoreCard song={song} />
       <div className="relative">
         <SyncedLyrics song={song} className="pr-6 text-sm leading-normal wrap-anywhere" />
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}

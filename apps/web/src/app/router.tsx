@@ -13,6 +13,7 @@ import { StaffPage } from "@/features/staff/staff-page";
 import { SharePage } from "@/features/share/share-page";
 import { InvitePage } from "@/features/invites/invite-page";
 import { InvitesPage } from "@/features/invites/invites-page";
+import { RevisePage } from "@/features/revise/revise-page";
 
 export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
       { path: "guide", Component: GuidePage },
       { path: "guide/:tab", Component: GuidePage },
       { path: "song/:id", Component: SongPage },
+      { path: "revise/:id", Component: RevisePage },
       { path: "playlist/:id", Component: PlaylistPage },
       { path: "lora-lab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
       { path: "lora-lab/:tab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
