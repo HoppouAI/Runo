@@ -154,3 +154,18 @@ CREATE TABLE IF NOT EXISTS incidents (
 );
 
 CREATE INDEX IF NOT EXISTS incidents_at_idx ON incidents(at);
+
+CREATE TABLE IF NOT EXISTS score_revisions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL DEFAULT 'local',
+  root_id TEXT NOT NULL,
+  base_id TEXT NOT NULL,
+  feedback TEXT NOT NULL,
+  proposal_json TEXT NOT NULL,
+  model TEXT NOT NULL DEFAULT '',
+  song_id TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS score_revisions_root_idx ON score_revisions(user_id, root_id, created_at);
+CREATE INDEX IF NOT EXISTS score_revisions_song_idx ON score_revisions(song_id);

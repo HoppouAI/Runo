@@ -140,6 +140,8 @@ export function createRoutes(ctx: AppContext) {
     if (req.audio?.mode === "mashup" && parts?.srcLatents) plan = { ...plan, base: { ...plan.base, duration: latentDuration(parts.srcLatents.length) } };
     if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan, req.customModel);
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
+    const revisionId = plan.engine === "yue2" && req.yue2.revisionId ? linkRevision(ctx, req.yue2.revisionId) : null;
+    if (revisionId) plan = { ...plan, extras: { ...plan.extras, revision_id: revisionId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     checkInviteQuota(ctx, plan.clips);
     const jobId = newId();
@@ -149,6 +151,7 @@ export function createRoutes(ctx: AppContext) {
       ctx.songs.insert(song, jobId);
       ctx.events.emit({ type: "song", song });
     }
+    if (revisionId && songs[0]) ctx.revisions.attach(revisionId, songs[0].id);
     const fullJob = ctx.jobs.get(jobId) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
     ctx.pipeline.enqueue({ job: fullJob, plan, request: req, songIds: songs.map((s) => s.id), parts, sourceSeconds: source?.duration ?? 0 });
@@ -157,6 +160,13 @@ export function createRoutes(ctx: AppContext) {
   });
 
   return app;
+}
+
+function linkRevision(ctx: AppContext, id: string) {
+  const revision = ctx.revisions.get(id);
+  if (!revision) badRequest("That revision is gone, ask the agent again");
+  if (!revision.songId) return revision.id;
+  return ctx.revisions.create({ rootId: revision.rootId, baseId: revision.baseId, feedback: revision.feedback, proposal: revision.proposal, model: revision.model }).id;
 }
 
 function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
