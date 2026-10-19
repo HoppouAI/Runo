@@ -1,0 +1,101 @@
+import { randomInt, randomUUID } from "node:crypto";
+import type { User, Yue2PlanBody, Yue2ScoreMode, Yue2Task } from "@opensuno/shared";
+import { currentUser, currentUserId, runAs } from "../../auth/scope";
+import { resolveYue2Model } from "../../setup/yue2-manifest";
+import type { Pipeline, PipelineDeps } from "../pipeline";
+import type { Yue2Progress } from "./client";
+import { transcribeSong } from "./abc";
+import { claimYue2, transcribeDetail } from "./run";
+
+type Entry = { task: Yue2Task; owner: string; abort: AbortController; finishedAt: number };
+type Work = (deps: PipelineDeps, signal: AbortSignal, detail: (text: string) => void) => Promise<string>;
+
+const keepMs = 30 * 60 * 1000;
+const active = (task: Yue2Task) => task.state === "queued" || task.state === "running";
+
+export class ScoreTasks {
+  private tasks = new Map<string, Entry>();
+
+  constructor(private pipeline: Pipeline) {}
+
+  get(id: string) {
+    const entry = this.tasks.get(id);
+    return entry && entry.owner === currentUserId() ? entry.task : null;
+  }
+
+  activeTranscribe(songId: string, mode: Yue2ScoreMode) {
+    for (const entry of this.tasks.values()) {
+      if (entry.owner === currentUserId() && entry.task.kind === "transcribe" && entry.task.songId === songId && entry.task.mode === mode && active(entry.task)) return entry.task;
+    }
+    return null;
+  }
+
+  cancel(id: string) {
+    const entry = this.tasks.get(id);
+    if (!entry || entry.owner !== currentUserId() || !active(entry.task)) return false;
+    entry.abort.abort();
+    if (entry.task.state === "queued") this.settle(entry, "cancelled", "", "Cancelled");
+    return true;
+  }
+
+  plan(body: Yue2PlanBody) {
+    const lyrics = body.instrumental || !body.lyrics.trim() ? "[Instrumental]" : body.lyrics;
+    return this.start({ kind: "plan", songId: null, mode: null }, async (deps, signal, detail) => {
+      await claimYue2(deps);
+      const client = deps.yue2.client;
+      const model = resolveYue2Model(deps.settings.get().modelQuality);
+      const seed = body.seed ?? randomInt(1, 2 ** 31 - 1);
+      const id = await client.submitPlan({ style: body.style, lyrics, cot: body.cot, seed, model });
+      const { status, error } = await client.wait(id, { signal, onProgress: (p) => detail(planDetail(p)) });
+      if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "YuE2 could not write the score, check its log");
+      const result = await client.resultPlan(id);
+      if (!result.plan.abc.trim()) throw new Error("YuE2 finished without writing a score, try again");
+      return result.plan.abc;
+    });
+  }
+
+  transcribe(songId: string, mode: Yue2ScoreMode, force: boolean) {
+    const running = this.activeTranscribe(songId, mode);
+    if (running) return running;
+    return this.start({ kind: "transcribe", songId, mode }, async (deps, signal, detail) => {
+      await claimYue2(deps);
+      const result = await transcribeSong(deps.yue2.client, songId, { mode, force, signal, onProgress: (p) => detail(transcribeDetail[p.stage] ?? "Writing down the melody") });
+      return result.abc;
+    });
+  }
+
+  private start(info: Pick<Yue2Task, "kind" | "songId" | "mode">, work: Work) {
+    this.prune();
+    const owner = currentUser();
+    const task: Yue2Task = { id: randomUUID(), state: "queued", detail: "Waiting for the engine", abc: "", error: "", ...info };
+    const entry: Entry = { task, owner: currentUserId(), abort: new AbortController(), finishedAt: 0 };
+    this.tasks.set(task.id, entry);
+    const run = (deps: PipelineDeps) => {
+      if (entry.abort.signal.aborted) return Promise.resolve();
+      entry.task = { ...entry.task, state: "running", detail: "Starting YuE2" };
+      return work(deps, entry.abort.signal, (detail) => {
+        entry.task = { ...entry.task, detail };
+      }).then(
+        (abc) => this.settle(entry, "done", abc, ""),
+        (err: unknown) => this.settle(entry, entry.abort.signal.aborted ? "cancelled" : "failed", "", err instanceof Error ? err.message : String(err)),
+      );
+    };
+    void this.pipeline.exclusive((deps) => (owner ? runAs(owner as User, () => run(deps)) : run(deps)));
+    return task;
+  }
+
+  private settle(entry: Entry, state: Yue2Task["state"], abc: string, error: string) {
+    if (!active(entry.task)) return;
+    entry.task = { ...entry.task, state, abc, error: state === "cancelled" ? "Cancelled" : error, detail: "" };
+    entry.finishedAt = Date.now();
+  }
+
+  private prune() {
+    const cutoff = Date.now() - keepMs;
+    for (const [id, entry] of this.tasks) if (entry.finishedAt && entry.finishedAt < cutoff) this.tasks.delete(id);
+  }
+}
+
+function planDetail(p: Yue2Progress) {
+  return p.stage === "abc" ? `Writing the score, ${p.done} notes so far` : "Loading the model";
+}

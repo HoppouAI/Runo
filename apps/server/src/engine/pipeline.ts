@@ -55,6 +55,8 @@ export class Pipeline {
   imports: () => QueueLane = () => ({ running: null, waiting: [] });
   private running: { id: string; abort: AbortController; item: QueuedJob; startedAt: number } | null = null;
   private side: SideLane;
+  private tasks: (() => Promise<void>)[] = [];
+  private taskBusy = false;
   private engine: EngineSupervisor;
   private events: EventBus;
   private songs: SongsRepo;
@@ -148,7 +150,14 @@ export class Pipeline {
   }
 
   isBusy() {
-    return this.running !== null || this.queue.length > 0;
+    return this.running !== null || this.queue.length > 0 || this.taskBusy;
+  }
+
+  exclusive<T>(fn: (deps: PipelineDeps) => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      this.tasks.push(() => fn(this.deps).then(resolve, reject));
+      void this.pump();
+    });
   }
 
   private as<T>(item: QueuedJob, fn: () => T): T {
@@ -156,7 +165,21 @@ export class Pipeline {
   }
 
   private async pump() {
-    if (this.running) return;
+    if (this.running || this.taskBusy) return;
+    const task = this.tasks.shift();
+    if (task) {
+      this.taskBusy = true;
+      this.deps.yue2.setBusy(true);
+      try {
+        await this.deps.release().catch(() => undefined);
+        await task();
+      } finally {
+        this.deps.yue2.setBusy(false);
+        this.taskBusy = false;
+        void this.pump();
+      }
+      return;
+    }
     const item = this.order()[0];
     if (!item) return;
     this.queue.splice(this.queue.indexOf(item), 1);

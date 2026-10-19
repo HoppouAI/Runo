@@ -1,4 +1,4 @@
-import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2RequestInput } from "@opensuno/shared";
+import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2RequestInput, Yue2ScoreOrigin } from "@opensuno/shared";
 
 export type LoraRef = { id: string; family: LoraFamily };
 
@@ -8,7 +8,7 @@ export type SampleCut = { start: number; end: number; length: number; loop: bool
 
 export type JoinCut = { first: string; second: string; bridge: number };
 
-export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string; max_mode?: boolean; mashup_song_ids?: string[] };
+export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string; max_mode?: boolean; mashup_song_ids?: string[]; score_origin?: Yue2ScoreOrigin; revision_id?: string };
 
 export type Plan = {
   tier: ModelTier;
