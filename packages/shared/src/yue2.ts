@@ -135,7 +135,19 @@ export const Yue2JobStatus = z.object({
   id: z.string().default(""),
   kind: z.string().default(""),
   status: AceJobStatus,
-  progress: z.object({ stage: z.string().default(""), done: z.number().default(0), total: z.number().default(0) }).prefault({}),
+  progress: z
+    .object({
+      stage: z.string().default(""),
+      done: z.number().default(0),
+      total: z.number().default(0),
+      unit: z.string().default(""),
+      rate: z.number().default(0),
+      elapsed: z.number().default(0),
+      eta: z.number().optional(),
+    })
+    .prefault({}),
+  elapsed: z.number().default(0),
+  stages: z.array(z.object({ stage: z.string(), done: z.number().default(0), unit: z.string().default(""), seconds: z.number().default(0), rate: z.number().default(0) })).default([]),
   error: z.string().default(""),
 });
 export type Yue2JobStatus = z.infer<typeof Yue2JobStatus>;
