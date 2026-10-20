@@ -7,7 +7,7 @@ export type Yue2Progress = Yue2JobStatus["progress"];
 export type Yue2WaitOptions = {
   signal?: AbortSignal;
   intervalMs?: number;
-  onProgress?: (progress: Yue2Progress) => void;
+  onProgress?: (progress: Yue2Progress, job: Yue2JobStatus) => void;
 };
 
 export type Yue2Tracks = { audio: Buffer; audioType: string; latent: Buffer | null; result: Yue2Result };
@@ -91,7 +91,7 @@ export class Yue2Client {
       const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}`;
       if (key !== last) {
         last = key;
-        opts.onProgress?.(job.progress);
+        opts.onProgress?.(job.progress, job);
       }
       await new Promise((r) => setTimeout(r, interval));
     }

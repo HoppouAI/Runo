@@ -148,6 +148,20 @@ export function checkAbc(abc: string): AbcCheck {
   return { issues, measures, voices: declared, sections };
 }
 
+// rough length of the song a score describes, null when the header has no meter or tempo
+export function abcSeconds(abc: string): number | null {
+  const meter = /^M:\s*(\d+)\s*\/\s*(\d+)/m.exec(abc);
+  const tempo = /^Q:\s*(?:(\d+)\s*\/\s*(\d+)\s*=\s*)?(\d+)/m.exec(abc);
+  const length = /^L:\s*(\d+)\s*\/\s*(\d+)/m.exec(abc);
+  if (!meter || !tempo) return null;
+  const bar = Number(meter[1]) / Number(meter[2]);
+  const beat = tempo[1] && tempo[2] ? Number(tempo[1]) / Number(tempo[2]) : length ? Number(length[1]) / Number(length[2]) : 0.25;
+  const bpm = Number(tempo[3]);
+  const { measures } = checkAbc(abc);
+  if (!bar || !beat || !bpm || !measures) return null;
+  return (measures * bar * 60) / (beat * bpm);
+}
+
 function round(n: number) {
   return Math.round(n * 100) / 100;
 }
