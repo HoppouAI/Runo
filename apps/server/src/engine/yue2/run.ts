@@ -16,12 +16,18 @@ type Stage = { phase: ProgressPhase; detail: (p: Yue2Progress) => string; step?:
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 type Saved = { songId: string; wav: Buffer };
 
+// older yue2-server builds send no rate or eta, the text just drops those parts
+const tokRate = (p: Yue2Progress) => (p.rate > 0 ? `, ${Math.round(p.rate)} tok/s` : "");
+const timeLeft = (p: Yue2Progress) => (p.eta !== undefined && p.eta >= 1 ? `, about ${formatClock(p.eta)} left` : "");
+
 const synthStages: Record<string, Stage> = {
   "": { phase: "compose", detail: () => "Loading the model" },
-  abc: { phase: "compose", detail: (p) => `Writing the score, ${p.done} notes so far` },
-  semantic: { phase: "compose", detail: (p) => `Composing the performance, ${formatClock(p.done / 25)} of music so far` },
-  synthesize: { phase: "render", detail: (p) => `Rendering audio, step ${p.done} of ${p.total}`, step: (p) => [p.done, p.total] },
+  load: { phase: "compose", detail: () => "Loading the model" },
+  abc: { phase: "compose", detail: (p) => `Writing the score, ${p.done} tokens${tokRate(p)}` },
+  semantic: { phase: "compose", detail: (p) => `Composing the performance, ${formatClock(p.done / 25)} of music so far${tokRate(p)}` },
+  synthesize: { phase: "render", detail: (p) => `Rendering audio, step ${p.done} of ${p.total}${timeLeft(p)}`, step: (p) => [p.done, p.total] },
   decode: { phase: "decode", detail: (p) => (p.total > 1 ? `Decoding audio, tile ${p.done} of ${p.total}` : "Decoding audio"), step: (p) => [p.done, p.total] },
+  encode: { phase: "decode", detail: () => "Encoding audio" },
 };
 
 export const transcribeDetail: Record<string, string> = {

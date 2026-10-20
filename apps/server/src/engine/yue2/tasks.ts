@@ -97,5 +97,5 @@ export class ScoreTasks {
 }
 
 function planDetail(p: Yue2Progress) {
-  return p.stage === "abc" ? `Writing the score, ${p.done} notes so far` : "Loading the model";
+  return p.stage === "abc" ? `Writing the score, ${p.done} tokens${p.rate > 0 ? `, ${Math.round(p.rate)} tok/s` : ""}` : "Loading the model";
 }
