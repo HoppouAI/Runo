@@ -50,7 +50,12 @@ export function songCard(card: SongCard): El {
     h(
       "div",
       { position: "absolute", left: 0, top: 0, ...wide, padding: 56, alignItems: "center" },
-      h("div", { position: "relative", width: art, height: art }, img(shadowUri(), { position: "absolute", left: -off, top: -off, width: s, height: s }), img(artUri(card.artSeed, 260), { width: art, height: art, borderRadius: 28 })),
+      h("div", { position: "relative", width: art, height: art }, img(shadowUri(), { position: "absolute", left: -off, top: -off, width: s, height: s }), h(
+          "div",
+          { position: "absolute", left: 0, top: 0, width: art, height: art, padding: 12, borderRadius: 34, background: "rgba(247,244,239,0.07)", border: "1.5px solid rgba(247,244,239,0.16)" },
+          h("div", { position: "relative", width: art - 27, height: art - 27 }, img(artUri(card.artSeed, 260), { width: art - 27, height: art - 27, borderRadius: 24 }), h("div", { position: "absolute", left: 0, top: 0, width: art - 27, height: art - 27, borderRadius: 24, border: "1.5px solid rgba(255,255,255,0.22)" })),
+        ),
+      ),
       h(
         "div",
         { flexDirection: "column", justifyContent: "space-between", marginLeft: 56, width: 514, height: art },
