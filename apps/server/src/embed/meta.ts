@@ -4,15 +4,13 @@ import type { AppContext } from "../context";
 import { artColor } from "../audio/art";
 import { baseUrl } from "../routes/auth";
 import { findShare, sharedView } from "../routes/share";
-import { artPng, avatarUri, cached, renderPng } from "./render";
-import { inviteCard, square, type InviteCard } from "./cards";
+import { avatarUri, cached, renderPng } from "./render";
+import { inviteCard, songCard, square, wide, type Brand, type InviteCard, type SongCard } from "./cards";
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const version = (value: unknown) => createHash("sha1").update(JSON.stringify(value)).digest("hex").slice(0, 10);
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 const pretty = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
-
-export type Brand = { name: string; custom: boolean };
 
 export function brandOf(ctx: AppContext): Brand {
   const name = ctx.settings.server().loginName.trim();
@@ -25,11 +23,16 @@ export function songEmbed(ctx: AppContext, token: string) {
   const view = sharedView(ctx, found);
   const brand = brandOf(ctx);
   const stats = [clock(view.duration), view.bpm ? `${view.bpm} BPM` : "", view.keyscale, view.instrumental ? "Instrumental" : ""].filter(Boolean);
-  return { found, view, brand, stats, color: artColor(view.artSeed), version: version([view.artSeed, square.width]) };
+  const kicker = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
+  const card: Omit<SongCard, "avatar"> = { brand, title: view.title, by: view.owner.displayName, artSeed: view.artSeed, kicker, stats };
+  return { found, view, brand, stats, card, avatarUrl: view.owner.avatarUrl, color: artColor(view.artSeed), version: version([card, view.owner.avatarUrl]) };
 }
 
 export function songImage(embed: NonNullable<ReturnType<typeof songEmbed>>) {
-  return cached(`song:${embed.found.share.token}:${embed.version}`, () => artPng(embed.view.artSeed, square.width));
+  return cached(`song:${embed.found.share.token}:${embed.version}`, async () => {
+    const avatar = await avatarUri(embed.avatarUrl);
+    return renderPng(() => songCard({ ...embed.card, avatar }), wide);
+  });
 }
 
 export function inviteEmbed(ctx: AppContext, code: string) {
@@ -49,7 +52,7 @@ export function inviteImage(embed: ReturnType<typeof inviteEmbed>) {
   });
 }
 
-type Meta = { title: string; description: string; url: string; color: string; image?: { url: string; alt: string }; extra?: [string, string][] };
+type Meta = { title: string; description: string; url: string; color: string; image?: { url: string; alt: string; size: { width: number; height: number } }; extra?: [string, string][] };
 
 function inject(html: string, pageTitle: string, oembed: string, m: Meta) {
   const prop = (k: string, v: string) => `<meta property="${k}" content="${escapeHtml(v)}" />`;
@@ -63,7 +66,7 @@ function inject(html: string, pageTitle: string, oembed: string, m: Meta) {
     name("twitter:title", m.title),
     name("twitter:description", m.description),
     ...(m.image
-      ? [prop("og:image", m.image.url), prop("og:image:type", "image/png"), prop("og:image:width", String(square.width)), prop("og:image:height", String(square.height)), prop("og:image:alt", m.image.alt), name("twitter:card", "summary_large_image"), name("twitter:image", m.image.url)]
+      ? [prop("og:image", m.image.url), prop("og:image:type", "image/png"), prop("og:image:width", String(m.image.size.width)), prop("og:image:height", String(m.image.size.height)), prop("og:image:alt", m.image.alt), name("twitter:card", "summary_large_image"), name("twitter:image", m.image.url)]
       : [name("twitter:card", "summary")]),
     ...(m.extra ?? []).map(([k, v]) => prop(k, v)),
     `<link rel="alternate" type="application/json+oembed" href="${escapeHtml(oembed)}" />`,
@@ -88,7 +91,7 @@ export function withShareMeta(ctx: AppContext, c: Context, html: string) {
     description,
     url,
     color: embed.color,
-    image: { url: `${base}/embed/song/${encodeURIComponent(token)}.png?v=${embed.version}`, alt: `${view.title}, shared by ${view.owner.displayName}` },
+    image: { url: `${base}/embed/song/${encodeURIComponent(token)}.png?v=${embed.version}`, alt: `${view.title}, shared by ${view.owner.displayName}`, size: wide },
     extra: [["og:type", "music.song"], ["og:site_name", brand.name], ["music:duration", String(Math.round(view.duration))], ["og:audio", `${base}/media/share/${encodeURIComponent(token)}.mp3`], ["og:audio:type", "audio/mpeg"]],
   });
 }
@@ -108,7 +111,7 @@ export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
     description: `${card.inviter} sent you an invite. Pick a nickname and make up to ${card.songLimit} ${card.songLimit === 1 ? "song" : "songs"}, join with Discord or with just the nickname.`,
     url,
     color: "#fd429c",
-    image: { url: `${base}/embed/invite/${embed.invite.code}.png?v=${embed.version}`, alt: `${card.inviter} invited you to ${brand.name}` },
+    image: { url: `${base}/embed/invite/${embed.invite.code}.png?v=${embed.version}`, alt: `${card.inviter} invited you to ${brand.name}`, size: square },
     extra,
   });
 }

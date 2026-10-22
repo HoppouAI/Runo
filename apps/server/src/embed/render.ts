@@ -47,11 +47,6 @@ export async function renderPng(build: () => El, size: { width: number; height: 
   return Buffer.from(new Resvg(svg, { fitTo: { mode: "width", value: size.width } }).render().asPng());
 }
 
-export async function artPng(seed: string, px: number) {
-  await setup();
-  return Buffer.from(new Resvg(coverArtSvg(seed, px)).render().asPng());
-}
-
 const arts = new Map<string, string>();
 
 export function artUri(seed: string, px: number) {
@@ -86,4 +81,11 @@ export function cached(key: string, make: () => Promise<Buffer>) {
   task.catch(() => cache.delete(key));
   while (cache.size > 60) cache.delete(cache.keys().next().value as string);
   return task;
+}
+
+let shadow = "";
+
+export function shadowUri() {
+  shadow ||= `data:image/png;base64,${Buffer.from(new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><rect x="15" y="18" width="70" height="70" rx="6" fill="#000" fill-opacity="0.6" filter="url(#s)"/></svg>`).render().asPng()).toString("base64")}`;
+  return shadow;
 }
