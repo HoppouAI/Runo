@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { Expand, Sparkles, WandSparkles } from "lucide-react";
+import type { Song } from "@opensuno/shared";
+import { Button } from "@/components/ui/button";
+import { DialogClose, DialogShell } from "@/components/ui/dialog";
+import { useCreateStore } from "@/features/create/create-store";
+import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
+import { AbcSheet } from "./abc-sheet";
+import { ScoreEditor, ScoreSummary } from "./score-editor";
+import { useSongScore } from "./use-score";
+
+const originLabel = { planned: "Written by YuE2", supplied: "Your score", transcribed: "Transcribed from the source", none: "" } as const;
+
+export function SongScoreCard({ song }: { song: Song }) {
+  const navigate = useNavigate();
+  const score = useSongScore(song.modelTier === "yue2" && song.status === "done" ? song.id : null);
+  const settings = useSettings();
+  const update = useUpdateSettings();
+  const [open, setOpen] = useState(false);
+  if (song.modelTier !== "yue2" || song.status !== "done" || !score.data) return null;
+  const { abc, origin } = score.data;
+
+  const useInCreate = () => {
+    useCreateStore.getState().set({ mode: "advanced", styles: song.caption, lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental, audio: null, yue2Abc: abc, title: "", workspaceId: song.workspaceId });
+    if (settings.data?.modelTier !== "yue2") update.mutate({ modelTier: "yue2", customModel: "" });
+    void navigate("/create");
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-xs leading-4 text-foreground-tertiary">Score</span>
+          {abc ? <ScoreSummary abc={abc} /> : <span className="text-xs text-foreground-tertiary">YuE2 sang this one without a score</span>}
+        </div>
+        {abc && (
+          <Button variant="tertiary" size="icon-xs" aria-label="Open the score" onClick={() => setOpen(true)}>
+            <Expand size={14} strokeWidth={1.75} />
+          </Button>
+        )}
+      </div>
+      {abc && (
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open the score" className="relative max-h-36 overflow-hidden rounded-xl bg-background-glass-thin text-left after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-linear-to-b after:from-transparent after:to-background-secondary/90">
+          <AbcSheet abc={abc} compact className="p-2" />
+        </button>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="standard" size="sm" onClick={() => void navigate(`/revise/${song.id}`)}>
+          <WandSparkles size={14} strokeWidth={1.75} />
+          Revise
+        </Button>
+        <Button variant="standard" size="sm" onClick={useInCreate} disabled={!abc}>
+          <Sparkles size={14} strokeWidth={1.75} />
+          Use in Create
+        </Button>
+      </div>
+      {abc && (
+        <DialogShell open={open} onOpenChange={setOpen} label="Score" className="max-w-4xl rounded-2xl">
+          <div className="flex items-start justify-between gap-4 p-5 pb-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="text-lg font-medium wrap-anywhere">{song.title}</h2>
+              <p className="text-sm text-foreground-tertiary">{originLabel[origin] || "Score"}</p>
+            </div>
+            <DialogClose />
+          </div>
+          <ScoreEditor abc={abc} title={`${song.title} score`} className="min-h-0 flex-1 px-5 pb-5" bodyClassName="min-h-0 flex-1" />
+        </DialogShell>
+      )}
+    </div>
+  );
+}

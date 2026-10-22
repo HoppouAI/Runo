@@ -16,10 +16,16 @@ const phaseWord: Record<Progress["phase"], string> = {
 
 const unitFor: Partial<Record<Progress["phase"], string>> = { compose: "tokens" };
 
+const count = (n: number) => n.toLocaleString();
+
 function phaseText(p: Progress, clip = "") {
-  if (p.total <= 0 || p.step <= 0) return `${phaseWord[p.phase]}${clip}`;
-  if (p.phase === "render" || p.phase === "compose") return `${phaseWord[p.phase]} ${p.step}/${p.total} ${unitFor[p.phase] ?? "steps"}${clip}`;
-  return `${phaseWord[p.phase]} ${Math.round((p.step / p.total) * 100)}%${clip}`;
+  const word = p.activity || phaseWord[p.phase];
+  const rate = p.rate ? `, ${p.rate}` : "";
+  const counted = p.phase === "render" || p.phase === "compose";
+  if (p.step <= 0) return `${word}${clip}${rate}`;
+  if (p.total <= 0) return counted && p.activity ? `${word}, ${count(p.step)} ${unitFor[p.phase] ?? "steps"}${clip}${rate}` : `${word}${clip}`;
+  if (counted) return `${word} ${count(p.step)}/${p.approx ? "~" : ""}${count(p.total)} ${unitFor[p.phase] ?? "steps"}${clip}${rate}`;
+  return `${word} ${Math.round((p.step / p.total) * 100)}%${clip}${rate}`;
 }
 
 export function statusLine(song: Song, eta: JobEta | null) {

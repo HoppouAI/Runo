@@ -102,5 +102,5 @@ export type AssistState = z.infer<typeof AssistState>;
 export const RemoteModels = z.object({ models: z.array(z.string().max(200)) });
 export type RemoteModels = z.infer<typeof RemoteModels>;
 
-export const RemoteModelsQuery = z.object({ target: z.enum(["openai", "whisper"]).default("openai") });
+export const RemoteModelsQuery = z.object({ target: z.enum(["openai", "whisper", "agent"]).default("openai") });
 export type RemoteModelsQuery = z.infer<typeof RemoteModelsQuery>;

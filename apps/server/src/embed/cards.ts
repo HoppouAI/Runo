@@ -1,13 +1,14 @@
-import { artUri, h, img, shadowUri, size, type El } from "./render";
+import { artUri, h, img, shadowUri, type El } from "./render";
 
 const ink = "#101012";
 const paper = "#f7f4ef";
 const pink = "#fd429c";
 
 const svgUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
-const playIcon = (color: string) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="${color}"/></svg>`);
-const arrowIcon = (color: string) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 const logo = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${ink}"/><path d="M9 22V10l14 6z" fill="${pink}"/></svg>`);
+
+export const wide = { width: 1200, height: 630 };
+export const square = { width: 640, height: 640 };
 
 export type Brand = { name: string; custom: boolean };
 
@@ -18,109 +19,72 @@ function brandRow(brand: Brand) {
   return h("div", { alignItems: "center" }, mark, h("div", { marginLeft: 12, fontSize: 24, fontWeight: 600, letterSpacing: 0.3, opacity: 0.8 }, brand.name));
 }
 
-function lifted(uri: string, px: number, place: Record<string, unknown>, angle: number, radius: number) {
-  const s = Math.round(px / 0.7);
-  const off = Math.round(s * 0.15);
-  return h("div", { ...place, width: px, height: px, ...(angle ? { transform: `rotate(${angle}deg)` } : {}) }, img(shadowUri(), { position: "absolute", left: -off, top: -off, width: s, height: s }), img(uri, { width: px, height: px, borderRadius: radius }));
-}
-
 function avatar(uri: string, name: string, px: number, ring = 0) {
   const style = { width: px, height: px, borderRadius: px, border: ring ? `${ring}px solid ${paper}` : "none" };
   if (uri) return img(uri, style);
-  return h("div", { ...style, background: pink, alignItems: "center", justifyContent: "center", fontSize: px * 0.45, fontWeight: 700, color: ink }, (name.match(/\p{L}|\p{N}/u)?.[0] ?? "?").toUpperCase());
-}
-
-function pill(label: string, icon: string) {
-  return h("div", { alignItems: "center", flexShrink: 0, background: paper, color: ink, borderRadius: 999, padding: "14px 30px 14px 24px", fontSize: 26, fontWeight: 700 }, img(icon, { width: 26, height: 26, marginRight: 10 }), label);
-}
-
-function backdrop(seed: string, strength: number, direction: string): El[] {
-  return [
-    img(artUri(seed, 96), { position: "absolute", left: 0, top: -285, width: 1200, height: 1200, opacity: strength }),
-    h("div", { position: "absolute", left: 0, top: 0, width: size.width, height: size.height, backgroundImage: `linear-gradient(${direction}, rgba(16,16,18,0.45) 0%, rgba(16,16,18,0.82) 48%, rgba(16,16,18,0.96) 100%)` }),
-  ];
+  return h("div", { ...style, background: pink, alignItems: "center", justifyContent: "center", fontSize: px * 0.42, fontWeight: 700, color: ink }, (name.match(/\p{L}|\p{N}/u)?.[0] ?? "?").toUpperCase());
 }
 
 const titleSize = (title: string, sizes: [number, number][]) => sizes.find(([max]) => title.length <= max)?.[1] ?? sizes[sizes.length - 1]![1];
 
-export type SongCard = { brand: Brand; title: string; by: string; avatar: string; artSeed: string; kicker: string; stats: string[]; peaks: number[]; host: string };
+export type SongCard = { brand: Brand; title: string; by: string; avatar: string; artSeed: string; kicker: string; stats: [string, string][] };
 
-function waveform(peaks: number[]) {
-  const count = 56;
-  const bars = Array.from({ length: count }, (_, i) => {
-    if (peaks.length === 0) return 0.25 + 0.2 * Math.sin(i * 0.7) ** 2;
-    const from = Math.floor((i / count) * peaks.length);
-    const to = Math.max(from + 1, Math.floor(((i + 1) / count) * peaks.length));
-    const slice = peaks.slice(from, to);
-    return slice.reduce((a, b) => a + b, 0) / slice.length;
-  });
-  const lo = Math.min(...bars);
-  const span = Math.max(...bars) - lo || 1;
-  const shaped = bars.map((p) => 0.15 + 0.85 * ((p - lo) / span) ** 1.6);
-  return h("div", { alignItems: "center", height: 76 }, ...shaped.map((p, i) => h("div", { width: 5, height: Math.max(6, Math.round(p * 76)), borderRadius: 3, marginRight: i === count - 1 ? 0 : 4, background: i < count * 0.3 ? pink : "rgba(247,244,239,0.5)" })));
+// trailing (Cover V2) or [Remix] groups become their own tags
+function splitTitle(title: string) {
+  const m = /^(.*?\S)\s*((?:[([][^()[\]]{1,24}[)\]]\s*)+)$/.exec(title.trim());
+  if (!m) return { main: title, tags: [] as string[] };
+  return { main: m[1]!, tags: [...m[2]!.matchAll(/[([]([^()[\]]+)[)\]]/g)].map((t) => t[1]!.trim()) };
 }
 
 export function songCard(card: SongCard): El {
-  const fontSize = titleSize(card.title, [[14, 92], [26, 78], [44, 62], [70, 52], [999, 44]]);
+  const { main, tags } = splitTitle(card.title);
+  const fontSize = titleSize(main, [[14, 92], [26, 78], [44, 62], [70, 52], [999, 44]]);
+  const art = 518;
+  const s = Math.round(art / 0.7);
+  const off = Math.round(s * 0.15);
   return h(
     "div",
-    { width: size.width, height: size.height, background: ink, color: paper, fontFamily: "Sans", position: "relative" },
-    ...backdrop(card.artSeed, 0.6, "90deg"),
+    { ...wide, background: ink, color: paper, fontFamily: "Sans", position: "relative" },
+    img(artUri(card.artSeed, 96), { position: "absolute", left: 0, top: -285, width: 1200, height: 1200, opacity: 0.6 }),
+    h("div", { position: "absolute", left: 0, top: 0, ...wide, backgroundImage: "linear-gradient(90deg, rgba(16,16,18,0.45) 0%, rgba(16,16,18,0.82) 48%, rgba(16,16,18,0.96) 100%)" }),
     h(
       "div",
-      { position: "absolute", left: 0, top: 0, width: size.width, height: size.height, padding: 56, alignItems: "center" },
-      lifted(artUri(card.artSeed, 260), 518, { position: "relative" }, 0, 28),
+      { position: "absolute", left: 0, top: 0, ...wide, padding: 56, alignItems: "center" },
+      h("div", { position: "relative", width: art, height: art }, img(shadowUri(), { position: "absolute", left: -off, top: -off, width: s, height: s }), h(
+          "div",
+          { position: "absolute", left: 0, top: 0, width: art, height: art, padding: 12, borderRadius: 34, background: "rgba(247,244,239,0.07)", border: "1.5px solid rgba(247,244,239,0.16)" },
+          h("div", { position: "relative", width: art - 27, height: art - 27 }, img(artUri(card.artSeed, 260), { width: art - 27, height: art - 27, borderRadius: 24 }), h("div", { position: "absolute", left: 0, top: 0, width: art - 27, height: art - 27, borderRadius: 24, border: "1.5px solid rgba(255,255,255,0.22)" })),
+        ),
+      ),
       h(
         "div",
-        { flexDirection: "column", justifyContent: "space-between", marginLeft: 56, width: 514, height: 518 },
+        { flexDirection: "column", justifyContent: "space-between", marginLeft: 56, width: 514, height: art },
+        brandRow(card.brand),
         h(
           "div",
           { flexDirection: "column" },
-          brandRow(card.brand),
-          card.kicker ? h("div", { marginTop: 34, fontSize: 24, fontWeight: 600, color: pink }, card.kicker) : null,
-          h("div", { display: "block", marginTop: card.kicker ? 6 : 34, fontFamily: "Serif", fontSize, lineHeight: 1.02, lineClamp: 3 }, card.title),
-          h("div", { alignItems: "center", marginTop: 22, fontSize: 26 }, avatar(card.avatar, card.by, 44), h("div", { marginLeft: 14, opacity: 0.65 }, "Shared by"), h("div", { marginLeft: 8, fontWeight: 600 }, card.by)),
+          card.kicker ? h("div", { marginBottom: 8, fontSize: 24, fontWeight: 600, color: pink }, card.kicker) : null,
+          h("div", { display: "block", fontFamily: "Serif", fontSize, lineHeight: 1.02, lineClamp: 3 }, main),
+          tags.length ? h("div", { marginTop: 16 }, ...tags.slice(0, 3).map((tag) => h("div", { marginRight: 10, padding: "6px 12px", borderRadius: 8, border: "1.5px solid rgba(253,66,156,0.55)", color: pink, fontSize: 18, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }, tag))) : null,
+          h("div", { alignItems: "center", marginTop: 26, fontSize: 26 }, avatar(card.avatar, card.by, 44), h("div", { marginLeft: 14, opacity: 0.65 }, "Shared by"), h("div", { marginLeft: 8, fontWeight: 600 }, card.by)),
         ),
         h(
           "div",
-          { flexDirection: "column" },
-          h("div", { marginBottom: 22 }, ...card.stats.slice(0, 4).map((s) => h("div", { marginRight: 10, padding: "7px 16px", borderRadius: 999, background: "rgba(247,244,239,0.1)", border: "1px solid rgba(247,244,239,0.14)", fontSize: 21, fontWeight: 500 }, s))),
-          waveform(card.peaks),
-          h("div", { alignItems: "center", marginTop: 24 }, pill("Listen", playIcon(ink)), card.host ? h("div", { marginLeft: 22, fontSize: 23, opacity: 0.6 }, card.host) : null),
+          { paddingTop: 22, borderTop: "1px solid rgba(247,244,239,0.14)" },
+          ...card.stats.slice(0, 4).map(([label, value]) => h("div", { flexDirection: "column", marginRight: 48 }, h("div", { fontSize: 15, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase", opacity: 0.5 }, label), h("div", { marginTop: 6, fontSize: 28, fontWeight: 600 }, value))),
         ),
       ),
     ),
   );
 }
 
-export type InviteCard = { brand: Brand; inviter: string; avatar: string; songLimit: number; code: string };
-
-function tile(seed: string, px: number, left: number, top: number, angle: number) {
-  return lifted(artUri(seed, 160), px, { position: "absolute", left, top }, angle, 26);
-}
+export type InviteCard = { inviter: string; avatar: string; code: string };
 
 export function inviteCard(card: InviteCard): El {
-  const heading = `${card.inviter} invited you to ${card.brand.name}`;
-  const fontSize = titleSize(heading, [[30, 76], [44, 66], [64, 56], [999, 46]]);
   return h(
     "div",
-    { width: size.width, height: size.height, background: ink, color: paper, fontFamily: "Sans", position: "relative" },
-    ...backdrop(card.code, 0.5, "270deg"),
-    tile(`${card.code}-3`, 250, 930, 40, 12),
-    tile(`${card.code}-2`, 270, 800, 300, -6),
-    tile(`${card.code}-1`, 300, 760, 70, -14),
-    h(
-      "div",
-      { position: "absolute", left: 64, top: 56, width: 660, height: 518, flexDirection: "column", justifyContent: "space-between" },
-      brandRow(card.brand),
-      h(
-        "div",
-        { flexDirection: "column" },
-        avatar(card.avatar, card.inviter, 104, 4),
-        h("div", { display: "block", marginTop: 26, fontFamily: "Serif", fontSize, lineHeight: 1.04, lineClamp: 3 }, heading),
-        h("div", { marginTop: 16, fontSize: 28, opacity: 0.75 }, `Pick a nickname and make up to ${card.songLimit} ${card.songLimit === 1 ? "song" : "songs"}.`),
-      ),
-      h("div", { alignItems: "center" }, pill("Join", arrowIcon(ink)), h("div", { marginLeft: 20, padding: "12px 22px", borderRadius: 14, background: "rgba(247,244,239,0.1)", border: "1px solid rgba(247,244,239,0.16)", fontFamily: "Mono", fontSize: 28, letterSpacing: 3 }, card.code)),
-    ),
+    { ...square, background: ink, fontFamily: "Sans", position: "relative", alignItems: "center", justifyContent: "center" },
+    img(artUri(card.code, 200), { position: "absolute", left: 0, top: 0, ...square }),
+    avatar(card.avatar, card.inviter, 272, 8),
   );
 }
