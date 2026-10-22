@@ -41,9 +41,77 @@ function setup() {
   return ready;
 }
 
+const fallbackFamilies: Record<string, string[]> = {
+  "ja-JP": ["Noto Sans JP"],
+  "ko-KR": ["Noto Sans KR"],
+  "zh-CN": ["Noto Sans SC"],
+  "zh-TW": ["Noto Sans TC"],
+  "zh-HK": ["Noto Sans HK"],
+  "th-TH": ["Noto Sans Thai"],
+  "bn-IN": ["Noto Sans Bengali"],
+  "ar-AR": ["Noto Sans Arabic"],
+  "ta-IN": ["Noto Sans Tamil"],
+  "ml-IN": ["Noto Sans Malayalam"],
+  "he-IL": ["Noto Sans Hebrew"],
+  "te-IN": ["Noto Sans Telugu"],
+  devanagari: ["Noto Sans Devanagari"],
+  kannada: ["Noto Sans Kannada"],
+  symbol: ["Noto Sans Symbols 2", "Noto Sans Symbols", "Noto Music"],
+  math: ["Noto Sans Math"],
+  unknown: ["Noto Sans", "Noto Sans Symbols 2", "Noto Music"],
+};
+
+const fetched = new Map<string, Promise<ArrayBuffer | null>>();
+
+function remember<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<T>) {
+  let hit = map.get(key);
+  if (!hit) {
+    hit = make();
+    map.set(key, hit);
+    while (map.size > 200) map.delete(map.keys().next().value as string);
+  }
+  return hit;
+}
+
+function googleFont(family: string, text: string) {
+  return remember(fetched, `${family}:${text}`, async () => {
+    try {
+      const css = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}&text=${encodeURIComponent(text)}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.text() : ""));
+      const url = /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/.exec(css)?.[1];
+      if (!url) return null;
+      const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      return res.ok ? await res.arrayBuffer() : null;
+    } catch {
+      return null;
+    }
+  });
+}
+
+const emojis = new Map<string, Promise<string>>();
+
+function emoji(segment: string) {
+  const points = [...segment].map((ch) => ch.codePointAt(0)!.toString(16));
+  const code = (points.includes("200d") ? points : points.filter((p) => p !== "fe0f")).join("-");
+  return remember(emojis, code, async () => {
+    try {
+      const res = await fetch(`https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/${code}.svg`, { signal: AbortSignal.timeout(4000) });
+      return res.ok ? `data:image/svg+xml;base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}` : "";
+    } catch {
+      return "";
+    }
+  });
+}
+
+async function missingGlyphs(code: string, segment: string) {
+  if (code === "emoji") return emoji(segment);
+  const families = code.split("|").map((c) => fallbackFamilies[c]).find(Boolean) ?? fallbackFamilies.unknown!;
+  const fonts = await Promise.all(families.map(async (family) => ({ family, data: await googleFont(family, segment) })));
+  return fonts.filter((f): f is { family: string; data: ArrayBuffer } => !!f.data).map((f) => ({ name: f.family, data: f.data, weight: 400 as const, style: "normal" as const }));
+}
+
 export async function renderPng(build: () => El, size: { width: number; height: number }) {
   const fonts = await setup();
-  const svg = await satori(build() as never, { ...size, fonts });
+  const svg = await satori(build() as never, { ...size, fonts, loadAdditionalAsset: missingGlyphs });
   return Buffer.from(new Resvg(svg, { fitTo: { mode: "width", value: size.width } }).render().asPng());
 }
 
