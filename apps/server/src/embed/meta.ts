@@ -22,7 +22,7 @@ export function songEmbed(ctx: AppContext, token: string) {
   if (!found) return null;
   const view = sharedView(ctx, found);
   const brand = brandOf(ctx);
-  const stats = [clock(view.duration), view.bpm ? `${view.bpm} BPM` : "", view.keyscale, view.instrumental ? "Instrumental" : ""].filter(Boolean);
+  const stats = ([["Length", clock(view.duration)], ["Tempo", view.bpm ? `${view.bpm} BPM` : ""], ["Key", view.keyscale], ["Vocals", view.instrumental ? "None" : ""]] as [string, string][]).filter(([, v]) => v);
   const kicker = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
   const card: Omit<SongCard, "avatar"> = { brand, title: view.title, by: view.owner.displayName, artSeed: view.artSeed, kicker, stats };
   return { found, view, brand, stats, card, avatarUrl: view.owner.avatarUrl, color: artColor(view.artSeed), version: version([card, view.owner.avatarUrl]) };
@@ -85,7 +85,7 @@ export function withShareMeta(ctx: AppContext, c: Context, html: string) {
   const { view, brand } = embed;
   const url = `${base}/s/${encodeURIComponent(token)}`;
   const origin = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
-  const description = [origin, ...embed.stats].filter(Boolean).join(" · ");
+  const description = [origin, ...embed.stats.map(([, v]) => v)].filter(Boolean).join(" · ");
   return inject(html, `${view.title} | ${brand.name}`, oembedUrl(base, url), {
     title: view.title,
     description,
