@@ -35,7 +35,7 @@ export function LibraryPage() {
   const clear = useSelection((s) => s.clear);
   const tab: Tab = tabs.some((t) => t.value === params.tab) || params.tab === "trash" ? (params.tab as Tab) : "songs";
   const go = (next: Tab) => void navigate(next === "songs" ? "/library" : `/library/${next}`);
-  usePageTitle(tab === "songs" ? "Library" : tab === "trash" ? "Trash" : `${tabs.find((t) => t.value === tab)?.label ?? "Library"} · Library`);
+  usePageTitle(tab === "songs" ? "Library" : tab === "trash" ? "Trash" : `${tabs.find((t) => t.value === tab)?.label ?? "Library"} | Library`);
 
   useEffect(() => {
     clear();

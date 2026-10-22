@@ -16,7 +16,7 @@ export function GuidePage() {
   const known = guidePages.some((p) => p.value === params.tab);
   const index = known ? guidePages.findIndex((p) => p.value === params.tab) : 0;
   const page = guidePages[index]!;
-  usePageTitle(index === 0 ? "Guide" : `${page.label} · Guide`);
+  usePageTitle(index === 0 ? "Guide" : `${page.label} | Guide`);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const shown = useRef<GuideTab | null>(null);

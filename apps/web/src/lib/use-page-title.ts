@@ -13,7 +13,7 @@ export function usePageTitle(title?: string | null) {
   const brand = auth?.loginName || "OpenSuno";
   const icon = auth?.siteIcon || "/favicon.svg";
   useEffect(() => {
-    document.title = title ? `${title} · ${brand}` : brand;
+    document.title = title ? `${title} | ${brand}` : brand;
   }, [title, brand]);
   useEffect(() => {
     if (auth) setFavicon(icon);
