@@ -27,10 +27,18 @@ function avatar(uri: string, name: string, px: number, ring = 0) {
 
 const titleSize = (title: string, sizes: [number, number][]) => sizes.find(([max]) => title.length <= max)?.[1] ?? sizes[sizes.length - 1]![1];
 
-export type SongCard = { brand: Brand; title: string; by: string; avatar: string; artSeed: string; kicker: string; stats: string[] };
+export type SongCard = { brand: Brand; title: string; by: string; avatar: string; artSeed: string; kicker: string; stats: [string, string][] };
+
+// trailing (Cover V2) or [Remix] groups become their own tags
+function splitTitle(title: string) {
+  const m = /^(.*?\S)\s*((?:[([][^()[\]]{1,24}[)\]]\s*)+)$/.exec(title.trim());
+  if (!m) return { main: title, tags: [] as string[] };
+  return { main: m[1]!, tags: [...m[2]!.matchAll(/[([]([^()[\]]+)[)\]]/g)].map((t) => t[1]!.trim()) };
+}
 
 export function songCard(card: SongCard): El {
-  const fontSize = titleSize(card.title, [[14, 92], [26, 78], [44, 62], [70, 52], [999, 44]]);
+  const { main, tags } = splitTitle(card.title);
+  const fontSize = titleSize(main, [[14, 92], [26, 78], [44, 62], [70, 52], [999, 44]]);
   const art = 518;
   const s = Math.round(art / 0.7);
   const off = Math.round(s * 0.15);
@@ -51,10 +59,15 @@ export function songCard(card: SongCard): El {
           "div",
           { flexDirection: "column" },
           card.kicker ? h("div", { marginBottom: 8, fontSize: 24, fontWeight: 600, color: pink }, card.kicker) : null,
-          h("div", { display: "block", fontFamily: "Serif", fontSize, lineHeight: 1.02, lineClamp: 3 }, card.title),
+          h("div", { display: "block", fontFamily: "Serif", fontSize, lineHeight: 1.02, lineClamp: 3 }, main),
+          tags.length ? h("div", { marginTop: 16 }, ...tags.slice(0, 3).map((tag) => h("div", { marginRight: 10, padding: "6px 12px", borderRadius: 8, border: "1.5px solid rgba(253,66,156,0.55)", color: pink, fontSize: 18, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }, tag))) : null,
           h("div", { alignItems: "center", marginTop: 26, fontSize: 26 }, avatar(card.avatar, card.by, 44), h("div", { marginLeft: 14, opacity: 0.65 }, "Shared by"), h("div", { marginLeft: 8, fontWeight: 600 }, card.by)),
         ),
-        h("div", {}, ...card.stats.slice(0, 4).map((stat) => h("div", { marginRight: 10, padding: "7px 16px", borderRadius: 999, background: "rgba(247,244,239,0.1)", border: "1px solid rgba(247,244,239,0.14)", fontSize: 21, fontWeight: 500 }, stat))),
+        h(
+          "div",
+          { paddingTop: 22, borderTop: "1px solid rgba(247,244,239,0.14)" },
+          ...card.stats.slice(0, 4).map(([label, value]) => h("div", { flexDirection: "column", marginRight: 48 }, h("div", { fontSize: 15, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase", opacity: 0.5 }, label), h("div", { marginTop: 6, fontSize: 28, fontWeight: 600 }, value))),
+        ),
       ),
     ),
   );
