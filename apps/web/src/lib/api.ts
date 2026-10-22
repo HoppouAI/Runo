@@ -12,8 +12,8 @@ export const authLostEvent = "opensuno:auth-lost";
 async function request<T>(method: string, path: string, body?: unknown, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body instanceof FormData ? undefined : { "content-type": "application/json" },
-    body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
+    headers: body instanceof FormData ? undefined : { "content-type": body instanceof Blob ? body.type || "application/octet-stream" : "application/json" },
+    body: body instanceof FormData || body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
     ...init,
   });
   if (!res.ok) {

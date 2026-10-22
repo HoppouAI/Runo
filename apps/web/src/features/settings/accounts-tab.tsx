@@ -1,5 +1,6 @@
+import { useRef } from "react";
 import { Copy } from "lucide-react";
-import type { Settings, UserRole } from "@opensuno/shared";
+import { letterIcon, siteIconHref, type Settings, type UserRole } from "@opensuno/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
@@ -8,6 +9,7 @@ import { formatRelative } from "@/lib/format";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth, useSetRole, useUsers } from "@/features/auth/use-auth";
 import { useInvites } from "@/features/invites/use-invites";
+import { useSiteIcon } from "@/features/setup/use-setup";
 import { NumberSetting, TextSetting } from "./setting-input";
 import { SettingsRow, SettingsSection } from "./settings-section";
 
@@ -19,6 +21,37 @@ const roleOptions: { value: UserRole; label: string }[] = [
   { value: "pending", label: "Waiting" },
   { value: "banned", label: "Banned" },
 ];
+
+function SiteSection({ settings, update }: Pick<Props, "settings" | "update">) {
+  const input = useRef<HTMLInputElement>(null);
+  const { upload, remove } = useSiteIcon();
+  const icon = siteIconHref(settings.siteIcon) || (settings.loginName.trim() ? letterIcon(settings.loginName) : "/favicon.svg");
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    upload.mutate(file, { onSuccess: () => toast.success("Site icon updated"), onError: (e) => toast.error(e.message) });
+  };
+  return (
+    <SettingsSection title="Site" body="How the site shows up in browser tabs and in links shared on Discord and other apps.">
+      <SettingsRow title="Site name" body="Shown instead of OpenSuno in tab titles, on the sign in page and on shared song cards. Leave empty to show OpenSuno.">
+        <TextSetting ariaLabel="Site name" value={settings.loginName} maxLength={60} placeholder="OpenSuno" className="w-56 text-left" onCommit={(v) => update({ loginName: v.trim() })} />
+      </SettingsRow>
+      <SettingsRow title="Site icon" body="Used as the tab icon and next to the site name on shared song cards. A square PNG, JPG or SVG under 1 MB works best.">
+        <div className="flex items-center gap-2">
+          <img src={icon} alt="" className="size-8 rounded-md object-cover" />
+          <input ref={input} type="file" accept="image/png,image/jpeg,image/svg+xml" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+          <Button variant="tertiary" size="sm" disabled={upload.isPending} onClick={() => input.current?.click()}>
+            {settings.siteIcon ? "Change" : "Upload"}
+          </Button>
+          {settings.siteIcon && (
+            <Button variant="tertiary" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(undefined, { onError: (e) => toast.error(e.message) })}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
 
 export function AccountsTab({ settings, update }: Props) {
   const auth = useAuth().data;
@@ -42,6 +75,7 @@ export function AccountsTab({ settings, update }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      <SiteSection settings={settings} update={update} />
       <SettingsSection title="Discord login" body="Make an application at discord.com/developers, open OAuth2, paste the redirect address below into Redirects, then copy the client id and secret here.">
         <SettingsRow title={redirects.length > 1 ? "Redirect addresses" : "Redirect address"} body={redirects.join(" and ")}>
           <Button variant="tertiary" size="sm" onClick={copy}>
@@ -57,9 +91,6 @@ export function AccountsTab({ settings, update }: Props) {
         </SettingsRow>
         <SettingsRow title="Public address" body="Where people open OpenSuno from, like https://music.example.com. Leave empty to use whatever address they typed.">
           <TextSetting ariaLabel="Public address" value={settings.publicUrl} maxLength={300} placeholder={window.location.origin} className="w-56 text-left" onCommit={(v) => update({ publicUrl: v })} />
-        </SettingsRow>
-        <SettingsRow title="Sign in page name" body="Shown instead of OpenSuno on the sign in page, the tab title and the tab icon, so people who are not signed in cannot tell what the site is. Leave empty to show OpenSuno.">
-          <TextSetting ariaLabel="Sign in page name" value={settings.loginName} maxLength={60} placeholder="OpenSuno" className="w-56 text-left" onCommit={(v) => update({ loginName: v.trim() })} />
         </SettingsRow>
         <SettingsRow title="Your Discord" body={me?.discordLinked ? `Signed in as @${me.username}` : "Link it first so you stay staff once sign in is required."}>
           {me?.discordLinked ? <UserAvatar user={me} /> : <a href="/api/auth/discord" aria-disabled={!ready} className={buttonClass("secondary", "sm", "pill", ready ? "" : "pointer-events-none opacity-40")}>Link Discord</a>}

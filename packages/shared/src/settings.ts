@@ -60,6 +60,7 @@ export const Settings = z.object({
   discordClientSecret: z.string().max(200).default(""),
   publicUrl: z.string().max(300).default(""),
   loginName: z.string().max(60).default(""),
+  siteIcon: z.string().max(40).default(""),
   loginRequired: z.boolean().default(false),
   approveNewUsers: z.boolean().default(true),
   maxQueuedPerUser: z.number().int().min(0).max(50).default(3),

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { AuthState, Invite, InviteQuota, Settings, User, UserRole } from "@opensuno/shared";
+import { siteIconHref, type AuthState, type Invite, type InviteQuota, type Settings, type User, type UserRole } from "@opensuno/shared";
 import type { Db } from "../db/database";
 import { UsersRepo, type DiscordProfile } from "../db/repos/users";
 import { InvitesRepo } from "../db/repos/invites";
@@ -43,7 +43,7 @@ export class AuthService {
   }
 
   state(user: User | null, remote = false, actor: User | null = null): AuthState {
-    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal(), loginName: this.settings.server().loginName.trim(), quota: user ? this.quota(user) : null };
+    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal(), loginName: this.settings.server().loginName.trim(), siteIcon: siteIconHref(this.settings.server().siteIcon), quota: user ? this.quota(user) : null };
   }
 
   quota(user: User): InviteQuota | null {
