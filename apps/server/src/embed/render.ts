@@ -19,7 +19,6 @@ export function img(src: string, style: Record<string, unknown>): El {
   return { type: "img", props: { src, width: style.width, height: style.height, style } };
 }
 
-export const size = { width: 1200, height: 630 };
 
 const font = (pkg: string, file: string) => readFileSync(require.resolve(`@fontsource/${pkg}/files/${file}.woff`));
 
@@ -42,10 +41,15 @@ function setup() {
   return ready;
 }
 
-export async function renderPng(build: () => El) {
+export async function renderPng(build: () => El, size: { width: number; height: number }) {
   const fonts = await setup();
   const svg = await satori(build() as never, { ...size, fonts });
   return Buffer.from(new Resvg(svg, { fitTo: { mode: "width", value: size.width } }).render().asPng());
+}
+
+export async function artPng(seed: string, px: number) {
+  await setup();
+  return Buffer.from(new Resvg(coverArtSvg(seed, px)).render().asPng());
 }
 
 const arts = new Map<string, string>();
@@ -70,13 +74,6 @@ export async function avatarUri(url: string) {
   } catch {
     return "";
   }
-}
-
-let shadow = "";
-
-export function shadowUri() {
-  shadow ||= `data:image/png;base64,${Buffer.from(new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><rect x="15" y="18" width="70" height="70" rx="6" fill="#000" fill-opacity="0.6" filter="url(#s)"/></svg>`).render().asPng()).toString("base64")}`;
-  return shadow;
 }
 
 const cache = new Map<string, Promise<Buffer>>();
