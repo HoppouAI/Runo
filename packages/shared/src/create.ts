@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
+import { Yue2Cot } from "./yue2";
 import { CoverOptions } from "./cover";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
@@ -200,6 +201,12 @@ export const seedMax = 4294967295;
 export const maxClips = 8;
 export const clipSeed = (seed: number, i: number) => (seed + i) % (seedMax + 1);
 
+export const Yue2Quick = z.object({
+  cot: Yue2Cot.nullable().default(null),
+  steps: z.number().int().min(4).max(64).nullable().default(null),
+});
+export type Yue2Quick = z.infer<typeof Yue2Quick>;
+
 export const CreateRequest = z.object({
   mode: CreateMode.default("advanced"),
   description: z.string().max(2000).default(""),
@@ -224,6 +231,7 @@ export const CreateRequest = z.object({
   clips: z.number().int().min(1).max(maxClips).optional(),
   seed: z.number().int().min(-1).max(seedMax).default(-1),
   maxMode: z.boolean().default(false),
+  yue2: Yue2Quick.prefault({}),
   cover: CoverOptions.prefault({}),
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),

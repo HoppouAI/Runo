@@ -6,6 +6,7 @@ import type { JobsRepo } from "../db/repos/jobs";
 import type { SettingsRepo } from "../db/repos/settings";
 import type { Assist } from "../assist/assist";
 import type { EngineSupervisor } from "./supervisor";
+import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
@@ -15,6 +16,7 @@ import { toMp3 } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
 import type { SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
+import { runYue2 } from "./yue2/run";
 import { SeparationJob, type SeparationHelpers } from "./separation-job";
 import { SideLane } from "./side-lane";
 import { decodeElsewhere, decodeTrack } from "./remote-decode";
@@ -34,6 +36,7 @@ export type QueuedJob = {
 
 export type PipelineDeps = {
   engine: EngineSupervisor;
+  yue2: Yue2Supervisor;
   events: EventBus;
   songs: SongsRepo;
   jobs: JobsRepo;
@@ -167,6 +170,7 @@ export class Pipeline {
 
   private async ensureEngine() {
     if (this.engine.isReady()) return;
+    if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     await this.engine.start();
     if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
   }
@@ -176,10 +180,16 @@ export class Pipeline {
     this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
     this.emitQueue();
     await this.deps.release();
-    this.engine.setBusy(true);
+    const owner = item.plan.engine === "yue2" ? this.deps.yue2 : this.engine;
+    owner.setBusy(true);
     let tail: Promise<void> | undefined;
     try {
-      if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
+      if (item.plan.engine === "yue2") {
+        this.stage(item, "synth");
+        await runYue2(this.deps, item, abort.signal, (songId, status, error) => this.setSongStatus(songId, status, error));
+        const job = this.jobs.setStage(item.job.id, "done");
+        if (job) this.events.emit({ type: "job", job });
+      } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
       else tail = (await this.run(item, abort.signal)).tail;
       const record = () => this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0);
       if (tail) tail = tail.then(record);
@@ -188,7 +198,7 @@ export class Pipeline {
       const message = err instanceof Error ? err.message : String(err);
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
-      this.engine.setBusy(false);
+      owner.setBusy(false);
       if (tail) void tail.finally(() => this.progress.end(item.job.id));
       else this.progress.end(item.job.id);
       this.running = null;
@@ -201,6 +211,7 @@ export class Pipeline {
     const { plan, songIds } = item;
     const jobId = item.job.id;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine", true);
+    if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     if (!this.engine.isReady()) {
       await this.engine.start();
       if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");

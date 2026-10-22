@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration, styleChips } from "@/lib/format";
 import { loraFromSong } from "@/features/create/create-store";
 
-export const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", "turbo-studio": "Turbo Studio" };
+export const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", "turbo-studio": "Turbo Studio", yue2: "YuE2" };
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });

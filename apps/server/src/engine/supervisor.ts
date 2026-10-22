@@ -5,6 +5,7 @@ import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
 import { coreModelsInstalled, engineBinary, engineInstalled, installedLmSizes, installedTiers, pickModelFile, resolveInstalledModel } from "../setup/manifest";
+import { yue2Ready } from "../setup/yue2-manifest";
 import { AceClient } from "./client";
 import { missingSepModels } from "./separate";
 import { EngineProcess, type LogRing } from "./process";
@@ -101,7 +102,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       backend: this.settings.get().backend,
       models: this.models,
       adapters: this.adapters,
-      installedTiers: remote ? remoteTiers(this.models.dit) : installedTiers(),
+      installedTiers: remote ? [...remoteTiers(this.models.dit), ...(yue2Ready() ? (["yue2"] as const) : [])] : installedTiers(),
       installedLm: remote ? remoteLmSizes(this.models.lm) : installedLmSizes(),
       stemsReady: this.missingSep(["vocals", "karaoke", "multi", "dereverb"]).length === 0,
       megaReady: this.missingSep(["mega"]).length === 0,
@@ -247,7 +248,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
 
   protected installed() {
     if (this.isRemote()) return true;
-    return engineInstalled() && coreModelsInstalled() && installedTiers().length > 0;
+    return engineInstalled() && coreModelsInstalled() && installedTiers().some((tier) => tier !== "yue2");
   }
 
   protected missingMessage() {

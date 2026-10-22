@@ -36,6 +36,8 @@ export function settingsRoutes(ctx: AppContext) {
     else if (engineChanged && !ctx.engine.isRemote() && ctx.engine.isReady()) void ctx.engine.restart();
     if (before.offloadUrl !== after.offloadUrl || before.offloadKey !== after.offloadKey || JSON.stringify(before.offloadTasks) !== JSON.stringify(after.offloadTasks)) void ctx.engine.offload.check();
     if (before.maintenance !== after.maintenance || before.maintenanceMessage !== after.maintenanceMessage) ctx.events.emit({ type: "maintenance", on: after.maintenance, message: after.maintenanceMessage });
+    const yue2Changed = engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8;
+    if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();
     return c.json(view(ctx.settings.get()));
   });
 

@@ -1,0 +1,131 @@
+import { Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@opensuno/shared";
+import { EngineError } from "../client";
+import { boundaryFrom, parseMultipart, type MultipartPart } from "../multipart";
+
+export type Yue2Progress = Yue2JobStatus["progress"];
+
+export type Yue2WaitOptions = {
+  signal?: AbortSignal;
+  intervalMs?: number;
+  onProgress?: (progress: Yue2Progress) => void;
+};
+
+export type Yue2Tracks = { audio: Buffer; audioType: string; latent: Buffer | null; result: Yue2Result };
+
+export class Yue2Client {
+  constructor(private baseUrl: string) {}
+
+  async health(signal?: AbortSignal) {
+    const res = await fetch(`${this.baseUrl}/health`, { signal });
+    return res.ok;
+  }
+
+  async props(signal?: AbortSignal) {
+    const res = await fetch(`${this.baseUrl}/props`, { signal });
+    if (!res.ok) throw new EngineError(`props failed: ${res.status}`, res.status);
+    return Yue2Props.parse(await res.json());
+  }
+
+  async submitSynth(request: Yue2RequestInput) {
+    const res = await fetch(`${this.baseUrl}/synth`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    return this.readJobId(res);
+  }
+
+  async submitTranscribe(audio: Buffer, melodyOnly = true) {
+    const form = new FormData();
+    form.append("request", JSON.stringify({ melody_only: melodyOnly }));
+    form.append("audio", new Blob([new Uint8Array(audio)]), "source.mp3");
+    const res = await fetch(`${this.baseUrl}/transcribe`, { method: "POST", body: form });
+    return this.readJobId(res);
+  }
+
+  async submitVaeDecode(latents: Buffer, request: { output_format?: string; mp3_bitrate?: number } = {}) {
+    const form = new FormData();
+    form.append("request", JSON.stringify(request));
+    form.append("src_latents", new Blob([new Uint8Array(latents)]), "src.vae");
+    const res = await fetch(`${this.baseUrl}/vae`, { method: "POST", body: form });
+    return this.readJobId(res);
+  }
+
+  async status(id: string, signal?: AbortSignal): Promise<Yue2JobStatus> {
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}`, { signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return Yue2JobStatus.parse(await res.json());
+  }
+
+  async cancel(id: string) {
+    try {
+      await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" });
+    } catch {
+      return;
+    }
+  }
+
+  async wait(id: string, opts: Yue2WaitOptions = {}): Promise<{ status: AceJobStatus; error: string }> {
+    const interval = opts.intervalMs ?? 500;
+    let last = "";
+    for (;;) {
+      if (opts.signal?.aborted) {
+        await this.cancel(id);
+        return { status: "cancelled", error: "Cancelled" };
+      }
+      const job = await this.status(id, opts.signal);
+      if (job.status !== "running") return { status: job.status, error: job.error };
+      const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}`;
+      if (key !== last) {
+        last = key;
+        opts.onProgress?.(job.progress);
+      }
+      await new Promise((r) => setTimeout(r, interval));
+    }
+  }
+
+  async resultRaw(id: string): Promise<{ body: Buffer; contentType: string }> {
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&result=1`);
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return { body: Buffer.from(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "" };
+  }
+
+  async resultJson<T>(id: string): Promise<T> {
+    const { body } = await this.resultRaw(id);
+    return JSON.parse(body.toString("utf8")) as T;
+  }
+
+  async resultTranscription(id: string) {
+    return Yue2Transcription.parse(await this.resultJson<unknown>(id));
+  }
+
+  async resultParts(id: string): Promise<MultipartPart[]> {
+    const { body, contentType } = await this.resultRaw(id);
+    return parseMultipart(body, boundaryFrom(contentType));
+  }
+
+  async resultTracks(id: string): Promise<Yue2Tracks> {
+    const parts = await this.resultParts(id);
+    const audio = parts.find((p) => p.name === "audio" || p.contentType.startsWith("audio/"));
+    if (!audio) throw new EngineError("The engine returned no audio");
+    const latent = parts.find((p) => p.name === "latent") ?? null;
+    const resultPart = parts.find((p) => p.name === "result");
+    const result = Yue2Result.parse(resultPart ? JSON.parse(resultPart.body.toString("utf8")) : {});
+    return { audio: audio.body, audioType: audio.contentType, latent: latent ? latent.body : null, result };
+  }
+
+  private async readJobId(res: Response) {
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    const data = (await res.json()) as { id: string };
+    return data.id;
+  }
+
+  private async errorText(res: Response) {
+    try {
+      const data = (await res.json()) as { error?: string };
+      return data.error ?? `engine ${res.status}`;
+    } catch {
+      return `engine ${res.status}`;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { modelQualities, modelTiers, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier, type QualityOption } from "@opensuno/shared";
+import { aceTiers, modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier, type QualityOption } from "@opensuno/shared";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -74,7 +74,7 @@ export function TierCards({
   const toggle = (tier: ModelTier) => onChange(value.includes(tier) ? value.filter((t) => t !== tier) : [...value, tier]);
   return (
     <div className="grid gap-2">
-      {modelTiers.filter((t) => !tierInfo[t].merge).map((t) => {
+      {aceTiers.filter((t) => !tierInfo[t].merge).map((t) => {
         const tier = tierInfo[t];
         const installed = installedQualities[tier.tier] ?? [];
         const sizeGb = options[tier.tier]?.find((o) => o.quality === quality)?.sizeGb ?? tier.sizeGb;

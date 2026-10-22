@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { modelTiers, ModelQuality, ModelTier, tierInfo, type TierInfo } from "./engine";
+import { aceTiers, ModelQuality, ModelTier, tierInfo, type TierInfo } from "./engine";
 
 export const CustomModel = z.object({
   file: z.string(),
@@ -20,7 +20,7 @@ export const turboMergeShift = 3;
 export function parseCustomModel(file: string) {
   const m = file.match(customModelPattern);
   if (!m) return null;
-  const tier = modelTiers.find((t) => tierInfo[t].dit === m[1]);
+  const tier = aceTiers.find((t) => tierInfo[t].dit === m[1]);
   if (!tier) return null;
   const stem = m[2]!;
   return { tier, stem, quality: m[3] as ModelQuality, turbo: !tierInfo[tier].turbo && /turbo/i.test(stem) };

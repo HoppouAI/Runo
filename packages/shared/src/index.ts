@@ -12,6 +12,7 @@ export * from "./research";
 export * from "./assist";
 export * from "./edits";
 export * from "./loras";
+export * from "./yue2";
 export * from "./youtube";
 export * from "./custom-models";
 export * from "./invites";

@@ -1,4 +1,4 @@
-import type { AceRequestInput, CreateRequest, LoraFamily, ModelTier, SongKind, StemTrack, TaskType } from "@opensuno/shared";
+import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2RequestInput } from "@opensuno/shared";
 
 export type LoraRef = { id: string; family: LoraFamily };
 
@@ -12,11 +12,13 @@ export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference
 
 export type Plan = {
   tier: ModelTier;
+  engine: ModelEngine;
   kind: SongKind;
   taskType: TaskType;
   needsLm: boolean;
   clips: number;
   base: AceRequestInput;
+  yue2: Yue2RequestInput | null;
   needsLyrics: boolean;
   title: string;
   caption: string;
