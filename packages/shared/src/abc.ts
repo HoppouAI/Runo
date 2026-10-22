@@ -148,7 +148,6 @@ export function checkAbc(abc: string): AbcCheck {
   return { issues, measures, voices: declared, sections };
 }
 
-// rough length of the song a score describes, null when the header has no meter or tempo
 export function abcSeconds(abc: string): number | null {
   const meter = /^M:\s*(\d+)\s*\/\s*(\d+)/m.exec(abc);
   const tempo = /^Q:\s*(?:(\d+)\s*\/\s*(\d+)\s*=\s*)?(\d+)/m.exec(abc);

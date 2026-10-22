@@ -29,7 +29,6 @@ const titleSize = (title: string, sizes: [number, number][]) => sizes.find(([max
 
 export type SongCard = { brand: Brand; title: string; by: string; avatar: string; artSeed: string; kicker: string; stats: [string, string][] };
 
-// trailing (Cover V2) or [Remix] groups become their own tags
 function splitTitle(title: string) {
   const m = /^(.*?\S)\s*((?:[([][^()[\]]{1,24}[)\]]\s*)+)$/.exec(title.trim());
   if (!m) return { main: title, tags: [] as string[] };

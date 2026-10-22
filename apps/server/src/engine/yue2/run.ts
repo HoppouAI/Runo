@@ -17,7 +17,6 @@ type Guess = { abc: string; seconds: number };
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 type Saved = { songId: string; wav: Buffer };
 
-// older yue2-server builds send no rate or eta, the text just drops those parts
 const tokRate = (p: Yue2Progress) => (p.rate > 0 ? `, ${Math.round(p.rate)} tok/s` : "");
 const timeLeft = (p: Yue2Progress) => (p.eta !== undefined && p.eta >= 1 ? `, about ${formatClock(p.eta)} left` : "");
 
@@ -31,7 +30,6 @@ const synthStages: Record<string, Stage> = {
   encode: { phase: "decode", activity: "Encoding", detail: () => "Encoding audio" },
 };
 
-// yue2 writes 25 semantic tokens per second of audio
 const tokensPerSecond = 25;
 
 function rateText(p: Yue2Progress) {
@@ -135,7 +133,6 @@ function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue
   let approx = false;
   if (p.stage === "semantic") {
     const expected = expectedTokens(job, guess);
-    // past the estimate the count alone is more honest than a total that keeps getting overtaken
     if (expected > step) {
       total = expected;
       approx = true;
