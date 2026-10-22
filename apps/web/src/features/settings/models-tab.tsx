@@ -175,6 +175,17 @@ export function ModelsTab({ settings, update, pending }: Props) {
         />
       </section>
 
+      <section className="flex flex-col gap-1">
+        <h2 className="text-base font-medium text-foreground-primary">Stem separation</h2>
+        <SwitchRow
+          title="Mega split"
+          body={megaReady ? "Adds a Mega split tab to Extract Stems that pulls up to 53 instruments out of a song with the MVSep Mega model. It is slow and wants a big graphics card, about as long as the song on a 12 GB card." : "Needs bs-roformer-mega53-mvsep-F16.gguf in the models folder. Without it the tab says the model is missing."}
+          label="Mega split"
+          checked={settings.megaStems}
+          onChange={(megaStems) => update({ megaStems })}
+        />
+      </section>
+
       {hasDownloads && (
         <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">
           <header className="flex items-center justify-between gap-4">

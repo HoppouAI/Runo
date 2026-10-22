@@ -169,6 +169,7 @@ export function CoversSection() {
           items={[
             <>Attach the source as usual. Any finished song works, it only needs its audio file, so songs without engine latents are fine here.</>,
             <>The card only offers Cover. Audio Influence and the cover goal chips are gone, the card explains why. A Voice picked before switching stays visible with a warning so you can remove it. Write the target sound in Styles, including the singer you want (warm male vocal, raspy female lead), because YuE2 takes no Voice input.</>,
+            <>The Score row in the card picks what YuE2 keeps. Melody only is the default and what the YuE2 team recommends, it keeps the tune and lets YuE2 pick chords for the new style. Melody and chords keeps the original harmony too and sticks closer to the source. Transcribe now shows the score before you create, so you can fix wrong notes in the ABC tab, Revert drops your edits and Redo transcription runs the transcriber again.</>,
             <>Leave Lyrics empty to sing the source's words, or write new ones for a parody. Keep the same number and order of sung sections and roughly the same syllables per line so they land on the tune.</>,
             <>
               Create. The sidebar shows <Strong>Transcribing the melody</Strong> first (SheetSage2 listens and writes a score, a few seconds per minute of audio), then <Strong>Composing the performance</Strong> with the amount of music so far, then the render.
@@ -177,7 +178,7 @@ export function CoversSection() {
         />
         <Bullets
           items={[
-            <>The score is kept per source song, so a second cover of the same song skips the transcription. Delete the song and the score goes with it.</>,
+            <>The score is kept per source song and per Score choice, so a second cover of the same song skips the transcription. Delete the song and the score goes with it. The download button next to it also offers a MIDI file timed to the source recording.</>,
             <>The cover follows the transcribed melody closely but not slavishly. Ornaments, rhythm and octave choices come from the performance, and a new seed gives a new take on the same tune.</>,
             <>If the vocal was buried in the source the transcriber may have heard only instruments, and YuE2 then sings its own line over the hook. Try a cleaner source or an ACE-Step cover instead.</>,
             <>Cover V2, Cover V3, New Render, Mashup, Remaster, Extend, Add Intro, Join, Replace Section and stems always need an ACE-Step model. Switch the picker and the source card unlocks them again.</>,

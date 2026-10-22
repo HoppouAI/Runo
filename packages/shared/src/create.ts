@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
-import { Yue2Cot } from "./yue2";
+import { Yue2Cot, yue2AbcMax } from "./yue2";
 import { CoverOptions } from "./cover";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
@@ -204,6 +204,8 @@ export const clipSeed = (seed: number, i: number) => (seed + i) % (seedMax + 1);
 export const Yue2Quick = z.object({
   cot: Yue2Cot.nullable().default(null),
   steps: z.number().int().min(4).max(64).nullable().default(null),
+  abc: z.string().max(yue2AbcMax).default(""),
+  revisionId: z.string().max(64).nullable().default(null),
 });
 export type Yue2Quick = z.infer<typeof Yue2Quick>;
 

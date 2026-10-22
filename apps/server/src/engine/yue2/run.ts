@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, type ProgressPhase, type Song, type Yue2RequestInput } from "@opensuno/shared";
+import { abcSeconds, clipSeed, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@opensuno/shared";
 import { toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
@@ -8,23 +8,45 @@ import type { Yue2Progress, Yue2Tracks } from "./client";
 import { transcribeSong } from "./abc";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
-import { titleFrom } from "../plan";
+import { titleFrom, type PlanExtras } from "../plan";
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-type Stage = { phase: ProgressPhase; detail: (p: Yue2Progress) => string; step?: (p: Yue2Progress) => [number, number] };
+type Stage = { phase: ProgressPhase; activity: string; detail: (p: Yue2Progress) => string; step?: (p: Yue2Progress) => [number, number] };
+type Guess = { abc: string; seconds: number };
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 type Saved = { songId: string; wav: Buffer };
 
+// older yue2-server builds send no rate or eta, the text just drops those parts
+const tokRate = (p: Yue2Progress) => (p.rate > 0 ? `, ${Math.round(p.rate)} tok/s` : "");
+const timeLeft = (p: Yue2Progress) => (p.eta !== undefined && p.eta >= 1 ? `, about ${formatClock(p.eta)} left` : "");
+
 const synthStages: Record<string, Stage> = {
-  "": { phase: "compose", detail: () => "Loading the model" },
-  abc: { phase: "compose", detail: (p) => `Writing the score, ${p.done} notes so far` },
-  semantic: { phase: "compose", detail: (p) => `Composing the performance, ${formatClock(p.done / 25)} of music so far` },
-  synthesize: { phase: "render", detail: (p) => `Rendering audio, step ${p.done} of ${p.total}`, step: (p) => [p.done, p.total] },
-  decode: { phase: "decode", detail: (p) => (p.total > 1 ? `Decoding audio, tile ${p.done} of ${p.total}` : "Decoding audio"), step: (p) => [p.done, p.total] },
+  "": { phase: "compose", activity: "Loading the model", detail: () => "Loading the model" },
+  load: { phase: "compose", activity: "Loading the model", detail: () => "Loading the model" },
+  abc: { phase: "compose", activity: "Writing the score", detail: (p) => `Writing the score, ${p.done} tokens${tokRate(p)}`, step: (p) => [p.done, 0] },
+  semantic: { phase: "compose", activity: "Composing", detail: (p) => `Composing the performance, ${formatClock(p.done / 25)} of music so far${tokRate(p)}`, step: (p) => [p.done, 0] },
+  synthesize: { phase: "render", activity: "Rendering", detail: (p) => `Rendering audio, step ${p.done} of ${p.total}${timeLeft(p)}`, step: (p) => [p.done, p.total] },
+  decode: { phase: "decode", activity: "Decoding", detail: (p) => (p.total > 1 ? `Decoding audio, tile ${p.done} of ${p.total}` : "Decoding audio"), step: (p) => [p.done, p.total] },
+  encode: { phase: "decode", activity: "Encoding", detail: () => "Encoding audio" },
 };
 
-const transcribeDetail: Record<string, string> = {
+// yue2 writes 25 semantic tokens per second of audio
+const tokensPerSecond = 25;
+
+function rateText(p: Yue2Progress) {
+  if (p.rate <= 0) return "";
+  if (p.unit === "tokens") return `${Math.round(p.rate)} tok/s`;
+  if (p.unit === "steps") return p.rate >= 1 ? `${p.rate.toFixed(1)} steps/s` : `${(1 / p.rate).toFixed(1)}s per step`;
+  return "";
+}
+
+function expectedTokens(job: Yue2JobStatus, guess: Guess) {
+  const seconds = abcSeconds(job.abc || guess.abc) ?? guess.seconds;
+  return seconds > 0 ? Math.round(seconds * tokensPerSecond) : 0;
+}
+
+export const transcribeDetail: Record<string, string> = {
   "": "Loading the transcriber",
   audio: "Reading the source audio",
   encoding: "Listening to the source",
@@ -43,12 +65,13 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
-  if (cover && source) {
+  if (cover && source && !request.abc) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
-    const transcription = await transcribeSong(client, source.id, { signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
+    const mode = request.cot === "full" ? "full" : "melody";
+    const transcription = await transcribeSong(client, source.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     request.abc = transcription.abc;
-  }
+  } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
@@ -57,14 +80,15 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
     const id = await client.submitSynth({ ...request, seed });
-    const { status, error } = await client.wait(id, { signal, onProgress: (p) => applyStage(deps, jobId, p, i + 1, songIds.length) });
+    const guess: Guess = { abc: request.abc ?? "", seconds: cover && source ? source.duration : 0 };
+    const { status, error } = await client.wait(id, { signal, onProgress: (p, job) => applyStage(deps, jobId, p, job, guess, i + 1, songIds.length) });
     if (status !== "done") {
       await Promise.all(saves);
       throw new Error(status === "cancelled" ? "Cancelled" : error || "YuE2 could not render the song, check its log");
     }
     const tracks = await client.resultTracks(id);
     setSongStatus(songId, "finishing");
-    saves.push(saveClip(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus));
+    saves.push(saveClip(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, plan.extras ?? {}));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s): s is Saved => s !== null);
@@ -73,7 +97,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
-async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus): Promise<Saved | null> {
+async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus, extras: PlanExtras): Promise<Saved | null> {
   try {
     const abc = tracks.result.request.abc || tracks.result.plan.abc || request.abc || "";
     const stored: Yue2RequestInput = { ...request, abc, model: tracks.result.request.model || request.model };
@@ -92,7 +116,7 @@ async function saveClip(deps: PipelineDeps, songId: string, request: Yue2Request
       timesignature: meta.timesignature,
       seed: stored.seed ?? -1,
       hasLatent: false,
-      requestJson: JSON.stringify(stored),
+      requestJson: JSON.stringify({ ...stored, ...extras }),
     });
     if (song) deps.events.emit({ type: "song", song });
     return { songId, wav: tracks.audio };
@@ -102,18 +126,25 @@ async function saveClip(deps: PipelineDeps, songId: string, request: Yue2Request
   }
 }
 
-function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, clip: number, clips: number) {
+function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue2JobStatus, guess: Guess, clip: number, clips: number) {
   const stage = synthStages[p.stage] ?? synthStages[""];
   if (!stage) return;
   const prefix = clips > 1 ? `Clip ${clip} of ${clips}: ` : "";
   const detail = `${prefix}${stage.detail(p)}`;
-  if (stage.step) {
-    const [step, total] = stage.step(p);
-    deps.progress.stepTo(jobId, stage.phase, detail, step, total);
-  } else deps.progress.phase(jobId, stage.phase, detail);
+  let [step, total] = stage.step ? stage.step(p) : [0, 0];
+  let approx = false;
+  if (p.stage === "semantic") {
+    const expected = expectedTokens(job, guess);
+    // past the estimate the count alone is more honest than a total that keeps getting overtaken
+    if (expected > step) {
+      total = expected;
+      approx = true;
+    }
+  }
+  deps.progress.stepTo(jobId, stage.phase, detail, step, total, { activity: stage.activity, rate: rateText(p), approx });
 }
 
-async function claimYue2(deps: PipelineDeps) {
+export async function claimYue2(deps: PipelineDeps) {
   const ace = deps.engine;
   if (deps.settings.get().modelMemory !== "unload" && ace.isRunning() && !ace.isBusy()) await ace.stop();
   if (!deps.yue2.isReady()) {

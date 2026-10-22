@@ -22,6 +22,10 @@ export const Progress = z.object({
   songId: z.string().default(""),
   clipElapsed: z.number().default(0),
   side: z.record(z.string(), z.object({ detail: z.string(), step: z.number(), total: z.number() })).default({}),
+  // short engine reported extras for the song row, e.g. "Writing the score" and "118 tok/s"
+  activity: z.string().default(""),
+  rate: z.string().default(""),
+  approx: z.boolean().default(false),
 });
 export type Progress = z.infer<typeof Progress>;
 

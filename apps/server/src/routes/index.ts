@@ -26,6 +26,7 @@ import { inviteRoutes } from "./invites";
 import { staffRoutes } from "./staff";
 import { archiveRoutes } from "./archives";
 import { chunkRoutes } from "./chunks";
+import { yue2Routes } from "./yue2";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -56,5 +57,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/share", shareRoutes(ctx));
   api.route("/archives", archiveRoutes(ctx));
   api.route("/chunks", chunkRoutes());
+  api.route("/yue2", yue2Routes(ctx));
   return api;
 }

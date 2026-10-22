@@ -65,6 +65,12 @@ export function assistRoutes(ctx: AppContext) {
       const models = await remoteModelList(endpoint, settings.whisperApiKey, c.req.raw.signal);
       return c.json<RemoteModels>({ models });
     }
+    if (target === "agent") {
+      const endpoint = settings.agentEndpoint.trim();
+      if (!endpoint) badRequest("Add the address of the score agent server first");
+      const models = await remoteModelList(endpoint, settings.agentApiKey, c.req.raw.signal);
+      return c.json<RemoteModels>({ models });
+    }
     try {
       const { endpoint, apiKey } = openaiTarget(settings);
       const models = await remoteModelList(endpoint, apiKey, c.req.raw.signal);

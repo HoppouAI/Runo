@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Cot, type Yue2ScoreMode } from "@opensuno/shared";
 
 export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
 
@@ -40,6 +40,8 @@ type Fields = {
   maxMode: boolean;
   yue2Cot: Yue2Cot | null;
   yue2Steps: number | null;
+  yue2Abc: string;
+  yue2Cover: Yue2ScoreMode;
   cover: CoverOptions;
 };
 
@@ -89,6 +91,8 @@ const blankFields: Fields = {
   maxMode: false,
   yue2Cot: null,
   yue2Steps: null,
+  yue2Abc: "",
+  yue2Cover: "melody",
   cover: coverOptionsDefault,
 };
 
@@ -130,13 +134,14 @@ export const useCreateStore = create<CreateState>()(
         }),
       attachAudio: (song, mode) =>
         mode === "sample"
-          ? set({ audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60 })
+          ? set({ audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60, yue2Abc: "" })
           : set({
               audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
               styles: song.caption,
               lyrics: song.instrumental ? "" : song.lyrics,
               instrumental: song.instrumental,
+              yue2Abc: "",
             }),
       resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
@@ -155,6 +160,7 @@ export function isDirty(s: Fields) {
     s.audio !== null ||
     s.voiceId !== null ||
     s.reference !== null ||
+    s.yue2Abc !== "" ||
     optionsDirty(s)
   );
 }

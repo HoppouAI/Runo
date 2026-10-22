@@ -72,14 +72,83 @@ export const Yue2Transcription = z.object({
   duration_seconds: z.number().default(0),
   elapsed_seconds: z.number().default(0),
   stats: z.object({ melody_notes: z.number().default(0), vocal_notes: z.number().default(0), instrumental_notes: z.number().default(0), abc_measures: z.number().default(0) }).loose().prefault({}),
+  midis: z.record(z.string(), z.string()).default({}),
 });
 export type Yue2Transcription = z.infer<typeof Yue2Transcription>;
+
+export const yue2AbcMax = 60000;
+
+export const Yue2ScoreMode = z.enum(["melody", "full"]);
+export type Yue2ScoreMode = z.infer<typeof Yue2ScoreMode>;
+
+export const yue2ScoreModeInfo: Record<Yue2ScoreMode, { label: string; body: string }> = {
+  melody: { label: "Melody only", body: "Keeps the tune and lets YuE2 pick its own chords for the new style, what the YuE2 team recommends for covers" },
+  full: { label: "Melody and chords", body: "Keeps the original harmony too, sticks closer to the source but fits a new style less freely" },
+};
+
+export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "none"]);
+export type Yue2ScoreOrigin = z.infer<typeof Yue2ScoreOrigin>;
+
+export const Yue2PlanBody = z.object({
+  style: z.string().trim().min(1, "Add a style description first").max(2000),
+  lyrics: z.string().max(8000).default(""),
+  instrumental: z.boolean().default(false),
+  cot: z.enum(["full", "melody"]).default("full"),
+  seed: z.number().int().optional(),
+});
+export type Yue2PlanBody = z.infer<typeof Yue2PlanBody>;
+
+export const Yue2TranscribeBody = z.object({ mode: Yue2ScoreMode.default("melody"), force: z.boolean().default(false) });
+export type Yue2TranscribeBody = z.infer<typeof Yue2TranscribeBody>;
+
+export const Yue2TaskState = z.enum(["queued", "running", "done", "failed", "cancelled"]);
+export type Yue2TaskState = z.infer<typeof Yue2TaskState>;
+
+export const Yue2Task = z.object({
+  id: z.string(),
+  kind: z.enum(["plan", "transcribe"]),
+  state: Yue2TaskState,
+  detail: z.string().default(""),
+  abc: z.string().default(""),
+  error: z.string().default(""),
+  songId: z.string().nullable().default(null),
+  mode: Yue2ScoreMode.nullable().default(null),
+});
+export type Yue2Task = z.infer<typeof Yue2Task>;
+
+export const Yue2SourceScore = z.object({
+  songId: z.string(),
+  mode: Yue2ScoreMode,
+  abc: z.string(),
+  hasMidi: z.boolean(),
+  notes: z.number().int(),
+  measures: z.number().int(),
+  task: Yue2Task.nullable(),
+});
+export type Yue2SourceScore = z.infer<typeof Yue2SourceScore>;
+
+export const Yue2SongScore = z.object({ abc: z.string(), origin: Yue2ScoreOrigin, cot: z.string(), sourceId: z.string().nullable() });
+export type Yue2SongScore = z.infer<typeof Yue2SongScore>;
+
 
 export const Yue2JobStatus = z.object({
   id: z.string().default(""),
   kind: z.string().default(""),
   status: AceJobStatus,
-  progress: z.object({ stage: z.string().default(""), done: z.number().default(0), total: z.number().default(0) }).prefault({}),
+  progress: z
+    .object({
+      stage: z.string().default(""),
+      done: z.number().default(0),
+      total: z.number().default(0),
+      unit: z.string().default(""),
+      rate: z.number().default(0),
+      elapsed: z.number().default(0),
+      eta: z.number().optional(),
+    })
+    .prefault({}),
+  elapsed: z.number().default(0),
+  stages: z.array(z.object({ stage: z.string(), done: z.number().default(0), unit: z.string().default(""), seconds: z.number().default(0), rate: z.number().default(0) })).default([]),
+  abc: z.string().default(""),
   error: z.string().default(""),
 });
 export type Yue2JobStatus = z.infer<typeof Yue2JobStatus>;
