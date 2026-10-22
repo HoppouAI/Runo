@@ -48,6 +48,17 @@ export function useUpdateSettings() {
   });
 }
 
+export function useSiteIcon() {
+  const client = useQueryClient();
+  const done = (data: Settings) => {
+    client.setQueryData(settingsKeys.all, data);
+    void client.invalidateQueries({ queryKey: ["auth"] });
+  };
+  const upload = useMutation({ mutationFn: (file: File) => api.put<Settings>("/settings/site-icon", file), onSuccess: done });
+  const remove = useMutation({ mutationFn: () => api.del<Settings>("/settings/site-icon"), onSuccess: done });
+  return { upload, remove };
+}
+
 export function useStartPlan() {
   const client = useQueryClient();
   return useMutation({

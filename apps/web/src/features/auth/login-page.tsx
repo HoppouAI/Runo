@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api";
 import { useGuestKeyLogin } from "@/features/invites/use-invites";
 import { OpenSunoLogo } from "@/app/logo";
 import { UserAvatar } from "./user-avatar";
-import { useLogout } from "./use-auth";
+import { useAuth, useLogout } from "./use-auth";
 
 export function DiscordMark() {
   return (
@@ -18,17 +18,21 @@ export function DiscordMark() {
 }
 
 function useDisguise(name: string) {
+  const siteIcon = useAuth().data?.siteIcon ?? "";
   useEffect(() => {
     if (!name) return;
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    const before = { title: document.title, icon: icon?.href };
+    const before = { title: document.title, icon: icon?.getAttribute("href") };
     document.title = name;
-    if (icon) icon.href = letterIcon(name);
+    if (icon) {
+      icon.removeAttribute("type");
+      icon.href = siteIcon || letterIcon(name);
+    }
     return () => {
       document.title = before.title === name ? "OpenSuno" : before.title;
-      if (icon) icon.href = before.icon?.startsWith("data:") ? "/favicon.svg" : (before.icon ?? "/favicon.svg");
+      if (icon) icon.href = siteIcon || (before.icon?.startsWith("data:") ? "/favicon.svg" : (before.icon ?? "/favicon.svg"));
     };
-  }, [name]);
+  }, [name, siteIcon]);
 }
 
 export function Frame({ name, children }: { name: string; children: React.ReactNode }) {

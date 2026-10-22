@@ -4,6 +4,7 @@ import { maskedSecret, secretSettingKeys, SettingsPatch, type Settings } from "@
 import type { AppContext } from "../context";
 import { isStaff } from "../auth/scope";
 import { cleanEngineUrl } from "../engine/remote";
+import { clearSiteIcon, saveSiteIcon, siteIconMaxBytes } from "../site-icon";
 import { parseBody } from "./validate";
 
 function view(settings: Settings): Settings {
@@ -38,6 +39,23 @@ export function settingsRoutes(ctx: AppContext) {
     if (before.maintenance !== after.maintenance || before.maintenanceMessage !== after.maintenanceMessage) ctx.events.emit({ type: "maintenance", on: after.maintenance, message: after.maintenanceMessage });
     const yue2Changed = engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8;
     if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();
+    return c.json(view(ctx.settings.get()));
+  });
+
+  app.put("/site-icon", async (c) => {
+    if (!isStaff()) throw new HTTPException(403, { message: "Only staff can change the site icon" });
+    if (Number(c.req.header("content-length") ?? 0) > siteIconMaxBytes) throw new HTTPException(413, { message: "The icon has to be under 1 MB" });
+    try {
+      saveSiteIcon(ctx.settings, Buffer.from(await c.req.arrayBuffer()));
+    } catch (err) {
+      throw new HTTPException(400, { message: err instanceof Error ? err.message : "Could not save the icon" });
+    }
+    return c.json(view(ctx.settings.get()));
+  });
+
+  app.delete("/site-icon", (c) => {
+    if (!isStaff()) throw new HTTPException(403, { message: "Only staff can change the site icon" });
+    clearSiteIcon(ctx.settings);
     return c.json(view(ctx.settings.get()));
   });
 

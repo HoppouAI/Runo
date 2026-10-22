@@ -6,7 +6,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { HTTPException } from "hono/http-exception";
 import { getCookie } from "hono/cookie";
 import type { Context } from "hono";
-import { letterIcon } from "@opensuno/shared";
+import { letterIcon, siteIconHref } from "@opensuno/shared";
 import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";
@@ -15,6 +15,7 @@ import { authMiddleware, isRemote, sessionCookie, staffGuard } from "./auth/midd
 import { embedRoutes } from "./routes/embed";
 import { withInviteMeta, withShareMeta } from "./embed/meta";
 import { startOffloadServer } from "./offload/serve";
+import { siteIconFile } from "./site-icon";
 
 const ctx = createContext();
 const app = new Hono();
@@ -34,6 +35,14 @@ app.route("/api", apiRoutes(ctx));
 app.route("/media", mediaRoutes(ctx));
 app.route("/embed", embedRoutes(ctx));
 
+app.get("/site-icon", (c) => {
+  const file = siteIconFile(ctx.settings.server().siteIcon);
+  if (!file) return c.notFound();
+  const headers: Record<string, string> = { "content-type": file.type, "cache-control": c.req.query("v") ? "public, max-age=31536000, immutable" : "no-cache", "x-content-type-options": "nosniff" };
+  if (file.type === "image/svg+xml") headers["content-security-policy"] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
+  return c.body(new Uint8Array(readFileSync(file.path)), 200, headers);
+});
+
 if (existsSync(config.webDist)) {
   const indexPath = resolve(config.webDist, "index.html");
   let index = { mtime: 0, html: "" };
@@ -43,19 +52,23 @@ if (existsSync(config.webDist)) {
     return index.html;
   };
   const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  const withIcon = (html: string, href: string) => (href ? html.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${escapeHtml(href)}" />`) : html);
+  const siteHtml = () => withIcon(indexHtml(), siteIconHref(ctx.settings.server().siteIcon));
   const pageHtml = (c: Context) => {
-    const name = ctx.settings.server().loginName.trim();
-    const html = indexHtml();
+    const s = ctx.settings.server();
+    const name = s.loginName.trim();
+    const html = siteHtml();
     if (!name || ctx.auth.mode(isRemote((n) => c.req.header(n))) === "local") return html;
     const role = ctx.auth.fromToken(getCookie(c, sessionCookie))?.role;
     if (role === "staff" || role === "user") return html;
-    return html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(name)}</title>`).replace(/href="\/favicon\.svg"/, `href="${letterIcon(name)}"`);
+    const titled = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(name)}</title>`);
+    return s.siteIcon ? titled : withIcon(titled, letterIcon(name));
   };
   const page = (c: Context) => c.html(pageHtml(c));
   app.get("/", page);
   app.get("/index.html", page);
   app.use("/*", serveStatic({ root: config.webDist }));
-  app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c, indexHtml())));
+  app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c, siteHtml())));
   app.get("/invite/:code", (c) => c.html(withInviteMeta(ctx, c, pageHtml(c))));
   app.get("/*", page);
 }

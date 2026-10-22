@@ -10,10 +10,12 @@ const logo = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"
 export const wide = { width: 1200, height: 630 };
 export const square = { width: 640, height: 640 };
 
-export type Brand = { name: string; custom: boolean };
+export type Brand = { name: string; custom: boolean; icon: string };
 
 function brandRow(brand: Brand) {
-  const mark = brand.custom
+  const mark = brand.icon
+    ? img(brand.icon, { width: 34, height: 34, borderRadius: 9, objectFit: "cover" })
+    : brand.custom
     ? h("div", { width: 34, height: 34, borderRadius: 9, background: "#26262a", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 700 }, (brand.name.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase())
     : img(logo, { width: 34, height: 34, borderRadius: 9, border: "1px solid rgba(247,244,239,0.18)" });
   return h("div", { alignItems: "center" }, mark, h("div", { marginLeft: 12, fontSize: 24, fontWeight: 600, letterSpacing: 0.3, opacity: 0.8 }, brand.name));

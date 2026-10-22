@@ -4,6 +4,7 @@ import type { AppContext } from "../context";
 import { artColor } from "../audio/art";
 import { baseUrl } from "../routes/auth";
 import { findShare, sharedView } from "../routes/share";
+import { siteIconUri } from "../site-icon";
 import { avatarUri, cached, renderPng } from "./render";
 import { inviteCard, songCard, square, wide, type Brand, type InviteCard, type SongCard } from "./cards";
 
@@ -12,9 +13,10 @@ const version = (value: unknown) => createHash("sha1").update(JSON.stringify(val
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
 const pretty = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 
-export function brandOf(ctx: AppContext): Brand {
-  const name = ctx.settings.server().loginName.trim();
-  return { name: name || "OpenSuno", custom: !!name };
+export function brandOf(ctx: AppContext): Brand & { iconToken: string } {
+  const s = ctx.settings.server();
+  const name = s.loginName.trim();
+  return { name: name || "OpenSuno", custom: !!name, icon: siteIconUri(s.siteIcon), iconToken: s.siteIcon };
 }
 
 export function songEmbed(ctx: AppContext, token: string) {
@@ -24,8 +26,8 @@ export function songEmbed(ctx: AppContext, token: string) {
   const brand = brandOf(ctx);
   const stats = ([["Length", clock(view.duration)], ["Tempo", view.bpm ? `${view.bpm} BPM` : ""], ["Key", view.keyscale], ["Vocals", view.instrumental ? "None" : ""]] as [string, string][]).filter(([, v]) => v);
   const kicker = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
-  const card: Omit<SongCard, "avatar"> = { brand, title: view.title, by: view.owner.displayName, artSeed: view.artSeed, kicker, stats };
-  return { found, view, brand, stats, card, avatarUrl: view.owner.avatarUrl, color: artColor(view.artSeed), version: version([card, view.owner.avatarUrl]) };
+  const card: Omit<SongCard, "avatar"> = { brand: { name: brand.name, custom: brand.custom, icon: brand.icon }, title: view.title, by: view.owner.displayName, artSeed: view.artSeed, kicker, stats };
+  return { found, view, brand, stats, card, avatarUrl: view.owner.avatarUrl, color: artColor(view.artSeed), version: version([{ ...card, brand: { ...card.brand, icon: brand.iconToken } }, view.owner.avatarUrl]) };
 }
 
 export function songImage(embed: NonNullable<ReturnType<typeof songEmbed>>) {

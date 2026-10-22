@@ -27,9 +27,12 @@ export const AuthState = z.object({
   discordReady: z.boolean(),
   forcedLocal: z.boolean(),
   loginName: z.string().default(""),
+  siteIcon: z.string().default(""),
   quota: InviteQuota.nullable().default(null),
 });
 export type AuthState = z.infer<typeof AuthState>;
+
+export const siteIconHref = (token: string) => (token ? `/site-icon?v=${encodeURIComponent(token)}` : "");
 
 export function letterIcon(name: string) {
   const letter = (name.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
