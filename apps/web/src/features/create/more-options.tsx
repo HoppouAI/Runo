@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, keyRoots, maxModeFactor, tierInfo, type CoverV3Order, type SamplePlacement, type VocalGender } from "@opensuno/shared";
+import { bpmLimits, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
-import { LoraRows } from "@/features/loras/lora-rows";
-import { useSettings } from "@/features/setup/use-setup";
+import { LoraBlockedRow, LoraRows } from "@/features/loras/lora-rows";
+import { useModelEngine, useSettings } from "@/features/setup/use-setup";
 import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
@@ -34,6 +34,11 @@ const onOff = [
   { value: "on", label: "On" },
 ];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
+const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
+const renderOptions = [
+  { value: yue2Steps.fast, label: "Fast" },
+  { value: yue2Steps.quality, label: "Quality" },
+];
 
 function weirdnessLabel(v: number) {
   if (v < 20) return "Very predictable";
@@ -139,29 +144,33 @@ function ExcludeRow({ value, onChange }: { value: string; onChange: (v: string) 
 export function MoreOptionsCard() {
   const s = useCreateStore();
   const settings = useSettings().data;
+  const yue2 = useModelEngine() === "yue2";
   const collapsed = s.collapsed.more;
   const dirty = optionsDirty(s);
-  const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2");
+  const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2;
   const coverV2 = s.audio?.mode === "cover-v2";
-  const sampling = s.audio?.mode === "sample";
+  const sampling = s.audio?.mode === "sample" && !yue2;
   const sampleLoop = sampling && (s.audio?.placement ?? "loop") === "loop";
   const coverV3 = s.audio?.mode === "cover-v3";
-  const composes = (!s.audio || s.audio.mode === "sample");
-  const mashup = s.audio?.mode === "mashup";
-  const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup);
-  const showMeta = !s.audio;
+  const composes = (!s.audio || s.audio.mode === "sample") && !yue2;
+  const mashup = s.audio?.mode === "mashup" && !yue2;
+  const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup) && !yue2;
+  const showPlanning = yue2 && !s.audio;
+  const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
+  const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
+  const steps = s.yue2Steps ?? settings?.yue2.steps ?? yue2Steps.fast;
   const turbo = settings ? tierInfo[settings.modelTier] : null;
   const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Advanced is set to ${settings.advanced.steps}` : ""}`;
   const advanced = s.optionsView === "advanced";
-  const simpleRetention = coverV2;
+  const simpleRetention = coverV2 && !yue2;
   const hiddenChanges = !advanced && advancedDirty(s, simpleRetention);
   const sourceRows = showAudio || coverV3 || sampling;
 
   const feel = (
     <>
-      <SliderRow label="Weirdness" hint={"How adventurous the composer gets with structure and lyrics"} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
-      <SliderRow label="Style Influence" hint={coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
+      <SliderRow label="Weirdness" hint={yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : "How adventurous the composer gets with structure and lyrics"} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
+      <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
       {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
       {coverV3 && s.audio && <SliderRow label="Audio Influence" hint="How long the model keeps listening to the original while it writes. All the way up it hears it the whole time and follows its flow closest. Lower it lets go partway through, so it only borrows the start of the idea and makes more of its own song" value={s.audio.influence ?? 100} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, influence: v } })} thresholdLabel={audioLabel} defaultValue={100} />}
       {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
@@ -169,7 +178,7 @@ export function MoreOptionsCard() {
     </>
   );
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
-  const max = turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
+  const max = !yue2 && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
 
   return (
     <ResizableCard
@@ -220,11 +229,14 @@ export function MoreOptionsCard() {
           </Group>
           <Group title="Render">
             {max}
+            {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
+            {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
           </Group>
           <Group title="LoRA">
-            <LoraRows />
+            {yue2 && <LoraBlockedRow />}
+            {yue2 ? <p className="px-1 text-xs text-foreground-tertiary">YuE2 decides the length from the lyrics and has no LoRA or voice input. Pick an ACE-Step model for those.</p> : <LoraRows />}
           </Group>
         </div>
       )}

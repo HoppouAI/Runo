@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, type Song } from "@opensuno/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -32,6 +32,7 @@ export function songKnobs(song: Song): Knob[] {
     request = {};
   }
   const num = (key: string) => (typeof request[key] === "number" ? (request[key] as number) : null);
+  if (song.modelTier === "yue2") return yue2Knobs(song, request, num);
   const temp = num("lm_temperature");
   const cfg = num("lm_cfg_scale");
   const cover = num("audio_cover_strength");
@@ -70,6 +71,21 @@ function coverKnobs(request: Record<string, unknown>, num: (key: string) => numb
   if (pitch) knobs.push({ label: "Key", value: `${pitch > 0 ? "+" : ""}${pitch} semitones` });
   const tempo = num("tempo_scale");
   if (tempo) knobs.push({ label: "Tempo", value: `${Math.round(tempo * 100)}%`, dial: true });
+  return knobs;
+}
+
+function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: string) => number | null): Knob[] {
+  const knobs: Knob[] = [];
+  const sampling = request.semantic_sampling as { temperature?: unknown } | undefined;
+  const temp = typeof sampling?.temperature === "number" ? sampling.temperature : null;
+  const cfg = num("cfg_scale");
+  const cot = typeof request.cot === "string" && request.cot in yue2CotInfo ? yue2CotInfo[request.cot as Yue2Cot].label : "";
+  if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
+  if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6), dial: true });
+  if (cot) knobs.push({ label: "Planning", value: cot });
+  const steps = num("ode_steps");
+  if (steps) knobs.push({ label: "Render steps", value: String(steps) });
+  if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
   return knobs;
 }
 

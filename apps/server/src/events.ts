@@ -63,6 +63,7 @@ export class EventBus {
     const staff = user.role === "staff";
     switch (event.type) {
       case "engine":
+      case "yue2":
       case "maintenance":
         return event;
       case "download":

@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
+import { useModelEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
 import { mashupSong, useCreateStore } from "./create-store";
@@ -67,6 +68,20 @@ const hint: Record<Mode, string> = {
   replace: "",
 };
 
+const yue2Hint: Record<Mode, string> = {
+  cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
+  "cover-v2": "YuE2 cannot do Cover V2, pick an ACE-Step model or use Cover.",
+  "cover-v3": "YuE2 cannot do Cover V3, pick an ACE-Step model or use Cover.",
+  sample: "YuE2 cannot sample, pick an ACE-Step model.",
+  rerender: "YuE2 cannot render an ACE-Step composition, pick an ACE-Step model.",
+  mashup: "YuE2 cannot make mashups, pick an ACE-Step model.",
+  remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
+  extend: "YuE2 cannot extend, pick an ACE-Step model.",
+  prepend: "YuE2 cannot add an intro, pick an ACE-Step model.",
+  join: "YuE2 cannot join songs, pick an ACE-Step model.",
+  replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
+};
+
 const preparing: Partial<Record<Song["status"], string>> = {
   queued: "Waiting to import",
   planning: "Converting the audio",
@@ -74,8 +89,8 @@ const preparing: Partial<Record<Song["status"], string>> = {
   finishing: "Listening for style and lyrics",
 };
 
-export function sourceReady(song: Song | undefined) {
-  return !!song && song.status === "done" && song.hasLatent;
+export function sourceReady(song: Song | undefined, yue2 = false) {
+  return !!song && song.status === "done" && (yue2 || song.hasLatent);
 }
 
 function JoinRow({ first }: { first: Song | undefined }) {
@@ -157,12 +172,13 @@ function ReplaceZone({ mode }: { mode: AudioMode }) {
 export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
+  const yue2 = useModelEngine() === "yue2";
   const features = useEngineStatus().data?.features;
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;
   const detail = useSong(audio?.songId ?? null);
   const song = detail.data?.song;
-  const ready = sourceReady(song);
+  const ready = sourceReady(song, yue2);
   const peaks = useSongPeaks(audio?.songId ?? null, !!song && song.status === "done");
   const current = usePlayer((s) => s.queue[s.index]?.id === audio?.songId);
   const playing = usePlayer((s) => s.playing);
@@ -187,13 +203,15 @@ export function AudioCard() {
   const onRange = (start: number, end: number) => update({ rangeStart: start, rangeEnd: end });
   const failed = song?.status === "failed";
   const status = song ? preparing[song.status] : "";
-  const stale = !!song && song.status === "done" && !song.hasLatent;
+  const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
   const composed = !!song && !!songCodes(song.requestJson);
   const renderable = composed || !!song?.hasLatent;
-  const options = modeOptions.map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) ? { ...m, disabled: true, description: "Needs a newer engine build" } : m.value === "rerender" && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
+  const options = yue2
+    ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" }))
+    : modeOptions.map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) ? { ...m, disabled: true, description: "Needs a newer engine build" } : m.value === "rerender" && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
   const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake);
-  const note = ready ? (outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so it cannot be reused. Import the audio again." : "";
+  const note = ready ? (yue2 ? yue2Hint[mode] : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null });
 
   const onPlay = () => {
@@ -275,8 +293,8 @@ export function AudioCard() {
                   <TimePill label="Selection end" value={rangeEnd} onCommit={(v) => onRange(rangeStart, Math.min(duration, Math.max(v, rangeStart + 1)))} />
                 </div>
               )}
-              {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && <CoverGoalRow />}
-              {mode === "join" && <JoinRow first={song} />}
+              {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && !yue2 && <CoverGoalRow />}
+              {mode === "join" && !yue2 && <JoinRow first={song} />}
               {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
             </div>
           )}

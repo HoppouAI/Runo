@@ -119,7 +119,7 @@ export function songRoutes(ctx: AppContext) {
     const tier = source.modelTier ?? ctx.settings.get().modelTier;
     ctx.pipeline.enqueue({
       job: fullJob,
-      plan: { tier, kind: "stem", taskType: "extract", needsLm: false, clips: songs.length, base: {}, needsLyrics: false, title: source.title, caption: source.caption, lyrics: source.lyrics, instrumental: source.instrumental },
+      plan: { tier, engine: "ace", kind: "stem", taskType: "extract", needsLm: false, clips: songs.length, base: {}, yue2: null, needsLyrics: false, title: source.title, caption: source.caption, lyrics: source.lyrics, instrumental: source.instrumental },
       request,
       songIds: songs.map((s) => s.id),
       parts: null,

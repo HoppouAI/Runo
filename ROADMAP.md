@@ -130,8 +130,15 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [x] Browse tab: built in catalog of the community ACE-Step 1.5 LoRAs on HuggingFace (36 entries, 2B and XL filter, author's caption tag and strength, Download / Downloading / Installed per card), file links pick up the adapter_config.json next to the weights, ACE-Step 1.0 LoRAs get a 1.0 badge and are refused
 - [ ] LoRA training from a playlist
 
-## Phase 12: second engine (YuE2), removed
-- YuE2 support was taken out of main, the last version that has it is on the yue2-support branch
+## Phase 12: second engine (YuE2)
+- [x] `yue2-server` from YuE2-3B.cpp runs as a second supervised child (`bin/yue2`, `models/yue2`, port 8090, Vulkan or CPU), shared `EngineProcess` base class with the ACE supervisor, status card with Start/Stop/Restart and tagged lines in the engine log, one engine in video memory at a time (ACE jobs stop idle YuE2, YuE2 jobs stop ACE when Keep models loaded is on)
+- [x] YuE2 tier in the model picker (Q8_0 or BF16 picked with the shared quality chips, install detection on the four files, manual install instructions on the Models tab since nothing is hosted yet), text to music with progress from the job poll (score notes, performance seconds, render steps, decode tiles), Simple mode writes lyrics with the lyrics helper first, Weirdness and Style Influence mapped to semantic temperature and cfg
+- [x] covers through SheetSage2: transcribe the source melody to ABC (cached per song, shown as Scores on the Storage tab), melody only planning, new lyrics for parodies, source only needs its audio file, other audio modes, Voices and LoRAs are refused with a plain message
+- [x] finished songs get bpm, key and time signature from the score, the YuE2 latent is kept next to an ACE latent encoded right after the render so Remix, WAV and stems keep working, details panel shows planning, render steps and seed
+- [x] Advanced settings: planning mode, render quality (16 or 32 steps), compact memory (q8_0 kv cache)
+- [ ] score view and editing on the song page before a re-render
+- [ ] WAV download straight from the YuE2 latent when no ACE model is installed
+- [ ] hosted GGUFs and an in app download once the files are published
 
 ## Phase 13: cover studio
 - [x] Sound like pill next to Voice: the source itself (closer version) or any library song as a timbre reference (three 10 s slices) for covers, extends and edits, shared slot with Voice, listed in the details panel

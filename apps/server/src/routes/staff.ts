@@ -62,11 +62,13 @@ export function staffRoutes(ctx: AppContext) {
     const hours = Math.min(24 * 90, Math.max(1, Number(c.req.query("hours")) || 24));
     const since = new Date(Date.now() - hours * 3600_000).toISOString();
     const engine = ctx.engine.status();
+    const yue2 = ctx.yue2.status();
     const mem = process.memoryUsage();
     const body: ServerMonitor = {
       uptime: Math.round(process.uptime()),
       memory: { rss: mem.rss, heap: mem.heapUsed },
       engine: { state: engine.state, message: engine.message },
+      yue2: { state: yue2.state, message: yue2.message },
       window: { hours, ...ctx.incidents.jobCounts(since) },
       failures: ctx.incidents.failures(since),
       incidents: ctx.incidents.recent(100),

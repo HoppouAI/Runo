@@ -13,6 +13,7 @@ import { IncidentsRepo } from "./db/repos/incidents";
 import { EventBus } from "./events";
 import { EngineSupervisor } from "./engine/supervisor";
 import { LogRing } from "./engine/process";
+import { Yue2Supervisor } from "./engine/yue2/supervisor";
 import { Pipeline } from "./engine/pipeline";
 import { Ingest } from "./engine/ingest";
 import { Offload } from "./engine/offload";
@@ -39,6 +40,7 @@ export type AppContext = {
   voices: VoicesRepo;
   styles: StylesRepo;
   engine: EngineSupervisor;
+  yue2: Yue2Supervisor;
   progress: ProgressTracker;
   pipeline: Pipeline;
   ingest: Ingest;
@@ -68,11 +70,12 @@ export function createContext(): AppContext {
   const progress = new ProgressTracker(events);
   const ring = new LogRing();
   const engine = new EngineSupervisor(events, ring, settings, progress);
+  const yue2 = new Yue2Supervisor(events, ring, settings);
   engine.offload = new Offload(settings, engine, () => pipeline.emitQueueNow());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
   const eta = new QueueEta(db);
-  const pipeline: Pipeline = new Pipeline({ engine, events, songs, jobs, progress, settings, assist, eta, release: async () => {
+  const pipeline: Pipeline = new Pipeline({ engine, yue2, events, songs, jobs, progress, settings, assist, eta, release: async () => {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   } });
@@ -83,9 +86,10 @@ export function createContext(): AppContext {
   const auth = new AuthService(db, settings);
   const incidents = new IncidentsRepo(db);
   engine.onIncident = (kind, message, detail) => incidents.record("engine", kind, message, detail);
+  yue2.onIncident = (kind, message, detail) => incidents.record("yue2", kind, message, detail);
   pipeline.onFailed = (label, message) => incidents.record("engine", "job failed", `${label}: ${message}`, engine.tail());
   ingest.onFailed = (label, message) => incidents.record("server", "import failed", `${label}: ${message}`, engine.tail(40));
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, engine, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents };
+  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, engine, yue2, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents };
 }

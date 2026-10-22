@@ -46,7 +46,7 @@ function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index:
     artSeed: id,
     createdAt: nowIso(),
     deletedAt: null,
-    requestJson: JSON.stringify({ ...plan.base, ...plan.extras }),
+    requestJson: JSON.stringify({ ...(plan.yue2 ?? plan.base), ...plan.extras }),
     jobId,
   };
 }
@@ -58,15 +58,17 @@ export function createRoutes(ctx: AppContext) {
     const req = await parseBody(c, CreateRequest);
     checkQueueLimit(ctx);
     const settings = ctx.settings.get();
-    if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
-    if (ctx.engine.isRemote() && !ctx.engine.isReady()) {
+    const yue2 = tierInfo[req.modelTier ?? settings.modelTier].engine === "yue2";
+    if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
+    if (!yue2 && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
+    if (!yue2 && ctx.engine.isRemote() && !ctx.engine.isReady()) {
       const status = await ctx.engine.start();
       if (status.state !== "ready" && status.state !== "busy") return badRequest(status.message || "The engine server is not connected");
     }
-    if (req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
-    if (req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
-    if (req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
-    if (req.audio?.mode === "cover-v3" && req.audio.influence < 100 && !ctx.engine.features().remakeListen) return badRequest("Audio Influence on Cover V3 needs a newer engine build, put it back to 100 for now");
+    if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
+    if (!yue2 && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
+    if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
+    if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.influence < 100 && !ctx.engine.features().remakeListen) return badRequest("Audio Influence on Cover V3 needs a newer engine build, put it back to 100 for now");
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
     let partner: Song | null = null;
@@ -75,7 +77,9 @@ export function createRoutes(ctx: AppContext) {
     if (req.audio?.source.songId) {
       source = ctx.songs.get(req.audio.source.songId);
       if (!source || source.status !== "done") return badRequest("The source song is not ready");
-      if (req.audio.mode === "join") {
+      if (yue2) {
+        if (!hasSongAudio(source.id)) return badRequest("The source song has no audio file to transcribe");
+      } else if (req.audio.mode === "join") {
         partner = req.audio.joinSongId ? ctx.songs.get(req.audio.joinSongId) : null;
         if (!partner || partner.status !== "done") return badRequest("Pick a finished song to join on");
         if (!hasSongAudio(source.id) || !hasSongAudio(partner.id)) return badRequest("One of the songs has no audio file to join");
@@ -101,13 +105,13 @@ export function createRoutes(ctx: AppContext) {
         parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
       }
     }
-    if (req.voiceId) {
+    if (req.voiceId && !yue2) {
       const voice = ctx.voices.get(req.voiceId);
       const ref = voice ? await readVoiceRef(voice.id) : null;
       if (!voice || !ref) return badRequest("That voice no longer exists, pick another one");
       if (req.audio?.mode !== "remaster") parts = { ...(parts ?? {}), refLatents: ref };
     }
-    const referenceId = req.audio?.mode !== "remaster" ? req.referenceSongId : null;
+    const referenceId = !yue2 && req.audio?.mode !== "remaster" ? req.referenceSongId : null;
     if (referenceId) {
       const reference = ctx.songs.get(referenceId);
       const latent = reference?.status === "done" ? (reference.id === source?.id && parts?.srcLatents ? parts.srcLatents : await readLatent(reference.id)) : null;
@@ -115,7 +119,7 @@ export function createRoutes(ctx: AppContext) {
       parts = { ...(parts ?? {}), refLatents: buildTimbreReference(latent) };
     }
     let lora: LoraRef | null = null;
-    if (req.lora) {
+    if (req.lora && !yue2) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
       if (!ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
@@ -134,7 +138,7 @@ export function createRoutes(ctx: AppContext) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
     if (req.audio?.mode === "mashup" && parts?.srcLatents) plan = { ...plan, base: { ...plan.base, duration: latentDuration(parts.srcLatents.length) } };
-    plan = resolvePlanModels(ctx, plan, req.customModel);
+    if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan, req.customModel);
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);
     checkInviteQuota(ctx, plan.clips);

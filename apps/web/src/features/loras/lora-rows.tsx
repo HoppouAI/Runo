@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Blend, ChevronDown, X } from "lucide-react";
 import { Link } from "react-router";
-import { bakedLoraClash, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
+import { bakedLoraClash, loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
@@ -22,6 +22,22 @@ function strengthLabel(v: number) {
   return "Overdriven";
 }
 
+export function LoraBlockedRow() {
+  const lora = useCreateStore((s) => s.lora);
+  const set = useCreateStore((s) => s.set);
+  if (!lora) return null;
+  return (
+    <Row label="LoRA" hint="YuE2 does not use LoRAs, remove it or pick an ACE-Step model">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        <span className="truncate text-xs text-foreground-tertiary">{loraDisplayName(lora.id)}</span>
+        <Button variant="tertiary" size="icon-sm" aria-label="Remove LoRA" onClick={() => set({ lora: null })}>
+          <X size={16} strokeWidth={1.75} />
+        </Button>
+      </div>
+    </Row>
+  );
+}
+
 export function LoraRows() {
   const lora = useCreateStore((s) => s.lora);
   const set = useCreateStore((s) => s.set);
@@ -34,8 +50,8 @@ export function LoraRows() {
   const picked = lora ? (list.data?.loras ?? []).find((l) => l.id === lora.id) ?? null : null;
   const missing = !!lora && !!list.data && !picked;
   const old = picked?.family === "v1";
-  const wrong = !!picked && !old && picked.family !== "unknown" && picked.family !== family;
-  const familyName = loraFamilyLabels[family];
+  const wrong = !!picked && !old && picked.family !== "unknown" && family !== "none" && picked.family !== family;
+  const familyName = family === "none" ? "" : loraFamilyLabels[family];
 
   const choose = (l: Lora) => {
     set({ lora: { id: l.id, scale: lora?.scale ?? loraScaleDefault } });
@@ -101,7 +117,7 @@ export function LoraRows() {
             <DialogClose />
           </div>
         </div>
-        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family} baked={custom} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
+        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
       </DialogShell>
     </>
   );

@@ -1,0 +1,50 @@
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { ditFile, yue2Bytes, yue2Files, yue2Qualities, type ModelQuality } from "@opensuno/shared";
+import { paths } from "../config";
+
+const onWindows = process.platform === "win32";
+
+export function yue2Binary() {
+  return resolve(paths.yue2Engine, onWindows ? "yue2-server.exe" : "yue2-server");
+}
+
+export function yue2EngineInstalled() {
+  if (!existsSync(yue2Binary())) return false;
+  if (onWindows) return existsSync(resolve(paths.yue2Engine, "ggml.dll"));
+  return readdirSync(paths.yue2Engine).some((file) => file.startsWith("libggml"));
+}
+
+export function yue2ModelInstalled(name: string) {
+  const file = resolve(paths.yue2Models, `${name}.gguf`);
+  if (!existsSync(file)) return false;
+  const expected = yue2Bytes[name] ?? 0;
+  const size = statSync(file).size;
+  return expected > 0 ? size === expected : size > 0;
+}
+
+export function yue2InstalledQualities(): ModelQuality[] {
+  return yue2Qualities.filter((quality) => yue2ModelInstalled(ditFile("yue2", quality)));
+}
+
+export function yue2Installed() {
+  return {
+    engine: yue2EngineInstalled(),
+    lm: yue2InstalledQualities(),
+    vae: yue2ModelInstalled(yue2Files.vae),
+    transcriber: yue2ModelInstalled(yue2Files.transcriber),
+  };
+}
+
+export function yue2Ready() {
+  const installed = yue2Installed();
+  return installed.engine && installed.lm.length > 0 && installed.vae;
+}
+
+export function resolveYue2Model(quality: ModelQuality) {
+  const wanted = ditFile("yue2", quality);
+  if (yue2ModelInstalled(wanted)) return wanted;
+  const installed = yue2InstalledQualities();
+  const fallback = installed.includes("Q8_0") ? "Q8_0" : installed[0];
+  return fallback ? ditFile("yue2", fallback) : wanted;
+}

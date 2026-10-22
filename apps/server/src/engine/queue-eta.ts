@@ -42,11 +42,11 @@ function keys(phase: ProgressPhase, w: Workload) {
 }
 
 export function planWorkload(plan: Plan, extra: { vae: string; lm: string; sourceSeconds: number }): Workload {
-  const phases: ProgressPhase[] = plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"];
+  const phases: ProgressPhase[] = plan.engine === "yue2" ? (plan.kind === "cover" ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"]) : plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"];
   return {
     phases,
     kind: plan.kind,
-    model: String(plan.base.synth_model || plan.tier),
+    model: String(plan.base.synth_model || `${plan.engine}:${plan.tier}`),
     lm: String(plan.base.lm_model || plan.tier),
     vae: extra.vae || "default",
     analyzer: "",
