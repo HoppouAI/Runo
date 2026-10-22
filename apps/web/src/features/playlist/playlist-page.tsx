@@ -10,6 +10,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { SongRow } from "@/features/songs/song-row";
 import { PlaylistCover } from "@/features/library/library-playlists";
 import { useDeletePlaylist, usePatchPlaylist, usePlaylist, useRemoveFromPlaylist, useReorderPlaylist } from "@/features/library/use-playlists";
+import { usePageTitle } from "@/lib/use-page-title";
 
 function totalDuration(songs: Song[]) {
   const secs = songs.reduce((sum, s) => sum + s.duration, 0);
@@ -31,6 +32,7 @@ export function PlaylistPage() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [reordering, setReordering] = useState(false);
+  usePageTitle(detail.data?.playlist.name ?? "Playlist");
 
   if (detail.isPending) return <div className="flex h-full flex-col rounded-xl bg-background-secondary" />;
   if (detail.isError || !detail.data) return <EmptyState title="Playlist not found" body="It may have been deleted." action={<Link to="/library/playlists">Back to playlists</Link>} />;

@@ -12,6 +12,7 @@ import { ChipRow } from "@/features/create/text-cards";
 import { useReviseSession, useRevise } from "@/features/score/use-score";
 import { ProposalCard } from "./proposal-card";
 import { VersionList } from "./version-list";
+import { usePageTitle } from "@/lib/use-page-title";
 
 type Pane = "versions" | "edits";
 
@@ -34,6 +35,7 @@ export function RevisePage() {
   const data = session.data;
   const versions = useMemo(() => data?.versions ?? [], [data]);
   const revisions = useMemo(() => data?.revisions ?? [], [data]);
+  usePageTitle(versions[0] ? `Revise ${versions[0].song.title}` : "Revise");
   const latest = [...versions].reverse().find((v) => v.song.status === "done")?.song.id ?? versions[0]?.song.id ?? "";
   const base = versions.find((v) => v.song.id === (baseId || latest))?.song ?? null;
 

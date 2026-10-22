@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/toaster";
 import { formatBytes, formatRelative } from "@/lib/format";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useImpersonate, useMe, useSetRole, useUserStats } from "@/features/auth/use-auth";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const roleOptions: { value: UserRole; label: string }[] = [
   { value: "staff", label: "Staff" },
@@ -181,6 +182,7 @@ export function StaffPage() {
   const active: StaffTab = known ? (params.tab as StaffTab) : "people";
   const jobs = useStaffJobs();
   const busy = jobs.data?.active.length ?? 0;
+  usePageTitle("Staff");
 
   useEffect(() => {
     if (params.tab && !known) void navigate("/staff", { replace: true });

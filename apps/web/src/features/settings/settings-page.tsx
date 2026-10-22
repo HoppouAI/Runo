@@ -16,6 +16,7 @@ import { GeneralTab } from "./general-tab";
 import { IntegrationsTab } from "./integrations-tab";
 import { ModelsTab } from "./models-tab";
 import { StorageTab } from "./storage-tab";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const allTabs = [
   { value: "general", label: "General", staff: false },
@@ -41,6 +42,7 @@ export function SettingsPage() {
 
   const isKnownTab = tabs.some((t) => t.value === params.tab);
   const activeTab: SettingsTab = isKnownTab ? (params.tab as SettingsTab) : "general";
+  usePageTitle("Settings");
 
   useEffect(() => {
     if (params.tab && !isKnownTab) {

@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { DiscordMark, Frame } from "@/features/auth/login-page";
 import { useAuth } from "@/features/auth/use-auth";
 import { useInvitePreview, useJoinAsGuest, useJoinWithDiscord } from "./use-invites";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback);
 
@@ -22,6 +23,7 @@ export function InvitePage() {
   const discord = useJoinWithDiscord();
   const name = preview.data?.loginName || auth?.loginName || "";
   const signedIn = auth?.mode === "discord" && auth.user && auth.user.role !== "pending";
+  usePageTitle("You're invited");
 
   const body = (() => {
     if (key) return <SavedKey value={key} />;

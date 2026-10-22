@@ -5,6 +5,7 @@ import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { GuideNav } from "./guide-nav";
 import { guidePages, guidePath, type GuidePage, type GuideTab } from "./guide-pages";
+import { usePageTitle } from "@/lib/use-page-title";
 
 type TocItem = { id: string; title: string };
 
@@ -15,6 +16,7 @@ export function GuidePage() {
   const known = guidePages.some((p) => p.value === params.tab);
   const index = known ? guidePages.findIndex((p) => p.value === params.tab) : 0;
   const page = guidePages[index]!;
+  usePageTitle(index === 0 ? "Guide" : `${page.label} · Guide`);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const shown = useRef<GuideTab | null>(null);

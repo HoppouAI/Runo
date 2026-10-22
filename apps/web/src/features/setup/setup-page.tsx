@@ -9,6 +9,7 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { backendOptions, ChoiceCard, lmOptions, QualityChips, TierCards } from "./choices";
 import { DownloadList } from "./download-list";
 import { useCancelDownloads, useFinishSetup, useSetupState, useSettings, useStartPlan } from "./use-setup";
+import { usePageTitle } from "@/lib/use-page-title";
 
 type Step = "backend" | "models" | "download" | "done";
 
@@ -27,6 +28,7 @@ export function SetupPage() {
   const startPlan = useStartPlan();
   const cancel = useCancelDownloads();
   const finish = useFinishSetup();
+  usePageTitle("Setup");
   const [step, setStep] = useState<Step>("backend");
   const [backend, setBackend] = useState<GpuBackend>("auto");
   const [tiers, setTiers] = useState<ModelTier[]>(["fast"]);
