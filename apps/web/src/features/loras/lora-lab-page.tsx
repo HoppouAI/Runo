@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { LoraBrowser } from "./lora-browser";
 import { MergePanel } from "./merge-panel";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const tabs = [
   { value: "manage", label: "Manage" },
@@ -15,6 +16,7 @@ export function LoraLabPage() {
   const navigate = useNavigate();
   const tab: Tab = tabs.some((t) => t.value === params.tab) ? (params.tab as Tab) : "manage";
   const go = (next: string) => navigate(next === "manage" ? "/lora-lab" : `/lora-lab/${next}`);
+  usePageTitle("LoRA Lab");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

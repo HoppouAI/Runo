@@ -9,6 +9,7 @@ import { useMaintenance } from "@/features/maintenance/use-maintenance";
 import { CreateForm } from "./create-form";
 import { useCreateStore } from "./create-store";
 import { SongsPanel } from "./songs-panel";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const views = [
   { value: "form" as const, label: "Create" },
@@ -29,6 +30,7 @@ function GatedForm() {
 
 export function CreatePage() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
+  usePageTitle("Create");
   const width = useUi((s) => s.createFormWidth);
   const setWidth = useUi((s) => s.setCreateFormWidth);
   const view = useUi((s) => s.createView);

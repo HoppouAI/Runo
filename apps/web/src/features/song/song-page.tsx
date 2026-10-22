@@ -14,6 +14,7 @@ import { StemsList, stemsOf } from "@/features/stems/stems-list";
 import { SongMeta } from "./song-meta";
 import { SyncedLyrics } from "./synced-lyrics";
 import { guardedAttach } from "@/features/create/overwrite-guard";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const kindLabel: Partial<Record<Song["kind"], string>> = { cover: "Cover of", remaster: "Remaster of", extend: "Extension of", replace: "Edit of", edit: "Edit of", stem: "Stem of", layer: "Layered on", sample: "Samples" };
 
@@ -29,6 +30,7 @@ export function SongPage() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [tab, setTab] = useState<"lyrics" | "details">("lyrics");
+  usePageTitle(detail.data?.song.title ?? (detail.isPending ? "" : "Song not found"));
 
   if (detail.isPending) return <div className="h-full rounded-xl bg-background-secondary" />;
   if (detail.isError || !detail.data) return <EmptyState title="Song not found" body="It may have been deleted." action={<Link to="/library">Back to library</Link>} />;

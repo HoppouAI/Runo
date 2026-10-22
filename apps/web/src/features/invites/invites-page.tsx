@@ -14,6 +14,7 @@ import { useAuth } from "@/features/auth/use-auth";
 import { useSettings } from "@/features/setup/use-setup";
 import { NumberSetting } from "@/features/settings/setting-input";
 import { formatInviteCode, useCreateInvite, useInvites, useInviteUrl, usePatchInvite } from "./use-invites";
+import { usePageTitle } from "@/lib/use-page-title";
 
 const fail = (fallback: string) => (err: unknown) => toast.error(err instanceof ApiError ? err.message : fallback);
 
@@ -27,6 +28,7 @@ export function InvitesPage() {
   const cap = staff ? inviteLimits.songs : (settings?.inviteSongCap ?? 0);
   const blocked = !staff && (!!me?.inviteId || cap <= 0);
   const needsLogin = settings ? !settings.loginRequired : false;
+  usePageTitle("Invites");
 
   return (
     <Panel className="h-full overflow-y-auto">

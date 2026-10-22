@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { SharedSong } from "@opensuno/shared";
 import { Download, Headphones, Link2, Pause, Play, Wand2 } from "lucide-react";
@@ -15,14 +15,12 @@ import { guardedAttach } from "@/features/create/overwrite-guard";
 import { useRemixShared, useSharedSong } from "./use-share";
 import { SharePlayerBar, useShareAudio } from "./share-player";
 import { ShareLyrics } from "./share-lyrics";
+import { usePageTitle } from "@/lib/use-page-title";
 
 export function SharePage() {
   const { token = "" } = useParams<{ token: string }>();
   const shared = useSharedSong(token);
-
-  useEffect(() => {
-    if (shared.data) document.title = `${shared.data.title} | OpenSuno`;
-  }, [shared.data]);
+  usePageTitle(shared.data?.title);
 
   return (
     <div className="h-dvh overflow-y-auto bg-background-primary text-foreground-primary">
