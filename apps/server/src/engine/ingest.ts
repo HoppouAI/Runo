@@ -301,7 +301,8 @@ export class Ingest {
 
   private async understand(songId: string, latent: Buffer, jobId: string) {
     const listen = async (client: AceClient) => {
-      const id = await client.submitUnderstand({ srcLatents: latent });
+      const lm = client === this.engine.client ? this.engine.customLm() : null;
+      const id = await client.submitUnderstand({ srcLatents: latent }, lm ? { lm_model: lm } : {});
       const status = await client.wait(id, { onProgress: (s) => this.progress.engine(jobId, s) });
       if (status !== "done") throw new Error("The engine could not listen to the song");
       const parts = await client.resultParts(id);

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { Hono } from "hono";
 import { config } from "../config";
 import type { AppContext } from "../context";
-import { findCustomModel, listCustomModels } from "../setup/custom-models";
+import { findCustomModel, listCustomLms, listCustomModels } from "../setup/custom-models";
 import { badRequest, notFound } from "./validate";
 
 export function customModelRoutes(ctx: AppContext) {
@@ -27,5 +27,11 @@ export function customModelRoutes(ctx: AppContext) {
     return c.json(listCustomModels(names()));
   });
 
+  return app;
+}
+
+export function customLmRoutes(ctx: AppContext) {
+  const app = new Hono();
+  app.get("/", (c) => c.json(listCustomLms(ctx.engine.isRemote() ? ctx.engine.status().models.lm : null)));
   return app;
 }

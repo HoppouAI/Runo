@@ -5,6 +5,7 @@ import { SwitchRow } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
+import { useCustomLms } from "@/features/create/use-custom-models";
 import { lmOptions, QualityChips } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
@@ -21,6 +22,8 @@ export function ModelsTab({ settings, update, pending }: Props) {
   const megaReady = engine?.megaReady ?? false;
   const downloadModels = useDownloadModels();
   const cancelDownloads = useCancelDownloads();
+  const customLms = useCustomLms().data ?? [];
+  const activeLm = customLms.find((m) => m.file === settings.customLm) ?? null;
 
   const installedQualities = setup.data?.installedQualities ?? {};
   const qualityOptions = setup.data?.qualityOptions;
@@ -59,7 +62,7 @@ export function ModelsTab({ settings, update, pending }: Props) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ modelTier: d.modelTier, lmSize: d.lmSize, modelQuality: d.modelQuality, lmQuality: d.lmQuality, vaeModel: d.vaeModel });
+    update({ modelTier: d.modelTier, lmSize: d.lmSize, modelQuality: d.modelQuality, lmQuality: d.lmQuality, customLm: d.customLm, vaeModel: d.vaeModel });
     toast.success("Reset models to default");
   };
 
@@ -141,10 +144,10 @@ export function ModelsTab({ settings, update, pending }: Props) {
                 title={lm.label}
                 blurb={lm.body}
                 meta={`${lmGb(lm.value) ?? lm.sizeGb} GB at ${quality}`}
-                selected={settings.lmSize === lm.value}
+                selected={!activeLm && settings.lmSize === lm.value}
                 installed={have.includes(quality)}
                 otherInstalled={have.filter((q) => q !== quality)}
-                onClick={() => update({ lmSize: lm.value })}
+                onClick={() => update({ lmSize: lm.value, customLm: "" })}
                 onDownload={() => handleDownloadLm(lm.value)}
                 download={download}
               />
@@ -152,29 +155,42 @@ export function ModelsTab({ settings, update, pending }: Props) {
           })}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
-            <p className="text-xs text-foreground-tertiary">Same idea as the sound model. The small composers only come in Q8_0 and BF16.</p>
+        {customLms.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-sm font-medium text-foreground-primary">Custom composers</h3>
+              <p className="text-xs text-foreground-tertiary">Fine tuned composers found in the models folder. Picking one replaces the composer above for every song, lyric idea and upload.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {customLms.map((m) => (
+                <ModelCard
+                  key={m.file}
+                  title={m.name}
+                  blurb={`Built on the ${m.size} composer`}
+                  meta={m.bytes ? `${formatBytes(m.bytes)} at ${m.quality}` : m.quality}
+                  selected={activeLm?.file === m.file}
+                  installed
+                  onClick={() => update({ customLm: m.file, lmSize: m.size })}
+                />
+              ))}
+            </div>
           </div>
-          <QualityChips value={lmQuality} onChange={(v) => update({ lmQuality: v })} options={lmQualities[settings.lmSize]} />
-        </div>
+        )}
+
+        {!activeLm && (
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
+              <p className="text-xs text-foreground-tertiary">Same idea as the sound model. The small composers only come in Q8_0 and BF16.</p>
+            </div>
+            <QualityChips value={lmQuality} onChange={(v) => update({ lmQuality: v })} options={lmQualities[settings.lmSize]} />
+          </div>
+        )}
       </section>
 
       <VaeSection settings={settings} update={update} />
 
       <Yue2Models settings={settings} update={update} />
-      <section className="flex flex-col gap-1">
-        <h2 className="text-base font-medium text-foreground-primary">Stem separation</h2>
-        <SwitchRow
-          title="Mega split"
-          body={megaReady ? "Adds a Mega split tab to Extract Stems that pulls up to 53 instruments out of a song with the MVSep Mega model. It is slow and wants a big graphics card, about as long as the song on a 12 GB card." : "Needs bs-roformer-mega53-mvsep-F16.gguf in the models folder. Without it the tab says the model is missing."}
-          label="Mega split"
-          checked={settings.megaStems}
-          onChange={(megaStems) => update({ megaStems })}
-        />
-      </section>
-
       <section className="flex flex-col gap-1">
         <h2 className="text-base font-medium text-foreground-primary">Stem separation</h2>
         <SwitchRow

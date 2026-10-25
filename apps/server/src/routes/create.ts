@@ -174,8 +174,9 @@ function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
   const custom = findCustomModel(pick ?? ctx.settings.get().customModel, ctx.engine.remoteModels());
   const useCustom = !!custom && custom.tier === plan.tier;
   const synth = useCustom ? custom.file : ctx.engine.resolveModel(String(plan.base.synth_model));
-  const lm = ctx.engine.resolveModel(String(plan.base.lm_model));
-  if ((!useCustom && synth !== plan.base.synth_model) || (plan.needsLm && lm !== plan.base.lm_model)) {
+  const customLm = ctx.engine.customLm();
+  const lm = customLm ?? ctx.engine.resolveModel(String(plan.base.lm_model));
+  if ((!useCustom && synth !== plan.base.synth_model) || (plan.needsLm && !customLm && lm !== plan.base.lm_model)) {
     ctx.events.toast("info", remote ? "The engine server does not have the selected model quality, using what it has instead" : "The selected model quality is not downloaded, using the installed one instead");
   }
   if (!ctx.engine.hasModel(synth)) badRequest(`The engine server does not have the ${tierInfo[plan.tier].label} model, pick another one`);
