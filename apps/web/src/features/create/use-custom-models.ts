@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CustomModel } from "@opensuno/shared";
+import type { CustomLm, CustomModel } from "@opensuno/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 import { useEngineStatus } from "@/features/engine/use-engine";
@@ -11,6 +11,12 @@ export function useCustomModels() {
   const engine = useEngineStatus();
   const dits = engine.data?.models.dit.join("|") ?? "";
   return useQuery({ queryKey: [...customModelKeys.all, dits], queryFn: () => api.get<CustomModel[]>("/custom-models"), staleTime: 30000 });
+}
+
+export function useCustomLms() {
+  const engine = useEngineStatus();
+  const lms = engine.data?.models.lm.join("|") ?? "";
+  return useQuery({ queryKey: ["custom-lms", lms], queryFn: () => api.get<CustomLm[]>("/custom-lms"), staleTime: 30000 });
 }
 
 export function useActiveCustomModel() {

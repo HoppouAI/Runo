@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aceTiers, ModelQuality, ModelTier, tierInfo, type TierInfo } from "./engine";
+import { aceTiers, LmSize, ModelQuality, ModelTier, tierInfo, type TierInfo } from "./engine";
 
 export const CustomModel = z.object({
   file: z.string(),
@@ -31,6 +31,23 @@ export function tierFor(tier: ModelTier, customFile: string | null | undefined):
   const custom = customFile ? parseCustomModel(customFile) : null;
   const turboMerge = !!info.merge || (!!custom && custom.tier === tier && custom.turbo);
   return turboMerge ? { ...info, turbo: true, steps: turboMergeSteps, turboMerge } : { ...info, turboMerge };
+}
+
+export const CustomLm = z.object({
+  file: z.string(),
+  name: z.string(),
+  size: LmSize,
+  quality: ModelQuality,
+  bytes: z.number(),
+});
+export type CustomLm = z.infer<typeof CustomLm>;
+
+export const customLmPattern = /^acestep-5Hz-lm-(0\.6B|1\.7B|4B)[-+](.+)-(Q4_K_M|Q5_K_M|Q6_K|Q8_0|BF16)\.gguf$/;
+
+export function parseCustomLm(file: string) {
+  const m = file.match(customLmPattern);
+  if (!m) return null;
+  return { size: m[1] as LmSize, stem: m[2]!, quality: m[3] as ModelQuality };
 }
 
 export const loraStem = (id: string) => id.replace(/\.safetensors$/i, "");

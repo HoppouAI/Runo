@@ -1,10 +1,11 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@opensuno/shared";
+import { lmFileFor, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@opensuno/shared";
 import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
 import { coreModelsInstalled, engineBinary, engineInstalled, installedLmSizes, installedTiers, pickModelFile, resolveInstalledModel } from "../setup/manifest";
+import { findCustomLm } from "../setup/custom-models";
 import { yue2Ready } from "../setup/yue2-manifest";
 import { AceClient } from "./client";
 import { missingSepModels } from "./separate";
@@ -75,6 +76,15 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     const picked = pickModelFile([...this.models.dit, ...this.models.lm], file);
     if (this.models.lm.includes(picked) || !file.startsWith("acestep-5Hz-lm-")) return picked;
     return this.models.lm[0] ?? picked;
+  }
+
+  customLm() {
+    return findCustomLm(this.settings.server().customLm, this.isRemote() ? this.models.lm : null)?.file ?? null;
+  }
+
+  lmModel() {
+    const s = this.settings.get();
+    return this.customLm() ?? this.resolveModel(`${lmFileFor(s.lmSize, s.lmQuality)}.gguf`);
   }
 
   hasModel(file: string) {
