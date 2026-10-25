@@ -7,7 +7,7 @@ export function prettyModelName(stem: string) {
   return stem
     .split(/[_\s-]+/)
     .filter(Boolean)
-    .map((w) => (/^v\d/i.test(w) ? w.toLowerCase() : w[0]!.toUpperCase() + w.slice(1)))
+    .map((w) => (/^v\d/i.test(w) ? w : w[0]!.toUpperCase() + w.slice(1)))
     .join(" ");
 }
 
