@@ -184,5 +184,6 @@ function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
   if (useCustom && plan.base.adapter && bakedLoraClash(String(plan.base.adapter), custom)) {
     badRequest(`${custom.name} already has that LoRA baked in, remove the LoRA or switch to the plain ${tierInfo[custom.tier].label} model`);
   }
-  return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm } };
+  const lmCfg = customLm && plan.needsLm ? { lm_cfg_scale: 1 } : {};
+  return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm, ...lmCfg } };
 }
