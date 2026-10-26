@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { aceTiers, LmSize, ModelQuality, ModelTier, tierInfo, type TierInfo } from "./engine";
+import type { PickerModel } from "./settings";
 
 export const CustomModel = z.object({
   file: z.string(),
@@ -54,4 +55,19 @@ export const loraStem = (id: string) => id.replace(/\.safetensors$/i, "");
 
 export function bakedLoraClash(loraId: string | null | undefined, model: CustomModel | null | undefined) {
   return !!loraId && !!model && loraStem(loraId) === model.lora;
+}
+
+export const pickerTierKey = (tier: ModelTier) => `tier:${tier}`;
+export const pickerCustomKey = (file: string) => `custom:${file}`;
+
+export function customModelBlurb(m: CustomModel) {
+  return `Built on ${tierInfo[m.tier].label}, ${m.quality}${tierFor(m.tier, m.file).turboMerge ? `, ${turboMergeSteps} steps` : ""}`;
+}
+
+export function pickerShown(models: Record<string, PickerModel>, key: string) {
+  return !models[key]?.off;
+}
+
+export function pickerBlurb(models: Record<string, PickerModel>, key: string, fallback: string) {
+  return models[key]?.blurb.trim() || fallback;
 }

@@ -46,6 +46,12 @@ export type ModelMemory = z.infer<typeof ModelMemory>;
 export const EngineMode = z.enum(["local", "remote"]);
 export type EngineMode = z.infer<typeof EngineMode>;
 
+export const PickerModel = z.object({
+  off: z.boolean().default(false),
+  blurb: z.string().max(200).default(""),
+});
+export type PickerModel = z.infer<typeof PickerModel>;
+
 export const UploadAnalysis = z.enum(["ask", "full", "skip"]);
 export type UploadAnalysis = z.infer<typeof UploadAnalysis>;
 
@@ -110,6 +116,7 @@ export const Settings = z.object({
   assistQuality: z.string().max(16).default(""),
   fastStudio: z.boolean().default(false),
   megaStems: z.boolean().default(false),
+  pickerModels: z.record(z.string().max(300), PickerModel).default({}),
   advanced: AdvancedOverrides.prefault({}),
   yue2: Yue2Settings.prefault({}),
 });
@@ -176,6 +183,7 @@ export const SettingsPatch = z.object({
   assistQuality: z.string().max(16),
   fastStudio: z.boolean(),
   megaStems: z.boolean(),
+  pickerModels: z.record(z.string().max(300), z.object({ off: z.boolean(), blurb: z.string().max(200) })),
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),
