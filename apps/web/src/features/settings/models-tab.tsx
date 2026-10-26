@@ -9,6 +9,7 @@ import { useCustomLms } from "@/features/create/use-custom-models";
 import { lmOptions, QualityChips } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
+import { PickerSection } from "./picker-section";
 import { ResetButton } from "./reset-button";
 import { VaeSection } from "./vae-section";
 import { Yue2Models } from "./yue2-models";
@@ -123,6 +124,8 @@ export function ModelsTab({ settings, update, pending }: Props) {
           <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[aceTier]} />
         </div>
       </section>
+
+      <PickerSection settings={settings} update={update} />
 
       <section className="flex flex-col gap-4">
         <header className="flex flex-col gap-1">
