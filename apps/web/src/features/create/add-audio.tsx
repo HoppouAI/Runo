@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Mic, Mic2, Plus, Search, SquarePlay, Upload } from "lucide-react";
+import { ChevronDown, Mic, Mic2, Plus, Search, SquarePlay, Upload } from "lucide-react";
 import type { Song } from "@runo/shared";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
+import { cn } from "@/lib/cn";
 import { useCreateStore } from "./create-store";
 import { LibraryPicker } from "./library-picker";
 import { RecordDialog } from "./record-dialog";
@@ -52,10 +53,9 @@ export function AddAudioRow() {
     <>
       <div className="grid h-14 w-full grid-cols-2 gap-px overflow-hidden rounded-full">
         <Menu
-          align="start"
-          arrow={false}
-          popupClassName="min-w-0 rounded-[10px] border-0 bg-background-tertiary p-0 shadow-[0_3px_5px_rgba(0,0,0,0.3)]"
-          itemClassName="h-10 gap-2 rounded-none px-4 py-2 text-[15px] font-medium first:rounded-t-[10px] last:rounded-b-[10px]"
+          align="center"
+          popupClassName="min-w-40 p-1"
+          itemClassName="h-10 gap-2 rounded-lg px-3 py-2 text-[15px] font-medium"
           items={[
             { label: "Browse", icon: <Search />, onClick: () => setBrowse(true) },
             { label: "Upload", icon: <Upload />, onClick: () => fileInput.current?.click() },
@@ -63,8 +63,11 @@ export function AddAudioRow() {
             { label: "YouTube", icon: <SquarePlay />, onClick: () => requestAnimationFrame(() => setYoutube(true)) },
           ]}
           trigger={
-            <button ref={audioButton} type="button" className={segment} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>
-              <Plus size={16} strokeWidth={2} />
+            <button ref={audioButton} type="button" className={cn(segment, "group")} aria-label="Add audio - Browse, upload, or record audio" disabled={progress !== null}>
+              <span className="relative size-4">
+                <Plus size={16} strokeWidth={2} className="absolute inset-0 transition duration-200 group-data-popup-open:rotate-90 group-data-popup-open:opacity-0" />
+                <ChevronDown size={16} strokeWidth={2} className="absolute inset-0 -rotate-90 opacity-0 transition duration-200 group-data-popup-open:rotate-180 group-data-popup-open:opacity-100" />
+              </span>
               {progress === null ? "Audio" : transferText(progress)}
             </button>
           }
