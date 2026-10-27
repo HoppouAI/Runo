@@ -33,7 +33,7 @@ export function CoversSection() {
           head={["Mode", "What it does", "Length", "Uses"]}
           rows={[
             ["Cover", "Keeps the song's structure, melody and rhythm, rebuilds everything else from your Styles and Lyrics.", "Same as source", "Genre swaps, new lyrics on a known tune, reinterpretations."],
-            ["Cover V2", "Edits the original recording toward your Styles and Lyrics instead of rebuilding it, so the melody, vocal line and timing stay put. Style Influence sets how hard it pushes, Source Retention on Auto keeps the melody and vocal line, lower lets the edit change more, Audio Influence and Fine Detail do not apply.", "Same as source", "Parodies and remixes where the tune has to stay exact but the sound and words change."],
+            ["Cover V2", "Edits the original recording toward your Styles and Lyrics instead of rebuilding it, so the melody, vocal line and timing stay put. Style Influence sets how hard it pushes, Source Retention on Auto keeps the melody and vocal line, lower lets the edit change more. Guidance and Style Boost under More Options pull in more of your styles, Audio Influence and Fine Detail do not apply.", "Same as source", "Parodies and remixes where the tune has to stay exact but the sound and words change."],
             ["Cover V3", "Plays the whole original to the model as a reference, then has it write and sing a brand new take next to it. The melody, flow and vocal delivery carry over, but nothing is locked to the original's timing, so new lyrics with a different syllable count still land cleanly and it sounds as bright as a fresh song. On Auto, every take gets its own length around the original's, scaled to your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length under Duration to lock it, and give it more if it starts singing too soon. Audio Influence sets how long the model keeps listening to the original: all the way up it hears it the whole time, lower it lets go partway and makes more of its own song. New Song Goes under More Options picks whether the model writes it as if it comes after the original (the default) or before it, the same trick as Add Intro. Try both. It follows the original about half the time, so make a few.", "Up to you", "Parodies with rewritten lyrics, full genre swaps that should still sound like the same song."],
             ["Remaster", "Same song, cleaner render. Feeds the untouched source detail to the model and uses the source as its own timbre reference.", "Same as source", "Fixing a rough take, upgrading an old generation to a better model."],
             ["Extend", "Continues the song after its end. Drag the marker on the waveform to choose how much to add, 10 seconds to 5 minutes.", "Source plus the extension", "Songs that stopped early, adding an outro or another verse."],
@@ -92,12 +92,20 @@ export function CoversSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear in More Options. Source Retention and Tempo join the sliders at the top, Key and Fine Detail sit below with the other switches. All of them are Auto or off until you touch them, and Reset All puts them back.">
+      <GuideSection title="Cover controls" body="With Cover picked on an ACE-Step model, four more rows appear in More Options. Source Retention and Tempo join the sliders at the top, Key and Fine Detail sit below with the other switches. Cover V2 adds Guidance and Style Boost under Source Retention. All of them are Auto or off until you touch them, and Reset All puts them back.">
         <Terms
           rows={[
             {
               term: <Ui>Source Retention</Ui>,
               body: "Takes over the take blend half of Audio Influence. All the way left is Auto, which follows the slider above and shows the value it lands on when you hover. It keeps the original take as a whole: tune, sound and words. Keep it at 10 to 20 for new lyrics or a new singer and let Audio Influence carry the structure. Raise it only when the result must stay very close to the recording, above 50 the original words and voice come back.",
+            },
+            {
+              term: <Ui>Guidance</Ui>,
+              body: "Cover V2 only. Pushes the edit harder toward your styles. 1.5 brings in a bit more of the new instruments while the melody holds, 2 and up can bend the melody and timing, and 3 sounds about the same as 2 on the HoppouAI models. All the way left is Off, how Cover V2 always worked. Adds a little render time.",
+            },
+            {
+              term: <Ui>Style Boost</Ui>,
+              body: "Cover V2 only. Makes the model listen to your style words more than to the lyrics, so the new instruments come through over the original's in the busy parts of the song. 1.5 is a little, 3 is clearly there and the most tested, higher is untested and may start to hurt the vocals. All the way left is Off. Works on top of Guidance and adds no render time.",
             },
             {
               term: <Ui>Key</Ui>,

@@ -10,10 +10,14 @@ export const CoverOptions = z.object({
   detail: z.boolean().default(false),
   pitch: z.number().int().min(coverPitchRange.min).max(coverPitchRange.max).default(0),
   tempo: z.number().min(coverTempoRange.min).max(coverTempoRange.max).nullable().default(null),
+  guidance: z.number().min(1).max(5).nullable().default(null),
+  styleBoost: z.number().min(1).max(10).nullable().default(null),
 });
 export type CoverOptions = z.infer<typeof CoverOptions>;
 
-export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, pitch: 0, tempo: null };
+export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, pitch: 0, tempo: null, guidance: null, styleBoost: null };
+export const coverV2GuidanceRange = { min: 1, max: 3, step: 0.25 } as const;
+export const coverV2BoostRange = { min: 1, max: 5, step: 0.5 } as const;
 
 export function autoMelody(audioInfluence: number) {
   const influence = audioInfluence / 100;
