@@ -6,6 +6,7 @@ const useFor: Record<ModelTier, string> = {
   quality: "Final versions on 8 GB cards, better lyric timing, tunable guidance.",
   "xl-fast": "Best sounding fast model. The default once you have 12 GB of video memory.",
   "xl-blend": "Fast model with a little of XL Quality's richness folded in. Try it against XL Fast on the same seed.",
+  "hoppouai-fast": "XL Fast with the HoppouAI style trained in, 8 steps. Not a download, it only shows up if its file is in your models folder.",
   hoppouai: "XL Blend with the HoppouAI style trained in, 8 steps. Not a download, it only shows up if its file is in your models folder.",
   "xl-quality": "Highest audio quality overall. Slow, worth it for the keeper.",
   studio: "Stems, layering and the most literal covers. Rawer sound.",
