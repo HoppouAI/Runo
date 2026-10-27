@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const modelTiers = ["fast", "quality", "xl-fast", "xl-blend", "xl-quality", "studio", "xl-studio", "turbo-studio", "yue2"] as const;
+export const modelTiers = ["fast", "quality", "xl-fast", "xl-blend", "hoppouai", "xl-quality", "studio", "xl-studio", "turbo-studio", "yue2"] as const;
 export const ModelTier = z.enum(modelTiers);
 export type ModelTier = z.infer<typeof ModelTier>;
 
@@ -83,6 +83,19 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     stems: false,
     sizeGb: 4.9,
   },
+  hoppouai: {
+    tier: "hoppouai",
+    label: "HoppouAI V1",
+    blurb: "XL Blend with the HoppouAI LoRA baked in, 8 steps",
+    dit: "acestep-v15-xl-hoppouai-v1",
+    engine: "ace",
+    family: "xl",
+    steps: 8,
+    turbo: true,
+    stems: false,
+    sizeGb: 4.9,
+    merge: true,
+  },
   "xl-quality": {
     tier: "xl-quality",
     label: "XL Quality",
@@ -153,6 +166,7 @@ export const ditQualities: Record<ModelTier, ModelQuality[]> = {
   quality: [...modelQualities],
   "xl-fast": [...modelQualities],
   "xl-blend": [...modelQualities],
+  hoppouai: ["Q8_0"],
   "xl-quality": [...modelQualities],
   studio: [...modelQualities],
   "xl-studio": [...modelQualities],
