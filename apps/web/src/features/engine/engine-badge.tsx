@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { NavLink } from "react-router";
 import { cn } from "@/lib/cn";
+import { sidebarFade } from "@/lib/sidebar-fade";
 import { useEngineStatus } from "./use-engine";
 import { shortTime, useMyQueue, type MyQueue } from "./my-queue";
 import { useIsStaff } from "@/features/auth/use-auth";
@@ -80,16 +81,14 @@ export function EngineBadge({ collapsed }: { collapsed: boolean }) {
   const alive = state === "ready" || state === "busy";
   const line = lineFor(state, mine, others);
   const tip = line.note ? `${line.title}, ${line.note}` : line.title;
-  const className = cn("flex h-12 w-full items-center gap-3 rounded-full px-4 text-sm font-medium text-foreground-tertiary transition-colors", staff && "hover:bg-background-glass-thin hover:text-foreground-primary", collapsed && "justify-center px-0");
+  const className = cn("flex h-12 w-full items-center gap-3 overflow-hidden rounded-full px-[15px] text-sm font-medium text-foreground-tertiary transition-colors", staff && "hover:bg-background-glass-thin hover:text-foreground-primary");
   const body = (
     <>
       {stateRing(state, mine)}
-      {!collapsed && (
-        <span className="flex min-w-0 flex-col">
-          <span className={cn("truncate leading-5", alive && mine && "text-foreground-primary")}>{line.title}</span>
-          {line.note && <span className="truncate text-xs leading-4 font-normal text-foreground-tertiary">{line.note}</span>}
-        </span>
-      )}
+      <span className={cn("flex w-40 shrink-0 flex-col", sidebarFade(collapsed))}>
+        <span className={cn("truncate leading-5", alive && mine && "text-foreground-primary")}>{line.title}</span>
+        {line.note && <span className="truncate text-xs leading-4 font-normal text-foreground-tertiary">{line.note}</span>}
+      </span>
     </>
   );
   if (!staff) {
