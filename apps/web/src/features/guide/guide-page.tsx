@@ -92,7 +92,7 @@ export function GuidePage() {
                 <span className="px-1.5 text-foreground-inactive">/</span>
                 {page.group}
               </p>
-              <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight text-foreground-primary">{page.label}</h1>
+              <h1 className="mt-2 font-display font-bold text-4xl leading-tight tracking-tight text-foreground-primary">{page.label}</h1>
               <p className="mt-3 text-base leading-7 text-foreground-secondary">{page.description}</p>
               <div ref={content} key={page.value} className="mt-10 flex flex-col gap-10 animate-fade-in">
                 <Section />

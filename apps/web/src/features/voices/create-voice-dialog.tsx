@@ -149,7 +149,7 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
                 dragging && "shadow-[inset_0_0_120px_rgba(255,106,0,0.5)]",
               )}
             >
-              <h3 className="font-serif text-3xl">Add your voice to the mix.</h3>
+              <h3 className="font-display font-bold text-3xl">Add your voice to the mix.</h3>
               <p className="max-w-md text-sm text-foreground-secondary">Record or upload a sample and we'll use this content to influence how your generated songs sound.</p>
               <p className="text-sm text-foreground-tertiary">Drag an audio file here.</p>
               <div className="mt-2 flex flex-wrap justify-center gap-2">

@@ -33,8 +33,7 @@ function setup() {
     ]);
     return [
       ...sans,
-      { name: "Serif", data: font("instrument-serif", "instrument-serif-latin-400-normal"), weight: 400, style: "normal" },
-      { name: "Serif", data: font("instrument-serif", "instrument-serif-latin-ext-400-normal"), weight: 400, style: "normal" },
+      { name: "Display", data: readFileSync(new URL("./fonts/RunoDisplay-Bold.ttf", import.meta.url)), weight: 700, style: "normal" },
       { name: "Mono", data: font("jetbrains-mono", "jetbrains-mono-latin-500-normal"), weight: 500, style: "normal" },
     ];
   })();

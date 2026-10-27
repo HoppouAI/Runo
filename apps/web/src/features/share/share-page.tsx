@@ -38,7 +38,7 @@ export function SharePage() {
         <SharedView key={token} song={shared.data} />
       ) : (
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 rounded-xl bg-background-secondary px-6 py-20 text-center">
-          <p className="font-serif text-3xl">This link doesn't work anymore</p>
+          <p className="font-display font-bold text-3xl">This link doesn't work anymore</p>
           <p className="max-w-sm text-sm text-foreground-tertiary">The owner may have stopped sharing the song, made a new link, or deleted it.</p>
         </div>
       )}
@@ -110,7 +110,7 @@ function SharedView({ song }: { song: SharedSong }) {
             </span>
           </button>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <h1 className="font-serif text-4xl leading-tight tracking-tight wrap-break-word sm:text-5xl">{song.title}</h1>
+            <h1 className="font-display font-bold text-4xl leading-tight tracking-tight wrap-break-word sm:text-5xl">{song.title}</h1>
             <div className="flex items-center gap-2 text-sm">
               <UserAvatar user={song.owner} className="size-7" />
               <span className="min-w-0 truncate font-medium">{song.owner.displayName}</span>

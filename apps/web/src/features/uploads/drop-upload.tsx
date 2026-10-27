@@ -104,7 +104,7 @@ export function DropUpload() {
         <Upload size={28} strokeWidth={1.5} className="text-accent-brand" />
         {progress ? (
           <>
-            <h2 className="font-serif text-3xl">Uploading</h2>
+            <h2 className="font-display font-bold text-3xl">Uploading</h2>
             <p className="max-w-xs truncate text-sm text-foreground-secondary">{progress.name}</p>
             <p className="text-xs tabular-nums text-foreground-tertiary">
               {progress.total > 1 ? `${progress.index + 1} of ${progress.total}, ` : ""}
@@ -116,7 +116,7 @@ export function DropUpload() {
           </>
         ) : (
           <>
-            <h2 className="font-serif text-3xl">Drop to upload</h2>
+            <h2 className="font-display font-bold text-3xl">Drop to upload</h2>
             <p className="text-sm text-foreground-secondary">{onCreate ? "The first file becomes the audio for your next song, the rest land under Uploads in the Library." : "Audio files land under Uploads in the Library, ready for covers, remasters and extends."}</p>
           </>
         )}

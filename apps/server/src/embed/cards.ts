@@ -39,7 +39,7 @@ function splitTitle(title: string) {
 
 export function songCard(card: SongCard): El {
   const { main, tags } = splitTitle(card.title);
-  const fontSize = titleSize(main, [[14, 92], [26, 78], [44, 62], [70, 52], [999, 44]]);
+  const fontSize = titleSize(main, [[14, 76], [26, 62], [44, 50], [70, 42], [999, 36]]);
   const art = 518;
   const s = Math.round(art / 0.7);
   const off = Math.round(s * 0.15);
@@ -65,7 +65,7 @@ export function songCard(card: SongCard): El {
           "div",
           { flexDirection: "column" },
           card.kicker ? h("div", { marginBottom: 8, fontSize: 24, fontWeight: 600, color: amber }, card.kicker) : null,
-          h("div", { display: "block", fontFamily: "Serif", fontSize, lineHeight: 1.02, lineClamp: 3 }, main),
+          h("div", { display: "block", fontFamily: "Display", fontWeight: 700, fontSize, lineHeight: 1.05, lineClamp: 3 }, main),
           tags.length ? h("div", { marginTop: 16 }, ...tags.slice(0, 3).map((tag) => h("div", { marginRight: 10, padding: "6px 12px", borderRadius: 8, border: "1.5px solid rgba(233,169,59,0.55)", color: amber, fontSize: 18, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }, tag))) : null,
           h("div", { alignItems: "center", marginTop: 26, fontSize: 26 }, avatar(card.avatar, card.by, 44), h("div", { marginLeft: 14, opacity: 0.65 }, "Shared by"), h("div", { marginLeft: 8, fontWeight: 600 }, card.by)),
         ),

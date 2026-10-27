@@ -78,7 +78,7 @@ export function SongPage() {
         </button>
         <div className="flex min-w-70 flex-1 flex-col gap-3">
           {editing ? (
-            <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onKey} className="w-full rounded-lg bg-background-fog-thick px-2 font-serif text-4xl leading-tight outline-none" />
+            <input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commitTitle} onKeyDown={onKey} className="w-full rounded-lg bg-background-fog-thick px-2 font-display font-bold text-4xl leading-tight outline-none" />
           ) : (
             <button
               type="button"
@@ -86,7 +86,7 @@ export function SongPage() {
                 setDraft(song.title);
                 setEditing(true);
               }}
-              className="group flex min-w-0 items-center gap-3 text-left font-serif text-4xl leading-tight tracking-tight"
+              className="group flex min-w-0 items-center gap-3 text-left font-display font-bold text-4xl leading-tight tracking-tight"
             >
               <span className="truncate">{song.title}</span>
               <Pencil size={18} strokeWidth={1.75} className="shrink-0 text-foreground-tertiary opacity-0 transition-opacity group-hover:opacity-100" />
