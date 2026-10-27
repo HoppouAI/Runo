@@ -1,4 +1,4 @@
-import { aceTiers, modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier, type QualityOption } from "@opensuno/shared";
+import { aceTiers, modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier, type QualityOption } from "@runo/shared";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 

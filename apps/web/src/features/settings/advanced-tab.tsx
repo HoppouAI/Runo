@@ -1,4 +1,4 @@
-import { fastStudioSteps, Settings, timestepsPattern, yue2CotInfo, yue2Steps, type DcwMode, type Solver, type Yue2Cot } from "@opensuno/shared";
+import { fastStudioSteps, Settings, timestepsPattern, yue2CotInfo, yue2Steps, type DcwMode, type Solver, type Yue2Cot } from "@runo/shared";
 import { AlertTriangle } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Switch, SwitchRow } from "@/components/ui/switch";

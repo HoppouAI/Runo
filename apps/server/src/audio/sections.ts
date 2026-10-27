@@ -1,4 +1,4 @@
-import type { Song, SongSections } from "@opensuno/shared";
+import type { Song, SongSections } from "@runo/shared";
 import { latentFrameBytes, latentHz, readLatent } from "./files";
 import { readLyricSync } from "./lyric-sync";
 

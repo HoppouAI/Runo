@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { loraDisplayName, type Lora, type LoraMergeRequest } from "@opensuno/shared";
+import { loraDisplayName, type Lora, type LoraMergeRequest } from "@runo/shared";
 import { config } from "../config";
 import type { LorasRepo } from "../db/repos/loras";
 import type { EngineSupervisor } from "../engine/supervisor";

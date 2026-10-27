@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, SquarePlay, X } from "lucide-react";
-import { isYoutubeUrl, type Settings, type Song } from "@opensuno/shared";
+import { isYoutubeUrl, type Settings, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { arrowClass, Nub } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Check, Copy } from "lucide-react";
-import { inviteLimits } from "@opensuno/shared";
+import { inviteLimits } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toaster, toast } from "@/components/ui/toaster";

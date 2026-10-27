@@ -1,4 +1,4 @@
-import type { QueueLane, QueueSnapshot } from "@opensuno/shared";
+import type { QueueLane, QueueSnapshot } from "@runo/shared";
 import { jobEta, useNow, useProgress, type Tracked } from "./progress-store";
 
 export type MyQueue = { jobs: number; running: boolean; fraction: number; position: number; queued: number; doneIn: number };

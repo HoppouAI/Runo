@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Copy, Plus } from "lucide-react";
-import { inviteLimits, type Invite, type InviteMember } from "@opensuno/shared";
+import { inviteLimits, type Invite, type InviteMember } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState, PageTitle, Panel } from "@/components/ui/panel";

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, RemoteModels, RemoteModelsQuery, WhisperBody } from "@opensuno/shared";
+import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, RemoteModels, RemoteModelsQuery, WhisperBody } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody, parseQuery } from "./validate";
 import { assistModelItems, installedAssistQualities, installedWhisperModels, vadModelInstalled, whisperModelItems } from "../setup/manifest";

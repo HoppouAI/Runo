@@ -2,7 +2,7 @@ import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkS
 import { dirname } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import type { DownloadItem } from "@opensuno/shared";
+import type { DownloadItem } from "@runo/shared";
 import type { EventBus } from "../events";
 import { fetchRanges, RangesUnsupported } from "./fetch-ranges";
 

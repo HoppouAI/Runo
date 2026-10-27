@@ -1,4 +1,4 @@
-import { mashupLimits, type MashupPart } from "@opensuno/shared";
+import { mashupLimits, type MashupPart } from "@runo/shared";
 import { latentFrameBytes, latentHz } from "../audio/files";
 
 const channels = latentFrameBytes / 4;

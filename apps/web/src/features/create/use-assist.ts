@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import type { EnhanceRequestInput, EnhanceResult, LyricsRequestInput, LyricsResult } from "@opensuno/shared";
+import type { EnhanceRequestInput, EnhanceResult, LyricsRequestInput, LyricsResult } from "@runo/shared";
 import { api } from "@/lib/api";
 
 export function useEnhanceStyles() {

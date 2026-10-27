@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, Blend, ChevronDown, Combine, Disc3, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Sparkles, Trash2, WandSparkles, X } from "lucide-react";
-import { joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@opensuno/shared";
+import { joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";

@@ -1,4 +1,4 @@
-import { Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@opensuno/shared";
+import { Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@runo/shared";
 import { EngineError } from "../client";
 import { boundaryFrom, parseMultipart, type MultipartPart } from "../multipart";
 

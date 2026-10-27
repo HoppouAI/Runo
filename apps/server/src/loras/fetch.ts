@@ -1,5 +1,5 @@
 import { basename, resolve } from "node:path";
-import type { DownloadItem } from "@opensuno/shared";
+import type { DownloadItem } from "@runo/shared";
 import { config } from "../config";
 import { LoraImportError, safeLoraName } from "./import";
 

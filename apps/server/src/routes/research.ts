@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { SearxngTestBody, type SearxngTestResult } from "@opensuno/shared";
+import { SearxngTestBody, type SearxngTestResult } from "@runo/shared";
 import { badRequest, parseBody } from "./validate";
 import { hostOf, searchWeb } from "../research/searxng";
 import { rankCandidates } from "../research/lyrics";

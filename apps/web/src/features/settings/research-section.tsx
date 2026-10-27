@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Globe, Loader2, PlugZap } from "lucide-react";
-import { lyricsSearchReady, type SearxngTestResult, type Settings } from "@opensuno/shared";
+import { lyricsSearchReady, type SearxngTestResult, type Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";

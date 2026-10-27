@@ -1,4 +1,4 @@
-import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings } from "@opensuno/shared";
+import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings } from "@runo/shared";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { QualityChips } from "@/features/setup/choices";
 import { useSetupState } from "@/features/setup/use-setup";

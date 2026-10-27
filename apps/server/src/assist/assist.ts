@@ -1,4 +1,4 @@
-import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult } from "@opensuno/shared";
+import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult } from "@runo/shared";
 import type { EngineSupervisor } from "../engine/supervisor";
 import type { SettingsRepo } from "../db/repos/settings";
 import { engineEnhance, engineLyrics } from "./engine";

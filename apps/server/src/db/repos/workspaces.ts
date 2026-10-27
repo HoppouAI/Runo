@@ -1,4 +1,4 @@
-import { Workspace } from "@opensuno/shared";
+import { Workspace } from "@runo/shared";
 import { bool, newId, nowIso, num, str, type Db, type Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 

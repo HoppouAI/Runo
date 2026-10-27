@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import type { VoiceRange } from "@opensuno/shared";
+import type { VoiceRange } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { clamp, formatClock, tickStep } from "./voice-range-math";
 

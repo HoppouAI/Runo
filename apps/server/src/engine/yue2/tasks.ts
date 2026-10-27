@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import type { User, Yue2PlanBody, Yue2ScoreMode, Yue2Task } from "@opensuno/shared";
+import type { User, Yue2PlanBody, Yue2ScoreMode, Yue2Task } from "@runo/shared";
 import { currentUser, currentUserId, runAs } from "../../auth/scope";
 import { resolveYue2Model } from "../../setup/yue2-manifest";
 import type { Pipeline, PipelineDeps } from "../pipeline";

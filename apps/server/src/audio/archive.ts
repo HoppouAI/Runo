@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, linkSync, mkdirSync, rmSync, statSync } from "
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { path7za } from "7zip-bin";
-import type { ArchiveFormat, ArchiveStatus, Song } from "@opensuno/shared";
+import type { ArchiveFormat, ArchiveStatus, Song } from "@runo/shared";
 import { paths } from "../config";
 import { newId } from "../db/database";
 import type { EngineSupervisor } from "../engine/supervisor";

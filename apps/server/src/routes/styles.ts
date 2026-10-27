@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { NameBodyText, SavedStylePatch } from "@opensuno/shared";
+import { NameBodyText, SavedStylePatch } from "@runo/shared";
 import type { AppContext } from "../context";
 import { notFound, parseBody } from "./validate";
 

@@ -1,4 +1,4 @@
-import { AceRequest, clipSeed, coverV3TakeLength, stemLabels, type AceRequestInput, type ProgressPhase, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@opensuno/shared";
+import { AceRequest, clipSeed, coverV3TakeLength, stemLabels, type AceRequestInput, type ProgressPhase, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";

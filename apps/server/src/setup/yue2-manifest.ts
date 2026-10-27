@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { ditFile, yue2Bytes, yue2Files, yue2Qualities, type ModelQuality } from "@opensuno/shared";
+import { ditFile, yue2Bytes, yue2Files, yue2Qualities, type ModelQuality } from "@runo/shared";
 import { paths } from "../config";
 
 const onWindows = process.platform === "win32";

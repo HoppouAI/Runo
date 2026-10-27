@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import type { SharedSong } from "@opensuno/shared";
+import type { SharedSong } from "@runo/shared";
 import { Download, Headphones, Link2, Pause, Play, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toaster, toast } from "@/components/ui/toaster";

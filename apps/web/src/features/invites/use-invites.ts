@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AuthState, CreateInvite, GuestJoined, Invite, InvitePatch, InvitePreview, JoinInvite } from "@opensuno/shared";
+import type { AuthState, CreateInvite, GuestJoined, Invite, InvitePatch, InvitePreview, JoinInvite } from "@runo/shared";
 import { api } from "@/lib/api";
 import { useSettings } from "@/features/setup/use-setup";
 import { authKeys } from "@/features/auth/use-auth";

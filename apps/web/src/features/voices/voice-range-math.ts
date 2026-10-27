@@ -1,4 +1,4 @@
-import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
+import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@runo/shared";
 
 export const snap = (t: number) => Math.round(t * 10) / 10;
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

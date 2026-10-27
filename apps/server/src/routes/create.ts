@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { bakedLoraClash, CreateRequest, mashupLength, mashupLimits, songCodes, tierInfo, type Song } from "@opensuno/shared";
+import { bakedLoraClash, CreateRequest, mashupLength, mashupLimits, songCodes, tierInfo, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";

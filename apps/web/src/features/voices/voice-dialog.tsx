@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Voice } from "@opensuno/shared";
+import type { Voice } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";

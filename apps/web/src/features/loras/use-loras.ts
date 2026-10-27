@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DownloadItem, LoraList, LoraMergeRequest, LoraMergeResult, LoraPatch } from "@opensuno/shared";
+import type { DownloadItem, LoraList, LoraMergeRequest, LoraMergeResult, LoraPatch } from "@runo/shared";
 import { api } from "@/lib/api";
 import { uploadChunked, type Transfer } from "@/lib/chunked-upload";
 import { onServerEvent } from "@/lib/use-server-events";

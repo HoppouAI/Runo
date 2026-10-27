@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FolderOpen, Lock, RotateCcw } from "lucide-react";
-import type { LocationKey, LocationsPatch, StorageLocation } from "@opensuno/shared";
+import type { LocationKey, LocationsPatch, StorageLocation } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { defaultShareOptions, type ShareOptions, type Song } from "@opensuno/shared";
+import { defaultShareOptions, type ShareOptions, type Song } from "@runo/shared";
 import { Copy, Link2, RefreshCw } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";

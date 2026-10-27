@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { YoutubeImportRequest, YoutubeUrl, isYoutubeUrl } from "@opensuno/shared";
+import { YoutubeImportRequest, YoutubeUrl, isYoutubeUrl } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId } from "../db/database";

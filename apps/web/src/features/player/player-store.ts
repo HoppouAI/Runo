@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 
 export type RepeatMode = "off" | "all" | "one";
 

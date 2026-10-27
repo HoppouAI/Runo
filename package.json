@@ -1,5 +1,5 @@
 {
-  "name": "opensuno",
+  "name": "runo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
-    "build": "pnpm --filter @opensuno/web build",
-    "start": "pnpm --filter @opensuno/server start",
+    "build": "pnpm --filter @runo/web build",
+    "start": "pnpm --filter @runo/server start",
     "typecheck": "pnpm -r typecheck",
     "style": "tsx scripts/check-style.ts",
     "check": "pnpm typecheck && pnpm style"

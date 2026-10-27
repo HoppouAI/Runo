@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { ArchiveRequest } from "@opensuno/shared";
+import { ArchiveRequest } from "@runo/shared";
 import type { AppContext } from "../context";
 import { ArchiveError, Archives } from "../audio/archive";
 import { hasSongAudio } from "../audio/files";

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@opensuno/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, yue2CotInfo, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";

@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import type { Progress, QueueLane, QueueSnapshot, ServerEvent, User } from "@opensuno/shared";
+import type { Progress, QueueLane, QueueSnapshot, ServerEvent, User } from "@runo/shared";
 import { currentUser } from "./auth/scope";
 
 type Envelope = { event: ServerEvent; owner: string | null };

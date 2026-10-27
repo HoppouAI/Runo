@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { HTTPException } from "hono/http-exception";
-import type { User } from "@opensuno/shared";
+import type { User } from "@runo/shared";
 
 type Scope = { user: User; actor: User | null };
 

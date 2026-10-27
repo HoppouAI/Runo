@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Job, Song, YoutubeInfo } from "@opensuno/shared";
+import type { Job, Song, YoutubeInfo } from "@runo/shared";
 import { api } from "@/lib/api";
 import { jobKeys, songKeys } from "@/features/songs/use-songs";
 

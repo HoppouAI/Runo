@@ -1,4 +1,4 @@
-import { normalizeSearxngUrl } from "@opensuno/shared";
+import { normalizeSearxngUrl } from "@runo/shared";
 
 export class ResearchError extends Error {}
 

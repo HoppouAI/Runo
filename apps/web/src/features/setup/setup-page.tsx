@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { aceTiers, modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier } from "@opensuno/shared";
+import { aceTiers, modelQualities, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier } from "@runo/shared";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";

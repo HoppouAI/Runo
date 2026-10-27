@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tierInfo, type DownloadItem, type EngineStatus, type SetupPlan, type SetupState, type Settings, type Yue2Status } from "@opensuno/shared";
+import { tierInfo, type DownloadItem, type EngineStatus, type SetupPlan, type SetupState, type Settings, type Yue2Status } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { engineKeys } from "@/features/engine/use-engine";

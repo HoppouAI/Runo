@@ -1,4 +1,4 @@
-import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2RequestInput, Yue2ScoreOrigin } from "@opensuno/shared";
+import type { AceRequestInput, CreateRequest, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2RequestInput, Yue2ScoreOrigin } from "@runo/shared";
 
 export type LoraRef = { id: string; family: LoraFamily };
 

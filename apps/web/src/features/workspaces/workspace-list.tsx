@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { Archive, Plus, Search } from "lucide-react";
-import type { Workspace } from "@opensuno/shared";
+import type { Workspace } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

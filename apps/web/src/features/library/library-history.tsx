@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
-import type { Job } from "@opensuno/shared";
+import type { Job } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";

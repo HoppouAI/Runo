@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, PenLine, RotateCcw, ScrollText, X } from "lucide-react";
-import { yue2ScoreModeInfo, type Yue2ScoreMode } from "@opensuno/shared";
+import { yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";

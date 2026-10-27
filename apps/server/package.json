@@ -1,5 +1,5 @@
 {
-  "name": "@opensuno/server",
+  "name": "@runo/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@hono/node-server": "^2.1.1",
     "@kutalia/whisper-node-addon": "^1.1.0",
-    "@opensuno/shared": "workspace:*",
+    "@runo/shared": "workspace:*",
     "@resvg/resvg-wasm": "^2.6.2",
     "fflate": "^0.8.3",
     "ffmpeg-static": "^5.3.0",

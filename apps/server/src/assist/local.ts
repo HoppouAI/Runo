@@ -22,7 +22,7 @@ import {
   type LyricsRequest,
   type LyricsResult,
   type Settings,
-} from "@opensuno/shared";
+} from "@runo/shared";
 import { config } from "../config";
 import { AssistError, parseAnswer, tidyCaption, weakEnhance, weakLyrics } from "./common";
 import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";

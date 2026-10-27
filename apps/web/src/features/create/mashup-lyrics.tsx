@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Loader2 } from "lucide-react";
-import { mashupCuts, mashupLimits, mashupLyrics, type Song, type SongSections } from "@opensuno/shared";
+import { mashupCuts, mashupLimits, mashupLyrics, type Song, type SongSections } from "@runo/shared";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";

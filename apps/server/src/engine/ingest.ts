@@ -1,6 +1,6 @@
 import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, geminiOnlyImports, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@opensuno/shared";
+import { AceRequest, captionWriter, geminiOnlyImports, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { AceClient } from "./client";
 import type { QueueEta, Workload } from "./queue-eta";

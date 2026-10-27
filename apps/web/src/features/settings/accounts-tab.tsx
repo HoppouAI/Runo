@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Copy } from "lucide-react";
-import { letterIcon, siteIconHref, type Settings, type UserRole } from "@opensuno/shared";
+import { letterIcon, siteIconHref, type Settings, type UserRole } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";

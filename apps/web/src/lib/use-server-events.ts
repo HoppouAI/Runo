@@ -4,7 +4,7 @@ import { toast } from "@/components/ui/toaster";
 import { engineKeys } from "@/features/engine/use-engine";
 import { useProgress } from "@/features/engine/progress-store";
 import { api } from "@/lib/api";
-import type { Progress, QueueSnapshot, ServerEvent } from "@opensuno/shared";
+import type { Progress, QueueSnapshot, ServerEvent } from "@runo/shared";
 
 type Handler = (event: ServerEvent) => void;
 const handlers = new Set<Handler>();

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { siteIconHref, type AuthState, type Invite, type InviteQuota, type Settings, type User, type UserRole } from "@opensuno/shared";
+import { siteIconHref, type AuthState, type Invite, type InviteQuota, type Settings, type User, type UserRole } from "@runo/shared";
 import type { Db } from "../db/database";
 import { UsersRepo, type DiscordProfile } from "../db/repos/users";
 import { InvitesRepo } from "../db/repos/invites";

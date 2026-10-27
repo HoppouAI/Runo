@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Info, ListMusic, MoreHorizontal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";

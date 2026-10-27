@@ -1,4 +1,4 @@
-import { maxClips, tierInfo, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@opensuno/shared";
+import { maxClips, tierInfo, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
 import { resolveYue2Model } from "../../setup/yue2-manifest";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 

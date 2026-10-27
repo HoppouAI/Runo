@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Blend, Loader2, Plus, Sparkles, Trash2, TriangleAlert, X } from "lucide-react";
-import { loraFamilyLabels, mergeWeightMax, type Lora, type LoraFamily, type LoraMergeMode } from "@opensuno/shared";
+import { loraFamilyLabels, mergeWeightMax, type Lora, type LoraFamily, type LoraMergeMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";

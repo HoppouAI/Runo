@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AuthState, User, UserRole, UserStats } from "@opensuno/shared";
+import type { AuthState, User, UserRole, UserStats } from "@runo/shared";
 import { api, authLostEvent } from "@/lib/api";
 
 export const authKeys = { me: ["auth", "me"] as const, users: ["auth", "users"] as const, stats: ["auth", "stats"] as const };

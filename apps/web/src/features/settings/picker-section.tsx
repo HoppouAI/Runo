@@ -1,5 +1,5 @@
 import { Check, Eye, RotateCcw } from "lucide-react";
-import { customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierFor, tierInfo, type ModelTier, type PickerModel, type Settings } from "@opensuno/shared";
+import { customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierFor, tierInfo, type ModelTier, type PickerModel, type Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";

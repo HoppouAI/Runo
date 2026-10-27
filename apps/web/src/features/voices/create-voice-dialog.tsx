@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ListMusic, Loader2, Upload } from "lucide-react";
-import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type Song, type Voice, type VoiceRange } from "@opensuno/shared";
+import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type Song, type Voice, type VoiceRange } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { LayoutList, Loader2, Pause, Play, ThumbsUp } from "lucide-react";
-import { coverLabel, type Song } from "@opensuno/shared";
+import { coverLabel, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";

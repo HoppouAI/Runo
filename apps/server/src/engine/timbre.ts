@@ -1,4 +1,4 @@
-import { voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
+import { voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@runo/shared";
 import { latentFrameBytes, latentHz } from "../audio/files";
 
 export const timbreSeconds = voiceRefSeconds;

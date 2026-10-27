@@ -1,4 +1,4 @@
-import { autoParts, coverRanges, sepLabels } from "@opensuno/shared";
+import { autoParts, coverRanges, sepLabels } from "@runo/shared";
 import { Bullets, GuideSection, Note, P, Path, Steps, Strong, Table, Terms, Ui } from "../guide-ui";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;

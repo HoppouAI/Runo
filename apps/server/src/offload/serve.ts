@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
-import type { OffloadServing } from "@opensuno/shared";
+import type { OffloadServing } from "@runo/shared";
 import { config } from "../config";
 import type { AppContext } from "../context";
 

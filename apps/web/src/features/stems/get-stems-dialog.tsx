@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Pause, Play, Plus, Search, X } from "lucide-react";
-import { autoParts, megaStems, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type Song, type SplitTarget } from "@opensuno/shared";
+import { autoParts, megaStems, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type Song, type SplitTarget } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";

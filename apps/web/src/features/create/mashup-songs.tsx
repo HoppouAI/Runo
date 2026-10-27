@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pause, Play, Plus, X } from "lucide-react";
-import { mashupLimits } from "@opensuno/shared";
+import { mashupLimits } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { Button } from "@/components/ui/button";

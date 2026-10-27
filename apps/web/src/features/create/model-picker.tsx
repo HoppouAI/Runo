@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
-import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierFor, tierInfo, type CustomModel, type ModelTier } from "@opensuno/shared";
+import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierFor, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { progressFraction, type Progress, type ProgressPhase, type QueueLane, type QueueSnapshot } from "@opensuno/shared";
+import { progressFraction, type Progress, type ProgressPhase, type QueueLane, type QueueSnapshot } from "@runo/shared";
 
 export type Tracked = { progress: Progress; at: number };
 

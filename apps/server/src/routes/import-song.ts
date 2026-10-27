@@ -1,4 +1,4 @@
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { newId, nowIso } from "../db/database";
 
 export function importSong(id: string, title: string, workspaceId: string): Song {

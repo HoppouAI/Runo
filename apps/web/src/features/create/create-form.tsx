@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { bakedLoraClash, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@opensuno/shared";
+import { bakedLoraClash, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";

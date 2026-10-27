@@ -6,7 +6,7 @@ import {
   type LyricsRequest,
   type LyricsResult,
   type Settings,
-} from "@opensuno/shared";
+} from "@runo/shared";
 import type { EngineSupervisor } from "../engine/supervisor";
 import { AssistError, styleHint, tidyCaption } from "./common";
 

@@ -1,4 +1,4 @@
-import { modelTiers, tierInfo, type ModelTier } from "@opensuno/shared";
+import { modelTiers, tierInfo, type ModelTier } from "@runo/shared";
 import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide-ui";
 
 const useFor: Record<ModelTier, string> = {

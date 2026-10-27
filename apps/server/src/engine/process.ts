@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createWriteStream, existsSync, renameSync, statSync, type WriteStream } from "node:fs";
 import { resolve } from "node:path";
-import type { EngineState } from "@opensuno/shared";
+import type { EngineState } from "@runo/shared";
 import { paths } from "../config";
 import type { EventBus } from "../events";
 

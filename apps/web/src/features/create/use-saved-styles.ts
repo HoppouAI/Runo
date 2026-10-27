@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SavedStyle, SavedStylePatch } from "@opensuno/shared";
+import type { SavedStyle, SavedStylePatch } from "@runo/shared";
 import { api } from "@/lib/api";
 
 export const styleKeys = { all: ["styles"] as const };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Eraser, Maximize2, Undo2, WandSparkles } from "lucide-react";
-import type { LyricsResult } from "@opensuno/shared";
+import type { LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";

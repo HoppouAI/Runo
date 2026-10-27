@@ -8,7 +8,7 @@ import {
   type ModelQuality,
   type ModelTier,
   type QualityOption,
-} from "@opensuno/shared";
+} from "@runo/shared";
 
 const treeUrl = "https://huggingface.co/api/models/Serveurperso/ACE-Step-1.5-GGUF/tree/main";
 

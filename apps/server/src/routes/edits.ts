@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { SongEditRequest, cropMinSeconds, editSuffix, type Song } from "@opensuno/shared";
+import { SongEditRequest, cropMinSeconds, editSuffix, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";

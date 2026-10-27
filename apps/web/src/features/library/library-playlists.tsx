@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { ListMusic, Plus, Search } from "lucide-react";
-import type { Playlist } from "@opensuno/shared";
+import type { Playlist } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

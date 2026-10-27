@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { VoiceRange } from "@opensuno/shared";
+import type { VoiceRange } from "@runo/shared";
 import { usePlayer } from "@/features/player/player-store";
 
 type Mode = { kind: "free" } | { kind: "until"; end: number } | { kind: "parts"; parts: VoiceRange[]; index: number };

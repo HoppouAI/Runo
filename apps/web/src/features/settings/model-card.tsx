@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { Check, Download as DownloadIcon, Loader2 } from "lucide-react";
-import type { DownloadItem } from "@opensuno/shared";
+import type { DownloadItem } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";

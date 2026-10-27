@@ -1,4 +1,4 @@
-import type { OffloadStatus, OffloadTask, SepModel } from "@opensuno/shared";
+import type { OffloadStatus, OffloadTask, SepModel } from "@runo/shared";
 import type { SettingsRepo } from "../db/repos/settings";
 import { AceClient, EngineError } from "./client";
 import { cleanEngineUrl, missingRemoteSep } from "./remote";

@@ -1,5 +1,5 @@
 {
-  "name": "@opensuno/web",
+  "name": "@runo/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "@fontsource-variable/hanken-grotesk": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.0",
-    "@opensuno/shared": "workspace:*",
+    "@runo/shared": "workspace:*",
     "@tanstack/react-query": "^5.102.8",
     "abcjs": "6.7.1",
     "clsx": "^2.1.1",

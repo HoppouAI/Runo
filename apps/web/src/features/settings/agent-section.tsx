@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
-import type { Settings } from "@opensuno/shared";
+import type { Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { TextSetting } from "./setting-input";

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { FileText, Layers, Palette, Undo2 } from "lucide-react";
-import type { AudioMode, Song } from "@opensuno/shared";
+import type { AudioMode, Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useCreateStore } from "./create-store";

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { IdList } from "@opensuno/shared";
+import { IdList } from "@runo/shared";
 import type { AppContext } from "../context";
 import { notFound, parseBody, parseQuery } from "./validate";
 

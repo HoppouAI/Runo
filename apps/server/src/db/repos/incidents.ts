@@ -1,4 +1,4 @@
-import type { FailureGroup, Incident, IncidentSource } from "@opensuno/shared";
+import type { FailureGroup, Incident, IncidentSource } from "@runo/shared";
 import { nowIso, str, type Db, type Row } from "../database";
 
 const keep = 500;

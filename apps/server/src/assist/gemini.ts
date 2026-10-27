@@ -1,4 +1,4 @@
-import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult, Settings } from "@opensuno/shared";
+import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult, Settings } from "@runo/shared";
 import { generateJson } from "../gemini/client";
 import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";
 import { AssistError, tidyCaption } from "./common";

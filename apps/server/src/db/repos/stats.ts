@@ -1,6 +1,6 @@
 import { readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { User, UserStats } from "@opensuno/shared";
+import type { User, UserStats } from "@runo/shared";
 import { num, str, type Db, type Row } from "../database";
 import { paths } from "../../config";
 import { localUserId } from "../../auth/scope";

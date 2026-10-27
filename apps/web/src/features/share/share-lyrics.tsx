@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { activeLine, isTagLine, type SharedSong } from "@opensuno/shared";
+import { activeLine, isTagLine, type SharedSong } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import type { ShareAudio } from "./share-player";
 

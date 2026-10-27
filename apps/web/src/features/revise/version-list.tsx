@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Check, Loader2, Pause, Play } from "lucide-react";
-import type { ScoreRevision, Song } from "@opensuno/shared";
+import type { ScoreRevision, Song } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";

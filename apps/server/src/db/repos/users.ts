@@ -1,4 +1,4 @@
-import { User, type UserRole } from "@opensuno/shared";
+import { User, type UserRole } from "@runo/shared";
 import { newId, nowIso, str, type Db, type Row } from "../database";
 
 export type DiscordProfile = { id: string; username: string; globalName: string; avatar: string };

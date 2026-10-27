@@ -5,7 +5,7 @@ import { AssistError } from "../assist/common";
 import { config } from "../config";
 import { sectionTranscript, type SectionHints } from "./section";
 import { runWhisper } from "./whisper";
-import { whisperModelInfo, whisperVad, type Settings } from "@opensuno/shared";
+import { whisperModelInfo, whisperVad, type Settings } from "@runo/shared";
 import type { TranscribeResult } from "./gemini";
 
 export type WhisperTranscribeInput = {

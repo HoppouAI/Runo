@@ -1,4 +1,4 @@
-import { ModelMemory, Settings, decodeTiles, type DecodeTile, type EngineMode } from "@opensuno/shared";
+import { ModelMemory, Settings, decodeTiles, type DecodeTile, type EngineMode } from "@runo/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";

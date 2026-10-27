@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { ReviseBody, Yue2PlanBody, Yue2ScoreMode, Yue2TranscribeBody, type ReviseSession, type Song, type Yue2ScoreOrigin, type Yue2SongScore, type Yue2SourceScore } from "@opensuno/shared";
+import { ReviseBody, Yue2PlanBody, Yue2ScoreMode, Yue2TranscribeBody, type ReviseSession, type Song, type Yue2ScoreOrigin, type Yue2SongScore, type Yue2SourceScore } from "@runo/shared";
 import { z } from "zod";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { CreateInvite, InvitePatch, type User } from "@opensuno/shared";
+import { CreateInvite, InvitePatch, type User } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUser, isStaff } from "../auth/scope";
 import { notFound, parseBody } from "./validate";

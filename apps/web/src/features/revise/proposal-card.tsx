@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, RotateCcw, Sparkles, Trash2, WandSparkles } from "lucide-react";
-import type { ScoreRevision, Song } from "@opensuno/shared";
+import type { ScoreRevision, Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";

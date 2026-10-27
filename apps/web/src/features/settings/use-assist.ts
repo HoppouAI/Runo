@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AssistState, DownloadItem, RemoteModels } from "@opensuno/shared";
+import type { AssistState, DownloadItem, RemoteModels } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { paths } from "../config";
 import type { EngineSupervisor } from "../engine/supervisor";
 import type { AceClient } from "../engine/client";

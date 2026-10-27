@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { FastForward, Sparkles } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Settings } from "@opensuno/shared";
+import type { Settings } from "@runo/shared";
 import { Dialog } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";

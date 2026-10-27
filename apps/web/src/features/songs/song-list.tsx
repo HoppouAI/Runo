@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
-import type { Song, SongQuery } from "@opensuno/shared";
+import type { Song, SongQuery } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";

@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import type { Workspace } from "@opensuno/shared";
+import type { Workspace } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
 import { Menu } from "@/components/ui/menu";

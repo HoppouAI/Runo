@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { SetupPlan, vaeFile, type ModelTier, type SetupState } from "@opensuno/shared";
+import { SetupPlan, vaeFile, type ModelTier, type SetupState } from "@runo/shared";
 import type { AppContext } from "../context";
 import { parseBody } from "./validate";
 import { coreModelsInstalled, embeddingInstalled, engineInstalled, installedLmSizes, installedQualities, installedTiers, modelInstalled, planItems } from "../setup/manifest";

@@ -1,6 +1,6 @@
 import { existsSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
-import { assistFileName, assistModels, whisperModels, whisperVad } from "@opensuno/shared";
+import { assistFileName, assistModels, whisperModels, whisperVad } from "@runo/shared";
 import { config } from "../config";
 
 export function relocateLocalModels() {

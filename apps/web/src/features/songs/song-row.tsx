@@ -1,6 +1,6 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { coverLabel, type Song } from "@opensuno/shared";
+import { coverLabel, type Song } from "@runo/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";

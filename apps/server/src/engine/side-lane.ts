@@ -1,4 +1,4 @@
-import type { QueueLane } from "@opensuno/shared";
+import type { QueueLane } from "@runo/shared";
 import type { QueuedJob } from "./pipeline";
 import type { QueueEta, Workload } from "./queue-eta";
 

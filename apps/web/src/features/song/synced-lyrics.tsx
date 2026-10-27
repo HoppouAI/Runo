@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Captions, Download, FileText, RefreshCw } from "lucide-react";
-import { activeLine, isTagLine, toLrc, toSrt, type LyricSync, type Song } from "@opensuno/shared";
+import { activeLine, isTagLine, toLrc, toSrt, type LyricSync, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";

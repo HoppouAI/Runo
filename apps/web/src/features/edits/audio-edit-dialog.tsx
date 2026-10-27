@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { editLabels, type EditKind, type Job, type Song, type SongEditRequestInput } from "@opensuno/shared";
+import { editLabels, type EditKind, type Job, type Song, type SongEditRequestInput } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";

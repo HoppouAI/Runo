@@ -1,4 +1,4 @@
-import { Settings, maxClips, type UploadAnalysis } from "@opensuno/shared";
+import { Settings, maxClips, type UploadAnalysis } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";

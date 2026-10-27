@@ -1,4 +1,4 @@
-import type { DownloadItem } from "@opensuno/shared";
+import type { DownloadItem } from "@runo/shared";
 import { Check, CircleAlert, Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 

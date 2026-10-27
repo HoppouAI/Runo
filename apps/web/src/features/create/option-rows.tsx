@@ -1,6 +1,6 @@
 import { Dices, Info, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
-import { seedMax } from "@opensuno/shared";
+import { seedMax } from "@runo/shared";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
 import { EditableValue } from "./editable-value";
