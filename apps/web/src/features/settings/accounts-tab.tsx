@@ -97,7 +97,7 @@ export function AccountsTab({ settings, update }: Props) {
         </SettingsRow>
         <SwitchRow
           title="Require sign in"
-          body={auth?.forcedLocal ? "Turned off by the OPENSUNO_AUTH environment variable." : "Everyone has to sign in with Discord and gets their own songs and folders."}
+          body={auth?.forcedLocal ? "Turned off by the RUNO_AUTH environment variable." : "Everyone has to sign in with Discord and gets their own songs and folders."}
           label="Require sign in"
           checked={settings.loginRequired}
           disabled={!ready || auth?.forcedLocal}

@@ -1,16 +1,18 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../../..");
 const env = process.env;
 
+for (const [key, value] of Object.entries(env)) if (key.startsWith("OPENSUNO_") && env[`RUNO_${key.slice(9)}`] === undefined) env[`RUNO_${key.slice(9)}`] = value;
+
 export const foldersFile = resolve(root, "folders.json");
 
 export const folderSources = {
-  models: { env: "OPENSUNO_MODELS", fallback: resolve(root, "models") },
-  adapters: { env: "OPENSUNO_ADAPTERS", fallback: resolve(root, "adapters") },
-  assist: { env: "OPENSUNO_ASSIST_MODELS", fallback: resolve(root, "models-llama-cpp") },
-  whisper: { env: "OPENSUNO_WHISPER_MODELS", fallback: resolve(root, "models-whisper") },
+  models: { env: "RUNO_MODELS", fallback: resolve(root, "models") },
+  adapters: { env: "RUNO_ADAPTERS", fallback: resolve(root, "adapters") },
+  assist: { env: "RUNO_ASSIST_MODELS", fallback: resolve(root, "models-llama-cpp") },
+  whisper: { env: "RUNO_WHISPER_MODELS", fallback: resolve(root, "models-whisper") },
 } as const;
 
 export function readSavedFolders(): Record<string, string> {
@@ -32,14 +34,14 @@ export function folderPath(key: keyof typeof folderSources, stored: Record<strin
 
 export const config = {
   root,
-  port: Number(env.OPENSUNO_PORT ?? 8787),
-  host: env.OPENSUNO_HOST ?? "127.0.0.1",
+  port: Number(env.RUNO_PORT ?? 8787),
+  host: env.RUNO_HOST ?? "127.0.0.1",
   enginePort: Number(env.ACE_PORT ?? 8085),
   yue2Port: Number(env.YUE2_PORT ?? 8090),
-  offload: env.OPENSUNO_OFFLOAD === "1" || process.argv.includes("--offload"),
-  offloadPort: Number(env.OPENSUNO_OFFLOAD_PORT ?? 8788),
-  dataDir: resolve(env.OPENSUNO_DATA ?? resolve(root, "data")),
-  binDir: resolve(env.OPENSUNO_BIN ?? resolve(root, "bin")),
+  offload: env.RUNO_OFFLOAD === "1" || process.argv.includes("--offload"),
+  offloadPort: Number(env.RUNO_OFFLOAD_PORT ?? 8788),
+  dataDir: resolve(env.RUNO_DATA ?? resolve(root, "data")),
+  binDir: resolve(env.RUNO_BIN ?? resolve(root, "bin")),
   modelsDir: folderPath("models"),
   assistModelsDir: folderPath("assist"),
   whisperModelsDir: folderPath("whisper"),
@@ -48,7 +50,7 @@ export const config = {
 };
 
 export const paths = {
-  db: resolve(config.dataDir, "opensuno.sqlite"),
+  db: databaseFile(),
   songs: resolve(config.dataDir, "songs"),
   uploads: resolve(config.dataDir, "uploads"),
   voices: resolve(config.dataDir, "voices"),
@@ -58,12 +60,12 @@ export const paths = {
   lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
-  engine: resolve(env.OPENSUNO_ENGINE ?? resolve(config.binDir, "acestep")),
-  yue2Engine: resolve(env.OPENSUNO_YUE2_ENGINE ?? resolve(config.binDir, "yue2")),
+  engine: resolve(env.RUNO_ENGINE ?? resolve(config.binDir, "acestep")),
+  yue2Engine: resolve(env.RUNO_YUE2_ENGINE ?? resolve(config.binDir, "yue2")),
   get yue2Models() {
-    return resolve(env.OPENSUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
+    return resolve(env.RUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
   },
-  youtube: resolve(env.OPENSUNO_YTDLP ?? resolve(config.binDir, "yt-dlp")),
+  youtube: resolve(env.RUNO_YTDLP ?? resolve(config.binDir, "yt-dlp")),
 };
 
 export function ensureDirs() {
@@ -71,4 +73,10 @@ export function ensureDirs() {
     if (dir === paths.db) continue;
     mkdirSync(dir, { recursive: true });
   }
+}
+
+function databaseFile() {
+  const old = resolve(config.dataDir, "opensuno.sqlite");
+  const next = resolve(config.dataDir, "runo.sqlite");
+  return !existsSync(next) && existsSync(old) ? old : next;
 }

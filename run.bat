@@ -26,7 +26,7 @@ if errorlevel 1 (
 set "URL=http://localhost:8787"
 set "RUN=npm start"
 if /i "%~1"=="offload" (
-  set "OPENSUNO_OFFLOAD=1"
+  set "RUNO_OFFLOAD=1"
   title OpenSuno offload server
 )
 if /i "%~1"=="dev" (
@@ -46,7 +46,7 @@ if not defined NOWAIT (
   )
 )
 
-set "LOCKSTAMP=node_modules\.opensuno-lock"
+set "LOCKSTAMP=node_modules\.runo-lock"
 if not exist "node_modules" goto install
 fc /b pnpm-lock.yaml "%LOCKSTAMP%" >nul 2>nul || goto install
 goto installed

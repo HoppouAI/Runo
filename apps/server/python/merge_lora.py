@@ -231,7 +231,7 @@ def main():
         "format": "pt",
         "name": spec.get("name", "merged"),
         "ss_output_name": spec.get("name", "merged"),
-        "opensuno_merge": json.dumps({"mode": mode, "inputs": [{"path": i["path"].rsplit("/", 1)[-1], "weight": i["weight"]} for i in inputs]}),
+        "runo_merge": json.dumps({"mode": mode, "inputs": [{"path": i["path"].rsplit("/", 1)[-1], "weight": i["weight"]} for i in inputs]}),
     }
     for src in loaded:
         if "ss_base_model_version" in src["meta"]:

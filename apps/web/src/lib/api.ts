@@ -7,7 +7,7 @@ export class ApiError extends Error {
   }
 }
 
-export const authLostEvent = "opensuno:auth-lost";
+export const authLostEvent = "runo:auth-lost";
 
 async function request<T>(method: string, path: string, body?: unknown, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {

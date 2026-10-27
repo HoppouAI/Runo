@@ -115,7 +115,7 @@ export const usePlayer = create<PlayerState>()(
       clear: () => set({ queue: [], index: -1, playing: false, position: 0, duration: 0 }),
     }),
     {
-      name: "opensuno-player",
+      name: "runo-player",
       partialize: (s) => ({ volume: s.volume, muted: s.muted, shuffle: s.shuffle, repeat: s.repeat, queue: s.queue, index: s.index }),
     },
   ),

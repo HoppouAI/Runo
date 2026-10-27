@@ -29,7 +29,7 @@ export class AuthService {
   }
 
   forcedLocal() {
-    return process.env.OPENSUNO_AUTH === "off";
+    return process.env.RUNO_AUTH === "off";
   }
 
   discordReady(s: Settings = this.settings.server()) {

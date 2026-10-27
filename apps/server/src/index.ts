@@ -74,7 +74,7 @@ if (existsSync(config.webDist)) {
 }
 
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
-  console.log(`opensuno server on http://${config.host}:${info.port}`);
+  console.log(`runo server on http://${config.host}:${info.port}`);
   if ((ctx.settings.server().autoStartEngine || ctx.engine.isRemote() || config.offload) && ctx.engine.status().state === "stopped") void ctx.engine.start();
 });
 
