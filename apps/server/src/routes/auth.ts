@@ -5,7 +5,7 @@ import type { AppContext } from "../context";
 import { discordAuthorizeUrl, discordProfile, type DiscordApp } from "../auth/discord";
 import type { InviteClaim } from "../auth/service";
 import { actAsCookie, isRemote, requestHost, sessionCookie } from "../auth/middleware";
-import { GuestKeyLogin, ImpersonateRequest, InvitePreview, JoinInvite, type User } from "@opensuno/shared";
+import { GuestKeyLogin, ImpersonateRequest, InvitePreview, JoinInvite, type User } from "@runo/shared";
 import { HTTPException } from "hono/http-exception";
 import { parseBody } from "./validate";
 import { currentActor, currentUser } from "../auth/scope";

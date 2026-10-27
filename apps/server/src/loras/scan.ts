@@ -1,6 +1,6 @@
 import { closeSync, existsSync, openSync, readSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import type { LoraFamily, LoraLayout } from "@opensuno/shared";
+import type { LoraFamily, LoraLayout } from "@runo/shared";
 import { config } from "../config";
 
 export type ScannedLora = {

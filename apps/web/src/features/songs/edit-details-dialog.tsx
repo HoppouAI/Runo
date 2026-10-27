@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, RefreshCw, Sparkles, Wand2 } from "lucide-react";
-import type { Song, SongPatch } from "@opensuno/shared";
-import { canReencode, captionWriter, transcriptionProvider } from "@opensuno/shared";
+import type { Song, SongPatch } from "@runo/shared";
+import { canReencode, captionWriter, transcriptionProvider } from "@runo/shared";
 import { vaeTitle } from "@/features/settings/vae-section";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";

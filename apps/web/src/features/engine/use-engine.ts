@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { EngineStatus, Yue2Status } from "@opensuno/shared";
+import type { EngineStatus, Yue2Status } from "@runo/shared";
 import { api } from "@/lib/api";
 
 export const engineKeys = { status: ["engine", "status"] as const, yue2: ["engine", "yue2"] as const };

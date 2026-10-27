@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { maskedSecret, secretSettingKeys, SettingsPatch, type Settings } from "@opensuno/shared";
+import { maskedSecret, secretSettingKeys, SettingsPatch, type Settings } from "@runo/shared";
 import type { AppContext } from "../context";
 import { isStaff } from "../auth/scope";
 import { cleanEngineUrl } from "../engine/remote";

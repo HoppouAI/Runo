@@ -1,4 +1,4 @@
-import { modelTiers, tierFor, tierInfo, type ModelTier } from "@opensuno/shared";
+import { modelTiers, tierFor, tierInfo, type ModelTier } from "@runo/shared";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings } from "@/features/setup/use-setup";
 import { useCustomModels } from "@/features/create/use-custom-models";

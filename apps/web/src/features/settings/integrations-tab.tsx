@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ExternalLink, Eye, EyeOff } from "lucide-react";
-import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@opensuno/shared";
+import { assistFileName, assistModelInfo, assistModels, assistQuality, assistSizeGb, Settings, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";

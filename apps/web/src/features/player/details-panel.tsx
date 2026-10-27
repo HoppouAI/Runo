@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";

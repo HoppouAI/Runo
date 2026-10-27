@@ -1,4 +1,4 @@
-import { vaeFile, type Settings } from "@opensuno/shared";
+import { vaeFile, type Settings } from "@runo/shared";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { ModelCard } from "./model-card";
 

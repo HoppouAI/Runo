@@ -1,4 +1,4 @@
-import type { Yue2Status } from "@opensuno/shared";
+import type { Yue2Status } from "@runo/shared";
 import { config, paths } from "../../config";
 import type { EventBus } from "../../events";
 import type { SettingsRepo } from "../../db/repos/settings";

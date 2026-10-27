@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { autoMelody, coverPitchRange, coverV2AutoRetention, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@opensuno/shared";
+import { autoMelody, coverPitchRange, coverV2AutoRetention, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";

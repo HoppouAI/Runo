@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { JobStage, QueueLane, ServerMonitor, SongKind, StaffJob, StaffJobs } from "@opensuno/shared";
+import type { JobStage, QueueLane, ServerMonitor, SongKind, StaffJob, StaffJobs } from "@runo/shared";
 import type { AppContext } from "../context";
 import { requireStaff } from "../auth/scope";
 import { str, type Row } from "../db/database";

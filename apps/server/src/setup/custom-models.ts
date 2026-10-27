@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseCustomLm, parseCustomModel, type CustomLm, type CustomModel } from "@opensuno/shared";
+import { parseCustomLm, parseCustomModel, type CustomLm, type CustomModel } from "@runo/shared";
 import { config } from "../config";
 
 export function prettyModelName(stem: string) {

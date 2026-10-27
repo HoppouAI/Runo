@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { User } from "@opensuno/shared";
+import type { User } from "@runo/shared";
 import { cn } from "@/lib/cn";
 
 export function UserAvatar({ user, className }: { user: Pick<User, "avatarUrl" | "displayName">; className?: string }) {

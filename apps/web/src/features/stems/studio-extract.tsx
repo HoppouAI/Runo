@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Check } from "lucide-react";
-import { stemLabels, stemTracks, type Song, type StemTrack } from "@opensuno/shared";
+import { stemLabels, stemTracks, type Song, type StemTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";

@@ -1,4 +1,4 @@
-import type { LoraFamily } from "@opensuno/shared";
+import type { LoraFamily } from "@runo/shared";
 
 export type CatalogEntry = {
   key: string;

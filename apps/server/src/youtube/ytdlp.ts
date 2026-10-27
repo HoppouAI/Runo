@@ -4,7 +4,7 @@ import { basename, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { isYoutubeUrl, type YoutubeInfo } from "@opensuno/shared";
+import { isYoutubeUrl, type YoutubeInfo } from "@runo/shared";
 import { paths } from "../config";
 
 const onWindows = process.platform === "win32";

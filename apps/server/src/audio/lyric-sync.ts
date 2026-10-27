@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { LyricSync, type Song } from "@opensuno/shared";
+import { LyricSync, type Song } from "@runo/shared";
 import { paths } from "../config";
 import type { AceClient } from "../engine/client";
 import type { EngineSupervisor } from "../engine/supervisor";

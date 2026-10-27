@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Job, PeaksDetail, Song } from "@opensuno/shared";
+import type { Job, PeaksDetail, Song } from "@runo/shared";
 import { api, ApiError } from "@/lib/api";
 import { uploadChunked, type Transfer } from "@/lib/chunked-upload";
 import { jobKeys, songKeys } from "@/features/songs/use-songs";

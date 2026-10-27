@@ -4,7 +4,7 @@ import { AssistError } from "../assist/common";
 import { type Transcript, type TranscribeResult } from "./gemini";
 import { sectionSchema, sectionSystem, sectionUser } from "./prompt";
 import type { WhisperSegment } from "./whisper";
-import type { Settings } from "@opensuno/shared";
+import type { Settings } from "@runo/shared";
 
 export type SectionHints = { title?: string; duration?: number; caption?: string };
 

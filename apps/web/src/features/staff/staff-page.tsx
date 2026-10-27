@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Eye } from "lucide-react";
-import type { UserRole, UserStats } from "@opensuno/shared";
+import type { UserRole, UserStats } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { PageTitle, Panel } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";

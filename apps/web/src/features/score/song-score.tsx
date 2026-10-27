@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Expand, Sparkles, WandSparkles } from "lucide-react";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { useCreateStore } from "@/features/create/create-store";

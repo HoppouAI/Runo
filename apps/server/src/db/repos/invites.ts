@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { Invite, normalizeInviteCode, type InviteMember, type InvitePatch } from "@opensuno/shared";
+import { Invite, normalizeInviteCode, type InviteMember, type InvitePatch } from "@runo/shared";
 import { bool, newId, nowIso, num, str, type Db, type Row } from "../database";
 import type { UsersRepo } from "./users";
 

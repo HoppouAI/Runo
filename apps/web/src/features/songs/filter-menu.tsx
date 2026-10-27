@@ -1,6 +1,6 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Check, ChevronDown, SlidersHorizontal } from "lucide-react";
-import type { SongFlag } from "@opensuno/shared";
+import type { SongFlag } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { chevronFlip, MenuArrow } from "@/components/ui/menu";

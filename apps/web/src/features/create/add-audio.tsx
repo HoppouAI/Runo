@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Mic, Mic2, Plus, Search, SquarePlay, Upload } from "lucide-react";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { useCreateStore } from "./create-store";

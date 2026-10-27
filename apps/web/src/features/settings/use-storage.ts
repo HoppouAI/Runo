@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { LocationKey, LocationsPatch, StorageFolderKey, StorageLocation, StorageReport } from "@opensuno/shared";
+import type { LocationKey, LocationsPatch, StorageFolderKey, StorageLocation, StorageReport } from "@runo/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 

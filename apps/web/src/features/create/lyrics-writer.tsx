@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Loader2, Sparkles, X } from "lucide-react";
-import type { AssistProvider, LyricsResult } from "@opensuno/shared";
+import type { AssistProvider, LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReviseBodyInput, ReviseSession, ScoreRevision, Yue2PlanBody, Yue2ScoreMode, Yue2SongScore, Yue2SourceScore, Yue2Task } from "@opensuno/shared";
+import type { ReviseBodyInput, ReviseSession, ScoreRevision, Yue2PlanBody, Yue2ScoreMode, Yue2SongScore, Yue2SourceScore, Yue2Task } from "@runo/shared";
 import { api } from "@/lib/api";
 
 export const scoreKeys = {

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { NameBody } from "@opensuno/shared";
+import { NameBody } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody } from "./validate";
 

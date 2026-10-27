@@ -1,7 +1,7 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { ClearStorageRequest, LocationsPatch, type StorageFolder, type StorageFolderKey, type StorageReport } from "@opensuno/shared";
+import { ClearStorageRequest, LocationsPatch, type StorageFolder, type StorageFolderKey, type StorageReport } from "@runo/shared";
 import type { AppContext } from "../context";
 import { config, paths } from "../config";
 import { usersRoot } from "../auth/folders";

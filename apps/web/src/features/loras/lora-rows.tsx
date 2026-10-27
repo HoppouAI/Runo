@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Blend, ChevronDown, X } from "lucide-react";
 import { Link } from "react-router";
-import { bakedLoraClash, loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@opensuno/shared";
+import { bakedLoraClash, loraDisplayName, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";

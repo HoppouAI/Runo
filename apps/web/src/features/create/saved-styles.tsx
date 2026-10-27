@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Check, Library, Music2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import type { SavedStyle } from "@opensuno/shared";
+import type { SavedStyle } from "@runo/shared";
 import { useUi } from "@/app/ui-store";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";

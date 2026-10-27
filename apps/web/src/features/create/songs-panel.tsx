@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronRight as Crumb } from "lucide-react";
-import type { Workspace } from "@opensuno/shared";
+import type { Workspace } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { useWorkspaces } from "@/features/songs/use-songs";

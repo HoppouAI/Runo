@@ -1,4 +1,4 @@
-import type { Job, Progress, ProgressPhase } from "@opensuno/shared";
+import type { Job, Progress, ProgressPhase } from "@runo/shared";
 import type { EventBus } from "../events";
 import type { EngineJobState } from "./client";
 import { nowIso } from "../db/database";

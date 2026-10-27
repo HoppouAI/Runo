@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, Piano, X } from "lucide-react";
-import { instrumentalParts, maxModeFactor, stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@opensuno/shared";
+import { instrumentalParts, maxModeFactor, stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";

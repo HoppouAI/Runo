@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CoverGoal, EnhanceSource } from "@opensuno/shared";
+import type { CoverGoal, EnhanceSource } from "@runo/shared";
 
 export const enhanceSchema = {
   type: "object",

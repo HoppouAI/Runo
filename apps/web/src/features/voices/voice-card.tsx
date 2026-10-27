@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Heart, MoreHorizontal, Pause, Pencil, Play, Trash2 } from "lucide-react";
-import type { Voice } from "@opensuno/shared";
+import type { Voice } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";

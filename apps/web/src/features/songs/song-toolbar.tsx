@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, LayoutList, Search, X } from "lucide-react";
-import type { SongFilter, SongFlag, SongSort } from "@opensuno/shared";
+import type { SongFilter, SongFlag, SongSort } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CustomLm, CustomModel } from "@opensuno/shared";
+import type { CustomLm, CustomModel } from "@runo/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 import { useEngineStatus } from "@/features/engine/use-engine";

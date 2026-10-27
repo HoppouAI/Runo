@@ -6,7 +6,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { HTTPException } from "hono/http-exception";
 import { getCookie } from "hono/cookie";
 import type { Context } from "hono";
-import { letterIcon, siteIconHref } from "@opensuno/shared";
+import { letterIcon, siteIconHref } from "@runo/shared";
 import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";

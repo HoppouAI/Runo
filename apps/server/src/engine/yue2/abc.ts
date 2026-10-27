@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Yue2Transcription, type Yue2ScoreMode } from "@opensuno/shared";
+import { Yue2Transcription, type Yue2ScoreMode } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
 import type { Yue2Client, Yue2Progress } from "./client";

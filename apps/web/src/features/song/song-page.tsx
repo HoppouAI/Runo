@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { coverLabel, mashupSongIds, type Song } from "@opensuno/shared";
+import { coverLabel, mashupSongIds, type Song } from "@runo/shared";
 import { ChevronLeft, Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";

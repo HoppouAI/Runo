@@ -1,4 +1,4 @@
-import type { AceRequestInput } from "@opensuno/shared";
+import type { AceRequestInput } from "@runo/shared";
 import type { AceClient, EngineJobState } from "./client";
 import type { TrackResult } from "./multipart";
 import type { Plan } from "./plan";

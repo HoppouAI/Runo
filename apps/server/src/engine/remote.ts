@@ -1,4 +1,4 @@
-import { aceTiers, ditFile, ditQualities, lmFileFor, lmQualities, sepModels, type EngineFeatures, type LmSize, type ModelTier, type SepModel } from "@opensuno/shared";
+import { aceTiers, ditFile, ditQualities, lmFileFor, lmQualities, sepModels, type EngineFeatures, type LmSize, type ModelTier, type SepModel } from "@runo/shared";
 
 export function cleanEngineUrl(raw: string) {
   const text = raw.trim().replace(/\/+$/, "");

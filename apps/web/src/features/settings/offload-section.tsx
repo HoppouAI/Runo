@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, Loader2, RefreshCw } from "lucide-react";
-import { offloadTaskInfo, offloadTasks, type OffloadServing, type OffloadStatus, type Settings } from "@opensuno/shared";
+import { offloadTaskInfo, offloadTasks, type OffloadServing, type OffloadStatus, type Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";

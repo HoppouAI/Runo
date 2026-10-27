@@ -1,4 +1,4 @@
-import { Playlist } from "@opensuno/shared";
+import { Playlist } from "@runo/shared";
 import { newId, nowIso, num, str, type Db, type Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 

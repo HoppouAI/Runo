@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Trash2 } from "lucide-react";
-import type { Incident, ProcessHealth } from "@opensuno/shared";
+import type { Incident, ProcessHealth } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";

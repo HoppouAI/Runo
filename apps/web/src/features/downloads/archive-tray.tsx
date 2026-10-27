@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { FileArchive, X } from "lucide-react";
-import type { ArchiveFormat, ArchiveStatus } from "@opensuno/shared";
+import type { ArchiveFormat, ArchiveStatus } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { api } from "@/lib/api";
 import { formatBytes } from "@/lib/format";

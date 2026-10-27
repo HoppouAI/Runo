@@ -1,4 +1,4 @@
-import { AceProps, type AceJobStatus, type AceRequestInput } from "@opensuno/shared";
+import { AceProps, type AceJobStatus, type AceRequestInput } from "@runo/shared";
 import { boundaryFrom, pairTracks, parseMultipart, type MultipartPart, type TrackResult } from "./multipart";
 
 export class EngineError extends Error {

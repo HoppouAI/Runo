@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { writeFile } from "node:fs/promises";
-import { VoiceCreate, VoicePatch } from "@opensuno/shared";
+import { VoiceCreate, VoicePatch } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody } from "./validate";
 import { readLatent, removeVoiceRef, voiceRefPath } from "../audio/files";

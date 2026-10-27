@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Check, Download, Loader2 } from "lucide-react";
-import { loraFamilyLabels, type DownloadItem, type Lora, type LoraFamily } from "@opensuno/shared";
+import { loraFamilyLabels, type DownloadItem, type Lora, type LoraFamily } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";

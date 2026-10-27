@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { delimiter, join, resolve } from "node:path";
 import { homedir } from "node:os";
-import { LoraMergeResult, type LoraMergeRequest, type LoraMergeResult as MergeResult } from "@opensuno/shared";
+import { LoraMergeResult, type LoraMergeRequest, type LoraMergeResult as MergeResult } from "@runo/shared";
 import { config } from "../config";
 import { LoraImportError } from "./import";
 import type { ScannedLora } from "./scan";

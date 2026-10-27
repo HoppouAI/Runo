@@ -1,4 +1,4 @@
-import { Job, type JobStage } from "@opensuno/shared";
+import { Job, type JobStage } from "@runo/shared";
 import { nowIso, str, type Db, type Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 

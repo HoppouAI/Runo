@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@opensuno/shared";
+import { bpmLimits, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";

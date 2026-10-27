@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Clock, Ban } from "lucide-react";
-import { letterIcon, type User } from "@opensuno/shared";
+import { letterIcon, type User } from "@runo/shared";
 import { buttonClass, Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ListMusic, Maximize2, Pause, Play, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
-import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@opensuno/shared";
+import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefMinPart, voiceRefSeconds, type VoiceRange } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import type { ClipPlayer } from "./use-clip-player";

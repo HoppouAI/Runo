@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { SettingsPatch } from "@opensuno/shared";
+import type { SettingsPatch } from "@runo/shared";
 import { config } from "./config";
 import type { SettingsRepo } from "./db/repos/settings";
 

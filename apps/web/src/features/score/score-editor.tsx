@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Download, FileMusic, Music } from "lucide-react";
-import { checkAbc } from "@opensuno/shared";
+import { checkAbc } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { SegmentedTabs } from "@/components/ui/tabs";

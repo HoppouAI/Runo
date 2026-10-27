@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SharedSong, SharePatch, Song, SongShare } from "@opensuno/shared";
+import type { SharedSong, SharePatch, Song, SongShare } from "@runo/shared";
 import { api } from "@/lib/api";
 import { useSettings } from "@/features/setup/use-setup";
 

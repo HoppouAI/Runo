@@ -4,7 +4,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { LoraFetchRequest, LoraMergeRequest, LoraPatch, type LoraList } from "@opensuno/shared";
+import { LoraFetchRequest, LoraMergeRequest, LoraPatch, type LoraList } from "@runo/shared";
 import type { AppContext } from "../context";
 import { paths } from "../config";
 import { newId } from "../db/database";

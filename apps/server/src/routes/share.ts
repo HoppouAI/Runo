@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { coverLabel, type SharedSong, type Song, type SongShare, type User } from "@opensuno/shared";
+import { coverLabel, type SharedSong, type Song, type SongShare, type User } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUser, runAs } from "../auth/scope";
 import { hasSongAudio, songMasterPath, songMp3Path, songVaePath } from "../audio/files";

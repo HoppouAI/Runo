@@ -23,7 +23,7 @@ import {
   type ModelQuality,
   type ModelTier,
   type SetupPlan,
-} from "@opensuno/shared";
+} from "@runo/shared";
 import { config, paths } from "../config";
 import { fileBytes } from "./availability";
 import { yue2InstalledQualities, yue2Ready } from "./yue2-manifest";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AbcIssue, ScoreRevision } from "@opensuno/shared";
+import type { AbcIssue, ScoreRevision } from "@runo/shared";
 
 export const scoreSchema = {
   type: "object",

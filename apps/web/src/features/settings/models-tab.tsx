@@ -1,4 +1,4 @@
-import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, yue2Bytes, yue2LmFile, type LmSize, type ModelTier } from "@opensuno/shared";
+import { aceTiers, ditQualities, lmQualities, resolveQuality, Settings, tierInfo, yue2Bytes, yue2LmFile, type LmSize, type ModelTier } from "@runo/shared";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwitchRow } from "@/components/ui/switch";

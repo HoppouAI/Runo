@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { loraDisplayName, type Song } from "@opensuno/shared";
+import { loraDisplayName, type Song } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, styleChips } from "@/lib/format";
 import { loraFromSong } from "@/features/create/create-store";

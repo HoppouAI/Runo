@@ -1,5 +1,5 @@
 import { ListMusic, Pause, Play, Trash2, X } from "lucide-react";
-import type { Song } from "@opensuno/shared";
+import type { Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";

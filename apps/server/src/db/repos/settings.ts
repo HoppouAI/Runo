@@ -1,4 +1,4 @@
-import { isUserPrefKey, Settings, userYue2Keys, type SettingsPatch } from "@opensuno/shared";
+import { isUserPrefKey, Settings, userYue2Keys, type SettingsPatch } from "@runo/shared";
 import type { Db, Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 

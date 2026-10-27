@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ServerMonitor, StaffJobs } from "@opensuno/shared";
+import type { ServerMonitor, StaffJobs } from "@runo/shared";
 import { api } from "@/lib/api";
 
 export const staffKeys = { jobs: ["staff", "jobs"] as const, monitor: (hours: number) => ["staff", "monitor", hours] as const };

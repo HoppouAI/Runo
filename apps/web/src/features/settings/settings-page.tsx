@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Check, Loader2 } from "lucide-react";
-import type { Settings } from "@opensuno/shared";
+import type { Settings } from "@runo/shared";
 import { buttonClass } from "@/components/ui/button";
 import { PageTitle, Panel } from "@/components/ui/panel";
 import { SegmentedTabs } from "@/components/ui/tabs";

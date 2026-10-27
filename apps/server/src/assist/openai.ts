@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult, Settings } from "@opensuno/shared";
+import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult, Settings } from "@runo/shared";
 import { AssistError, parseAnswer, tidyCaption, weakEnhance, weakLyrics } from "./common";
 import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";
 import { remoteChatJson } from "./remote";

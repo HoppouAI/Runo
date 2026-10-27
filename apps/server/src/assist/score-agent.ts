@@ -1,4 +1,4 @@
-import { checkAbc, type ScoreProposal, type ScoreRevision, type Settings } from "@opensuno/shared";
+import { checkAbc, type ScoreProposal, type ScoreRevision, type Settings } from "@runo/shared";
 import { AssistError, parseAnswer } from "./common";
 import { remoteChatJson } from "./remote";
 import { ScoreAnswer, scoreFixUser, scoreSchema, scoreSystem, scoreUser } from "./score-prompts";

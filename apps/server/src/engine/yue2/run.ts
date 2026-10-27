@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@opensuno/shared";
+import { abcSeconds, clipSeed, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
 import { toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";

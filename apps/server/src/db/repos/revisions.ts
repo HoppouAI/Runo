@@ -1,4 +1,4 @@
-import { ScoreProposal, ScoreRevision } from "@opensuno/shared";
+import { ScoreProposal, ScoreRevision } from "@runo/shared";
 import { newId, nowIso, str, type Db, type Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 

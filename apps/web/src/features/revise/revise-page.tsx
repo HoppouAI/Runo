@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowUp, ChevronLeft, Loader2, WandSparkles } from "lucide-react";
-import { reviseIdeas } from "@opensuno/shared";
+import { reviseIdeas } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
 import { SegmentedTabs } from "@/components/ui/tabs";

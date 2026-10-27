@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ChevronRight, Search, SlidersHorizontal } from "lucide-react";
-import type { Voice } from "@opensuno/shared";
+import type { Voice } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useVoices } from "./use-voices";

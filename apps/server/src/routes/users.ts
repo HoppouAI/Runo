@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { UserPatch } from "@opensuno/shared";
+import { UserPatch } from "@runo/shared";
 import type { AppContext } from "../context";
 import { HTTPException } from "hono/http-exception";
 import { currentUserId, localUserId, requireStaff } from "../auth/scope";

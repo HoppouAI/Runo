@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { CreateRequestInput, DescribeResult, SeparateRequest, Job, LyricsTranscript, Progress, QueueSnapshot, Song, SongPage, SongPatch, SongQuery, Workspace } from "@opensuno/shared";
+import type { CreateRequestInput, DescribeResult, SeparateRequest, Job, LyricsTranscript, Progress, QueueSnapshot, Song, SongPage, SongPatch, SongQuery, Workspace } from "@runo/shared";
 import { api, qs } from "@/lib/api";
 import { useProgress } from "@/features/engine/progress-store";
 

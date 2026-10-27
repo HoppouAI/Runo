@@ -1,4 +1,4 @@
-import type { Job, Song } from "@opensuno/shared";
+import type { Job, Song } from "@runo/shared";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";

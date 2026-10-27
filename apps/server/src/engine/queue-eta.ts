@@ -1,4 +1,4 @@
-import type { PhaseEstimate, ProgressPhase } from "@opensuno/shared";
+import type { PhaseEstimate, ProgressPhase } from "@runo/shared";
 import type { Db, Row } from "../db/database";
 import type { Plan } from "./plan";
 

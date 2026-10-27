@@ -1,4 +1,4 @@
-import { Song, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@opensuno/shared";
+import { Song, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@runo/shared";
 import { bool, nowIso, num, str, type Db, type Row } from "../database";
 import { refreshSearch, searchClauses, searchColumns } from "../search";
 import { currentUserId } from "../../auth/scope";

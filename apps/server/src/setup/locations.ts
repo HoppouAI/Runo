@@ -1,6 +1,6 @@
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
-import type { LocationKey, LocationsPatch, StorageLocation } from "@opensuno/shared";
+import type { LocationKey, LocationsPatch, StorageLocation } from "@runo/shared";
 import { config, folderPath, folderSources, foldersFile, readSavedFolders } from "../config";
 
 const configKey: Record<LocationKey, "modelsDir" | "adaptersDir" | "assistModelsDir" | "whisperModelsDir"> = {

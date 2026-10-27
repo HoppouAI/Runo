@@ -1,4 +1,4 @@
-import type { CoverGoal, Song } from "@opensuno/shared";
+import type { CoverGoal, Song } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { useSong } from "@/features/songs/use-songs";
 import { useCreateStore, type AudioSelection } from "./create-store";

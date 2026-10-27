@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Blend, Check, Copy, FileBox, Folder, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
-import { loraFamilyLabels, type Lora } from "@opensuno/shared";
+import { loraFamilyLabels, type Lora } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ContextMenu, ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";

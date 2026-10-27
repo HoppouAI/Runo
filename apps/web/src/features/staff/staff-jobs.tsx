@@ -1,5 +1,5 @@
 import { Ban, CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
-import { progressFraction, tierInfo, type ModelTier, type StaffJob } from "@opensuno/shared";
+import { progressFraction, tierInfo, type ModelTier, type StaffJob } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";

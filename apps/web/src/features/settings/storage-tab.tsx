@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Copy, RotateCw } from "lucide-react";
-import type { Settings, StorageFolder, StorageFolderKey } from "@opensuno/shared";
+import type { Settings, StorageFolder, StorageFolderKey } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";

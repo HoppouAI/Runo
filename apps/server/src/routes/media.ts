@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { zipSync } from "fflate";
-import { stemLabel } from "@opensuno/shared";
+import { stemLabel } from "@runo/shared";
 import type { AppContext } from "../context";
 import { coverArtSvg } from "../audio/art";
 import { hasSongAudio, songMp3Path } from "../audio/files";

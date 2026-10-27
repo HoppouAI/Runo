@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { defaultShareOptions, type SharePatch, type SongShare } from "@opensuno/shared";
+import { defaultShareOptions, type SharePatch, type SongShare } from "@runo/shared";
 import { bool, nowIso, str, type Db, type Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 

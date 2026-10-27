@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Loader2, Plus, RefreshCw, Search } from "lucide-react";
-import { bakedLoraClash, loraFamilyLabels, type CustomModel, type Lora, type LoraFamily } from "@opensuno/shared";
+import { bakedLoraClash, loraFamilyLabels, type CustomModel, type Lora, type LoraFamily } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";

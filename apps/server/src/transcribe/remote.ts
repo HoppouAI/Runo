@@ -2,7 +2,7 @@ import { openaiTarget } from "../assist/openai";
 import { AssistError } from "../assist/common";
 import type { LocalLlama } from "../assist/local";
 import { sectionTranscript, type SectionHints } from "./section";
-import type { Settings } from "@opensuno/shared";
+import type { Settings } from "@runo/shared";
 import type { TranscribeResult } from "./gemini";
 
 type ApiSegment = { start?: number; end?: number; text?: string };

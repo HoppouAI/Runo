@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { cropMinSeconds, type Song } from "@opensuno/shared";
+import { cropMinSeconds, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { autoParts, dryTrack, megaSilentPeak, megaStems, megaTrack, restTrack, sepModels, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@opensuno/shared";
+import { autoParts, dryTrack, megaSilentPeak, megaStems, megaTrack, restTrack, sepModels, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@runo/shared";
 import { config } from "../config";
 
 export type SepStep = { model: string; input: string; keep: Record<string, string> };
