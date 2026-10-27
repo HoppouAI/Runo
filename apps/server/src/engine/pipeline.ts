@@ -244,12 +244,14 @@ export class Pipeline {
     if (plan.needsLm) {
       this.stage(item, "lm");
       let first: AceRequest | null = null;
+      const fixed = Number(plan.base.seed ?? -1);
       for (const [i, songId] of songIds.entries()) {
         this.setSongStatus(songId, "planning");
         this.progress.clip(jobId, i + 1);
+        const seed = fixed >= 0 ? clipSeed(fixed, i) : -1;
         const req: AceRequestInput = first
-          ? { ...plan.base, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed: -1 }
-          : { ...plan.base, seed: -1 };
+          ? { ...plan.base, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed }
+          : { ...plan.base, seed };
         const id = await client.submitLm(req);
         const status = await client.wait(id, { signal, onProgress: (s) => this.progress.engine(jobId, s) });
         if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
