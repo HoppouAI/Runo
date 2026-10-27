@@ -30,12 +30,12 @@ function CopyButton({ text, label, className }: { text: string; label: string; c
   );
 }
 
-function StatPill({ icon, value, label, active, onClick, filled }: { icon: typeof Play; value: string; label: string; active?: boolean; onClick?: () => void; filled?: boolean }) {
-  const Icon = icon;
+const action = "flex h-10 items-center justify-center rounded-xl transition-colors disabled:pointer-events-none disabled:opacity-40";
+
+function ActionButton({ icon: Icon, label, active, onClick, disabled }: { icon: typeof Play; label: string; active?: boolean; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} aria-pressed={active} disabled={!onClick} className={cn("flex h-7 items-center justify-center gap-1 rounded-full px-3 text-sm font-medium transition-colors", filled ? "bg-background-tertiary hover:bg-dumbo-200" : "bg-background-fog-thin hover:bg-background-fog-thick", active && "text-accent-brand")}>
-      <Icon size={16} strokeWidth={1.75} fill={active ? "currentColor" : "none"} />
-      <span className="px-0.5">{value}</span>
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} aria-pressed={active} className={cn(action, active ? "bg-accent-brand/15 text-accent-brand" : "bg-background-fog-thin text-foreground-secondary hover:bg-background-fog-thick hover:text-foreground-primary")}>
+      <Icon size={18} strokeWidth={1.75} fill={active ? "currentColor" : "none"} />
     </button>
   );
 }
@@ -64,30 +64,36 @@ export function Details({ song }: { song: Song }) {
 
   return (
     <div className="relative z-1 flex flex-1 flex-col items-stretch gap-4 p-4">
-      <div className="mx-auto size-31.5 overflow-hidden rounded-2xl">
-        <img src={songArtUrl(song.artSeed)} alt="" className="size-full object-cover" />
+      <div className="relative mx-auto mt-2 aspect-square w-full max-w-44">
+        <img src={songArtUrl(song.artSeed)} alt="" aria-hidden className="absolute inset-0 -z-1 size-full scale-110 rounded-3xl object-cover opacity-50 blur-2xl" />
+        <img src={songArtUrl(song.artSeed)} alt="" className="size-full rounded-2xl object-cover shadow-[0_12px_32px_rgba(0,0,0,0.45)] ring-1 ring-border-primary" />
       </div>
-      <div className="grid grid-cols-[60px_60px_60px_28px] gap-1">
-        <StatPill icon={current && playing ? Pause : Play} value={String(song.playCount)} label={current && playing ? "Pause" : "Play"} onClick={ready ? onPlay : undefined} />
-        <StatPill icon={ThumbsUp} value={song.liked ? "1" : "0"} label="Like" active={song.liked} onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} />
-        <StatPill icon={ThumbsDown} value={song.disliked ? "1" : "0"} label="Dislike" active={song.disliked} filled onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} />
-        <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className={cn("flex size-7 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200", !ready && "pointer-events-none opacity-40")}>
-          <Download size={16} strokeWidth={1.75} />
-        </a>
+      <div className="flex flex-col gap-1 text-center">
+        <h3 className="font-display text-xl leading-tight font-bold break-words">
+          <Link to={`/song/${song.id}`} className="hover:underline">
+            {song.title}
+          </Link>
+        </h3>
+        <p className="text-xs text-foreground-tertiary">
+          {[formatDuration(song.duration), song.modelTier ? (tierLabel[song.modelTier] ?? song.modelTier) : "", `${song.playCount} ${song.playCount === 1 ? "play" : "plays"}`].filter(Boolean).join(", ")}
+        </p>
       </div>
-      <h3 className="text-lg leading-normal font-normal break-words">
-        <Link to={`/song/${song.id}`} className="hover:underline">
-          {song.title}
-        </Link>
-      </h3>
-      <p className="-mt-4 text-sm text-foreground-secondary">
-        {formatDuration(song.duration)}
-        {song.modelTier ? `, ${tierLabel[song.modelTier] ?? song.modelTier}` : ""}
-      </p>
-      <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !song.hasLatent} className="h-12.5 w-full rounded-2xl px-2 py-3.25 text-xs">
-        <Music2 size={16} strokeWidth={1.75} />
-        Remix/Edit
-      </Button>
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-4 gap-2">
+          <button type="button" onClick={onPlay} disabled={!ready} aria-label={current && playing ? "Pause" : "Play"} title={current && playing ? "Pause" : "Play"} className={cn(action, "bg-foreground-primary text-background-primary hover:bg-ink-800")}>
+            {current && playing ? <Pause size={18} strokeWidth={2} fill="currentColor" /> : <Play size={18} strokeWidth={2} fill="currentColor" className="translate-x-px" />}
+          </button>
+          <ActionButton icon={ThumbsUp} label={song.liked ? "Remove like" : "Like"} active={song.liked} onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} />
+          <ActionButton icon={ThumbsDown} label={song.disliked ? "Remove dislike" : "Dislike"} active={song.disliked} onClick={() => patch.mutate({ id: song.id, patch: { disliked: !song.disliked } })} />
+          <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" title="Download" className={cn(action, "bg-background-fog-thin text-foreground-secondary hover:bg-background-fog-thick hover:text-foreground-primary", !ready && "pointer-events-none opacity-40")}>
+            <Download size={18} strokeWidth={1.75} />
+          </a>
+        </div>
+        <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !song.hasLatent} className="h-10 w-full gap-2 rounded-xl text-sm">
+          <Music2 size={16} strokeWidth={1.75} />
+          Remix/Edit
+        </Button>
+      </div>
       <div className="rounded-2xl bg-background-fog-thin p-4">
         <div className="mb-1 text-xs leading-4 text-foreground-tertiary">Styles</div>
         <div className="flex items-start gap-2">

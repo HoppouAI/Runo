@@ -161,7 +161,7 @@ function ReplaceZone({ mode }: { mode: AudioMode }) {
         }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => void onDrop(e)}
-        className={cn("mx-2 rounded-2xl border border-dashed p-5 text-sm transition-colors", over ? "border-accent-brand bg-accent-brand/5 text-foreground-primary" : "border-dumbo-450 text-foreground-inactive hover:text-foreground-tertiary")}
+        className={cn("mx-2 rounded-2xl border border-dashed p-5 text-sm transition-colors", over ? "border-accent-brand bg-accent-brand/5 text-foreground-primary" : "border-ink-450 text-foreground-inactive hover:text-foreground-tertiary")}
       >
         {progress ? transferText(progress) : "Drop here to replace"}
       </button>

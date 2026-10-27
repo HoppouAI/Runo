@@ -162,7 +162,7 @@ function SharedView({ song }: { song: SharedSong }) {
                 </Button>
               )}
               {song.allowDownload && (
-                <a href={`/media/share/${song.token}.mp3?download`} download aria-label="Download MP3" title="Download MP3" className="inline-flex size-12 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200">
+                <a href={`/media/share/${song.token}.mp3?download`} download aria-label="Download MP3" title="Download MP3" className="inline-flex size-12 items-center justify-center rounded-full bg-background-tertiary hover:bg-ink-200">
                   <Download size={18} strokeWidth={1.75} />
                 </a>
               )}
