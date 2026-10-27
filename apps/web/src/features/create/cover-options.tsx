@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { autoMelody, coverPitchRange, coverV2AutoRetention, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
+import { autoMelody, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverV2GuidanceRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
@@ -23,6 +23,21 @@ function retentionLabel(v: number) {
   if (v < 65) return "Keeps the melody, restyles the sound";
   if (v < 85) return "Mostly the original sound";
   return "Barely changes the original";
+}
+
+function guidanceLabel(v: number) {
+  if (v <= 1) return "Off, how Cover V2 always worked";
+  if (v <= 1.5) return "A bit more of your styles, melody holds";
+  if (v <= 2) return "More style, can bend the melody and timing";
+  return "About the same as 2 on the HoppouAI models";
+}
+
+function boostLabel(v: number) {
+  if (v <= 1) return "Off, style words and lyrics count the same";
+  if (v <= 1.5) return "New instruments come in a little";
+  if (v <= 2) return "A bit more of the new instruments";
+  if (v <= 3) return "Your styles clearly come through";
+  return "Untested, may start to hurt the vocals";
 }
 
 const melodyAuto = -10;
@@ -85,14 +100,53 @@ export function SourceRetentionRow() {
   );
 }
 
+function CoverV2Rows() {
+  const { cover, patch } = useCoverOptions();
+  const g = coverV2GuidanceRange;
+  const b = coverV2BoostRange;
+  const ticks = (r: { min: number; max: number; step: number }) => Math.round((r.max - r.min) / r.step) + 1;
+  const pick = (v: number) => (v <= 1 ? null : v);
+  return (
+    <>
+      <Row label="Guidance" hint="Pushes Cover V2 harder toward your styles. 1.5 brings in a bit more of the new instruments while the melody holds, 2 and up can bend the melody and timing. All the way left is Off. Adds a little render time" onReset={cover.guidance === null ? undefined : () => patch({ guidance: null })}>
+        <TickSlider label="Guidance" value={cover.guidance ?? g.min} min={g.min} max={g.max} step={g.step} ticks={ticks(g)} onChange={(v) => patch({ guidance: pick(v) })} thresholdLabel={guidanceLabel} />
+        <EditableValue
+          label="Guidance"
+          value={cover.guidance ?? 1}
+          onCommit={(v) => patch({ guidance: pick(v) })}
+          onClear={() => patch({ guidance: null })}
+          text={cover.guidance === null ? "Off" : String(cover.guidance)}
+          clamp={(v) => Math.min(5, Math.max(1, Math.round(v * 100) / 100))}
+          suffix=""
+          title="Double click to type an exact value, leave the box empty for Off"
+        />
+      </Row>
+      <Row label="Style Boost" hint="Makes Cover V2 listen to your style words more than to the lyrics, so the new instruments come through over the original's. 3 is the most tested, higher is untested. All the way left is Off. Works on top of Guidance and adds no render time" onReset={cover.styleBoost === null ? undefined : () => patch({ styleBoost: null })}>
+        <TickSlider label="Style Boost" value={cover.styleBoost ?? b.min} min={b.min} max={b.max} step={b.step} ticks={ticks(b)} onChange={(v) => patch({ styleBoost: pick(v) })} thresholdLabel={boostLabel} />
+        <EditableValue
+          label="Style Boost"
+          value={cover.styleBoost ?? 1}
+          onCommit={(v) => patch({ styleBoost: pick(v) })}
+          onClear={() => patch({ styleBoost: null })}
+          text={cover.styleBoost === null ? "Off" : String(cover.styleBoost)}
+          clamp={(v) => Math.min(10, Math.max(1, Math.round(v * 100) / 100))}
+          suffix=""
+          title="Double click to type an exact value, leave the box empty for Off"
+        />
+      </Row>
+    </>
+  );
+}
+
 export function CoverSliderRows() {
-  const { cover, patch, source } = useCoverOptions();
+  const { cover, patch, source, v2 } = useCoverOptions();
   const sourceBpm = source?.bpm ?? 0;
   const bpm = cover.tempo !== null && sourceBpm > 0 ? scaledBpm(sourceBpm, cover.tempo) : 0;
   const onTempo = (v: number) => patch({ tempo: v <= tempoAuto ? null : Math.max(coverTempoRange.min, v) });
   return (
     <>
       <SourceRetentionRow />
+      {v2 && <CoverV2Rows />}
       <Row label="Tempo" hint="Speeds the source up or slows it down before the cover, 50% to 200%. All the way left is Auto, the original tempo. The song gets shorter or longer to match and the engine is told the new BPM. Stay within about 80% to 125% for natural results" onReset={cover.tempo === null ? undefined : () => patch({ tempo: null })}>
         <TickSlider label="Tempo" value={cover.tempo ?? tempoAuto} min={tempoAuto} max={coverTempoRange.max} step={tempoStep} ticks={9} onChange={onTempo} thresholdLabel={(v) => tempoLabel(v <= tempoAuto ? null : v, sourceBpm)} />
         <EditableValue

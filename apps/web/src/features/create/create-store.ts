@@ -146,7 +146,13 @@ export const useCreateStore = create<CreateState>()(
       resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
-    { name: "runo-create" },
+    {
+      name: "runo-create",
+      merge: (saved, current) => {
+        const s = (saved ?? {}) as Partial<CreateState>;
+        return { ...current, ...s, cover: { ...coverOptionsDefault, ...s.cover } };
+      },
+    },
   ),
 );
 
@@ -166,7 +172,7 @@ export function isDirty(s: Fields) {
 }
 
 export function coverDirty(c: CoverOptions) {
-  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== null;
+  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== null || c.guidance !== null || c.styleBoost !== null;
 }
 
 export function optionsDirty(s: Fields) {

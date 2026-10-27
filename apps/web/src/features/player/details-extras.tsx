@@ -47,6 +47,10 @@ export function songKnobs(song: Song): Knob[] {
     const retention = coverV2Retention(keep);
     if (retention !== coverV2AutoRetention) knobs.push({ label: "Source Retention", value: `${retention}%`, dial: true });
   }
+  const guidance = num("guidance_scale");
+  if (coverV2 && guidance !== null && guidance > 1) knobs.push({ label: "Guidance", value: String(guidance) });
+  const boost = num("style_boost");
+  if (coverV2 && boost !== null && boost > 1) knobs.push({ label: "Style Boost", value: String(boost) });
   const classic = song.kind === "cover" && !coverV2 && request.task_type !== "remake";
   if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span), dial: true });
   if (classic) knobs.push(...coverKnobs(request, num, cover));
