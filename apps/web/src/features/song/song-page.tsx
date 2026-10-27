@@ -109,7 +109,7 @@ export function SongPage() {
               <ThumbsDown size={16} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
             </Button>
             {ready && (
-              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-10 items-center justify-center rounded-full bg-background-tertiary hover:bg-dumbo-200">
+              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-10 items-center justify-center rounded-full bg-background-tertiary hover:bg-ink-200">
                 <Download size={16} strokeWidth={1.75} />
               </a>
             )}

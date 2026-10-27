@@ -16,7 +16,7 @@ export function VoiceChip({ voiceId }: { voiceId: string | null }) {
         set({ voiceId: voice.id });
         void navigate("/create");
       }}
-      className="inline-flex h-8 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-background-tertiary pr-3 pl-1 text-xs font-medium text-foreground-primary transition-colors hover:bg-dumbo-200"
+      className="inline-flex h-8 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-background-tertiary pr-3 pl-1 text-xs font-medium text-foreground-primary transition-colors hover:bg-ink-200"
     >
       <VoiceArt seed={voice.artSeed} className="size-6" />
       <span className="truncate">{voice.name}</span>

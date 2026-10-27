@@ -30,7 +30,7 @@ export function StemsList({ parent, stems, className }: { parent: Song; stems: S
           Stems <span className="tabular-nums">({ready.length}{ready.length !== stems.length ? ` of ${stems.length}` : ""})</span>
         </div>
         {ready.length > 0 && (
-          <a href={`/media/songs/${parent.id}/stems.zip`} download className="inline-flex h-7 items-center gap-1.5 rounded-full bg-background-tertiary px-3 text-xs font-medium text-foreground-primary hover:bg-dumbo-200">
+          <a href={`/media/songs/${parent.id}/stems.zip`} download className="inline-flex h-7 items-center gap-1.5 rounded-full bg-background-tertiary px-3 text-xs font-medium text-foreground-primary hover:bg-ink-200">
             <Download size={12} strokeWidth={2} />
             Download all
           </a>
@@ -62,7 +62,7 @@ function StemRow({ stem, queue, onRename }: { stem: Song; queue: Song[]; onRenam
   const label = stemLabel(stem.track ?? "");
   return (
     <div className={cn("group/stem -mx-2 flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-background-glass-thin", current && "bg-background-glass-thin")}>
-      <button type="button" onClick={onPlay} disabled={!done} aria-label={active ? `Pause ${label}` : `Play ${label}`} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background-tertiary text-foreground-primary transition-colors hover:bg-dumbo-200 disabled:opacity-50">
+      <button type="button" onClick={onPlay} disabled={!done} aria-label={active ? `Pause ${label}` : `Play ${label}`} className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background-tertiary text-foreground-primary transition-colors hover:bg-ink-200 disabled:opacity-50">
         {busy ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : active ? <Pause size={14} strokeWidth={0} fill="currentColor" /> : <Play size={14} strokeWidth={0} fill="currentColor" className="ml-0.5" />}
       </button>
       <div className="flex min-w-0 flex-1 flex-col text-xs leading-4">
