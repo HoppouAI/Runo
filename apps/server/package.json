@@ -11,7 +11,6 @@
   "dependencies": {
     "7zip-bin": "^5.2.0",
     "@fontsource/hanken-grotesk": "^5.3.0",
-    "@fontsource/instrument-serif": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@hono/node-server": "^2.1.1",
     "@kutalia/whisper-node-addon": "^1.1.0",

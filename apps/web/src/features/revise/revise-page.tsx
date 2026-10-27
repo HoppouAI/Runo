@@ -79,7 +79,7 @@ export function RevisePage() {
           Back
         </Button>
         <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="truncate font-serif text-2xl leading-tight">{root?.title ?? "Revise"}</h1>
+          <h1 className="truncate font-display font-bold text-2xl leading-tight">{root?.title ?? "Revise"}</h1>
           <p className="truncate text-xs text-foreground-tertiary">Tell the agent what to change, check what it rewrote, then render the next version with YuE2.</p>
         </div>
         <SegmentedTabs ariaLabel="Revise view" value={pane} onChange={setPane} tabs={panes} className="w-full lg:hidden" />
@@ -97,7 +97,7 @@ export function RevisePage() {
             {revisions.length === 0 && !revise.isPending && (
               <div className="mx-auto flex max-w-lg flex-col items-center gap-2 py-10 text-center">
                 <WandSparkles size={22} strokeWidth={1.5} className="text-foreground-tertiary" />
-                <p className="font-serif text-2xl">What should change?</p>
+                <p className="font-display font-bold text-2xl">What should change?</p>
                 <p className="text-sm text-foreground-tertiary">Ask for new chords, a solo, a different genre, other words or a new language. The agent rewrites the score, style and lyrics, and nothing renders until you say so.</p>
               </div>
             )}

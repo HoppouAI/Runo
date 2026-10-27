@@ -77,7 +77,7 @@ export function StorageTab({ pending: _pending }: Props) {
           </div>
           <div className="flex flex-col sm:items-end">
             <span className="text-xs text-foreground-tertiary">Total storage</span>
-            <span className="font-serif text-3xl font-normal text-foreground-primary">{formatBytes(total)}</span>
+            <span className="font-display text-3xl font-bold text-foreground-primary">{formatBytes(total)}</span>
           </div>
         </div>
 

@@ -22,7 +22,7 @@ export function LoraLabPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-3 px-4 pt-5">
         <div className="flex flex-col gap-1">
-          <h1 className="font-serif text-3xl text-foreground-primary">LoRA Lab</h1>
+          <h1 className="font-display font-bold text-3xl text-foreground-primary">LoRA Lab</h1>
           <p className="max-w-2xl text-sm text-foreground-tertiary">Keep your LoRAs tidy and blend them into new ones. Right click any card for its options, or use the star to pin the ones you reach for most.</p>
         </div>
         <SegmentedTabs variant="underline" ariaLabel="LoRA Lab sections" value={tab} onChange={go} tabs={[...tabs]} />

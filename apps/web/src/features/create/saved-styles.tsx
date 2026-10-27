@@ -32,7 +32,7 @@ export function SavedStylesButton({ current, onPick }: Props) {
         {trigger}
         <DialogShell open={open} onOpenChange={setOpen} label="Saved Styles" className="max-w-125 rounded-3xl p-6">
           <DialogClose className="absolute top-4 right-4" />
-          <h2 className="pt-6 pb-4 font-serif text-2xl font-light">Saved Styles</h2>
+          <h2 className="pt-6 pb-4 font-display text-2xl font-bold">Saved Styles</h2>
           <SavedStylesList current={current} onPick={pick} className="h-[min(60vh,32.5rem)]" />
         </DialogShell>
       </>

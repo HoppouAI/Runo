@@ -75,7 +75,7 @@ export function SetupPage() {
         <header className="flex flex-col gap-2">
           {step === "backend" && <RunoLogoAnimated className="-ml-4 mb-4 block h-20 w-auto self-start" />}
           <p className="text-xs font-medium tracking-wide text-accent-brand uppercase">Setup</p>
-          <h1 className="font-serif text-4xl leading-none tracking-tight text-foreground-primary">{copy[step].title}</h1>
+          <h1 className="font-display font-bold text-4xl leading-none tracking-tight text-foreground-primary">{copy[step].title}</h1>
           <p className="text-sm text-foreground-tertiary">{copy[step].body}</p>
         </header>
 

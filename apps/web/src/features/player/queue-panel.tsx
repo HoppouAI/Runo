@@ -43,7 +43,7 @@ export function QueueList() {
     return (
       <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
         <ListMusic size={28} strokeWidth={1.25} className="text-foreground-tertiary" />
-        <p className="font-serif text-xl">Queue is empty</p>
+        <p className="font-display font-bold text-xl">Queue is empty</p>
         <p className="text-sm text-foreground-tertiary">Play a song or pick Add to queue from a song menu.</p>
       </div>
     );
