@@ -44,7 +44,7 @@ export const useToasts = create<ToastState>((set, get) => {
       timers.delete(id);
       if (!get().items.some((t) => t.id === id && !t.leaving)) return;
       set((s) => ({ items: s.items.map((t) => (t.id === id ? { ...t, leaving: true } : t)) }));
-      setTimeout(() => set((s) => ({ items: s.items.filter((t) => t.id !== id) })), 240);
+      setTimeout(() => set((s) => ({ items: s.items.filter((t) => t.id !== id) })), 400);
     },
     hold: (id) => clearTimeout(timers.get(id)),
     release: (id) => {
@@ -72,8 +72,8 @@ function Pill({ item }: { item: ToastItem }) {
   const look = looks[item.level];
   const Icon = look.icon;
   return (
-    <div className={cn("grid w-full transition-[grid-template-rows] duration-200 ease-out", item.leaving ? "grid-rows-[0fr]" : "grid-rows-[1fr]")}>
-      <div className="flex min-h-0 justify-center pt-2">
+    <div className={cn("grid w-full transition-[grid-template-rows] duration-200 ease-in-out motion-reduce:transition-none", item.leaving ? "grid-rows-[0fr] delay-[170ms] motion-reduce:invisible" : "grid-rows-[1fr]")}>
+      <div className={cn("flex min-h-0 justify-center pt-2 transition-[padding] duration-200 ease-in-out motion-reduce:transition-none", item.leaving && "overflow-hidden pt-0 delay-[170ms]")}>
         <div
           role={item.level === "error" ? "alert" : "status"}
           onPointerEnter={() => hold(item.id)}
