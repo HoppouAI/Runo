@@ -104,8 +104,8 @@
             else if onLinux system then self.packages.${system}.acestep
             else null;
           engineEnv = nixpkgs.lib.optionalString (engine != null) ''
-            export OPENSUNO_ENGINE="${engine}/libexec/acestep"
-            echo "engine from nix at $OPENSUNO_ENGINE"
+            export RUNO_ENGINE="${engine}/libexec/acestep"
+            echo "engine from nix at $RUNO_ENGINE"
           '';
           llamaLibs = [ pkgs.stdenv.cc.cc.lib pkgs.vulkan-loader ]
             ++ nixpkgs.lib.optionals (onCuda system) [ pkgs.cudaPackages.cuda_cudart pkgs.cudaPackages.libcublas ];

@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
-const apiTarget = process.env.OPENSUNO_API ?? "http://127.0.0.1:8787";
+const apiTarget = process.env.RUNO_API ?? process.env.OPENSUNO_API ?? "http://127.0.0.1:8787";
 
 const proxy: ProxyOptions = {
   target: apiTarget,

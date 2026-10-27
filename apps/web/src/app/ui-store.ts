@@ -66,7 +66,7 @@ export const useUi = create<UiState>()(
       setDetailsWidth: (detailsWidth) => set({ detailsWidth }),
     }),
     {
-      name: "opensuno-ui",
+      name: "runo-ui",
       partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, workspacesCollapsed: s.workspacesCollapsed, detailsOpen: s.detailsOpen, createFormWidth: s.createFormWidth, detailsWidth: s.detailsWidth, stylesView: s.stylesView }),
     },
   ),

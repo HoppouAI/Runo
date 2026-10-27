@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { songArtUrl } from "@/lib/format";
 import { ProgressBar } from "@/features/player/progress-bar";
 
-const volumeKey = "opensuno-share-volume";
+const volumeKey = "runo-share-volume";
 const defaultVolume = 0.6;
 
 function storedVolume() {
