@@ -26,7 +26,7 @@ const tips = [
   ["Record at least 10 seconds", "Record or upload a recording of at least 10 seconds of your voice."],
 ];
 
-const sourceButton = "h-10 gap-2 rounded-xl bg-background-tertiary px-4 text-sm font-medium text-foreground-primary hover:bg-dumbo-200";
+const sourceButton = "h-10 gap-2 rounded-xl bg-background-tertiary px-4 text-sm font-medium text-foreground-primary hover:bg-ink-200";
 
 export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial = null }: Props) {
   const workspaceId = useCreateStore((s) => s.workspaceId);
@@ -131,7 +131,7 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
     <DialogShell open={open} onOpenChange={onOpenChange} label="Create a Voice" className="max-w-230 rounded-[1.375rem]">
       <div className="relative flex items-center justify-center px-5 pt-5 pb-4">
         <h2 className="text-lg font-medium">Create a Voice</h2>
-        <span className="aura ml-2 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-white">Beta</span>
+        <span className="aura ml-2 rounded-md px-1.5 py-0.5 text-[11px] font-medium">Beta</span>
         <DialogClose className="absolute top-4 right-4" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">

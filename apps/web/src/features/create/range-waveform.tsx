@@ -85,7 +85,7 @@ export function RangeWaveform({ peaks, duration, start, end, onRange, minLength 
     const gap = 1;
     const bars = Math.max(1, Math.floor(width / (barW + gap)));
     const mid = height / 2;
-    ctx.fillStyle = getComputedStyle(host).getPropertyValue("--color-foreground-primary").trim() || "#f7f4ef";
+    ctx.fillStyle = getComputedStyle(host).getPropertyValue("--color-foreground-primary").trim() || "#f3efe6";
     for (let i = 0; i < bars; i++) {
       const from = Math.floor((i / bars) * peaks.length);
       const to = Math.max(from + 1, Math.floor(((i + 1) / bars) * peaks.length));

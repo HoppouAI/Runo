@@ -40,7 +40,7 @@ export function LibrarySection() {
           items={[
             <>Click the art to play or pause. A shimmering art means it is still rendering.</>,
             <>Click anywhere else on the row to open that song in the details panel on the right without changing what is playing. Double click plays it. The panel goes back to following the player when you start another song.</>,
-            <>A small pink dot to the left of the art marks songs you have not listened to yet. It disappears the first time the song plays.</>,
+            <>A small amber dot to the left of the art marks songs you have not listened to yet. It disappears the first time the song plays.</>,
             <>Click the title to open the song page. Hover it for the pencil to rename inline, Enter saves, Escape cancels.</>,
             <>After the title you see the model tier in small caps, a kind badge (Upload, Cover, Remaster, Extend, Edit, Stem, Layer) and a voice chip when one was used. The line under it is the style prompt, or the error when a song failed.</>,
             <>Like and dislike thumbs, a download button for the MP3, a Remix button that attaches the song as a cover source, and the three dot menu.</>,
