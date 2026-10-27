@@ -149,7 +149,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             </span>
           )}
           {ready && (
-            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/15 px-1.5 font-mono text-[10px] tracking-tight text-dumbo-950 backdrop-blur-xl [text-shadow:0_2px_5px_rgba(0,0,0,0.35)]">
+            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/15 px-1.5 font-mono text-[10px] tracking-tight text-ink-950 backdrop-blur-xl [text-shadow:0_2px_5px_rgba(0,0,0,0.35)]">
               {formatDuration(song.duration)}
             </span>
           )}
@@ -189,7 +189,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
               </Button>
             )}
             {ready && (
-              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-8 items-center @max-lg:hidden justify-center rounded-full bg-background-tertiary text-foreground-primary hover:bg-dumbo-200">
+              <a href={`/media/songs/${song.id}.mp3?download`} download aria-label="Download" className="inline-flex size-8 items-center @max-lg:hidden justify-center rounded-full bg-background-tertiary text-foreground-primary hover:bg-ink-200">
                 <Download size={14} strokeWidth={1.75} />
               </a>
             )}

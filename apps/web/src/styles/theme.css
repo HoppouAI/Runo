@@ -5,93 +5,93 @@
   --font-serif: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-dumbo-50: #101012;
-  --color-dumbo-100: #1c1c1f;
-  --color-dumbo-150: #252529;
-  --color-dumbo-200: #2e2e33;
-  --color-dumbo-250: #38383e;
-  --color-dumbo-300: #424249;
-  --color-dumbo-350: #4e4d55;
-  --color-dumbo-400: #5b5b62;
-  --color-dumbo-450: #6a6a72;
-  --color-dumbo-500: #7d7c83;
-  --color-dumbo-550: #919093;
-  --color-dumbo-600: #a3a3a3;
-  --color-dumbo-650: #b3b3b2;
-  --color-dumbo-700: #c2c2c1;
-  --color-dumbo-750: #d2d0ce;
-  --color-dumbo-800: #e0deda;
-  --color-dumbo-850: #edeae4;
-  --color-dumbo-900: #f7f4ef;
-  --color-dumbo-950: #fcfbf9;
+  --color-ink-50: #121114;
+  --color-ink-100: #1b1a1d;
+  --color-ink-150: #242226;
+  --color-ink-200: #2d2b30;
+  --color-ink-250: #37353a;
+  --color-ink-300: #413f44;
+  --color-ink-350: #4d4a50;
+  --color-ink-400: #5a575d;
+  --color-ink-450: #69666c;
+  --color-ink-500: #7c787e;
+  --color-ink-550: #908c90;
+  --color-ink-600: #a39f9f;
+  --color-ink-650: #b4afad;
+  --color-ink-700: #c4bfbb;
+  --color-ink-750: #d3cec8;
+  --color-ink-800: #e1dcd4;
+  --color-ink-850: #ebe6dd;
+  --color-ink-900: #f3efe6;
+  --color-ink-950: #faf8f3;
 
-  --color-strawberry-400: #981e59;
-  --color-strawberry-500: #de1677;
-  --color-strawberry-600: #fd429c;
-  --color-vermilion-400: #c32906;
-  --color-vermilion-500: #f8441b;
-  --color-vermilion-600: #fa7658;
-  --color-pumpkin-400: #bc4e00;
-  --color-pumpkin-500: #ff6a00;
-  --color-pumpkin-600: #ff9448;
-  --color-amethyst-400: #6244d7;
-  --color-amethyst-500: #7251f7;
-  --color-amethyst-600: #8b6efe;
-  --color-dodger-blue-400: #005cbe;
-  --color-dodger-blue-500: #0071ea;
-  --color-dodger-blue-600: #1f8bff;
-  --color-slime-400: #01903d;
-  --color-slime-500: #02af4a;
-  --color-slime-600: #02d95c;
-  --color-grass-400: #3d8d03;
-  --color-grass-500: #4aab04;
-  --color-grass-600: #5bd205;
-  --color-dandelion-500: #b49c05;
-  --color-dandelion-600: #d4bb06;
-  --color-dandelion-700: #e6cc0a;
+  --color-honey-300: #f6d38d;
+  --color-honey-400: #f0c062;
+  --color-honey-500: #e9a93b;
+  --color-honey-600: #c98a1b;
+  --color-honey-700: #9a6810;
+  --color-ember-400: #c4521f;
+  --color-ember-500: #e8703a;
+  --color-ember-600: #f2925f;
+  --color-rose-400: #b04a62;
+  --color-rose-500: #d9667f;
+  --color-rose-600: #ea8aa0;
+  --color-iris-400: #6f5ec9;
+  --color-iris-500: #8a78e6;
+  --color-iris-600: #a798f2;
+  --color-lake-400: #2f7fc7;
+  --color-lake-500: #4a9be6;
+  --color-lake-600: #75b5f0;
+  --color-moss-400: #4f9a3a;
+  --color-moss-500: #63b84a;
+  --color-moss-600: #84cf6b;
+  --color-sun-500: #e3c437;
+  --color-sun-600: #f0d65a;
+  --color-cinder-500: #ec4b36;
+  --color-cinder-600: #f27461;
 
-  --color-background-base: #000000;
-  --color-background-primary: #101012;
-  --color-background-secondary: #1c1c1f;
-  --color-background-tertiary: #252529;
-  --color-background-quaternary: #2e2e33;
-  --color-background-glass-thin: #ffffff0a;
-  --color-background-glass-thick: #ffffff1a;
-  --color-background-glass-dense: #ffffff33;
-  --color-background-fog-thin: #ffffff0a;
-  --color-background-fog-thick: #ffffff1a;
-  --color-background-fog-dense: #ffffff4d;
-  --color-background-smoke-thin: #1c1c1f0a;
-  --color-background-smoke-thick: #1c1c1f66;
-  --color-background-smoke-dense: #1c1c1f99;
+  --color-background-base: #0b0a0c;
+  --color-background-primary: #121114;
+  --color-background-secondary: #1b1a1d;
+  --color-background-tertiary: #242226;
+  --color-background-quaternary: #2d2b30;
+  --color-background-glass-thin: #fff8eb0a;
+  --color-background-glass-thick: #fff8eb1a;
+  --color-background-glass-dense: #fff8eb33;
+  --color-background-fog-thin: #fff8eb0a;
+  --color-background-fog-thick: #fff8eb1a;
+  --color-background-fog-dense: #fff8eb4d;
+  --color-background-smoke-thin: #1b1a1d0a;
+  --color-background-smoke-thick: #1b1a1d66;
+  --color-background-smoke-dense: #1b1a1d99;
   --color-background-overlay: #0000004d;
-  --color-background-button-primary: #f7f4ef;
-  --color-background-button-secondary: #ffffff0a;
-  --color-background-button-inactive: #252529;
+  --color-background-button-primary: #f3efe6;
+  --color-background-button-secondary: #fff8eb0a;
+  --color-background-button-inactive: #242226;
 
-  --color-foreground-primary: #f7f4ef;
-  --color-foreground-secondary: #c2c2c1;
-  --color-foreground-tertiary: #a3a3a3;
-  --color-foreground-inactive: #6a6a72;
-  --color-foreground-button-primary: #101012;
-  --color-foreground-button-inactive: #6a6a72;
+  --color-foreground-primary: #f3efe6;
+  --color-foreground-secondary: #c4bfbb;
+  --color-foreground-tertiary: #a39f9f;
+  --color-foreground-inactive: #69666c;
+  --color-foreground-button-primary: #121114;
+  --color-foreground-button-inactive: #69666c;
   --color-foreground-on-error: #ffffff;
 
-  --color-border-primary: #ffffff1a;
-  --color-border-secondary: #ffffff26;
-  --color-border-focus: #f7f4ef;
+  --color-border-primary: #fff8eb1a;
+  --color-border-secondary: #fff8eb26;
+  --color-border-focus: #e9a93b;
 
-  --color-accent-brand: #fd429c;
-  --color-accent-primary: #fd429c;
-  --color-accent-pink: #fd429c;
-  --color-accent-orange: #ff6a00;
-  --color-accent-purple: #8b6efe;
-  --color-accent-blue: #1f8bff;
-  --color-accent-green: #02d95c;
-  --color-accent-success: #4aab04;
-  --color-accent-warning: #e6cc0a;
-  --color-accent-error: #f8441b;
-  --color-accent-red: #f8441b;
+  --color-accent-brand: #e9a93b;
+  --color-accent-primary: #e9a93b;
+  --color-accent-pink: #d9667f;
+  --color-accent-orange: #e8703a;
+  --color-accent-purple: #a798f2;
+  --color-accent-blue: #4a9be6;
+  --color-accent-green: #84cf6b;
+  --color-accent-success: #63b84a;
+  --color-accent-warning: #f0d65a;
+  --color-accent-error: #ec4b36;
+  --color-accent-red: #ec4b36;
 
   --radius-xs: 0.125rem;
   --radius-sm: 0.25rem;
@@ -181,11 +181,11 @@
     color: inherit;
   }
   ::selection {
-    background-color: #fd429c66;
+    background-color: #e9a93b59;
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: #ffffff26 transparent;
+    scrollbar-color: #fff8eb26 transparent;
   }
 }
 
@@ -197,8 +197,8 @@
 }
 
 @utility aura {
-  background-image: linear-gradient(90deg, #ff6a00 0%, #fd429c 100%);
-  color: #101012;
+  background-image: linear-gradient(100deg, #c98a1b 0%, #e9a93b 45%, #f6d38d 100%);
+  color: #121114;
 }
 
 @utility glass-border {

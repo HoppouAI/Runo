@@ -1,8 +1,8 @@
 import { artUri, h, img, shadowUri, type El } from "./render";
 
-const ink = "#101012";
-const paper = "#f7f4ef";
-const pink = "#fd429c";
+const ink = "#121114";
+const paper = "#f3efe6";
+const amber = "#e9a93b";
 
 const svgUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 const logo = svgUri(`<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="96" fill="#121114"/><defs><mask id="cut9" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="10000" height="10000"><rect x="-5000" y="-5000" width="10000" height="10000" fill="#fff"/><rect x="-5000" y="245.0" width="10000" height="24.75" fill="#000"/></mask></defs><rect x="0" y="249.8125" width="512" height="15.125" rx="7.5625" fill="#E9A93B"/><g fill="#F3EFE6" color="#F3EFE6" fill-rule="evenodd"><g mask="url(#cut9)"><g transform="translate(264 256) scale(2.75) skewX(-12) translate(-434 -70)"><path d="M374,18L392,0H448A46,46 0 0 1 494,46V94A46,46 0 0 1 448,140H420A46,46 0 0 1 374,94ZM404,46A16,16 0 0 1 420,30H448A16,16 0 0 1 464,46V94A16,16 0 0 1 448,110H420A16,16 0 0 1 404,94Z"/></g></g><g transform="translate(264 256) scale(2.75) skewX(-12) translate(-434 -70)"></g></g></svg>`);
@@ -24,7 +24,7 @@ function brandRow(brand: Brand) {
 function avatar(uri: string, name: string, px: number, ring = 0) {
   const style = { width: px, height: px, borderRadius: px, border: ring ? `${ring}px solid ${paper}` : "none" };
   if (uri) return img(uri, style);
-  return h("div", { ...style, background: pink, alignItems: "center", justifyContent: "center", fontSize: px * 0.42, fontWeight: 700, color: ink }, (name.match(/\p{L}|\p{N}/u)?.[0] ?? "?").toUpperCase());
+  return h("div", { ...style, background: amber, alignItems: "center", justifyContent: "center", fontSize: px * 0.42, fontWeight: 700, color: ink }, (name.match(/\p{L}|\p{N}/u)?.[0] ?? "?").toUpperCase());
 }
 
 const titleSize = (title: string, sizes: [number, number][]) => sizes.find(([max]) => title.length <= max)?.[1] ?? sizes[sizes.length - 1]![1];
@@ -64,9 +64,9 @@ export function songCard(card: SongCard): El {
         h(
           "div",
           { flexDirection: "column" },
-          card.kicker ? h("div", { marginBottom: 8, fontSize: 24, fontWeight: 600, color: pink }, card.kicker) : null,
+          card.kicker ? h("div", { marginBottom: 8, fontSize: 24, fontWeight: 600, color: amber }, card.kicker) : null,
           h("div", { display: "block", fontFamily: "Serif", fontSize, lineHeight: 1.02, lineClamp: 3 }, main),
-          tags.length ? h("div", { marginTop: 16 }, ...tags.slice(0, 3).map((tag) => h("div", { marginRight: 10, padding: "6px 12px", borderRadius: 8, border: "1.5px solid rgba(253,66,156,0.55)", color: pink, fontSize: 18, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }, tag))) : null,
+          tags.length ? h("div", { marginTop: 16 }, ...tags.slice(0, 3).map((tag) => h("div", { marginRight: 10, padding: "6px 12px", borderRadius: 8, border: "1.5px solid rgba(233,169,59,0.55)", color: amber, fontSize: 18, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase" }, tag))) : null,
           h("div", { alignItems: "center", marginTop: 26, fontSize: 26 }, avatar(card.avatar, card.by, 44), h("div", { marginLeft: 14, opacity: 0.65 }, "Shared by"), h("div", { marginLeft: 8, fontWeight: 600 }, card.by)),
         ),
         h(

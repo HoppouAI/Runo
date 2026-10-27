@@ -54,7 +54,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
           <Popover.Popup aria-label="Write lyrics" className="popup flex w-95 flex-col gap-3 rounded-2xl bg-background-secondary/90 p-4 backdrop-blur-lg">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="flex size-7 items-center justify-center rounded-full aura text-white">
+                <span className="flex size-7 items-center justify-center rounded-full aura">
                   <Sparkles size={14} strokeWidth={2} />
                 </span>
                 <span className="text-sm font-medium text-foreground-primary">Write lyrics</span>
@@ -74,7 +74,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
                   type="button"
                   onClick={() => setPrompt(idea)}
                   disabled={write.isPending}
-                  className="rounded-full bg-background-tertiary px-3 py-1.5 text-xs text-foreground-primary transition-colors hover:bg-dumbo-200 disabled:opacity-40"
+                  className="rounded-full bg-background-tertiary px-3 py-1.5 text-xs text-foreground-primary transition-colors hover:bg-ink-200 disabled:opacity-40"
                 >
                   {idea}
                 </button>

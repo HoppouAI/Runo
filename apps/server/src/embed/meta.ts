@@ -112,7 +112,7 @@ export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
     title: `You're invited to ${brand.name}`,
     description: `${card.inviter} sent you an invite. Pick a nickname and make up to ${card.songLimit} ${card.songLimit === 1 ? "song" : "songs"}, join with Discord or with just the nickname.`,
     url,
-    color: "#fd429c",
+    color: "#e9a93b",
     image: { url: `${base}/embed/invite/${embed.invite.code}.png?v=${embed.version}`, alt: `${card.inviter} invited you to ${brand.name}`, size: square },
     extra,
   });

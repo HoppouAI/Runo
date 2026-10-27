@@ -19,7 +19,7 @@ type Props<T extends string> = {
 };
 
 const variants = {
-  standard: "bg-background-tertiary hover:bg-dumbo-200",
+  standard: "bg-background-tertiary hover:bg-ink-200",
   outline: "bg-transparent glass-border hover:bg-background-glass-thin",
   glass: "bg-background-glass-thin hover:bg-background-glass-thick",
 };

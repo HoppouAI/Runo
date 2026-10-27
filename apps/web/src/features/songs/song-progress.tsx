@@ -68,8 +68,8 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
       <svg viewBox="0 0 60 60" className="size-15 -rotate-90" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ff6a00" />
-            <stop offset="1" stopColor="#fd429c" />
+            <stop offset="0" stopColor="#c98a1b" />
+            <stop offset="1" stopColor="#f0c062" />
           </linearGradient>
         </defs>
         <circle cx="30" cy="30" r={r} fill="none" stroke="currentColor" strokeWidth="3.5" className="text-white/20" />

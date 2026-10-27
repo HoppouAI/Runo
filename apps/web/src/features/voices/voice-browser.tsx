@@ -96,7 +96,7 @@ export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-2", cl
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium">Create Voice</span>
-              <span className="rounded-[0.5em] bg-accent-pink px-1 text-xs font-medium text-white">New</span>
+              <span className="rounded-[0.5em] bg-accent-brand px-1 text-xs font-medium text-foreground-button-primary">New</span>
             </div>
             <span className="text-xs text-foreground-tertiary">Record or upload your voice</span>
           </div>

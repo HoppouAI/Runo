@@ -12,8 +12,8 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-background-button-primary text-foreground-button-primary hover:bg-dumbo-800 active:bg-dumbo-750",
-  standard: "bg-background-tertiary text-foreground-primary hover:bg-dumbo-200 active:bg-dumbo-250",
+  primary: "bg-background-button-primary text-foreground-button-primary hover:bg-ink-800 active:bg-ink-750",
+  standard: "bg-background-tertiary text-foreground-primary hover:bg-ink-200 active:bg-ink-250",
   secondary: "bg-transparent text-foreground-primary glass-border hover:bg-background-glass-thin active:bg-background-glass-thick",
   tertiary: "bg-transparent text-foreground-primary hover:bg-background-glass-thin active:bg-background-glass-thick",
   ghost: "bg-transparent text-foreground-tertiary hover:text-foreground-primary",
