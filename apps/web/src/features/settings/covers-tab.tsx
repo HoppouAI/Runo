@@ -7,6 +7,13 @@ import type { TabProps } from "./settings-tabs";
 
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((value) => ({ value, label: yue2CotInfo[value].label, description: yue2CotInfo[value].body }));
 
+const coverV2GuidanceOptions = [
+  { value: "0", label: "Off", description: "How Cover V2 always worked" },
+  { value: "1.5", label: "1.5", description: "A bit more of your styles, melody holds" },
+  { value: "2", label: "2", description: "More style, can start to bend the melody and timing" },
+  { value: "3", label: "3", description: "About the same as 2 on the HoppouAI models" },
+];
+
 const stepOptions = [
   { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
   { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
@@ -21,7 +28,7 @@ export function CoversTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, steps: d.yue2.steps } });
+    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo, coverV2Guidance: d.advanced.coverV2Guidance }, yue2: { ...yue2, cot: d.yue2.cot, steps: d.yue2.steps } });
     toast.success("Reset cover and YuE2 settings");
   };
 
@@ -42,6 +49,14 @@ export function CoversTab({ settings, update, pending }: TabProps) {
           checked={adv.coverTempo}
           onChange={(coverTempo) => setAdv({ coverTempo })}
         />
+        <SettingsRow title="Cover V2 guidance" body="Pushes Cover V2 harder toward your styles. Adds a little render time. The Guidance override on the Generation tab does not apply to Cover V2, this does.">
+          <Select
+            ariaLabel="Cover V2 guidance"
+            value={coverV2GuidanceOptions.some((o) => Number(o.value) === adv.coverV2Guidance) ? String(adv.coverV2Guidance) : "0"}
+            onChange={(v) => setAdv({ coverV2Guidance: Number(v) })}
+            options={coverV2GuidanceOptions}
+          />
+        </SettingsRow>
       </SettingsSection>
 
       <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override on the Generation tab applies to it too.">
@@ -53,7 +68,7 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         </SettingsRow>
       </SettingsSection>
 
-      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches and the YuE2 planning and render quality back to their defaults." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, Cover V2 guidance and the YuE2 planning and render quality back to their defaults." onReset={reset} disabled={pending} />
     </div>
   );
 }

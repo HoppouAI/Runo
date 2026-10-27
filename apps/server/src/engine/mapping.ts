@@ -40,7 +40,7 @@ function applyCoverTuning(base: AceRequestInput, info: TierInfo, req: CreateRequ
   if (adv.guidance <= 0) base.guidance_scale = round4(1 + 1.5 * style);
 }
 
-function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
+function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song, settings: Settings) {
   base.task_type = "cover";
   base.audio_cover_strength = 1;
   base.flow_edit = true;
@@ -51,7 +51,8 @@ function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
   base.flow_edit_n_max = 0.5;
   const style = req.styleInfluence / 100;
   base.flow_edit_strength = round4(style <= 0.5 ? 1 + style : 1.5 + (style - 0.5) * 0.5);
-  if (base.guidance_scale && base.guidance_scale > 1) base.guidance_scale = 0;
+  const guidance = settings.advanced.coverV2Guidance;
+  base.guidance_scale = guidance > 1 ? guidance : 0;
 }
 
 function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) {
@@ -144,7 +145,7 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
     case "cover":
     case "cover-v2": {
       const v2 = audio.mode === "cover-v2";
-      if (v2) applyCoverV2(base, req, source);
+      if (v2) applyCoverV2(base, req, source, settings);
       else {
         base.task_type = req.cover.detail ? "cover-nofsq" : "cover";
         applyCoverTuning(base, tierFor(plan.tier, req.customModel ?? settings.customModel), req, settings);
