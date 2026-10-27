@@ -36,6 +36,8 @@ def args():
     p.add_argument("--cross-attention", type=float, help="fast share for cross attention in every layer")
     p.add_argument("--ramp", type=float, nargs=2, metavar=("FIRST", "LAST"), help="fast share in the first and last layer, straight line between")
     p.add_argument("--other", type=float, help="fast share for everything outside the decoder layers")
+    p.add_argument("--xattn-gain", type=float, default=1.0, help="scales cross attention output, above 1 makes the prompt louder")
+    p.add_argument("--gain-layers", type=int, nargs=2, metavar=("FIRST", "LAST"), default=(0, LAYERS - 1), help="layers the gain applies to")
     p.add_argument("--type", choices=FILE_TYPES, default="q8_0")
     p.add_argument("--name", default="layer merge", help="written to general.name")
     p.add_argument("--out", required=True)
@@ -104,7 +106,7 @@ def main():
     other = {t.name: t for t in GGUFReader(a.quality or a.blend).tensors}
     layout = GGUFReader(a.layout) if a.type == "q8_0" else fast_reader
     pairs = load_lora(a.lora) if a.lora else {}
-    print(f"cross attention {a.cross_attention}, ramp {a.ramp}, other {a.other}, lora pairs {len(pairs)}", flush=True)
+    print(f"cross attention {a.cross_attention}, ramp {a.ramp}, other {a.other}, lora pairs {len(pairs)}, xattn gain {a.xattn_gain} on layers {a.gain_layers}", flush=True)
 
     w = GGUFWriter(a.out, layout.fields["general.architecture"].contents(), use_temp_file=True)
     for f in layout.fields.values():
@@ -126,6 +128,9 @@ def main():
             up, down, scale = pairs[t.name]
             mix = mix + (up @ down) * scale * a.lora_scale
             used += 1
+        m = re.match(r"decoder\.layers\.(\d+)\.cross_attn\.o_proj\.weight$", t.name)
+        if m and a.gain_layers[0] <= int(m.group(1)) <= a.gain_layers[1]:
+            mix = mix * a.xattn_gain
         kind = t.tensor_type
         if a.type == "f16" and kind == Q.BF16:
             kind = Q.F16
