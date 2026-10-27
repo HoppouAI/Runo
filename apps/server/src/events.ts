@@ -38,8 +38,8 @@ export class EventBus {
     };
   }
 
-  toast(level: "info" | "error", message: string) {
-    this.emit({ type: "toast", level, message });
+  toast(level: "info" | "warning" | "error", message: string, title?: string) {
+    this.emit({ type: "toast", level, message, title });
   }
 
   queueFor(user: User, queue: QueueSnapshot): QueueSnapshot {

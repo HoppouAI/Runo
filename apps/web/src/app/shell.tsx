@@ -48,7 +48,7 @@ function SignedInShell() {
       <PlayerBar />
       <DropUpload />
       <UploadChoiceDialog />
-      <Toaster>
+      <Toaster className="bottom-20">
         <ArchiveTray />
       </Toaster>
       <OverwriteDialog />
@@ -73,7 +73,7 @@ function MobileShell() {
       <MoreSheet />
       <DropUpload />
       <UploadChoiceDialog />
-      <Toaster>
+      <Toaster className="bottom-[calc(8.5rem+env(safe-area-inset-bottom))]">
         <ArchiveTray />
       </Toaster>
       <OverwriteDialog />
