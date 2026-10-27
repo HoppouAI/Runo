@@ -161,7 +161,7 @@ export function MoreOptionsCard() {
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
   const steps = s.yue2Steps ?? settings?.yue2.steps ?? yue2Steps.fast;
   const turbo = settings ? tierInfo[settings.modelTier] : null;
-  const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Advanced is set to ${settings.advanced.steps}` : ""}`;
+  const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Generation is set to ${settings.advanced.steps}` : ""}`;
   const advanced = s.optionsView === "advanced";
   const simpleRetention = coverV2 && !yue2;
   const hiddenChanges = !advanced && advancedDirty(s, simpleRetention);

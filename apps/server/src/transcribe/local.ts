@@ -18,9 +18,9 @@ export type WhisperTranscribeInput = {
 
 export async function localTranscribe(input: WhisperTranscribeInput): Promise<TranscribeResult> {
   const info = whisperModelInfo(input.settings.whisperModel);
-  if (!info) throw new AssistError("Pick a Whisper model first, under Settings, Integrations");
+  if (!info) throw new AssistError("Pick a Whisper model first, under Settings, Connections");
   const modelPath = resolve(config.whisperModelsDir, info.file);
-  if (!existsSync(modelPath)) throw new AssistError("The Whisper model is not downloaded yet, press Download next to it under Settings, Integrations");
+  if (!existsSync(modelPath)) throw new AssistError("The Whisper model is not downloaded yet, press Download next to it under Settings, Connections");
   const vadPath = resolve(config.whisperModelsDir, whisperVad.file);
   const segments = await runWhisper({
     audioPath: input.audioPath,

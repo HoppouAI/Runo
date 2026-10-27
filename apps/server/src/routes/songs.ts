@@ -194,7 +194,7 @@ export function songRoutes(ctx: AppContext) {
       return c.json(transcriptResult(t));
     }
     const apiKey = settings.geminiApiKey.trim();
-    if (!apiKey) badRequest("Add a Gemini or OpenAI setup in Settings under Integrations first");
+    if (!apiKey) badRequest("Add a Gemini or OpenAI setup in Settings under Connections first");
     const audio = await toMonoMp3(songMp3Path(id));
     const signal = c.req.raw.signal;
     const research = lyricsSearchReady(settings);
@@ -234,7 +234,7 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
     const settings = ctx.settings.get();
-    if (captionWriter(settings) !== "gemini") badRequest("Add a Gemini API key in Settings under Integrations first");
+    if (captionWriter(settings) !== "gemini") badRequest("Add a Gemini API key in Settings under Connections first");
     const audio = await toMonoMp3(songMp3Path(id));
     const result = await describeAudio({
       apiKey: settings.geminiApiKey.trim(),

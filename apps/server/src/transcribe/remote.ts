@@ -26,16 +26,16 @@ export type RemoteTranscribeInput = {
 export async function whisperServerTranscribe(input: Omit<RemoteTranscribeInput, "mimeType" | "fileName" | "endpoint" | "apiKey" | "model" | "listened" | "verbose">): Promise<TranscribeResult> {
   const settings = input.settings;
   const endpoint = settings.whisperEndpoint.trim();
-  if (!endpoint) throw new AssistError("Add the address of your Whisper server first, under Settings, Integrations");
+  if (!endpoint) throw new AssistError("Add the address of your Whisper server first, under Settings, Connections");
   const model = settings.whisperServerModel.trim();
-  if (!model) throw new AssistError("Pick a model for your Whisper server first, under Settings, Integrations");
+  if (!model) throw new AssistError("Pick a model for your Whisper server first, under Settings, Connections");
   return serverTranscribe({ ...input, mimeType: "audio/wav", fileName: "audio.wav", endpoint, apiKey: settings.whisperApiKey, model, listened: "whisper server", verbose: true });
 }
 
 export async function openaiTranscribe(input: Omit<RemoteTranscribeInput, "mimeType" | "fileName" | "endpoint" | "apiKey" | "model" | "listened" | "verbose">): Promise<TranscribeResult> {
   const { endpoint, apiKey } = openaiTarget(input.settings);
   const model = input.settings.openaiTranscribeModel.trim();
-  if (!model) throw new AssistError("Pick an OpenAI transcription model first, under Settings, Integrations");
+  if (!model) throw new AssistError("Pick an OpenAI transcription model first, under Settings, Connections");
   const verbose = input.settings.openaiMode !== "official" || model === "whisper-1";
   return serverTranscribe({ ...input, mimeType: "audio/mp3", fileName: "audio.mp3", endpoint, apiKey, model, listened: "openai", verbose });
 }

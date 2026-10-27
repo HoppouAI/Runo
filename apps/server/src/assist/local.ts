@@ -109,7 +109,7 @@ export class LocalLlama {
       this.modelPath = "";
       this.chatWrapper = null;
       if (err instanceof InsufficientMemoryError) throw new AssistError("Not enough video memory for the assist model, try a smaller quality, a smaller model, or stop the engine first");
-      if (err instanceof Error && /failed to load model/i.test(err.message)) throw new AssistError("The assist model file could not be loaded, download it again under Settings, Integrations");
+      if (err instanceof Error && /failed to load model/i.test(err.message)) throw new AssistError("The assist model file could not be loaded, download it again under Settings, Connections");
       throw err;
     }
   }
@@ -198,7 +198,7 @@ export type LocalJsonInput<T> = {
 
 export async function localJson<T>(settings: Settings, local: LocalLlama, input: LocalJsonInput<T>): Promise<{ data: T; model: string }> {
   const info = assistModelInfo(settings.assistModel);
-  if (!info) throw new AssistError("Pick a writing helper model first, under Settings, Integrations");
+  if (!info) throw new AssistError("Pick a writing helper model first, under Settings, Connections");
   const quality = assistQuality(info, settings.assistQuality);
   const modelPath = resolve(config.assistModelsDir, assistFileName(info.id, quality));
   const text = await local.generate({

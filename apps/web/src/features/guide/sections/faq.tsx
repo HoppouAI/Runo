@@ -63,12 +63,12 @@ export function FaqSection() {
         </Qa>
         <Qa q="The lyrics sound like a machine wrote them.">
           <p>
-            Piles of vague adjectives (neon skies, electric hearts, endless dreams), a new metaphor every verse, rhymes that bend the meaning, lines too long to sing in one breath. Pick one concrete situation and one image and stay with it, rhyme when it is natural, and keep the chorus in the simplest words you can. Gemini as the writing helper under <Path parts={["Settings", "General", "Writing helpers"]} /> already follows these rules, the built in composer only loosely.
+            Piles of vague adjectives (neon skies, electric hearts, endless dreams), a new metaphor every verse, rhymes that bend the meaning, lines too long to sing in one breath. Pick one concrete situation and one image and stay with it, rhyme when it is natural, and keep the chorus in the simplest words you can. Gemini as the writing helper under <Path parts={["Settings", "AI helpers", "Writing helpers"]} /> already follows these rules, the built in composer only loosely.
           </p>
         </Qa>
         <Qa q="It sang the words in the wrong language.">
           <p>
-            Set <Path parts={["Settings", "General", "Lyrics language"]} /> and say the language in Styles too (sung in Spanish). Uploaded songs with wrong lyrics are a different problem: without a Gemini key the engine guesses them, add a key under Integrations and use <Ui>Retranscribe</Ui>.
+            Set <Path parts={["Settings", "General", "Lyrics language"]} /> and say the language in Styles too (sung in Spanish). Uploaded songs with wrong lyrics are a different problem: without a Gemini key the engine guesses them, add a key under Settings, Connections and use <Ui>Retranscribe</Ui>.
           </p>
         </Qa>
       </GuideSection>
