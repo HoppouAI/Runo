@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
 
 const letters = [
   "M0,18L18,0H72A38,38 0 0 1 110,38V48A38,38 0 0 1 90,81.5L112,140H80L60,86H30V140H0ZM30,28H70A12,12 0 0 1 82,40V46A12,12 0 0 1 70,58H30Z",
@@ -62,5 +63,50 @@ export function RunoLogoAnimated({ className }: { className?: string }) {
       <source srcSet="/brand/wordmark-static.svg" media="(prefers-reduced-motion: reduce)" />
       <img src="/brand/wordmark-animated.svg" alt="Runo" className="h-full w-full object-contain" />
     </picture>
+  );
+}
+
+const crop = { width: "120.88%", left: "-9.26%", top: "-31.63%" };
+
+export function RunoLogoHover({ className }: { className?: string }) {
+  const [playing, setPlaying] = useState(0);
+  const [ready, setReady] = useState(false);
+  const loadedAt = useRef(0);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const stop = () => {
+    setPlaying(0);
+    setReady(false);
+    loadedAt.current = 0;
+  };
+  const enter = () => {
+    window.clearTimeout(timer.current);
+    if (!playing && !matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(Date.now());
+  };
+  const leave = () => {
+    if (!loadedAt.current) return stop();
+    const t = (performance.now() - loadedAt.current) % 4000;
+    timer.current = window.setTimeout(stop, Math.max(0, 1900 - t));
+  };
+
+  return (
+    <span className={cn("relative block aspect-[910/245]", className)} onPointerEnter={enter} onPointerLeave={leave}>
+      <img src="/brand/wordmark-static.svg" alt="Runo" draggable={false} className={cn("pointer-events-none absolute max-w-none", ready && "invisible")} style={crop} />
+      {playing > 0 && (
+        <img
+          key={playing}
+          src="/brand/wordmark-animated.svg"
+          alt=""
+          draggable={false}
+          onLoad={() => {
+            loadedAt.current = performance.now();
+            setReady(true);
+          }}
+          className={cn("pointer-events-none absolute max-w-none", !ready && "invisible")}
+          style={crop}
+        />
+      )}
+    </span>
   );
 }
