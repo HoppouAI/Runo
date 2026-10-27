@@ -53,6 +53,8 @@ function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song, s
   base.flow_edit_strength = round4(style <= 0.5 ? 1 + style : 1.5 + (style - 0.5) * 0.5);
   const guidance = settings.advanced.coverV2Guidance;
   base.guidance_scale = guidance > 1 ? guidance : 0;
+  const boost = settings.advanced.coverV2StyleBoost;
+  if (boost > 1) base.style_boost = boost;
 }
 
 function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) {
