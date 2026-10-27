@@ -88,6 +88,7 @@ export function CreateForm() {
       clips: s.clips ?? undefined,
       seed: s.seed,
       maxMode: s.maxMode,
+      guidance: s.audio ? null : s.guidance,
       yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio

@@ -38,6 +38,7 @@ type Fields = {
   clips: number | null;
   seed: number;
   maxMode: boolean;
+  guidance: number | null;
   yue2Cot: Yue2Cot | null;
   yue2Steps: number | null;
   yue2Abc: string;
@@ -89,6 +90,7 @@ const blankFields: Fields = {
   clips: null,
   seed: -1,
   maxMode: false,
+  guidance: null,
   yue2Cot: null,
   yue2Steps: null,
   yue2Abc: "",
@@ -143,7 +145,7 @@ export const useCreateStore = create<CreateState>()(
               instrumental: song.instrumental,
               yue2Abc: "",
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -190,6 +192,7 @@ export function optionsDirty(s: Fields) {
     s.clips !== null ||
     s.seed >= 0 ||
     s.maxMode ||
+    s.guidance !== null ||
     s.yue2Cot !== null ||
     s.yue2Steps !== null ||
     coverDirty(s.cover)
@@ -198,5 +201,5 @@ export function optionsDirty(s: Fields) {
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(cover);
 }

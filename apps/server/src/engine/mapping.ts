@@ -111,6 +111,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   }
   if (settings.fastStudio && info.stems && !info.turbo) base.inference_steps = fastStudioSteps;
   applyAdvanced(base, settings, req.seed);
+  if (info.turbo && !req.audio && req.guidance !== null && req.guidance > 1) base.guidance_scale = req.guidance;
   const max = req.maxMode && info.turbo && settings.advanced.steps <= 0;
   if (max) base.inference_steps = info.steps * maxModeFactor;
   const plan: Plan = {

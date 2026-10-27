@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -113,6 +113,24 @@ function KeyRow({ value, onChange }: { value: string; onChange: (v: string) => v
   );
 }
 
+function guidanceLabel(v: number) {
+  if (v <= 1) return "Off, the model's own sound";
+  if (v <= 1.5) return "Follows your styles a bit closer";
+  if (v <= 2) return "Follows your styles harder, can get harsher";
+  return "Strong, can start to sound overcooked";
+}
+
+function GuidanceRow({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  const r = guidanceRange;
+  const pick = (v: number) => (v <= 1 ? null : v);
+  return (
+    <Row label="Guidance" hint="Makes 8 step models follow your styles harder. They are trained to work without it, so a little goes a long way. All the way left is Off. Makes the render take longer. Quality and Studio models already get guidance from Style Influence" onReset={value === null ? undefined : () => onChange(null)}>
+      <TickSlider label="Guidance" value={value ?? r.min} min={r.min} max={r.max} step={r.step} ticks={Math.round((r.max - r.min) / r.step) + 1} onChange={(v) => onChange(pick(v))} thresholdLabel={guidanceLabel} />
+      <EditableValue label="Guidance" value={value ?? 1} onCommit={(v) => onChange(pick(v))} onClear={() => onChange(null)} text={value === null ? "Off" : String(value)} suffix="" clamp={(v) => Math.min(5, Math.max(1, Math.round(v * 100) / 100))} title="Double click to type an exact value, leave the box empty for Off" />
+    </Row>
+  );
+}
+
 function DurationRow({ value, onChange, hint }: { value: number; onChange: (v: number) => void; hint: string }) {
   return (
     <Row label="Duration" hint={hint} onReset={value === 0 ? undefined : () => onChange(0)}>
@@ -166,6 +184,7 @@ export function MoreOptionsCard() {
   const simpleRetention = coverV2 && !yue2;
   const hiddenChanges = !advanced && advancedDirty(s, simpleRetention);
   const sourceRows = showAudio || coverV3 || sampling;
+  const songGuidance = !s.audio && !yue2 && !!turbo?.turbo;
 
   const feel = (
     <>
@@ -210,6 +229,7 @@ export function MoreOptionsCard() {
         <div className="flex flex-col gap-4 px-3 pb-3">
           <Group title="Sound">
             {feel}
+            {songGuidance && <GuidanceRow value={s.guidance} onChange={(guidance) => s.set({ guidance })} />}
             {showAudio && <CoverSliderRows />}
           </Group>
           {sourceRows && (

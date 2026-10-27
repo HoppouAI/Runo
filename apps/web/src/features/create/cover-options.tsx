@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { autoMelody, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverV2GuidanceRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
+import { autoMelody, guidanceRange, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
@@ -102,7 +102,7 @@ export function SourceRetentionRow() {
 
 function CoverV2Rows() {
   const { cover, patch } = useCoverOptions();
-  const g = coverV2GuidanceRange;
+  const g = guidanceRange;
   const b = coverV2BoostRange;
   const ticks = (r: { min: number; max: number; step: number }) => Math.round((r.max - r.min) / r.step) + 1;
   const pick = (v: number) => (v <= 1 ? null : v);
