@@ -52,7 +52,7 @@ export const kindLabel: Partial<Record<Song["kind"], string>> = {
   sample: "Sample",
 };
 
-export const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", hoppouai: "hoppouai", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", "turbo-studio": "turbo studio", yue2: "yue2" };
+export const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "hoppouai-fast": "hoppouai fast", hoppouai: "hoppouai", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", "turbo-studio": "turbo studio", yue2: "yue2" };
 
 export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) {
   const navigate = useNavigate();
