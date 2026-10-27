@@ -8,6 +8,7 @@ const useFor: Record<ModelTier, string> = {
   "xl-blend": "Fast model with a little of XL Quality's richness folded in. Try it against XL Fast on the same seed.",
   "hoppouai-fast": "XL Fast with the HoppouAI style trained in, 8 steps. Not a download, it only shows up if its file is in your models folder.",
   hoppouai: "XL Blend with the HoppouAI style trained in, 8 steps. Not a download, it only shows up if its file is in your models folder.",
+  "hoppouai-v2": "HoppouAI V1 with its layers rebalanced: no hiss, a little better vocals, and covers that lean harder into the new style. Same 8 steps. Only shows up if its file is in your models folder.",
   "xl-quality": "Highest audio quality overall. Slow, worth it for the keeper.",
   studio: "Stems, layering and the most literal covers. Rawer sound.",
   "xl-studio": "Same jobs as Studio with the 4B sound. The slowest model here.",
