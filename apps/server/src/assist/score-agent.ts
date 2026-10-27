@@ -8,8 +8,8 @@ export type ScoreCurrent = { abc: string; style: string; lyrics: string; title: 
 export function agentTarget(settings: Settings) {
   const endpoint = settings.agentEndpoint.trim();
   const model = settings.agentModel.trim();
-  if (!endpoint) throw new AssistError("The score agent is not set up yet, staff can add it under Settings, Integrations, Score agent");
-  if (!model) throw new AssistError("Pick a model for the score agent first, under Settings, Integrations, Score agent");
+  if (!endpoint) throw new AssistError("The score agent is not set up yet, staff can add it under Settings, Connections, Score agent");
+  if (!model) throw new AssistError("Pick a model for the score agent first, under Settings, Connections, Score agent");
   return { endpoint, apiKey: settings.agentApiKey, model };
 }
 

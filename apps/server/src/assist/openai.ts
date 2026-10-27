@@ -9,10 +9,10 @@ export type OpenAiTarget = { endpoint: string; apiKey: string };
 export function openaiTarget(settings: Settings): OpenAiTarget {
   if (settings.openaiMode === "custom") {
     const endpoint = settings.openaiEndpoint.trim();
-    if (!endpoint) throw new AssistError("Add the address of your OpenAI compatible server first, under Settings, Integrations");
+    if (!endpoint) throw new AssistError("Add the address of your OpenAI compatible server first, under Settings, Connections");
     return { endpoint, apiKey: settings.openaiApiKey };
   }
-  if (!settings.openaiApiKey.trim()) throw new AssistError("Add an OpenAI API key first, under Settings, Integrations");
+  if (!settings.openaiApiKey.trim()) throw new AssistError("Add an OpenAI API key first, under Settings, Connections");
   return { endpoint: "https://api.openai.com/v1", apiKey: settings.openaiApiKey };
 }
 
@@ -21,7 +21,7 @@ type ChatRequest = { system: string; user: string; schema: unknown; temperature:
 function chatJson(settings: Settings, request: ChatRequest, signal?: AbortSignal) {
   const { endpoint, apiKey } = openaiTarget(settings);
   const model = settings.openaiModel.trim();
-  if (!model) throw new AssistError("Pick an OpenAI model first, under Settings, Integrations");
+  if (!model) throw new AssistError("Pick an OpenAI model first, under Settings, Connections");
   return remoteChatJson({
     endpoint,
     apiKey,

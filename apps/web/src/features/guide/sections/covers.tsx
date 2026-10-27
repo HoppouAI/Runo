@@ -24,7 +24,7 @@ export function CoversSection() {
           The attached card shows the waveform, a play button and a mode picker. While an upload is still importing the card says what it is doing (Converting the audio, Encoding for the engine, Listening for style and lyrics) and Create waits.
         </P>
         <Note kind="info" title="Uploads and lyrics">
-          Pick who listens under <Path parts={["Settings", "Integrations", "Imported songs"]} />. Without a key or Whisper the engine guesses the lyrics of an upload and it is usually wrong. A Gemini key transcribes properly and recognized songs get credited to the artist with the real title, Whisper and OpenAI do it without a Gemini key. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
+          Pick who listens under <Path parts={["Settings", "AI helpers", "Imported songs"]} />. Without a key or Whisper the engine guesses the lyrics of an upload and it is usually wrong. A Gemini key transcribes properly and recognized songs get credited to the artist with the real title, Whisper and OpenAI do it without a Gemini key. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
         </Note>
       </GuideSection>
 
@@ -160,7 +160,7 @@ export function CoversSection() {
           ]}
         />
         <Note kind="warning" title="Turn Steps back to Auto">
-          If <Path parts={["Settings", "Advanced", "Diffusion steps"]} /> is set to a number, Quality and Studio covers run that many steps instead of 50. Leave it on Auto unless you are deliberately trading quality for time.
+          If <Path parts={["Settings", "Generation", "Diffusion steps"]} /> is set to a number, Quality and Studio covers run that many steps instead of 50. Leave it on Auto unless you are deliberately trading quality for time.
         </Note>
       </GuideSection>
 
@@ -212,7 +212,7 @@ export function CoversSection() {
               Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Source Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
-              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Advanced", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
+              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Generation", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
             </>,
             <>Covers of covers work, and are the way to make big jumps in two smaller hops when a single hop loses the song.</>,
           ]}

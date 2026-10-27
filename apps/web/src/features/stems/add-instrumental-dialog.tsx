@@ -121,7 +121,7 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground-primary">Max Mode</span>
               <span className="text-xs text-foreground-tertiary">
-                {overrideSteps > 0 ? `Off for now, your Diffusion steps override under Settings, Advanced is set to ${overrideSteps}.` : `Renders at ${turboSteps * maxModeFactor} steps instead of ${turboSteps} for a cleaner band, takes a bit longer.`}
+                {overrideSteps > 0 ? `Off for now, your Diffusion steps override under Settings, Generation is set to ${overrideSteps}.` : `Renders at ${turboSteps * maxModeFactor} steps instead of ${turboSteps} for a cleaner band, takes a bit longer.`}
               </span>
             </span>
             <Switch checked={max && overrideSteps <= 0} onChange={setMax} disabled={overrideSteps > 0} label="Max Mode" />
