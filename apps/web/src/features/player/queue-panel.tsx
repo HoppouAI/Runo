@@ -1,6 +1,7 @@
 import { ListMusic, Pause, Play, Trash2, X } from "lucide-react";
 import type { Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
+import { SlidePanel } from "@/components/ui/slide-panel";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
@@ -82,24 +83,24 @@ export function QueuePanel() {
   const queue = usePlayer((s) => s.queue);
   const clear = usePlayer((s) => s.clear);
   const narrow = useIsNarrow();
-  if (!open) return null;
-
   return (
-    <aside className={cn("flex w-90 shrink-0 flex-col overflow-hidden rounded-xl bg-background-secondary animate-fade-in", narrow && "absolute inset-y-2 right-2 z-20 max-w-[calc(100%-1rem)] shadow-[-8px_0_32px_rgba(0,0,0,0.45)]")}>
-      <div className="flex h-17 shrink-0 items-center justify-between px-4">
-        <h2 className="text-base font-medium">Queue</h2>
-        <div className="flex items-center gap-1">
-          <Button variant="tertiary" size="icon-sm" aria-label="Clear queue" onClick={clear} disabled={queue.length === 0}>
-            <Trash2 size={16} strokeWidth={1.75} />
-          </Button>
-          <Button variant="tertiary" size="icon-sm" aria-label="Close queue" onClick={() => setOpen(false)}>
-            <X size={16} strokeWidth={1.75} />
-          </Button>
+    <SlidePanel open={open} width={360} overlay={narrow} className={cn(narrow && "inset-y-2 right-2 max-w-[calc(100%-1rem)]")}>
+      <aside className={cn("flex h-full w-full flex-col overflow-hidden rounded-xl bg-background-secondary", narrow && "shadow-[-8px_0_32px_rgba(0,0,0,0.45)]")}>
+        <div className="flex h-17 shrink-0 items-center justify-between px-4">
+          <h2 className="text-base font-medium">Queue</h2>
+          <div className="flex items-center gap-1">
+            <Button variant="tertiary" size="icon-sm" aria-label="Clear queue" onClick={clear} disabled={queue.length === 0}>
+              <Trash2 size={16} strokeWidth={1.75} />
+            </Button>
+            <Button variant="tertiary" size="icon-sm" aria-label="Close queue" onClick={() => setOpen(false)}>
+              <X size={16} strokeWidth={1.75} />
+            </Button>
+          </div>
         </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-        <QueueList />
-      </div>
-    </aside>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          <QueueList />
+        </div>
+      </aside>
+    </SlidePanel>
   );
 }
