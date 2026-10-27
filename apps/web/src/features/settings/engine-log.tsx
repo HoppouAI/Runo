@@ -5,6 +5,7 @@ import { toast } from "@/components/ui/toaster";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { onServerEvent } from "@/lib/use-server-events";
+import { SettingsSection } from "./settings-section";
 
 export function EngineLog() {
   const [lines, setLines] = useState<string[]>([]);
@@ -56,28 +57,28 @@ export function EngineLog() {
   const clear = () => setLines([]);
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-medium text-foreground-primary">Engine log</h2>
-          <span className="font-mono text-xs text-foreground-tertiary">data/logs/engine.log</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Button variant="tertiary" size="sm" onClick={copy} disabled={lines.length === 0} className="gap-1.5 h-8 text-xs">
+    <SettingsSection
+      plain
+      title="Engine log"
+      body={<span className="font-mono">data/logs/engine.log</span>}
+      action={
+        <>
+          <Button variant="tertiary" size="sm" onClick={copy} disabled={lines.length === 0} className="h-8 gap-1.5 text-xs">
             <Copy size={13} strokeWidth={1.75} />
             Copy
           </Button>
-          <Button variant="tertiary" size="sm" onClick={clear} disabled={lines.length === 0} className="gap-1.5 h-8 text-xs">
+          <Button variant="tertiary" size="sm" onClick={clear} disabled={lines.length === 0} className="h-8 gap-1.5 text-xs">
             <Trash2 size={13} strokeWidth={1.75} />
             Clear
           </Button>
-        </div>
-      </div>
+        </>
+      }
+    >
 
       <div
         ref={boxRef}
         onScroll={onScroll}
-        className="h-72 overflow-auto rounded-xl border border-border-primary bg-background-primary p-3 font-mono text-xs select-text"
+        className="h-72 overflow-auto rounded-2xl border border-border-primary bg-background-primary p-4 font-mono text-xs select-text"
       >
         {lines.length === 0 ? (
           <div className="flex h-full items-center justify-center text-foreground-inactive">No log lines recorded yet.</div>
@@ -95,6 +96,6 @@ export function EngineLog() {
           })
         )}
       </div>
-    </section>
+    </SettingsSection>
   );
 }

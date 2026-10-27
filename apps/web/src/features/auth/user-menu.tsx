@@ -19,7 +19,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const subtitle = user.role === "staff" ? "Staff" : quota ? `${Math.max(0, quota.songLimit - quota.songsUsed)} of ${quota.songLimit} songs left` : user.guest ? "Guest" : `@${user.username}`;
   const items = [
     ...(collapsed && quota ? [{ label: subtitle, icon: <Music />, onClick: () => {}, disabled: true }] : []),
-    ...(user.role === "staff" ? [{ label: "Accounts", icon: <Users />, onClick: () => void navigate("/settings/accounts") }] : []),
+    ...(user.role === "staff" ? [{ label: "Accounts", icon: <Users />, onClick: () => void navigate("/settings/people") }] : []),
     ...(auth.mode === "discord" && !user.inviteId ? [{ label: "Invites", icon: <Ticket />, onClick: () => void navigate("/invites") }] : []),
     ...(user.guest && !auth.actor ? [{ label: "New sign in key", icon: <KeyRound />, onClick: () => setKeyOpen(true) }] : []),
     ...(auth.mode === "discord" ? [{ label: "Sign out", icon: <LogOut />, onClick: () => logout.mutate() }] : []),

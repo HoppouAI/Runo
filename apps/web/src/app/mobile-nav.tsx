@@ -77,7 +77,7 @@ export function MoreSheet() {
               <Blend size={20} strokeWidth={1.75} />
               LoRA Lab
             </button>
-            <button type="button" className={rowClass} onClick={() => go("/settings/accounts")}>
+            <button type="button" className={rowClass} onClick={() => go("/settings/people")}>
               <Users size={20} strokeWidth={1.75} />
               Accounts
             </button>
