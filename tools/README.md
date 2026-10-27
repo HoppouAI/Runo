@@ -67,6 +67,8 @@ F16 keeps a little more precision than BF16 for these weights. Runo itself only 
 | `--cross-attention` | XL Fast share for cross attention in every layer, 0 to 1 |
 | `--ramp FIRST LAST` | XL Fast share in the first and last layer, with a straight line in between |
 | `--other` | XL Fast share for everything outside the decoder layers |
+| `--xattn-gain` | turns cross attention's output up or down, 1 by default. Above 1 makes the prompt louder in every layer, too high garbles lyrics |
+| `--gain-layers FIRST LAST` | which layers `--xattn-gain` touches, all 32 by default |
 | `--name` | name stored inside the file |
 | `--out` | where to write the new file |
 
