@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import type { Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
+import { SlidePanel } from "@/components/ui/slide-panel";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
@@ -194,20 +195,25 @@ export function DetailsPanel() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [narrow, open, setOpen]);
-  if (!open || queueOpen || !song) return null;
+  const lastSong = useRef(song);
+  if (song) lastSong.current = song;
+  const shown = lastSong.current;
+  if (!shown) return null;
   return (
-    <aside className={cn("relative isolate h-full shrink-0 overflow-hidden bg-background-primary", narrow && "absolute inset-y-0 right-0 z-20 shadow-[-8px_0_32px_rgba(0,0,0,0.45)] animate-fade-in")} style={{ width: narrow ? Math.min(width, 360) : width }}>
-      <ResizeHandle width={width} onWidthChange={setWidth} />
-      <div className="absolute inset-y-0 left-0 w-full overflow-y-scroll py-4 pr-4 scrollbar-hide">
-        <div className="relative min-h-full">
-          <Button variant="secondary" size="icon-sm" aria-label="Close song details" onClick={() => setOpen(false)} className="absolute top-3 right-3 z-10">
-            <X size={20} strokeWidth={1.75} />
-          </Button>
-          <div className="relative flex min-h-full flex-col rounded-2xl border border-border-primary bg-background-primary shadow-[0_0_20px_10px_rgba(0,0,0,0.16)]">
-            <Details song={song} />
+    <SlidePanel open={open && !queueOpen && !!song} width={narrow ? Math.min(width, 360) : width} overlay={narrow} className={cn(narrow && "inset-y-0 right-0")}>
+      <aside className={cn("relative isolate h-full w-full overflow-hidden bg-background-primary", narrow && "shadow-[-8px_0_32px_rgba(0,0,0,0.45)]")}>
+        <ResizeHandle width={width} onWidthChange={setWidth} />
+        <div className="absolute inset-y-0 left-0 w-full overflow-y-scroll py-4 pr-4 scrollbar-hide">
+          <div className="relative min-h-full">
+            <Button variant="secondary" size="icon-sm" aria-label="Close song details" onClick={() => setOpen(false)} className="absolute top-3 right-3 z-10">
+              <X size={20} strokeWidth={1.75} />
+            </Button>
+            <div className="relative flex min-h-full flex-col rounded-2xl border border-border-primary bg-background-primary shadow-[0_0_20px_10px_rgba(0,0,0,0.16)]">
+              <Details song={shown} />
+            </div>
           </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </SlidePanel>
   );
 }
