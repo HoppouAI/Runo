@@ -32,13 +32,13 @@ export function listLocations(): StorageLocation[] {
 }
 
 function checkFolder(key: LocationKey, raw: string) {
-  if (!isAbsolute(raw)) throw new LocationError(`${labels[key].label}: use a full path like C:\\OpenSuno\\${key}`);
+  if (!isAbsolute(raw)) throw new LocationError(`${labels[key].label}: use a full path like C:\\Runo\\${key}`);
   const dir = resolve(raw);
   try {
     mkdirSync(dir, { recursive: true });
     if (!statSync(dir).isDirectory()) throw new Error();
   } catch {
-    throw new LocationError(`${labels[key].label}: ${dir} is not a folder OpenSuno can write to`);
+    throw new LocationError(`${labels[key].label}: ${dir} is not a folder Runo can write to`);
   }
   return dir;
 }

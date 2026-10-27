@@ -83,7 +83,7 @@ export class Archives {
     const building = [...this.items.values()].filter((a) => a.userId === userId && a.state === "building").length;
     if (building >= maxBuilding) throw new ArchiveError("Two downloads are already being zipped, wait for one to finish");
     const id = newId();
-    const name = `OpenSuno ${songs.length} ${songs.length === 1 ? "song" : "songs"}${format === "wav" ? " WAV" : ""}.zip`;
+    const name = `Runo ${songs.length} ${songs.length === 1 ? "song" : "songs"}${format === "wav" ? " WAV" : ""}.zip`;
     const a: Archive = { id, state: "building", percent: 0, detail: "Starting", name, size: 0, count: songs.length, skipped, error: null, userId, path: resolve(root(), id, "songs.zip"), cancelled: false, child: null, timer: null };
     this.items.set(id, a);
     void this.build(a, songs, format);

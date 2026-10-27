@@ -35,7 +35,7 @@ export function LocationsSection() {
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-medium text-foreground-primary">Folders</h2>
-          <p className="text-xs text-foreground-tertiary">Where OpenSuno looks for models and LoRAs. A fast internal drive loads noticeably quicker than a USB one. Switching does not move any files, copy them over first.</p>
+          <p className="text-xs text-foreground-tertiary">Where Runo looks for models and LoRAs. A fast internal drive loads noticeably quicker than a USB one. Switching does not move any files, copy them over first.</p>
         </div>
         <FolderOpen size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-foreground-tertiary" />
       </header>

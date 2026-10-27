@@ -104,7 +104,7 @@ export abstract class EngineProcess<S> {
     }
     if (this.busyCount > 0) return;
     this.restartWanted = false;
-    this.pushLog(`[OpenSuno] new model files found, restarting ${this.label} so it can see them`);
+    this.pushLog(`[Runo] new model files found, restarting ${this.label} so it can see them`);
     await this.restart();
   }
 
@@ -143,14 +143,14 @@ export abstract class EngineProcess<S> {
     const args = this.args();
     const env = this.env();
     this.openLogFile();
-    this.pushLog(`[OpenSuno] ${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
+    this.pushLog(`[Runo] ${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
     const child = spawn(this.binary(), args, { cwd: this.cwd(), env, windowsHide: true });
     this.child = child;
     child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
     child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));
     child.on("exit", (code) => this.onExit(child, code));
     child.on("error", (err) => {
-      this.pushLog(`[OpenSuno] spawn failed: ${err.message}`);
+      this.pushLog(`[Runo] spawn failed: ${err.message}`);
       this.onIncident("start failed", err.message, this.tail());
       this.setState("error", err.message);
       this.child = null;
@@ -192,7 +192,7 @@ export abstract class EngineProcess<S> {
       }
       await new Promise((r) => setTimeout(r, 400));
     }
-    this.pushLog(`[OpenSuno] ${this.label} did not answer in time`);
+    this.pushLog(`[Runo] ${this.label} did not answer in time`);
     this.onIncident("start timeout", `${this.label} did not start in time`, this.tail());
     await this.stop();
     this.setState("error", `${this.label} did not start in time`);
@@ -247,7 +247,7 @@ export abstract class EngineProcess<S> {
     this.crashes += 1;
     const hint = this.crashHint;
     const reason = hint || `${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`;
-    this.pushLog(`[OpenSuno] ${new Date().toISOString()} ${reason}`);
+    this.pushLog(`[Runo] ${new Date().toISOString()} ${reason}`);
     this.onIncident("crash", reason, this.tail());
     this.setState("error", reason);
     this.events.toast("error", hint ? reason : `${reason}. The full log is in data/logs/${this.logName}`);

@@ -6,7 +6,7 @@ export function checkMaintenance(ctx: AppContext) {
   const { maintenance, maintenanceMessage } = ctx.settings.server();
   if (!maintenance || isStaff()) return;
   const note = maintenanceMessage.trim();
-  throw new HTTPException(503, { message: note ? `OpenSuno is down for maintenance: ${note}` : "OpenSuno is down for maintenance, creating is paused for now" });
+  throw new HTTPException(503, { message: note ? `Runo is down for maintenance: ${note}` : "Runo is down for maintenance, creating is paused for now" });
 }
 
 export function checkQueueLimit(ctx: AppContext) {

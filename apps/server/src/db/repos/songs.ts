@@ -223,7 +223,7 @@ export class SongsRepo {
 
   markStaleAsFailed() {
     this.db
-      .prepare("UPDATE songs SET status = 'failed', error = 'OpenSuno was restarted while this song was generating' WHERE status IN ('queued', 'planning', 'generating', 'finishing')")
+      .prepare("UPDATE songs SET status = 'failed', error = 'Runo was restarted while this song was generating' WHERE status IN ('queued', 'planning', 'generating', 'finishing')")
       .run();
   }
 }

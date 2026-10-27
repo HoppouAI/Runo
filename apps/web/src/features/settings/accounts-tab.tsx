@@ -32,8 +32,8 @@ function SiteSection({ settings, update }: Pick<Props, "settings" | "update">) {
   };
   return (
     <SettingsSection title="Site" body="How the site shows up in browser tabs and in links shared on Discord and other apps.">
-      <SettingsRow title="Site name" body="Shown instead of OpenSuno in tab titles, on the sign in page and on shared song cards. Leave empty to show OpenSuno.">
-        <TextSetting ariaLabel="Site name" value={settings.loginName} maxLength={60} placeholder="OpenSuno" className="w-56 text-left" onCommit={(v) => update({ loginName: v.trim() })} />
+      <SettingsRow title="Site name" body="Shown instead of Runo in tab titles, on the sign in page and on shared song cards. Leave empty to show Runo.">
+        <TextSetting ariaLabel="Site name" value={settings.loginName} maxLength={60} placeholder="Runo" className="w-56 text-left" onCommit={(v) => update({ loginName: v.trim() })} />
       </SettingsRow>
       <SettingsRow title="Site icon" body="Used as the tab icon and next to the site name on shared song cards. A square PNG, JPG or SVG under 1 MB works best.">
         <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export function AccountsTab({ settings, update }: Props) {
         <SettingsRow title="Client secret">
           <TextSetting ariaLabel="Discord client secret" type="password" value={settings.discordClientSecret} maxLength={200} className="w-56 text-left" onCommit={(v) => update({ discordClientSecret: v })} />
         </SettingsRow>
-        <SettingsRow title="Public address" body="Where people open OpenSuno from, like https://music.example.com. Leave empty to use whatever address they typed.">
+        <SettingsRow title="Public address" body="Where people open Runo from, like https://music.example.com. Leave empty to use whatever address they typed.">
           <TextSetting ariaLabel="Public address" value={settings.publicUrl} maxLength={300} placeholder={window.location.origin} className="w-56 text-left" onCommit={(v) => update({ publicUrl: v })} />
         </SettingsRow>
         <SettingsRow title="Your Discord" body={me?.discordLinked ? `Signed in as @${me.username}` : "Link it first so you stay staff once sign in is required."}>

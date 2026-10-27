@@ -23,7 +23,7 @@ export async function copyText(text: string) {
 
 const rows: { key: keyof ShareOptions; title: string; body: string }[] = [
   { key: "allowDownload", title: "Allow downloads", body: "Anyone with the link can save the MP3" },
-  { key: "allowRemix", title: "Allow remixing", body: "People signed in to this OpenSuno can copy it into their library and make covers of it" },
+  { key: "allowRemix", title: "Allow remixing", body: "People signed in to this Runo server can copy it into their library and make covers of it" },
   { key: "showPrompt", title: "Show styles and lyrics", body: "Turn off to share only the audio, title and art" },
   { key: "showOrigin", title: "Show remix origin", body: "Shows the song this one was made from, linked if that one is shared too" },
 ];

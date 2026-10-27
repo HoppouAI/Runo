@@ -176,7 +176,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     this.setState("starting", "Connecting to the engine server");
     this.linked = await this.probe().catch(() => false);
     const found = `${this.models.dit.length} sound models and ${this.adapters.length} LoRAs there`;
-    this.pushLog(`[OpenSuno] ${new Date().toISOString()} ${this.linked ? `connected to the engine server, ${found}` : "could not reach the engine server"}`);
+    this.pushLog(`[Runo] ${new Date().toISOString()} ${this.linked ? `connected to the engine server, ${found}` : "could not reach the engine server"}`);
     if (this.linked) this.setState(this.isBusy() ? "busy" : "ready", "");
     else this.setState("error", "Could not reach the engine server, check the address under Settings, Engine and that the server is still up");
     return this.status();
@@ -206,10 +206,10 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     if (!this.isRemote() || this.linking) return;
     if (ok && this.state === "error") {
       this.linked = true;
-      this.pushLog(`[OpenSuno] ${new Date().toISOString()} the engine server is back`);
+      this.pushLog(`[Runo] ${new Date().toISOString()} the engine server is back`);
       this.setState(this.isBusy() ? "busy" : "ready", "");
     } else if (!ok && this.state === "ready") {
-      this.pushLog(`[OpenSuno] ${new Date().toISOString()} lost the engine server`);
+      this.pushLog(`[Runo] ${new Date().toISOString()} lost the engine server`);
       this.setState("error", "Lost the connection to the engine server");
     } else if (ok && before !== seen()) this.emitStatus();
   }

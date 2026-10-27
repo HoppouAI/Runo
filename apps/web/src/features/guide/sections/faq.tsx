@@ -190,7 +190,7 @@ export function FaqSection() {
           <p>Only if you add a Gemini key: then uploads are sent for lyric transcription and the writing helpers send your prompt text. Everything else, generation included, runs locally.</p>
         </Qa>
         <Note kind="tip" title="Where these answers come from">
-          The ACE-Step authors' tutorial in their repository, community threads on prompting, and testing inside OpenSuno. When the model or the app changes, this page changes with it.
+          The ACE-Step authors' tutorial in their repository, community threads on prompting, and testing inside Runo. When the model or the app changes, this page changes with it.
         </Note>
       </GuideSection>
     </>

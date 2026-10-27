@@ -75,7 +75,7 @@ export function shareRoutes(ctx: AppContext) {
 
   app.post("/:token/remix", async (c) => {
     const viewer = currentUser();
-    if (!viewer) throw new HTTPException(401, { message: "Sign in to OpenSuno to remix this song" });
+    if (!viewer) throw new HTTPException(401, { message: "Sign in to Runo to remix this song" });
     if (viewer.role === "pending" || viewer.role === "banned") throw new HTTPException(403, { message: "Your account can't make songs yet" });
     const found = findShare(ctx, c.req.param("token"));
     if (!found) return notFound("shared song");

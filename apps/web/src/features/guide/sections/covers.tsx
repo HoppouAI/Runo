@@ -144,7 +144,7 @@ export function CoversSection() {
           rows={[
             [
               "Fast, XL Fast, XL Blend",
-              "8 real steps, no guidance control. Style Influence does nothing to the render here. OpenSuno automatically asks for extra steps so Source Retention does not eat into the 8.",
+              "8 real steps, no guidance control. Style Influence does nothing to the render here. Runo automatically asks for extra steps so Source Retention does not eat into the 8.",
               "You want to roll many variations quickly. XL Fast sounds cleanest.",
             ],
             [

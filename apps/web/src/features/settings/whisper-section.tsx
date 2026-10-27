@@ -41,7 +41,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
           value={settings.whisperMode}
           onChange={(whisperMode) => update({ whisperMode })}
           options={[
-            { value: "managed" as const, label: "Built in model", description: "Downloaded and managed by OpenSuno." },
+            { value: "managed" as const, label: "Built in model", description: "Downloaded and managed by Runo." },
             { value: "server" as const, label: "Custom server", description: "A Whisper server you run yourself or a cloud API." },
           ]}
         />
