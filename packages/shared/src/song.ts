@@ -164,3 +164,5 @@ export const Job = z.object({
   finishedAt: z.string().nullable(),
 });
 export type Job = z.infer<typeof Job>;
+
+export const artVersion = 2;
