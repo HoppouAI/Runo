@@ -10,7 +10,7 @@ export function setFavicon(href: string) {
 
 export function usePageTitle(title?: string | null) {
   const auth = useAuth().data;
-  const brand = auth?.loginName || "OpenSuno";
+  const brand = auth?.loginName || "Runo";
   const icon = auth?.siteIcon || "/favicon.svg";
   useEffect(() => {
     document.title = title ? `${title} | ${brand}` : brand;

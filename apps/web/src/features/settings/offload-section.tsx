@@ -62,7 +62,7 @@ export function OffloadSection({ settings, update }: Props) {
 
   return (
     <>
-      <SettingsSection title="Offload server" body="A second computer running OpenSuno in offload mode can take the side work off this one, so songs keep generating here while it encodes, listens, syncs lyrics and splits stems. Anything it cannot do, or if it goes offline, runs here like before.">
+      <SettingsSection title="Offload server" body="A second computer running Runo in offload mode can take the side work off this one, so songs keep generating here while it encodes, listens, syncs lyrics and splits stems. Anything it cannot do, or if it goes offline, runs here like before.">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-background-glass-thin px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className={cn("size-3 shrink-0 rounded-full", stateDot[state])} />
@@ -146,7 +146,7 @@ function ServingCard({ serving, settings }: { serving: OffloadServing; settings:
   const key = settings.offloadServeKey;
 
   return (
-    <SettingsSection title="This computer is an offload server" body={`Started in offload mode, so other OpenSuno servers can send work to the engine here on port ${serving.port}. Put one of these addresses and the key into their Offload server settings.`}>
+    <SettingsSection title="This computer is an offload server" body={`Started in offload mode, so other Runo servers can send work to the engine here on port ${serving.port}. Put one of these addresses and the key into their Offload server settings.`}>
       <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-4">
         {serving.addresses.length ? (
           serving.addresses.map((address) => (

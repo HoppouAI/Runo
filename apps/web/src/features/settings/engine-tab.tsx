@@ -40,7 +40,7 @@ const remoteState: Record<string, string> = {
 };
 
 const modeOptions: { value: EngineMode; label: string; description: string }[] = [
-  { value: "local", label: "This computer", description: "OpenSuno starts and manages its own engine here." },
+  { value: "local", label: "This computer", description: "Runo starts and manages its own engine here." },
   { value: "remote", label: "Another server", description: "An ace-server you started somewhere else does the rendering." },
 ];
 
@@ -138,7 +138,7 @@ export function EngineTab({ settings, update, pending }: Props) {
       </div>
 
       <SettingsSection title="Where the engine runs" body="Songs can render on this computer or on an ace-server somewhere else, like a second PC or a rented GPU. YuE2 always runs here.">
-        <SettingsRow title="Engine" body={remote ? "OpenSuno sends the work to the server below and leaves the local engine off." : "The engine in the bin folder, started and stopped by OpenSuno."}>
+        <SettingsRow title="Engine" body={remote ? "Runo sends the work to the server below and leaves the local engine off." : "The engine in the bin folder, started and stopped by Runo."}>
           <Select ariaLabel="Where the engine runs" value={settings.engineMode} onChange={(engineMode) => update({ engineMode })} options={modeOptions} />
         </SettingsRow>
         {remote && (
@@ -159,7 +159,7 @@ export function EngineTab({ settings, update, pending }: Props) {
 
       <Yue2EngineCard />
 
-      <SettingsSection title="Behaviour" body={remote ? "The remote server has its own memory and decode settings, set them where you start it." : "How OpenSuno manages the background music engines."}>
+      <SettingsSection title="Behaviour" body={remote ? "The remote server has its own memory and decode settings, set them where you start it." : "How Runo manages the background music engines."}>
         <SettingsRow title="Hardware" body="Changing this restarts the engines. YuE2 uses Vulkan, or the CPU when CPU is picked.">
           <Select
             ariaLabel="Hardware backend"
@@ -195,7 +195,7 @@ function LocalRows({ settings, update, vramBudget }: { settings: Settings; updat
         <Select ariaLabel="Model memory" value={settings.modelMemory} onChange={(v) => update({ modelMemory: v })} options={vramBudget ? memoryOptions : memoryOptions.map((o) => (o.value === "fit" ? { ...o, description: "Needs a newer engine build, works like Unload after each step until then" } : o))} />
       </SettingsRow>
       <SwitchRow
-        title="Start the engine with OpenSuno"
+        title="Start the engine with Runo"
         body="Otherwise it starts the first time you hit Create."
         label="Auto start engine"
         checked={settings.autoStartEngine}

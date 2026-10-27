@@ -4,7 +4,7 @@ import { Bullets, GuideSection, Kbd, Note, P, Path, Steps, Strong, Terms, Ui } f
 export function StartSection() {
   return (
     <>
-      <GuideSection title="What OpenSuno is" body="A local music studio. Everything runs on your own computer, nothing leaves it unless you turn on an integration.">
+      <GuideSection title="What Runo is" body="A local music studio. Everything runs on your own computer, nothing leaves it unless you turn on an integration.">
         <P>
           You describe a song, or hand over a recording, and the engine writes and renders it as a finished track with vocals, lyrics and cover art. Songs land in your Library, play in the bar at the bottom, and every finished song can
           be covered, extended, edited or turned into a voice.

@@ -78,7 +78,7 @@ export function MergePanel() {
           <TriangleAlert size={22} strokeWidth={1.75} />
         </span>
         <p className="text-sm font-medium text-foreground-primary">Merging needs uv installed</p>
-        <p className="max-w-md text-sm text-foreground-tertiary">The merge runs in a small Python helper that uv launches for you. Install uv from astral.sh, restart OpenSuno, and this page will light up. Nothing else needs setting up, uv fetches its own Python.</p>
+        <p className="max-w-md text-sm text-foreground-tertiary">The merge runs in a small Python helper that uv launches for you. Install uv from astral.sh, restart Runo, and this page will light up. Nothing else needs setting up, uv fetches its own Python.</p>
       </div>
     );
   }
@@ -92,7 +92,7 @@ export function MergePanel() {
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium text-foreground-primary">Blend two or more LoRAs into one file</p>
           <p className="text-sm text-foreground-tertiary">
-            OpenSuno runs one LoRA at a time, so combining styles means writing a new file. Pick the parts, set how hard each one pushes, and the merge lands in your adapters folder ready to use.
+            Runo runs one LoRA at a time, so combining styles means writing a new file. Pick the parts, set how hard each one pushes, and the merge lands in your adapters folder ready to use.
           </p>
         </div>
       </div>

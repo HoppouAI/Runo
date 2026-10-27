@@ -6,7 +6,7 @@ import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
 import { UserMenu } from "@/features/auth/user-menu";
 import { useIsStaff } from "@/features/auth/use-auth";
-import { OpenSunoLogo } from "./logo";
+import { RunoLogo } from "./logo";
 import { useIsCompact } from "@/lib/use-mobile";
 
 const nav = [
@@ -39,7 +39,7 @@ export function Sidebar() {
     <aside className={cn("relative flex h-full shrink-0 flex-col gap-1 overflow-x-hidden border-r border-border-secondary bg-background-primary transition-[width] duration-200", collapsed ? "w-18" : "w-62", compact && floating && "absolute inset-y-0 left-0 z-40 shadow-[8px_0_32px_rgba(0,0,0,0.45)] animate-fade-in")}>
       <div className={cn("flex h-18 items-center p-4 pl-6", collapsed && "justify-center pl-4")}>
         <NavLink to="/create" className={cn("flex items-center gap-2 text-foreground-primary transition-opacity", collapsed && "invisible w-0 opacity-0")}>
-          <OpenSunoLogo className="h-[18px] w-auto" />
+          <RunoLogo className="h-6 w-auto" />
         </NavLink>
       </div>
       <button

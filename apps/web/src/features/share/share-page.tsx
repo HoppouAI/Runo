@@ -7,7 +7,7 @@ import { Toaster, toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { ApiError } from "@/lib/api";
 import { formatDuration, songArtUrl, styleChips } from "@/lib/format";
-import { OpenSunoLogo } from "@/app/logo";
+import { RunoLogo } from "@/app/logo";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth } from "@/features/auth/use-auth";
 import { formatDate, tierLabel } from "@/features/song/song-meta";
@@ -25,8 +25,8 @@ export function SharePage() {
   return (
     <div className="h-dvh overflow-y-auto bg-background-primary text-foreground-primary">
       <header className="relative z-10 mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <Link to="/create" aria-label="Open OpenSuno">
-          <OpenSunoLogo className="h-4 w-auto" />
+        <Link to="/create" aria-label="Open Runo">
+          <RunoLogo className="h-4 w-auto" />
         </Link>
         <Link to="/create" className="text-sm text-foreground-tertiary hover:text-foreground-primary">
           Make your own
@@ -58,7 +58,7 @@ function SharedView({ song }: { song: SharedSong }) {
 
   const onRemix = () => {
     if (!signedIn) {
-      toast.info("Sign in to OpenSuno to remix this song");
+      toast.info("Sign in to Runo to remix this song");
       return void navigate("/create");
     }
     remix.mutate(undefined, {

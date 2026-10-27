@@ -9,12 +9,13 @@ import { useEngineStatus } from "@/features/engine/use-engine";
 import { backendOptions, ChoiceCard, lmOptions, QualityChips, TierCards } from "./choices";
 import { DownloadList } from "./download-list";
 import { useCancelDownloads, useFinishSetup, useSetupState, useSettings, useStartPlan } from "./use-setup";
+import { RunoLogoAnimated } from "@/app/logo";
 import { usePageTitle } from "@/lib/use-page-title";
 
 type Step = "backend" | "models" | "download" | "done";
 
 const copy: Record<Step, { title: string; body: string }> = {
-  backend: { title: "Pick your hardware", body: "OpenSuno runs the music engine on your own machine. Tell it what to use." },
+  backend: { title: "Pick your hardware", body: "Runo runs the music engine on your own machine. Tell it what to use." },
   models: { title: "Choose your models", body: "Models are downloaded once and stay on disk. You can add more later in Settings." },
   download: { title: "Downloading", body: "This can take a while on slower connections. You can leave this page, downloads keep going." },
   done: { title: "You are ready", body: "Everything is installed. The engine starts on its own and models load on the first song." },
@@ -72,6 +73,7 @@ export function SetupPage() {
     <Panel className="h-full items-center overflow-y-auto">
       <div className="flex w-full max-w-xl flex-col gap-8 px-6 py-12">
         <header className="flex flex-col gap-2">
+          {step === "backend" && <RunoLogoAnimated className="-ml-4 mb-4 block h-20 w-auto self-start" />}
           <p className="text-xs font-medium tracking-wide text-accent-brand uppercase">Setup</p>
           <h1 className="font-serif text-4xl leading-none tracking-tight text-foreground-primary">{copy[step].title}</h1>
           <p className="text-sm text-foreground-tertiary">{copy[step].body}</p>

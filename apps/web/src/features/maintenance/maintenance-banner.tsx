@@ -15,7 +15,7 @@ export function MaintenanceBanner() {
     <div role="status" className="flex shrink-0 items-center gap-3 border-b border-accent-warning/25 bg-accent-warning/10 px-4 py-2 text-sm text-accent-warning">
       <Wrench size={15} strokeWidth={2} className="shrink-0" />
       <p className="min-w-0 flex-1">
-        <span className="font-medium">{staff ? "Maintenance mode is on." : "OpenSuno is down for maintenance."}</span>{" "}
+        <span className="font-medium">{staff ? "Maintenance mode is on." : "Runo is down for maintenance."}</span>{" "}
         <span className="text-accent-warning/85">{message || (staff ? "Only staff can create right now, everyone else can still listen to their songs." : "Creating is paused for now, your songs still play.")}</span>
       </p>
       {staff && (

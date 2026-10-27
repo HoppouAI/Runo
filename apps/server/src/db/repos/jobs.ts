@@ -48,7 +48,7 @@ export class JobsRepo {
 
   markStaleAsFailed() {
     this.db
-      .prepare(`UPDATE jobs SET stage = 'failed', error = 'OpenSuno was restarted while this job was running', finished_at = $now WHERE stage IN ${activeStages}`)
+      .prepare(`UPDATE jobs SET stage = 'failed', error = 'Runo was restarted while this job was running', finished_at = $now WHERE stage IN ${activeStages}`)
       .run({ now: nowIso() });
   }
 

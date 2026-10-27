@@ -160,7 +160,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
           </div>
         </div>
         {separator === "uvr" && !ready && !status.isLoading && (
-          <p className="mt-3 text-xs text-foreground-tertiary">{mode === "mega" ? "Mega split needs bs-roformer-mega53-mvsep-F16.gguf in the models folder." : "Stems use four BS-RoFormer models. Put the files in the models folder, then restart OpenSuno."}</p>
+          <p className="mt-3 text-xs text-foreground-tertiary">{mode === "mega" ? "Mega split needs bs-roformer-mega53-mvsep-F16.gguf in the models folder." : "Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo."}</p>
         )}
       </div>
     </DialogShell>

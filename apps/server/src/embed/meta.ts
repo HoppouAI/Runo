@@ -16,7 +16,7 @@ const pretty = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 export function brandOf(ctx: AppContext): Brand & { iconToken: string } {
   const s = ctx.settings.server();
   const name = s.loginName.trim();
-  return { name: name || "OpenSuno", custom: !!name, icon: siteIconUri(s.siteIcon), iconToken: s.siteIcon };
+  return { name: name || "Runo", custom: !!name, icon: siteIconUri(s.siteIcon), iconToken: s.siteIcon };
 }
 
 export function songEmbed(ctx: AppContext, token: string) {
