@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title OpenSuno public
+title Runo public
 
 sc.exe query cloudflared >nul 2>nul
 if errorlevel 1 (

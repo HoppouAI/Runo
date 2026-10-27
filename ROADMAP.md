@@ -1,6 +1,6 @@
-# OpenSuno roadmap
+# Runo roadmap
 
-Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` green and a commit. Tick boxes as work lands, add notes under a phase when scope shifts.
+Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm check` green and a commit. Tick boxes as work lands, add notes under a phase when scope shifts.
 
 ## Phase 0: scaffold
 - [x] pnpm workspace: apps/web, apps/server, packages/shared, scripts
@@ -80,7 +80,7 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 
 ## Phase 9: linux and nix
 - [x] platform aware engine handling: win32 downloads the win64 build, linux runs a native ace-server, spawn and install checks switch on the platform
-- [x] `OPENSUNO_ENGINE` env override for the engine folder, `bin/acestep` stays the default
+- [x] `RUNO_ENGINE` env override for the engine folder, `bin/acestep` stays the default
 - [x] flake.nix: dev shell with node, pnpm 10.33 and ffmpeg, `packages.acestep` and `packages.acestep-cuda` build the engine from source (CPU variants + Vulkan, plus CUDA on x86_64, runtime backend loading), the dev shell prefers the CUDA build
 - [x] verified end to end on NixOS: setup downloads models only, engine ready on Vulkan and on CUDA0, songs generated, mp3 and latent saved, peaks and media endpoints fine
 - CUDA used a 4090 to render a turbo song in about half the Vulkan time, arch list targets Turing to Ada and is a variable in the flake
@@ -149,6 +149,6 @@ Local Suno alternative on top of acestep.cpp. Each phase ends with `pnpm check` 
 - [ ] mastering pass on finished covers (loudness match to the source)
 
 ## Phase 14: imports
-- [x] YouTube import: a YouTube entry in the Audio menu and on the Library upload button, paste a link, look up the title, uploader, length and thumbnail before importing, then a progress bar while yt-dlp downloads the audio. yt-dlp lands in `bin/yt-dlp` (about 17 MB, downloaded on first use, `OPENSUNO_YTDLP` overrides it), the file goes through the normal ingest path so it gets an mp3, a latent, tempo and key analysis and a transcription
+- [x] YouTube import: a YouTube entry in the Audio menu and on the Library upload button, paste a link, look up the title, uploader, length and thumbnail before importing, then a progress bar while yt-dlp downloads the audio. yt-dlp lands in `bin/yt-dlp` (about 17 MB, downloaded on first use, `RUNO_YTDLP` overrides it), the file goes through the normal ingest path so it gets an mp3, a latent, tempo and key analysis and a transcription
 - [ ] playlists and channels (import a whole list at once)
 - [ ] cookies file setting for age restricted videos
