@@ -390,7 +390,7 @@ export class Pipeline {
     const job = this.jobs.setStage(item.job.id, stage, stage === "failed" ? message : "");
     if (job) this.events.emit({ type: "job", job });
     if (stage === "failed") {
-      this.events.toast("error", message);
+      this.events.toast("error", message, item.job.label ? `${item.job.label} failed` : "A song failed");
       this.onFailed(item.job.label, message);
     }
   }
