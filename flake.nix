@@ -1,5 +1,5 @@
 {
-  description = "OpenSuno, local Suno alternative, dev environment";
+  description = "Runo, local AI music studio, dev environment";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
@@ -119,7 +119,7 @@
             shellHook = ''
               ${engineEnv}
               ${llamaEnv}
-              echo "OpenSuno dev shell, node ${nodejs.version}, pnpm ${pnpmVersion}"
+              echo "Runo dev shell, node ${nodejs.version}, pnpm ${pnpmVersion}"
               echo "pnpm install once, then pnpm dev"
             '';
           };
