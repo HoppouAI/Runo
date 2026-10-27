@@ -1,5 +1,5 @@
 import { Check, Eye, RotateCcw } from "lucide-react";
-import { customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierFor, tierInfo, type ModelTier, type PickerModel, type Settings } from "@runo/shared";
+import { customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierInfo, type ModelTier, type PickerModel, type Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
@@ -73,9 +73,7 @@ export function PickerSection({ settings, update }: Props) {
         selected: !settings.customModel && settings.modelTier === t,
       };
     });
-  const baked: Entry[] = customs
-    .filter((m) => tierFor(m.tier, m.file).turboMerge || installed.includes(m.tier))
-    .map((m) => ({
+  const baked: Entry[] = customs.map((m) => ({
       key: pickerCustomKey(m.file),
       name: m.name,
       meta: [`On ${tierInfo[m.tier].label}`],

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
-import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierFor, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
+import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -33,7 +33,7 @@ export function ModelPicker() {
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
   const picks = settings.data?.pickerModels ?? {};
-  const mine = (customs.data ?? []).filter((m) => (tierFor(m.tier, m.file).turboMerge || installed.includes(m.tier)) && pickerShown(picks, pickerCustomKey(m.file)));
+  const mine = (customs.data ?? []).filter((m) => pickerShown(picks, pickerCustomKey(m.file)));
   const tiers = (Object.keys(tierInfo) as ModelTier[]).filter((t) => installed.includes(t) && pickerShown(picks, pickerTierKey(t)));
   const active = (customs.data ?? []).find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
   const label = active ? active.name : tierInfo[tier].label;
