@@ -1,14 +1,11 @@
-import { fastStudioSteps, Settings, timestepsPattern, yue2CotInfo, yue2Steps, type DcwMode, type Solver, type Yue2Cot } from "@runo/shared";
-import { AlertTriangle } from "lucide-react";
+import { Settings, timestepsPattern, type DcwMode, type Solver } from "@runo/shared";
 import { Select } from "@/components/ui/select";
-import { Switch, SwitchRow } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
-import { SettingsRow, SettingsSection } from "./settings-section";
+import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
-import { useIsStaff } from "@/features/auth/use-auth";
-
-type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
+import { SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import type { TabProps } from "./settings-tabs";
 
 const solverOptions: { value: Solver; label: string; description: string }[] = [
   { value: "euler", label: "Euler", description: "Default, deterministic" },
@@ -25,88 +22,21 @@ const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
   { value: "pix", label: "Whole signal", description: "One correction over everything, no band split" },
 ];
 
-const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((value) => ({ value, label: yue2CotInfo[value].label, description: yue2CotInfo[value].body }));
-
-const yue2StepOptions = [
-  { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
-  { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
-];
-
-function OverrideRow({
-  title,
-  body,
-  value,
-  autoVal = 0,
-  defaultVal,
-  min,
-  max,
-  step,
-  onChange,
-  className,
-}: {
-  title: string;
-  body: string;
-  value: number;
-  autoVal?: number;
-  defaultVal: number;
-  min: number;
-  max: number;
-  step?: number;
-  onChange: (val: number) => void;
-  className?: string;
-}) {
-  const isAuto = value === autoVal;
-
-  const onToggleAuto = (auto: boolean) => {
-    if (auto) onChange(autoVal);
-    else onChange(defaultVal);
-  };
-
-  return (
-    <SettingsRow title={title} body={body}>
-      <div className="flex items-center gap-3">
-        {!isAuto && (
-          <NumberSetting
-            ariaLabel={title}
-            min={min}
-            max={max}
-            step={step}
-            value={value}
-            onCommit={onChange}
-            className={className}
-          />
-        )}
-        <label className="flex cursor-pointer items-center gap-2 select-none">
-          <span className="text-xs font-medium text-foreground-tertiary">Auto</span>
-          <Switch checked={isAuto} onChange={onToggleAuto} label={`Auto ${title}`} />
-        </label>
-      </div>
-    </SettingsRow>
-  );
-}
-
-export function AdvancedTab({ settings, update, pending }: Props) {
-  const staff = useIsStaff();
+export function GenerationTab({ settings, update, pending }: TabProps) {
   const adv = settings.advanced;
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
-  const yue2 = settings.yue2;
-  const setYue2 = (patch: Partial<Settings["yue2"]>) => update({ yue2: { ...yue2, ...patch } });
-  const stepValue = yue2StepOptions.some((o) => o.value === String(yue2.steps)) ? String(yue2.steps) : String(yue2Steps.fast);
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: d.advanced, yue2: d.yue2 });
-    toast.success("Reset advanced overrides");
+    update({ advanced: { ...d.advanced, coverKey: adv.coverKey, coverTempo: adv.coverTempo } });
+    toast.success("Reset generation overrides");
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-start gap-3 rounded-xl border border-accent-warning/20 bg-accent-warning/10 p-3.5 text-xs text-foreground-secondary">
-        <AlertTriangle size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-accent-warning" />
-        <span>These override the sliders on the Create page for every new song. Leave a row on Auto unless you know what you want.</span>
-      </div>
+    <div className="flex flex-col gap-8">
+      <SettingsNote tone="warning">These override the sliders on the Create page for every new song you make. Leave a row on Auto unless you know what you want.</SettingsNote>
 
-      <SettingsSection title="Overrides" body="Fixed values applied to every generation.">
+      <SettingsSection title="Sound model" body="Fixed values used for every song instead of the model's own defaults.">
         <OverrideRow
           title="Diffusion steps"
           body="8 for Fast models, 50 for Quality. More is slower."
@@ -150,8 +80,14 @@ export function AdvancedTab({ settings, update, pending }: Props) {
           className="w-32"
           onChange={(seed) => setAdv({ seed: Math.round(seed) })}
         />
+        <SettingsRow title="Solver" body="Algorithm used to step through the diffusion process.">
+          <Select ariaLabel="Solver" value={adv.solver} onChange={(solver) => setAdv({ solver })} options={solverOptions} />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="Composer" body="How the language model writes lyrics, structure and the style prompt.">
         <OverrideRow
-          title="Composer temperature"
+          title="Temperature"
           body="Higher values make the composer more adventurous with lyrics and structure."
           value={adv.lmTemperature}
           autoVal={0}
@@ -162,7 +98,7 @@ export function AdvancedTab({ settings, update, pending }: Props) {
           onChange={(lmTemperature) => setAdv({ lmTemperature })}
         />
         <OverrideRow
-          title="Composer guidance"
+          title="Tag guidance"
           body="How strictly the composer follows your style tags."
           value={adv.lmCfg}
           autoVal={0}
@@ -172,10 +108,7 @@ export function AdvancedTab({ settings, update, pending }: Props) {
           step={0.5}
           onChange={(lmCfg) => setAdv({ lmCfg })}
         />
-        <SettingsRow title="Solver" body="Algorithm used to step through the diffusion process.">
-          <Select ariaLabel="Solver" value={adv.solver} onChange={(solver) => setAdv({ solver })} options={solverOptions} />
-        </SettingsRow>
-        <SwitchRow
+        <ToggleRow
           title="Let the composer rewrite the style prompt"
           body="Expands short prompts into a richer description before generating."
           label="Rewrite style prompt"
@@ -235,53 +168,9 @@ export function AdvancedTab({ settings, update, pending }: Props) {
         />
       </SettingsSection>
 
-      <SettingsSection title="Experimental" body="Covers already follow the tempo and key of the original audio. These also tell the model the original's detected values, which can help or hurt depending on how accurate they are.">
-        <SwitchRow
-          title="Send the original's key to covers"
-          body="Passes the detected key, shifted if you change the pitch. A wrong detected key can pull the ending off key."
-          label="Send key to covers"
-          checked={adv.coverKey}
-          onChange={(coverKey) => setAdv({ coverKey })}
-        />
-        <SwitchRow
-          title="Send the original's tempo to covers"
-          body="Passes the detected BPM and time signature, scaled if you change the tempo."
-          label="Send tempo to covers"
-          checked={adv.coverTempo}
-          onChange={(coverTempo) => setAdv({ coverTempo })}
-        />
-        {staff && (
-          <SwitchRow
-            title="16 step Studio"
-            body={`Runs Studio and XL Studio at ${fastStudioSteps} steps instead of 50 for everyone on this server. Much faster, may sound rougher. The Diffusion steps override above still wins.`}
-            label="16 step Studio"
-            checked={settings.fastStudio}
-            onChange={(fastStudio) => update({ fastStudio })}
-          />
-        )}
-      </SettingsSection>
-
-      <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override above applies to it too.">
-        <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
-          <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => setYue2({ cot })} options={cotOptions} />
-        </SettingsRow>
-        <SettingsRow title="Render quality" body="Flow matching steps for the final audio. The planning and composing time stays the same.">
-          <Select ariaLabel="YuE2 render quality" value={stepValue} onChange={(v) => setYue2({ steps: Number(v) })} options={yue2StepOptions} />
-        </SettingsRow>
-        {staff && (
-          <SwitchRow
-            title="Compact memory"
-            body="Halves the video memory the composing stage needs for long songs. Restarts YuE2 when changed."
-            label="Compact YuE2 memory"
-            checked={yue2.kvQ8}
-            onChange={(kvQ8) => setYue2({ kvQ8 })}
-          />
-        )}
-      </SettingsSection>
-
       <ResetButton
-        title="Reset advanced overrides?"
-        description="This resets all engine overrides and custom sliders back to auto."
+        title="Reset generation overrides?"
+        description="This puts every override and sampler setting on this page back to Auto. The cover settings stay."
         onReset={reset}
         disabled={pending}
       />

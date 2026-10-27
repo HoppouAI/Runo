@@ -99,7 +99,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
               />
             )}
           </SettingsRow>
-          <div className="flex items-center gap-2 pt-3">
+          <div className="flex flex-wrap items-center gap-2 py-3.5">
             <Button variant="tertiary" size="sm" disabled={models.isFetching} onClick={() => void models.refetch()} className="gap-1.5">
               {models.isFetching ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={1.75} />}
               Load model list
@@ -113,7 +113,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
         </>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 pt-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 py-4 lg:grid-cols-3">
             {whisperModels.map((model) => (
               <ModelCard
                 key={model.id}
@@ -128,7 +128,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
               />
             ))}
           </div>
-          <p className="text-xs text-foreground-tertiary pt-3">
+          <p className="py-3.5 text-xs text-foreground-tertiary">
             {vadInstalled ? "Voice detector ready, it keeps the transcription from inventing lines in instrumental parts." : "The voice detector downloads automatically with the model."}
           </p>
         </>

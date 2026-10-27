@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useCustomModels } from "@/features/create/use-custom-models";
 import { TextSetting } from "./setting-input";
+import { SettingsSection } from "./settings-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
@@ -89,15 +90,12 @@ export function PickerSection({ settings, update }: Props) {
   const row = (e: Entry) => <Row key={e.key} entry={e} model={picks[e.key]} lastOn={shown.length <= 1} onChange={(next) => change(e.key, next)} />;
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-xl flex-col gap-1">
-          <h2 className="text-base font-medium text-foreground-primary">Create picker</h2>
-          <p className="text-xs text-foreground-tertiary">
-            Pick which models show up in the model picker on Create and what it says under each one. Hidden models stay installed, Studio tools still use them. Leave a description empty to keep the default.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+    <SettingsSection
+      plain
+      title="Installed models"
+      body="Switch a model off to hide it from the picker on Create. Hidden models stay installed and Studio tools still use them. Leave a description empty to keep the default one."
+      action={
+        <>
           <span className="text-xs tabular-nums text-foreground-tertiary">
             Showing {shown.length} of {all.length}
           </span>
@@ -105,13 +103,14 @@ export function PickerSection({ settings, update }: Props) {
             <Eye size={14} strokeWidth={1.75} />
             Show all
           </Button>
-        </div>
-      </header>
+        </>
+      }
+    >
 
       {all.length === 0 ? (
-        <p className="rounded-2xl border border-border-primary bg-background-glass-thin px-4 py-6 text-center text-sm text-foreground-tertiary">{engine ? "No models are installed yet" : "Checking which models are installed"}</p>
+        <p className="rounded-2xl border border-border-primary bg-background-glass-thin px-4 py-8 text-center text-sm text-foreground-tertiary">{engine ? "No models are installed yet" : "Checking which models are installed"}</p>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
           <div className="flex flex-col overflow-hidden rounded-2xl border border-border-primary bg-background-glass-thin">
             {baked.length > 0 && (
               <>
@@ -127,8 +126,8 @@ export function PickerSection({ settings, update }: Props) {
             )}
           </div>
 
-          <div className="flex flex-col gap-2 lg:sticky lg:top-4">
-            <span className="px-1 text-[11px] font-medium tracking-wider text-foreground-tertiary uppercase">Preview</span>
+          <div className="flex flex-col gap-2 xl:sticky xl:top-0">
+            <span className="px-1 text-[11px] font-medium tracking-wider text-foreground-tertiary uppercase">What people see</span>
             <div className="popup flex flex-col p-1">
               {shown.map((e) => (
                 <div key={e.key} className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-sm">
@@ -143,6 +142,6 @@ export function PickerSection({ settings, update }: Props) {
           </div>
         </div>
       )}
-    </section>
+    </SettingsSection>
   );
 }

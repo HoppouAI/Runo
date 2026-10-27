@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { FolderOpen, Lock, RotateCcw } from "lucide-react";
+import { Lock, RotateCcw } from "lucide-react";
 import type { LocationKey, LocationsPatch, StorageLocation } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
+import { SettingsSection } from "./settings-section";
 import { useLocations, useSaveLocations } from "./use-storage";
 
 export function LocationsSection() {
@@ -31,17 +32,9 @@ export function LocationsSection() {
   const reset = (l: StorageLocation) => submit({ [l.key]: "" });
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-base font-medium text-foreground-primary">Folders</h2>
-          <p className="text-xs text-foreground-tertiary">Where Runo looks for models and LoRAs. A fast internal drive loads noticeably quicker than a USB one. Switching does not move any files, copy them over first.</p>
-        </div>
-        <FolderOpen size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-foreground-tertiary" />
-      </header>
-      <div className="flex flex-col gap-3">
+    <SettingsSection title="Folders" body="Where Runo looks for models and LoRAs. A fast internal drive loads noticeably quicker than a USB one. Switching does not move any files, copy them over first.">
         {(data ?? []).map((l) => (
-          <div key={l.key} className="flex flex-col gap-1.5">
+          <div key={l.key} className="flex flex-col gap-2 py-4">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-medium text-foreground-primary">{l.label}</span>
               <span className="truncate text-xs text-foreground-tertiary">{l.body}</span>
@@ -69,9 +62,8 @@ export function LocationsSection() {
             </div>
           </div>
         ))}
-      </div>
       {dirty.length > 0 && (
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-2 py-3.5">
           <Button variant="tertiary" size="sm" onClick={() => data && setDraft(Object.fromEntries(data.map((l) => [l.key, l.path])))}>
             Undo
           </Button>
@@ -80,6 +72,6 @@ export function LocationsSection() {
           </Button>
         </div>
       )}
-    </section>
+    </SettingsSection>
   );
 }

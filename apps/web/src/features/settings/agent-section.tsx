@@ -75,7 +75,7 @@ export function AgentSection({ settings, update }: Props) {
           <TextSetting ariaLabel="Score agent model" maxLength={200} placeholder="gpt-5.4" className="w-72" value={settings.agentModel} onCommit={(agentModel) => update({ agentModel })} />
         )}
       </SettingsRow>
-      <div className="flex items-center gap-2 pt-3">
+      <div className="flex flex-wrap items-center gap-2 py-3.5">
         <Button variant="tertiary" size="sm" disabled={models.isFetching || !settings.agentEndpoint} onClick={() => void models.refetch()} className="gap-1.5">
           {models.isFetching ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={1.75} />}
           Load model list

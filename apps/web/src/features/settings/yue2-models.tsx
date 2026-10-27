@@ -3,6 +3,7 @@ import { useYue2Status } from "@/features/engine/use-engine";
 import { QualityChips } from "@/features/setup/choices";
 import { useSetupState } from "@/features/setup/use-setup";
 import { ModelCard } from "./model-card";
+import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
@@ -18,15 +19,8 @@ export function Yue2Models({ settings, update }: Props) {
   const complete = !!installed && installed.engine && installed.lm.length > 0 && installed.vae;
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-base font-medium text-foreground-primary">YuE2 parts</h2>
-        <p className="text-xs text-foreground-tertiary">
-          What the YuE2 card above needs. A second song engine with its own planner: it writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet: the files come from the YuE2-3B.cpp project.
-        </p>
-      </header>
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <SettingsSection plain title="YuE2 parts" body="What the YuE2 card above needs. A second song engine with its own planner: it writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet, the files come from the YuE2-3B.cpp project.">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <ModelCard
           title="YuE2 3B"
           blurb="The song model, planner and performance in one file. Q8_0 is the one for 12 GB cards."
@@ -62,19 +56,17 @@ export function Yue2Models({ settings, update }: Props) {
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h3 className="text-sm font-medium text-foreground-primary">Quality</h3>
-          <p className="text-xs text-foreground-tertiary">Shares the quality pick with the sound models above. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.</p>
-        </div>
-        <QualityChips value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
-      </div>
+      <SettingsCard>
+        <SettingsRow title="Quality" body="Shares the quality pick with the sound models above. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.">
+          <QualityChips value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
+        </SettingsRow>
+      </SettingsCard>
 
       {!complete && (
-        <p className="rounded-xl bg-background-glass-thin p-4 text-xs leading-5 text-foreground-secondary">
+        <SettingsNote>
           To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. The Storage tab shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
-        </p>
+        </SettingsNote>
       )}
-    </section>
+    </SettingsSection>
   );
 }

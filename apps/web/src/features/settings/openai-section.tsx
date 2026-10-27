@@ -99,7 +99,7 @@ export function OpenAiSection({ settings, update }: Props) {
         />
       </SettingsRow>
       {!official && (
-        <div className="flex items-center gap-2 pt-3">
+        <div className="flex flex-wrap items-center gap-2 py-3.5">
           <Button variant="tertiary" size="sm" disabled={models.isFetching} onClick={() => void models.refetch()} className="gap-1.5">
             {models.isFetching ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} strokeWidth={1.75} />}
             Load model list

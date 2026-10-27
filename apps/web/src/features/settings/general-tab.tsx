@@ -1,14 +1,12 @@
 import { Settings, maxClips, type UploadAnalysis } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { Select } from "@/components/ui/select";
-import { SwitchRow } from "@/components/ui/switch";
 import { NumberSetting, TextSetting } from "./setting-input";
-import { SettingsRow, SettingsSection } from "./settings-section";
+import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import type { TabProps } from "./settings-tabs";
 import { ResetButton } from "./reset-button";
 
-type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
-
-export function GeneralTab({ settings, update, pending }: Props) {
+export function GeneralTab({ settings, update, pending }: TabProps) {
   const reset = () => {
     const d = Settings.parse({});
     update({
@@ -23,8 +21,8 @@ export function GeneralTab({ settings, update, pending }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <SettingsSection title="Creating" body="Defaults for the Create page.">
+    <div className="flex flex-col gap-8">
+      <SettingsSection title="Creating" body="What a click on Create does by default.">
         <SettingsRow title="Songs per Create" body="How many variations each Create click makes.">
           <Select
             ariaLabel="Songs per create"
@@ -78,7 +76,7 @@ export function GeneralTab({ settings, update, pending }: Props) {
             ]}
           />
         </SettingsRow>
-        <SwitchRow
+        <ToggleRow
           title="Normalize audio"
           body="Turns uploads and YouTube imports that are mastered too loud down to a normal level so they do not clip, and brings quiet ones up a little. The upload choice and the YouTube window have the same switch."
           label="Normalize audio"

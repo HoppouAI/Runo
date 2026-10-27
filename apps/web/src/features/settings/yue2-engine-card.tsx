@@ -3,15 +3,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { useYue2Action } from "@/features/setup/use-setup";
-
-const dotColor: Record<string, string> = {
-  ready: "bg-accent-success",
-  busy: "bg-accent-warning",
-  starting: "bg-accent-warning animate-pulse",
-  stopped: "bg-foreground-inactive",
-  missing: "bg-foreground-inactive",
-  error: "bg-accent-error",
-};
+import { Chip } from "./settings-section";
+import { stateDot, StatusCard } from "./status-card";
 
 const humanState: Record<string, string> = {
   ready: "Running and ready",
@@ -30,46 +23,41 @@ export function Yue2EngineCard() {
   const state = yue2.data?.state ?? "stopped";
   const busy = start.isPending || stop.isPending || restart.isPending || state === "starting";
   const loaded = yue2.data?.loaded;
-  const loadedNames = [loaded?.lm ? loaded.lm : "", loaded?.vae ? "codec" : "", loaded?.transcriber ? "transcriber" : ""].filter(Boolean);
+  const names = [loaded?.lm ? loaded.lm : "", loaded?.vae ? "codec" : "", loaded?.transcriber ? "transcriber" : ""].filter(Boolean);
+
+  const actions = (
+    <>
+      {state === "stopped" || state === "error" ? (
+        <Button size="sm" disabled={busy} onClick={() => start.mutate()} className="gap-1.5">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+          Start
+        </Button>
+      ) : (
+        <Button size="sm" disabled={busy || state === "missing"} onClick={() => stop.mutate()} className="gap-1.5">
+          <Square size={14} />
+          Stop
+        </Button>
+      )}
+      <Button size="sm" variant="tertiary" disabled={busy || state === "missing"} onClick={() => restart.mutate()} className="gap-1.5">
+        <RotateCw size={14} className={cn(busy && "animate-spin")} />
+        Restart
+      </Button>
+    </>
+  );
+
+  const chips = (
+    <>
+      <Chip mono>{yue2.data?.device || "vulkan"}</Chip>
+      <Chip mono>port {yue2.data?.port ?? 8090}</Chip>
+      <Chip mono>{names.length > 0 ? `loaded: ${names.join(", ")}` : "nothing loaded"}</Chip>
+    </>
+  );
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-background-glass-thin p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <span className={cn("size-3.5 shrink-0 rounded-full", dotColor[state] ?? "bg-foreground-inactive")} />
-          <div className="flex flex-col">
-            <span className="text-base font-medium text-foreground-primary">YuE2: {humanState[state] ?? state}</span>
-            {yue2.data?.message && <span className="text-xs text-foreground-tertiary">{yue2.data.message}</span>}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {state === "stopped" || state === "error" ? (
-            <Button size="sm" disabled={busy} onClick={() => start.mutate()} className="gap-1.5">
-              {busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-              Start
-            </Button>
-          ) : (
-            <Button size="sm" disabled={busy || state === "missing"} onClick={() => stop.mutate()} className="gap-1.5">
-              <Square size={14} />
-              Stop
-            </Button>
-          )}
-          <Button size="sm" variant="tertiary" disabled={busy || state === "missing"} onClick={() => restart.mutate()} className="gap-1.5">
-            <RotateCw size={14} className={cn(busy && "animate-spin")} />
-            Restart
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <span className="rounded-md bg-background-glass-thick px-2 py-0.5 font-mono text-[11px] text-foreground-secondary">{yue2.data?.device || "vulkan"}</span>
-        <span className="rounded-md bg-background-glass-thick px-2 py-0.5 font-mono text-[11px] text-foreground-secondary">port {yue2.data?.port ?? 8090}</span>
-        <span className="rounded-md bg-background-glass-thick px-2 py-0.5 font-mono text-[11px] text-foreground-secondary">{loadedNames.length > 0 ? `loaded: ${loadedNames.join(", ")}` : "nothing loaded"}</span>
-      </div>
-      <p className="text-xs text-foreground-tertiary">
+    <StatusCard dot={state === "missing" ? "bg-foreground-inactive" : (stateDot[state] ?? "bg-foreground-inactive")} title={`YuE2: ${humanState[state] ?? state}`} message={yue2.data?.message} actions={actions} chips={chips}>
+      <p className="text-xs leading-5 text-foreground-tertiary">
         YuE2 keeps its weights in video memory once it has rendered something. An ACE-Step song stops it first to make room, and unless Model memory is on Unload after each step the reverse is true as well.
       </p>
-    </div>
+    </StatusCard>
   );
 }

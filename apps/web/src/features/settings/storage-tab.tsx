@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Copy, RotateCw } from "lucide-react";
-import type { Settings, StorageFolder, StorageFolderKey } from "@runo/shared";
+import type { StorageFolder, StorageFolderKey } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { LocationsSection } from "./locations-section";
+import { SettingsSection } from "./settings-section";
 import { useClearStorage, useStorage } from "./use-storage";
 
 const folderColors: Record<StorageFolderKey, string> = {
@@ -26,9 +27,7 @@ const folderColors: Record<StorageFolderKey, string> = {
   tmp: "bg-foreground-tertiary",
 };
 
-type Props = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
-
-export function StorageTab({ pending: _pending }: Props) {
+export function StorageTab() {
   const { data, isLoading, isFetching, refetch } = useStorage();
   const clearMutation = useClearStorage();
   const [target, setTarget] = useState<StorageFolder | null>(null);
@@ -58,8 +57,8 @@ export function StorageTab({ pending: _pending }: Props) {
   const folders = data?.folders ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 rounded-2xl bg-background-glass-thin p-5">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4 rounded-2xl border border-border-primary bg-background-glass-thin p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-medium text-foreground-tertiary">Data folder</span>
@@ -75,7 +74,7 @@ export function StorageTab({ pending: _pending }: Props) {
               </button>
             </div>
           </div>
-          <div className="flex flex-col sm:items-end">
+          <div className="flex shrink-0 flex-col whitespace-nowrap sm:items-end">
             <span className="text-xs text-foreground-tertiary">Total storage</span>
             <span className="font-display text-3xl font-bold text-foreground-primary">{formatBytes(total)}</span>
           </div>
@@ -102,18 +101,16 @@ export function StorageTab({ pending: _pending }: Props) {
 
       <LocationsSection />
 
-      <section className="flex flex-col gap-4 rounded-xl bg-background-glass-thin p-5">
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-base font-medium text-foreground-primary">Storage folders</h2>
-            <p className="text-xs text-foreground-tertiary">Files cached or stored locally on this machine.</p>
-          </div>
-          <Button variant="standard" size="icon" aria-label="Refresh storage" onClick={() => void refetch()} disabled={isFetching}>
-            <RotateCw size={16} strokeWidth={1.75} className={cn(isFetching && "animate-spin")} />
+      <SettingsSection
+        title="What is using space"
+        body="Everything Runo keeps in the data folder. Caches can be cleared safely, they fill back up as needed."
+        action={
+          <Button variant="tertiary" size="sm" aria-label="Refresh storage" onClick={() => void refetch()} disabled={isFetching} className="gap-1.5 text-xs">
+            <RotateCw size={14} strokeWidth={1.75} className={cn(isFetching && "animate-spin")} />
+            Refresh
           </Button>
-        </header>
-
-        <div className="flex flex-col divide-y divide-border-primary">
+        }
+      >
           {isLoading && (
             <div className="flex flex-col gap-3 py-4">
               <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
@@ -124,7 +121,7 @@ export function StorageTab({ pending: _pending }: Props) {
 
           {!isLoading &&
             folders.map((f) => (
-              <div key={f.key} className="flex items-center justify-between gap-4 py-3">
+              <div key={f.key} className="flex items-center justify-between gap-4 py-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className={cn("size-2.5 shrink-0 rounded-full", folderColors[f.key])} />
                   <div className="flex min-w-0 flex-col gap-0.5">
@@ -133,7 +130,7 @@ export function StorageTab({ pending: _pending }: Props) {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
-                  <span className="text-xs tabular-nums text-foreground-tertiary">
+                  <span className="hidden text-xs tabular-nums text-foreground-tertiary sm:inline">
                     {f.files} {f.files === 1 ? "file" : "files"}
                   </span>
                   <span className="w-18 text-right text-sm tabular-nums font-medium text-foreground-primary">{formatBytes(f.bytes)}</span>
@@ -147,8 +144,7 @@ export function StorageTab({ pending: _pending }: Props) {
                 </div>
               </div>
             ))}
-        </div>
-      </section>
+      </SettingsSection>
 
       <Dialog
         open={open}
