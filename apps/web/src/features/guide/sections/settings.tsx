@@ -44,6 +44,7 @@ export function SettingsSection() {
             { term: "Send the original's key", body: "Passes the key detected in the source to the model, shifted if you change the pitch. Covers already follow the source, so this only helps when the detected key is right. A wrong one can pull the ending off key." },
             { term: "Send the original's tempo", body: "Passes the detected BPM and time signature, scaled if you change the tempo." },
             { term: "Cover V2 guidance", body: "Pushes Cover V2 harder toward your styles. 1.5 brings in a bit more of the new instruments while the melody holds, 2 and up can bend the melody and timing. Off is how Cover V2 always worked. The Guidance override on the Generation tab does not touch Cover V2." },
+            { term: "Cover V2 style boost", body: "Makes Cover V2 weigh your style words more than the lyrics, so the new instruments come through over the original's. 3 is the most tested, higher is untested. Off is how Cover V2 always worked. It works on top of Cover V2 guidance." },
             { term: "Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio. The Planning and Render Quality rows under More Options override both YuE2 rows for the form." },
             { term: "Render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes." },
           ]}
