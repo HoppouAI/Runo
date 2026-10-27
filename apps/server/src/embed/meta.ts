@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Context } from "hono";
+import { artVersion } from "@runo/shared";
 import type { AppContext } from "../context";
 import { artColor } from "../audio/art";
 import { baseUrl } from "../routes/auth";
@@ -27,7 +28,7 @@ export function songEmbed(ctx: AppContext, token: string) {
   const stats = ([["Length", clock(view.duration)], ["Tempo", view.bpm ? `${view.bpm} BPM` : ""], ["Key", view.keyscale], ["Vocals", view.instrumental ? "None" : ""]] as [string, string][]).filter(([, v]) => v);
   const kicker = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
   const card: Omit<SongCard, "avatar"> = { brand: { name: brand.name, custom: brand.custom, icon: brand.icon }, title: view.title, by: view.owner.displayName, artSeed: view.artSeed, kicker, stats };
-  return { found, view, brand, stats, card, avatarUrl: view.owner.avatarUrl, color: artColor(view.artSeed), version: version([{ ...card, brand: { ...card.brand, icon: brand.iconToken } }, view.owner.avatarUrl]) };
+  return { found, view, brand, stats, card, avatarUrl: view.owner.avatarUrl, color: artColor(view.artSeed), version: version([{ ...card, brand: { ...card.brand, icon: brand.iconToken } }, view.owner.avatarUrl, artVersion]) };
 }
 
 export function songImage(embed: NonNullable<ReturnType<typeof songEmbed>>) {

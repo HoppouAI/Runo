@@ -1,3 +1,5 @@
+import { artVersion } from "@runo/shared";
+
 export function formatDuration(seconds: number) {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0:00";
   const total = Math.round(seconds);
@@ -19,7 +21,7 @@ export function formatRelative(iso: string) {
 }
 
 export function songArtUrl(seed: string) {
-  return `/media/art/${encodeURIComponent(seed)}.svg`;
+  return `/media/art/${encodeURIComponent(seed)}.svg?v=${artVersion}`;
 }
 
 export function songAudioUrl(id: string) {
