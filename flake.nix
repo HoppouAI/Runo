@@ -7,8 +7,12 @@
     let
       pnpmVersion = "10.33.0";
       pnpmHash = "sha256-v8wby60nmxOlFsRGp1s8WLaQS0XVehlRQRAV5Qt1GoA=";
-      acestepRev = "c9045e270c3145a288579fee4f298286e03aa881";
-      acestepHash = "sha256-+a9Xxtbx5So7siwQJWOXKjV6yNbs88/C2wMUtbYBH80=";
+      pnpmDepsHash = "sha256-Giew2xnM7PL6YPW5oinXD296K84NtL/l3byqLfcrNrM=";
+      ffmpegHashes = {
+        x86_64-linux = "sha256-v+io/FEVMEV7UoxI13tXN1J7UEo3l6m8SGauymnC3/o=";
+        aarch64-linux = "sha256-dUpnhnIpi8aBVq3/WKpzhaWSwrMLHQrodQxFyRXEusA=";
+      };
+      acestepRev = "2461b11bd1dccacbb5260497717b0896d5435cc6";
       cudaArchitectures = "75-virtual;80-virtual;86-real;89-real";
       linuxSystems = [ "x86_64-linux" "aarch64-linux" ];
       cudaSystems = [ "x86_64-linux" ];
@@ -41,21 +45,19 @@
             runHook postInstall
           '';
         };
-      mkAcestep = { pkgs, cuda }:
+      mkAcestep = { pkgs, cuda, engineSrc ? builtins.fetchGit {
+          url = "git@github.com:HoppouAI/ace-step.cpp.git";
+          rev = acestepRev;
+          submodules = true;
+        } }:
         let
           stdenv = if cuda then pkgs.cudaPackages.backendStdenv else pkgs.stdenv;
           cudaBuildInputs = with pkgs.cudaPackages; [ cuda_cccl cuda_cudart libcublas ];
         in
         stdenv.mkDerivation {
           pname = if cuda then "acestep-cuda" else "acestep";
-          version = "2026-09-03";
-          src = pkgs.fetchFromGitHub {
-            owner = "ServeurpersoCom";
-            repo = "acestep.cpp";
-            rev = acestepRev;
-            fetchSubmodules = true;
-            hash = acestepHash;
-          };
+          version = "2026-10-27";
+          src = engineSrc;
           nativeBuildInputs = [ pkgs.cmake pkgs.ninja pkgs.patchelf pkgs.shaderc ]
             ++ nixpkgs.lib.optionals cuda [ pkgs.cudaPackages.cuda_nvcc pkgs.autoAddDriverRunpath ];
           buildInputs = [ pkgs.vulkan-headers pkgs.vulkan-loader ]
@@ -84,14 +86,81 @@
             runHook postInstall
           '';
         };
+      mkRuno = pkgs:
+        let
+          nodejs = pkgs.nodejs_24;
+          pnpm = pkgs.pnpm_10;
+          ffmpegGz = pkgs.fetchurl {
+            url = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-${if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.gz";
+            hash = ffmpegHashes.${pkgs.stdenv.hostPlatform.system};
+          };
+          pnpmDeps = pkgs.fetchPnpmDeps {
+            pname = "runo";
+            version = "0.1.0";
+            src = ./.;
+            inherit pnpm;
+            fetcherVersion = 4;
+            hash = pnpmDepsHash;
+          };
+        in
+        pkgs.stdenv.mkDerivation {
+          pname = "runo";
+          version = "0.1.0";
+          src = ./.;
+          nativeBuildInputs = [ nodejs pnpm pkgs.pnpmConfigHook ];
+          pnpmDeps = pnpmDeps;
+          buildPhase = ''
+            runHook preBuild
+            pnpm --filter @runo/web build
+            runHook postBuild
+          '';
+          installPhase = ''
+            runHook preInstall
+            mkdir -p $out/lib/runo/apps/web $out/bin
+            cp -a node_modules package.json pnpm-workspace.yaml tsconfig.base.json $out/lib/runo/
+            cp -a apps/server $out/lib/runo/apps/server
+            cp -a packages $out/lib/runo/packages
+            cp -a apps/web/dist $out/lib/runo/apps/web/dist
+            find $out/lib/runo -name .modules.yaml -delete
+            find $out/lib/runo -name .pnpm-workspace-state-v1.json -delete
+            zcat ${ffmpegGz} > $out/lib/runo/apps/server/node_modules/ffmpeg-static/ffmpeg
+            chmod +x $out/lib/runo/apps/server/node_modules/ffmpeg-static/ffmpeg
+            cat > $out/bin/runo <<EOF
+            #!${pkgs.bash}/bin/bash -e
+            pkgRoot=$out/lib/runo/apps/server
+            node=${nodejs}/bin/node
+            EOF
+            cat >> $out/bin/runo <<"EOF"
+            state="''${XDG_STATE_HOME:-''$HOME/.local/state}/runo"
+            export RUNO_DATA="''${RUNO_DATA:-$state/data}"
+            export RUNO_BIN="''${RUNO_BIN:-$state/bin}"
+            export RUNO_MODELS="''${RUNO_MODELS:-$state/models}"
+            export RUNO_ADAPTERS="''${RUNO_ADAPTERS:-$state/adapters}"
+            export RUNO_ASSIST_MODELS="''${RUNO_ASSIST_MODELS:-$state/models-llama-cpp}"
+            export RUNO_WHISPER_MODELS="''${RUNO_WHISPER_MODELS:-$state/models-whisper}"
+            cd "$pkgRoot"
+            exec "$node" --import tsx --no-warnings=ExperimentalWarning src/index.ts "$@"
+            EOF
+            chmod +x $out/bin/runo
+            runHook postInstall
+          '';
+          meta = {
+            description = "Runo, a local AI music studio that runs on your own GPU";
+            mainProgram = "runo";
+            platforms = [ "x86_64-linux" "aarch64-linux" ];
+          };
+        };
     in
     {
+      nixosModules.default = import ./nix/default.nix { inherit self; };
+
       packages = forAllSystems (system:
         let pkgs = pkgsFor system; in
         nixpkgs.lib.optionalAttrs (onLinux system) {
-          acestep = mkAcestep { inherit pkgs; cuda = false; };
+          acestep = nixpkgs.lib.makeOverridable mkAcestep { inherit pkgs; cuda = false; };
+          runo = mkRuno pkgs;
         } // nixpkgs.lib.optionalAttrs (onCuda system) {
-          acestep-cuda = mkAcestep { inherit pkgs; cuda = true; };
+          acestep-cuda = nixpkgs.lib.makeOverridable mkAcestep { inherit pkgs; cuda = true; };
         });
 
       devShells = forAllSystems (system:
