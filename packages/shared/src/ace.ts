@@ -74,6 +74,7 @@ export const AceRequest = z.object({
   lm_cfg_scale: z.number().default(2),
   lm_top_p: z.number().default(0.9),
   lm_top_k: z.number().int().default(0),
+  lm_repeat_penalty: z.number().min(0).optional(),
   lm_negative_prompt: z.string().default(""),
   use_cot_caption: z.boolean().default(true),
   audio_codes: z.string().default(""),
