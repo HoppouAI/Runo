@@ -36,6 +36,8 @@ pnpm dev
 ```
 The shell exports `RUNO_ENGINE` pointing at the built engine, see The engine below for details.
 
+For a server install there is a NixOS service module: the app and engine run as one systemd service, state lands under `/var/lib/runo`, options and an engine override example in [nix/README.md](nix/README.md)
+
 ## The engine
 
 Music generation is acestep.cpp, a C++ server the app spawns on port 8085. On Windows the setup wizard downloads a ready made build. On Linux you build it, and the app only needs one folder holding `ace-server`, `neural-codec` and `mp3-codec` next to the `libggml` shared libraries, backends are loaded at runtime from that folder. Point `RUNO_ENGINE` at it or drop it in `bin/acestep`.
