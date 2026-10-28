@@ -59,7 +59,7 @@ export function PlayerSection() {
             <>Drag the left edge to resize between 260 and 560 pixels. Double click the edge to snap back to the default width.</>,
           ]}
         />
-        <Note kind="tip">The seed and slider values in Show More are what you need to reproduce a song. Put the seed on the Generation tab in Settings, keep the same model and prompt, and you get the same track.</Note>
+        <Note kind="tip">The seed and slider values in Show More are what you need to reproduce a song. Put the seed on the General tab in Settings, keep the same model and prompt, and you get the same track.</Note>
       </GuideSection>
 
       <GuideSection title="Keyboard shortcuts" body="They work anywhere except while typing in a text box or inside a dialog.">

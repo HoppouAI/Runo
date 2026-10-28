@@ -9,9 +9,9 @@ type TabDef = { id: string; label: string; blurb: string; icon: LucideIcon; scop
 
 export const settingsTabs = [
   { id: "general", label: "General", icon: Sparkles, scope: "you", blurb: "Defaults for the Create page and for audio you bring in." },
-  { id: "generation", label: "Generation", icon: SlidersHorizontal, scope: "you", blurb: "Fixed values for the sampler and the composer on every song you make." },
-  { id: "covers", label: "Covers and YuE2", icon: Disc3, scope: "you", blurb: "What covers borrow from the original, and how YuE2 plans and renders your songs." },
+  { id: "covers", label: "Covers and YuE2", icon: Disc3, scope: "you", blurb: "What covers borrow from the original, and how YuE2 plans your songs." },
   { id: "models", label: "Models", icon: Boxes, scope: "server", blurb: "Download and pick the sound model, composer and decoder this server renders with." },
+  { id: "generation", label: "Generation", icon: SlidersHorizontal, scope: "server", blurb: "Fixed values for the sampler and the composer on every song anyone makes on this server." },
   { id: "picker", label: "Model picker", icon: ListChecks, scope: "server", blurb: "Choose which models people can pick on Create and what the picker says about each one." },
   { id: "engine", label: "Engine", icon: Cpu, scope: "server", blurb: "Start, stop and tune the engines that render songs." },
   { id: "helpers", label: "AI helpers", icon: Wand2, scope: "server", blurb: "Who listens to imported songs, and who writes styles and lyrics when someone asks." },

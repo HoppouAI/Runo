@@ -1,4 +1,4 @@
-import { isUserPrefKey, Settings, userYue2Keys, type SettingsPatch } from "@runo/shared";
+import { isUserPrefKey, Settings, userAdvancedKeys, userYue2Keys, type SettingsPatch } from "@runo/shared";
 import type { Db, Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 
@@ -26,18 +26,23 @@ function obj(v: unknown): Record<string, unknown> {
   return typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {};
 }
 
+const nested: Record<string, readonly string[]> = { advanced: userAdvancedKeys, yue2: userYue2Keys };
+
+function pick(v: unknown, keys: readonly string[], mine: boolean) {
+  return Object.fromEntries(Object.entries(obj(v)).filter(([k]) => keys.includes(k) === mine));
+}
+
 export function splitPatch(patch: SettingsPatch) {
   const prefs: Prefs = {};
   const server: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) continue;
     if (isUserPrefKey(k)) prefs[k] = v;
-    else if (k === "yue2") {
-      const y = obj(v);
-      const mine = Object.fromEntries(Object.entries(y).filter(([yk]) => (userYue2Keys as readonly string[]).includes(yk)));
-      const rest = Object.fromEntries(Object.entries(y).filter(([yk]) => !(userYue2Keys as readonly string[]).includes(yk)));
-      if (Object.keys(mine).length) prefs.yue2 = mine;
-      if (Object.keys(rest).length) server.yue2 = rest;
+    else if (nested[k]) {
+      const mine = pick(v, nested[k], true);
+      const rest = pick(v, nested[k], false);
+      if (Object.keys(mine).length) prefs[k] = mine;
+      if (Object.keys(rest).length) server[k] = rest;
     } else server[k] = v;
   }
   return { prefs, server: server as SettingsPatch };
@@ -66,15 +71,15 @@ export class SettingsRepo {
     const server = this.server();
     const prefs = this.prefs(currentUserId());
     if (Object.keys(prefs).length === 0) return server;
-    const parsed = Settings.safeParse({ ...server, ...prefs, advanced: { ...server.advanced, ...obj(prefs.advanced) }, yue2: { ...server.yue2, ...obj(prefs.yue2) } });
+    // older prefs can still hold steps, shift and so on from when they were per user, only the user keys count now
+    const parsed = Settings.safeParse({ ...server, ...prefs, advanced: { ...server.advanced, ...pick(prefs.advanced, userAdvancedKeys, true) }, yue2: { ...server.yue2, ...pick(prefs.yue2, userYue2Keys, true) } });
     return parsed.success ? parsed.data : server;
   }
 
   changesServer(patch: SettingsPatch) {
     const current = this.server() as Record<string, unknown>;
-    return Object.entries(splitPatch(patch).server).some(([k, v]) =>
-      k === "yue2" ? Object.entries(obj(v)).some(([yk, yv]) => obj(current.yue2)[yk] !== yv) : JSON.stringify(current[k]) !== JSON.stringify(v),
-    );
+    // the web sends the whole advanced and yue2 objects on every edit, update() drops their server keys for non staff
+    return Object.entries(splitPatch(patch).server).some(([k, v]) => !nested[k] && JSON.stringify(current[k]) !== JSON.stringify(v));
   }
 
   update(patch: SettingsPatch, allowServer = true): Settings {
