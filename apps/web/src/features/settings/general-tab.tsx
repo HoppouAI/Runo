@@ -2,11 +2,14 @@ import { Settings, maxClips, type UploadAnalysis } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { Select } from "@/components/ui/select";
 import { NumberSetting, TextSetting } from "./setting-input";
+import { OverrideRow } from "./override-row";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { ResetButton } from "./reset-button";
 
 export function GeneralTab({ settings, update, pending }: TabProps) {
+  const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...settings.advanced, ...patch } });
+
   const reset = () => {
     const d = Settings.parse({});
     update({
@@ -16,6 +19,7 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
       mp3Bitrate: d.mp3Bitrate,
       uploadAnalysis: d.uploadAnalysis,
       normalizeUploads: d.normalizeUploads,
+      advanced: { ...settings.advanced, seed: d.advanced.seed, useCotCaption: d.advanced.useCotCaption },
     });
     toast.success("Reset general settings");
   };
@@ -61,6 +65,24 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
             options={["128", "192", "256", "320"].map((n) => ({ value: n as "128" | "192" | "256" | "320", label: `${n} kbps` }))}
           />
         </SettingsRow>
+        <OverrideRow
+          title="Seed"
+          body="A specific number reproduces the exact generation with the same prompt and model. A seed typed on the Create page wins over it."
+          value={settings.advanced.seed}
+          autoVal={-1}
+          defaultVal={42}
+          min={0}
+          max={2147483647}
+          className="w-32"
+          onChange={(seed) => setAdv({ seed: Math.round(seed) })}
+        />
+        <ToggleRow
+          title="Let the composer rewrite the style prompt"
+          body="Expands short prompts into a richer description before generating."
+          label="Rewrite style prompt"
+          checked={settings.advanced.useCotCaption}
+          onChange={(useCotCaption) => setAdv({ useCotCaption })}
+        />
       </SettingsSection>
 
       <SettingsSection title="Uploads" body="What happens when you upload audio or import from YouTube.">
@@ -87,7 +109,7 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
 
       <ResetButton
         title="Reset general settings?"
-        description="This resets songs per create, lyrics language, extend length, MP3 quality, the upload choice and Normalize audio back to default values."
+        description="This resets songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice and Normalize audio back to default values."
         onReset={reset}
         disabled={pending}
       />

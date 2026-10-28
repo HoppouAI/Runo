@@ -1,10 +1,10 @@
-import { Settings, timestepsPattern, type DcwMode, type Solver } from "@runo/shared";
+import { Settings, timestepsPattern, yue2Steps, type DcwMode, type Solver } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
 import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
-import { SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import { SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 
 const solverOptions: { value: Solver; label: string; description: string }[] = [
@@ -22,19 +22,26 @@ const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
   { value: "pix", label: "Whole signal", description: "One correction over everything, no band split" },
 ];
 
+const yue2StepOptions = [
+  { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
+  { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
+];
+
 export function GenerationTab({ settings, update, pending }: TabProps) {
   const adv = settings.advanced;
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
+  const yue2 = settings.yue2;
+  const yue2StepsValue = yue2StepOptions.some((o) => o.value === String(yue2.steps)) ? String(yue2.steps) : String(yue2Steps.fast);
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...d.advanced, coverKey: adv.coverKey, coverTempo: adv.coverTempo } });
+    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps } });
     toast.success("Reset generation overrides");
   };
 
   return (
     <div className="flex flex-col gap-8">
-      <SettingsNote tone="warning">These override the sliders on the Create page for every new song you make. Leave a row on Auto unless you know what you want.</SettingsNote>
+      <SettingsNote tone="warning">These apply to every new song anyone makes on this server, and only staff can see or change them. They override the sliders on the Create page, so leave a row on Auto unless you know what you want.</SettingsNote>
 
       <SettingsSection title="Sound model" body="Fixed values used for every song instead of the model's own defaults.">
         <OverrideRow
@@ -69,17 +76,6 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
           step={0.5}
           onChange={(shift) => setAdv({ shift })}
         />
-        <OverrideRow
-          title="Seed"
-          body="A specific number reproduces the exact generation with the same prompt and model."
-          value={adv.seed}
-          autoVal={-1}
-          defaultVal={42}
-          min={0}
-          max={2147483647}
-          className="w-32"
-          onChange={(seed) => setAdv({ seed: Math.round(seed) })}
-        />
         <SettingsRow title="Solver" body="Algorithm used to step through the diffusion process.">
           <Select ariaLabel="Solver" value={adv.solver} onChange={(solver) => setAdv({ solver })} options={solverOptions} />
         </SettingsRow>
@@ -107,13 +103,6 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
           max={10}
           step={0.5}
           onChange={(lmCfg) => setAdv({ lmCfg })}
-        />
-        <ToggleRow
-          title="Let the composer rewrite the style prompt"
-          body="Expands short prompts into a richer description before generating."
-          label="Rewrite style prompt"
-          checked={adv.useCotCaption}
-          onChange={(useCotCaption) => setAdv({ useCotCaption })}
         />
       </SettingsSection>
 
@@ -168,9 +157,15 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         />
       </SettingsSection>
 
+      <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model.">
+        <SettingsRow title="Render quality" body="Default flow matching steps for the final audio. Render Quality on the Create page can still pick the other one per song.">
+          <Select ariaLabel="YuE2 render quality" value={yue2StepsValue} onChange={(v) => update({ yue2: { ...yue2, steps: Number(v) } })} options={yue2StepOptions} />
+        </SettingsRow>
+      </SettingsSection>
+
       <ResetButton
         title="Reset generation overrides?"
-        description="This puts every override and sampler setting on this page back to Auto. The cover settings stay."
+        description="This puts every override and sampler setting on this page back to Auto for everyone, and YuE2 render quality back to Fast."
         onReset={reset}
         disabled={pending}
       />

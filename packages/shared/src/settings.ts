@@ -216,8 +216,9 @@ export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
 export const defaultSettings: Settings = Settings.parse({});
 
-export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads", "advanced"] as const;
-export const userYue2Keys = ["cot", "steps"] as const;
+export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads"] as const;
+export const userAdvancedKeys = ["seed", "useCotCaption", "coverKey", "coverTempo"] as const;
+export const userYue2Keys = ["cot"] as const;
 export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadKey", "offloadServeKey"] as const;
 export const maskedSecret = "********";
 

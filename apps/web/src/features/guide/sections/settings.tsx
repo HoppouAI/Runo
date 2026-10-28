@@ -5,7 +5,7 @@ export function SettingsSection() {
     <>
       <GuideSection title="Two halves" body="Settings is split into Your settings and Server.">
         <P>
-          <Ui>Your settings</Ui> is what everyone gets: General, Generation, and Covers and YuE2. They only change your own songs. <Ui>Server</Ui> holds everything that changes the server for everybody, from models and the engine to keys, storage, the site and who can sign in. Only staff see that switch, everyone else just gets their own tabs. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
+          <Ui>Your settings</Ui> is what everyone gets: General, and Covers and YuE2. They only change your own songs. <Ui>Server</Ui> holds everything that changes the server for everybody, from models, the engine and the generation overrides to keys, storage, the site and who can sign in. Only staff see that switch, everyone else just gets their own tabs. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
         </P>
       </GuideSection>
 
@@ -16,26 +16,10 @@ export function SettingsSection() {
             { term: "Lyrics language", body: "Two letter code the composer writes lyrics in when you leave the box empty. Empty means it picks from your prompt." },
             { term: "Extend length", body: "Seconds added by default when you Extend a song, 5 to 300. You can still drag the marker per song." },
             { term: "MP3 quality", body: "128 to 320 kbps for the playback files. The engine hands over lossless audio and the app encodes the MP3 with LAME, so this never changes what the engine renders. Higher is bigger on disk. WAV downloads are always lossless regardless." },
-          ]}
-        />
-      </GuideSection>
-
-      <GuideSection title="Generation" body="Fixed values that override the sliders for every new song you make. Each row has an Auto switch, leave rows on Auto unless you know what you want.">
-        <Terms
-          rows={[
-            { term: "Diffusion steps", body: "Auto uses 8 for Fast models and 50 for Quality and Studio. On covers the number means steps that actually run after Source Retention is applied, so the engine is asked for more than you set. Fast models stop asking at 32, so a high number plus a high Source Retention lands short of what you typed." },
-            { term: "Guidance", body: "Prompt adherence for Quality and Studio models. Around 2 to 3 is safe, higher follows the prompt harder but garbles cover vocals fast. Fast models ignore it. Overrides what Style Influence would set." },
-            { term: "Shift", body: "Timestep schedule. 3 for Fast, 1 for Quality and Studio. Higher puts more effort into the big picture, lower into details." },
             { term: "Seed", body: "A fixed number makes the same prompt, model and settings reproduce the exact same song. Multi song runs count up from it. Random picks fresh noise every time. A number typed into the Seed row under More Options wins over this." },
-            { term: "Temperature", body: "Same thing as Weirdness, as a raw number. 0.85 is the default." },
-            { term: "Tag guidance", body: "Same thing as Style Influence for the composer. 2.5 is the default." },
-            { term: "Solver", body: "Euler is deterministic and the default. SDE adds a little randomness per step. DPM++ 3M and STORK 4 are higher order solvers that can sound cleaner at low step counts." },
             { term: "Let the composer rewrite the style prompt", body: "On by default. Expands a short Styles line into a richer description before rendering. Turn it off when you want the exact words you typed." },
           ]}
         />
-        <Note kind="warning" title="A set value beats every slider">
-          Guidance with a number switches off Style Influence for the render, the composer's Temperature and Tag guidance with a number switch off Weirdness and Style Influence for the composer, and Diffusion steps with a number makes Quality and Studio models run that count instead of 50. If songs suddenly sound worse or the sliders seem dead, check here first and flip the rows back to Auto.
-        </Note>
       </GuideSection>
 
       <GuideSection title="Covers and YuE2" body="What covers borrow from the original, and YuE2's defaults for your songs.">
@@ -43,14 +27,30 @@ export function SettingsSection() {
           rows={[
             { term: "Send the original's key", body: "Passes the key detected in the source to the model, shifted if you change the pitch. Covers already follow the source, so this only helps when the detected key is right. A wrong one can pull the ending off key." },
             { term: "Send the original's tempo", body: "Passes the detected BPM and time signature, scaled if you change the tempo." },
-            { term: "Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio. The Planning and Render Quality rows under More Options override both YuE2 rows for the form." },
-            { term: "Render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes." },
+            { term: "Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio. The Planning row under More Options overrides it for the form." },
           ]}
         />
       </GuideSection>
 
       <GuideSection title="Models" body="Server, staff only. Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
         <P>The selected sound model card is the default on Create. Installed cards are ready, others have a download button. YuE2 is the last card in that grid. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size. The YuE2 parts section at the bottom shows what the second engine needs (model, codec, transcriber, engine) with install state and sizes, and where to put the files since they are not downloadable from the app yet.</P>
+      </GuideSection>
+
+      <GuideSection title="Generation" body="Server, staff only. Fixed values that override the sliders for every new song anyone makes on this server. Each row has an Auto switch, leave rows on Auto unless you know what you want.">
+        <Terms
+          rows={[
+            { term: "Diffusion steps", body: "Auto uses 8 for Fast models and 50 for Quality and Studio. On covers the number means steps that actually run after Source Retention is applied, so the engine is asked for more than you set. Fast models stop asking at 32, so a high number plus a high Source Retention lands short of what you typed." },
+            { term: "Guidance", body: "Prompt adherence for Quality and Studio models. Around 2 to 3 is safe, higher follows the prompt harder but garbles cover vocals fast. Fast models ignore it. Overrides what Style Influence would set." },
+            { term: "Shift", body: "Timestep schedule. 3 for Fast, 1 for Quality and Studio. Higher puts more effort into the big picture, lower into details." },
+            { term: "Solver", body: "Euler is deterministic and the default. SDE adds a little randomness per step. DPM++ 3M and STORK 4 are higher order solvers that can sound cleaner at low step counts." },
+            { term: "Temperature", body: "Same thing as Weirdness, as a raw number. 0.85 is the default." },
+            { term: "Tag guidance", body: "Same thing as Style Influence for the composer. 2.5 is the default." },
+            { term: "YuE2 render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes. The Render Quality row under More Options still picks per song." },
+          ]}
+        />
+        <Note kind="warning" title="A set value beats every slider">
+          Guidance with a number switches off Style Influence for the render, the composer's Temperature and Tag guidance with a number switch off Weirdness and Style Influence for the composer, and Diffusion steps with a number makes Quality and Studio models run that count instead of 50. If songs suddenly sound worse for everyone or the sliders seem dead, check here first and flip the rows back to Auto.
+        </Note>
       </GuideSection>
 
       <GuideSection title="Model picker" body="Server, staff only. What the model picker on Create offers.">
