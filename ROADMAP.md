@@ -84,7 +84,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] flake.nix: dev shell with node, pnpm 10.33 and ffmpeg, `packages.acestep` and `packages.acestep-cuda` build the engine from source (CPU variants + Vulkan, plus CUDA on x86_64, runtime backend loading), the dev shell prefers the CUDA build
 - [x] verified end to end on NixOS: setup downloads models only, engine ready on Vulkan and on CUDA0, songs generated, mp3 and latent saved, peaks and media endpoints fine
 - [x] packages.runo builds the app, pinned pnpm store through nixpkgs fetchPnpmDeps with offline install, vite web build, bundled ffmpeg, a bin wrapper and the lora merge helper
-- [ ] services.runo in nixosModules.default needs a first real service run to count as done, engine, writable folders and gpu libs are wired
+- [x] services.runo in nixosModules.default verified as a real service, engine, writable folders and gpu libs wired, the enginePackage override plus the nix readme land with it
 - CUDA used a 4090 to render a turbo song in about half the Vulkan time, arch list targets Turing to Ada and is a variable in the flake
 
 ## Phase 10: model quality selection
