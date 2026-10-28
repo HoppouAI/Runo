@@ -12,6 +12,7 @@ import type { AudioParts } from "../engine/client";
 import { checkInviteQuota, checkQueueLimit, spendInviteSongs } from "../auth/limits";
 
 const vocalTracks = new Set(["vocals", "backing_vocals"]);
+const customLmRepeatPenalty = 6;
 
 function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index: number, jobId: string): Song {
   const id = newId();
@@ -184,6 +185,7 @@ function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
   if (useCustom && plan.base.adapter && bakedLoraClash(String(plan.base.adapter), custom)) {
     badRequest(`${custom.name} already has that LoRA baked in, remove the LoRA or switch to the plain ${tierInfo[custom.tier].label} model`);
   }
-  const lmCfg = customLm && plan.needsLm ? { lm_cfg_scale: 1 } : {};
+  // fine tuned composers fall into the silence code or a short loop and never leave it without the repeat penalty
+  const lmCfg = customLm && plan.needsLm ? { lm_cfg_scale: 1, lm_repeat_penalty: customLmRepeatPenalty } : {};
   return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm, ...lmCfg } };
 }
