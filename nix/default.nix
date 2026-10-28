@@ -1,0 +1,189 @@
+{ self }:
+
+{ config, lib, pkgs, ... }:
+
+let
+  cfg = config.services.runo;
+  system = pkgs.stdenv.hostPlatform.system;
+  chosenEngine =
+    if cfg.enginePackage != null then cfg.enginePackage
+    else if cfg.engine == "cpu" then self.packages.${system}.acestep
+    else if cfg.engine == "cuda" then self.packages.${system}.acestep-cuda
+    else null;
+  stateRoot = "/var/lib/runo";
+  extraWriteDirs = builtins.filter (p: !lib.hasPrefix stateRoot p) [ cfg.dataDir cfg.modelsDir cfg.adaptersDir cfg.assistModelsDir cfg.whisperModelsDir ];
+  gpuLibs = [ pkgs.stdenv.cc.cc.lib pkgs.vulkan-loader ] ++ lib.optionals (cfg.engine == "cuda") [ pkgs.cudaPackages.cuda_cudart pkgs.cudaPackages.libcublas ];
+  engineEnv = lib.optionalAttrs (chosenEngine != null) { RUNO_ENGINE = "${chosenEngine}/libexec/acestep"; };
+in
+{
+  options.services.runo = {
+    enable = lib.mkEnableOption "Runo, a local AI music studio that runs on your own GPU";
+
+    package = lib.mkPackageOption self.packages.${system} "runo" { };
+
+    engine = lib.mkOption {
+      type = lib.types.enum [ "cpu" "cuda" "custom" ];
+      default = "cpu";
+      description = ''
+        Engine build from the flake that serves generation on the engine port.
+        cpu brings Vulkan and CPU for any GPU vendor, cuda adds NVIDIA support and only
+        exists on x86_64. custom points RUNO_ENGINE at your own folder through the
+        environment option.
+      '';
+    };
+
+    enginePackage = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      description = ''
+        Engine package overriding the engine choice, built outside the flake.
+        The layout must ship ace-server next to the libggml libraries. The
+        engine option still decides the GPU runtime libraries on LD_LIBRARY_PATH.
+      '';
+    };
+
+    host = lib.mkOption {
+      type = lib.types.str;
+      default = "127.0.0.1";
+      description = "Address the web server listens on";
+    };
+
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 8787;
+      description = "Port the web server listens on";
+    };
+
+    enginePort = lib.mkOption {
+      type = lib.types.port;
+      default = 8085;
+      description = "Local port the ace server engine speaks on";
+    };
+
+    dataDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/runo/data";
+      description = "Directory holding the database, songs, uploads, caches and logs";
+    };
+
+    modelsDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/runo/models";
+      description = "Directory for the GGUF model files, downloaded from the setup screen";
+    };
+
+    adaptersDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/runo/adapters";
+      description = "Directory for engine adapters";
+    };
+
+    assistModelsDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/runo/models/assist";
+      description = "Directory for the writing helper models, downloaded from the setup screen";
+    };
+
+    whisperModelsDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/runo/models/whisper";
+      description = "Directory for the transcription models and the voice detector, downloaded from the setup screen";
+    };
+
+    openFirewall = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Open the web server port in the firewall";
+    };
+
+    environment = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      description = "Extra environment set on the service";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = (cfg.engine != "cuda") || (builtins.elem system [ "x86_64-linux" ] && self.packages.${system} ? acestep-cuda);
+        message = "The cuda engine build is x86_64 linux only, choose the cpu or custom engine";
+      }
+      {
+        assertion = (cfg.engine != "cpu") || self.packages.${system} ? acestep;
+        message = "The cpu engine build exists on linux only, choose the custom engine";
+      }
+      {
+        assertion = (cfg.engine != "custom") || cfg.environment ? RUNO_ENGINE;
+        message = "The custom engine needs RUNO_ENGINE set through the environment option";
+      }
+    ];
+
+    users.users.runo = {
+      isSystemUser = true;
+      group = "runo";
+      home = stateRoot;
+    };
+    users.groups.runo = { };
+
+    networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
+
+    systemd.services.runo = {
+      description = "Runo music generation";
+      wantedBy = [ "multi-user.target" ];
+      wants = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+      path = [ pkgs.uv ];
+
+      environment = {
+        RUNO_PORT = toString cfg.port;
+        RUNO_HOST = cfg.host;
+        RUNO_BIN = "${stateRoot}/bin";
+        RUNO_DATA = cfg.dataDir;
+        RUNO_MODELS = cfg.modelsDir;
+        RUNO_ASSIST_MODELS = cfg.assistModelsDir;
+        RUNO_WHISPER_MODELS = cfg.whisperModelsDir;
+        RUNO_ADAPTERS = cfg.adaptersDir;
+        ACE_PORT = toString cfg.enginePort;
+        LD_LIBRARY_PATH = "${lib.makeLibraryPath gpuLibs}:/run/opengl-driver/lib";
+      } // engineEnv // cfg.environment;
+
+      serviceConfig = {
+        Type = "simple";
+        User = "runo";
+        Group = "runo";
+        StateDirectory = "runo";
+        WorkingDirectory = "${cfg.package}/lib/runo/apps/server";
+        ExecStart = "${lib.getExe cfg.package}";
+        Restart = "on-failure";
+        RestartSec = "5s";
+        KillMode = "mixed";
+        TimeoutStopSec = 45;
+
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectHome = "read-only";
+        ProtectSystem = "strict";
+        ReadWritePaths = [ stateRoot ] ++ extraWriteDirs;
+        CapabilityBoundingSet = [ ];
+        LockPersonality = true;
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = [ "@system-service" ];
+        UMask = "0027";
+      };
+
+      preStart = lib.optionalString (builtins.length extraWriteDirs > 0) ''
+        mkdir -p ${lib.concatMapStringsSep " " lib.escapeShellArg extraWriteDirs}
+      '';
+    };
+  };
+}
