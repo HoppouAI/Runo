@@ -32,6 +32,7 @@ export type Plan = {
   extras?: PlanExtras;
   meta?: SongMeta;
   lengthPick?: { min: number; max: number };
+  remix?: boolean;
 };
 
 export type SongMeta = { bpm: number; keyscale: string; timesignature: string };

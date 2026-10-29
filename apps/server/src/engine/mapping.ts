@@ -189,6 +189,17 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const lengthPick = req.duration > 0 ? undefined : { min: range.min, max: range.max };
       return { ...plan, kind: "cover", taskType: "remake", needsLm: false, title: plan.title || `${source.title} (Cover V3)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "", meta, lengthPick };
     }
+    case "remix": {
+      base.task_type = "text2music";
+      if (!base.caption) base.caption = source.caption;
+      const reuseLyrics = !base.lyrics && !req.instrumental;
+      if (reuseLyrics) base.lyrics = source.lyrics.trim() && !source.instrumental ? source.lyrics : "[Instrumental]";
+      base.vocal_language = req.instrumental ? "" : reuseLyrics ? source.vocalLanguage : settings.vocalLanguage || source.vocalLanguage;
+      base.duration = req.duration > 0 ? req.duration : source.duration;
+      base.lm_source_bpm = source.bpm;
+      base.lm_source_keyscale = source.keyscale;
+      return { ...plan, kind: "song", taskType: "text2music", needsLm: true, remix: true, title: plan.title || `${source.title} (Composer Remix)`, caption: base.caption ?? "", lyrics: base.lyrics ?? "" };
+    }
     case "remaster":
       base.task_type = "cover-nofsq";
       base.audio_cover_strength = 0.35;
