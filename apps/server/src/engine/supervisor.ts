@@ -30,7 +30,7 @@ const backendAdvice: Record<string, string> = {
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false };
 
 export class EngineSupervisor extends EngineProcess<EngineStatus> {
   readonly client: AceClient;
@@ -222,7 +222,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes") };
       this.featureCache = { key, features };
       return features;
     } catch {

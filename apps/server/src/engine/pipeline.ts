@@ -21,6 +21,7 @@ import { SeparationJob, type SeparationHelpers } from "./separation-job";
 import { SideLane } from "./side-lane";
 import { decodeElsewhere, decodeTrack } from "./remote-decode";
 import { layerOverSource, sourcePrep } from "./transform";
+import { ComposerResult, sourceCodes } from "./remix";
 
 export type QueuedJob = {
   job: Job;
@@ -241,6 +242,11 @@ export class Pipeline {
     }
     const client = this.engine.client;
     let requests: AceRequestInput[] = [];
+    let lmBase = plan.base;
+    if (plan.remix && !lmBase.lm_source_codes) {
+      const codes = await sourceCodes(client, item.parts?.srcLatents, lmBase.lm_model, signal, (s) => this.progress.engine(jobId, s), () => this.progress.phase(jobId, "compose", "Reading the source song"));
+      lmBase = { ...lmBase, lm_source_codes: codes };
+    }
     if (plan.needsLm) {
       this.stage(item, "lm");
       let first: AceRequest | null = null;
@@ -250,13 +256,13 @@ export class Pipeline {
         this.progress.clip(jobId, i + 1);
         const seed = fixed >= 0 ? clipSeed(fixed, i) : -1;
         const req: AceRequestInput = first
-          ? { ...plan.base, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed }
-          : { ...plan.base, seed };
+          ? { ...lmBase, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed }
+          : { ...lmBase, seed };
         const id = await client.submitLm(req);
         const status = await client.wait(id, { signal, onProgress: (s) => this.progress.engine(jobId, s) });
         if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
         const [filled] = await client.resultJson<unknown[]>(id);
-        const parsed = AceRequest.parse(filled);
+        const parsed = ComposerResult.parse(filled);
         if (i === 0) first = parsed;
         requests.push(parsed);
         this.applyMetadata(songId, parsed, plan);
@@ -276,7 +282,7 @@ export class Pipeline {
     this.stage(item, "synth");
     this.progress.phase(jobId, plan.needsLm ? "render" : "encode", plan.needsLm ? "Preparing the sound model" : "Reading the source audio");
     for (const songId of songIds) this.setSongStatus(songId, "queued");
-    let parts = item.parts;
+    let parts = plan.remix && item.parts ? { ...item.parts, srcLatents: undefined } : item.parts;
     const sourceId = item.request.audio?.source.songId;
     const prep = sourcePrep(client, plan, parts?.srcLatents ? sourceId : undefined, sourceId, signal, (s) => this.progress.engine(jobId, s));
     if (prep) {

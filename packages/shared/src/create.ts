@@ -15,6 +15,7 @@ export const audioModes = [
   "cover",
   "cover-v2",
   "cover-v3",
+  "remix",
   "remaster",
   "extend",
   "prepend",

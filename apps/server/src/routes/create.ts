@@ -70,6 +70,10 @@ export function createRoutes(ctx: AppContext) {
     if (!yue2 && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
     if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
     if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.influence < 100 && !ctx.engine.features().remakeListen) return badRequest("Audio Influence on Cover V3 needs a newer engine build, put it back to 100 for now");
+    if (!yue2 && req.audio?.mode === "remix") {
+      if (!ctx.engine.features().lmRemix) return badRequest("Composer Remix needs a newer engine build than the one installed");
+      if (!ctx.engine.customLm()) return badRequest("Composer Remix needs a composer trained for remixing, pick it as the custom composer in Settings");
+    }
     if (!ctx.workspaces.get(req.workspaceId)) req.workspaceId = "default";
     let source: Song | null = null;
     let partner: Song | null = null;
@@ -100,6 +104,10 @@ export function createRoutes(ctx: AppContext) {
           loaded.push({ part, latent });
         }
         parts = { srcLatents: spliceMashup(loaded) };
+      } else if (req.audio.mode === "remix") {
+        const latent = source.hasLatent ? await readLatent(source.id) : null;
+        if (latent) parts = { srcLatents: latent };
+        else if (!songCodes(source.requestJson)) return badRequest("The source song has no saved latent or codes, so the composer cannot read it");
       } else if (req.audio.mode !== "rerender" || !songCodes(source.requestJson)) {
         const latent = await readLatent(source.id);
         if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
@@ -140,6 +148,7 @@ export function createRoutes(ctx: AppContext) {
     }
     if (req.audio?.mode === "mashup" && parts?.srcLatents) plan = { ...plan, base: { ...plan.base, duration: latentDuration(parts.srcLatents.length) } };
     if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan, req.customModel);
+    if (plan.remix && source && !parts?.srcLatents) plan = { ...plan, base: { ...plan.base, lm_source_codes: songCodes(source.requestJson) } };
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
     const revisionId = plan.engine === "yue2" && req.yue2.revisionId ? linkRevision(ctx, req.yue2.revisionId) : null;
     if (revisionId) plan = { ...plan, extras: { ...plan.extras, revision_id: revisionId } };
@@ -185,7 +194,6 @@ function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
   if (useCustom && plan.base.adapter && bakedLoraClash(String(plan.base.adapter), custom)) {
     badRequest(`${custom.name} already has that LoRA baked in, remove the LoRA or switch to the plain ${tierInfo[custom.tier].label} model`);
   }
-  // fine tuned composers can still fall into the silence code now and then, the penalty stops that
   const lmPenalty = customLm && plan.needsLm ? { lm_repeat_penalty: customLmRepeatPenalty } : {};
   return { ...plan, base: { ...plan.base, synth_model: synth, lm_model: lm, ...lmPenalty } };
 }
