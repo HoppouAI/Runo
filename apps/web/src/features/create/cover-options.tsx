@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { autoMelody, guidanceRange, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverV2BlendRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
+import { autoMelody, guidanceRange, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverV2BlendPasses, coverV2BlendRange, coverV2BlendSafe, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
@@ -43,9 +43,9 @@ function boostLabel(v: number) {
 function blendLabel(v: number) {
   if (v <= 0) return "Off, plain Cover V2";
   if (v <= 15) return "A touch looser, a bit more of your instruments";
-  if (v <= 30) return "More of your instruments, the melody should hold";
-  if (v <= 40) return "The melody starts to slip";
-  return "Melody mostly gone, close to normal Cover";
+  if (v <= coverV2BlendSafe) return "More of your instruments, the melody should hold";
+  if (v <= 40) return `${coverV2BlendPasses(v)} passes, further into your style, the melody should hold`;
+  return `${coverV2BlendPasses(v)} passes, the most of your style, the groove can loosen a little`;
 }
 
 const melodyAuto = -10;
@@ -143,7 +143,7 @@ function CoverV2Rows() {
           title="Double click to type an exact value, leave the box empty for Off"
         />
       </Row>
-      <Row label="Cover Blend" hint="Moves Cover V2 toward normal Cover. Around 25% brings in more of your style's instruments while the melody holds, 15% is barely different and by 35% the melody changes. Pairs well with Sounds like. All the way left is Off. Adds a second or two of render time" onReset={cover.blend === null ? undefined : () => patch({ blend: null })}>
+      <Row label="Cover Blend" hint="Moves Cover V2 toward normal Cover. Around 25% brings in more of your style's instruments while the melody holds, 15% is barely different. Past 25% it repeats that pass instead of going further, each repeat pulls more of your style in while the melody should hold. Pairs well with Sounds like. All the way left is Off. Each pass adds about 3 seconds of render time" onReset={cover.blend === null ? undefined : () => patch({ blend: null })}>
         <TickSlider label="Cover Blend" value={cover.blend ?? m.min} min={m.min} max={m.max} step={m.step} ticks={ticks(m)} onChange={(v) => patch({ blend: v <= 0 ? null : v })} thresholdLabel={blendLabel} />
         <EditableValue
           label="Cover Blend"
