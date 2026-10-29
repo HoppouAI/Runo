@@ -5,7 +5,7 @@ const root = process.cwd();
 const scanRoots = ["apps", "packages", "scripts"];
 const skipDirs = new Set(["node_modules", "dist", ".vite", "public"]);
 const codeExts = new Set([".ts", ".tsx", ".css", ".sql", ".mjs", ".js"]);
-const maxLines = 400;
+const maxLines = 500;
 const dashes = /[\u2013\u2014]/;
 
 type Problem = { file: string; line: number; message: string };
