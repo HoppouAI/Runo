@@ -52,6 +52,8 @@ export function songKnobs(song: Song): Knob[] {
   if ((coverV2 || turboSong) && guidance !== null && guidance > 1) knobs.push({ label: "Guidance", value: String(guidance) });
   const boost = num("style_boost");
   if (coverV2 && boost !== null && boost > 1) knobs.push({ label: "Style Boost", value: String(boost) });
+  const blend = num("flow_edit_restart");
+  if (coverV2 && blend !== null && blend > 0) knobs.push({ label: "Cover Blend", value: `${Math.round(blend * 100)}%` });
   const classic = song.kind === "cover" && !coverV2 && request.task_type !== "remake";
   if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span), dial: true });
   if (classic) knobs.push(...coverKnobs(request, num, cover));
