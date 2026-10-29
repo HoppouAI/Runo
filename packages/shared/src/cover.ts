@@ -20,6 +20,15 @@ export const coverOptionsDefault: CoverOptions = { melody: null, detail: false, 
 export const guidanceRange = { min: 1, max: 3, step: 0.25 } as const;
 export const coverV2BoostRange = { min: 1, max: 5, step: 0.5 } as const;
 export const coverV2BlendRange = { min: 0, max: 50, step: 5 } as const;
+export const coverV2BlendSafe = 25;
+
+export function coverV2BlendPasses(blend: number) {
+  return blend > coverV2BlendSafe ? 1 + Math.round((blend - coverV2BlendSafe) / coverV2BlendRange.step) : 1;
+}
+
+export function coverV2BlendPercent(restart: number, passes: number) {
+  return Math.round(restart * 100) + (Math.max(1, passes) - 1) * coverV2BlendRange.step;
+}
 
 export function autoMelody(audioInfluence: number) {
   const influence = audioInfluence / 100;

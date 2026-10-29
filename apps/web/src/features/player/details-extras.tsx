@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -53,7 +53,7 @@ export function songKnobs(song: Song): Knob[] {
   const boost = num("style_boost");
   if (coverV2 && boost !== null && boost > 1) knobs.push({ label: "Style Boost", value: String(boost) });
   const blend = num("flow_edit_restart");
-  if (coverV2 && blend !== null && blend > 0) knobs.push({ label: "Cover Blend", value: `${Math.round(blend * 100)}%` });
+  if (coverV2 && blend !== null && blend > 0) knobs.push({ label: "Cover Blend", value: `${coverV2BlendPercent(blend, num("flow_edit_restart_repeats") ?? 1)}%` });
   const classic = song.kind === "cover" && !coverV2 && request.task_type !== "remake";
   if (classic && cover !== null) knobs.push({ label: "Audio Influence", value: pct((cover - coverRanges.context.min) / coverRanges.context.span), dial: true });
   if (classic) knobs.push(...coverKnobs(request, num, cover));

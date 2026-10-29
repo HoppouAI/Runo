@@ -1,4 +1,4 @@
-import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2KeepFor, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@runo/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2BlendPasses, coverV2BlendSafe, coverV2KeepFor, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 
@@ -56,7 +56,9 @@ function applyCoverV2(base: AceRequestInput, req: CreateRequest, source: Song) {
   const boost = req.cover.styleBoost ?? 1;
   if (boost > 1) base.style_boost = boost;
   const blend = req.cover.blend ?? 0;
-  if (blend > 0) base.flow_edit_restart = round4(blend / 100);
+  if (blend > 0) base.flow_edit_restart = round4(Math.min(blend, coverV2BlendSafe) / 100);
+  const passes = coverV2BlendPasses(blend);
+  if (passes > 1) base.flow_edit_restart_repeats = passes;
 }
 
 function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) {
