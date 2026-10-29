@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { autoMelody, guidanceRange, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
+import { autoMelody, guidanceRange, coverPitchRange, coverV2AutoRetention, coverV2BoostRange, coverV2BlendRange, coverTempoRange, melodyToPercent, scaledBpm, transposeKey, type CoverOptions } from "@runo/shared";
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
@@ -38,6 +38,14 @@ function boostLabel(v: number) {
   if (v <= 2) return "A bit more of the new instruments";
   if (v <= 3) return "Your styles clearly come through";
   return "Untested, may start to hurt the vocals";
+}
+
+function blendLabel(v: number) {
+  if (v <= 0) return "Off, plain Cover V2";
+  if (v <= 15) return "A touch looser, a bit more of your instruments";
+  if (v <= 30) return "More of your instruments, the melody should hold";
+  if (v <= 40) return "The melody starts to slip";
+  return "Melody mostly gone, close to normal Cover";
 }
 
 const melodyAuto = -10;
@@ -104,6 +112,7 @@ function CoverV2Rows() {
   const { cover, patch } = useCoverOptions();
   const g = guidanceRange;
   const b = coverV2BoostRange;
+  const m = coverV2BlendRange;
   const ticks = (r: { min: number; max: number; step: number }) => Math.round((r.max - r.min) / r.step) + 1;
   const pick = (v: number) => (v <= 1 ? null : v);
   return (
@@ -131,6 +140,19 @@ function CoverV2Rows() {
           text={cover.styleBoost === null ? "Off" : String(cover.styleBoost)}
           clamp={(v) => Math.min(10, Math.max(1, Math.round(v * 100) / 100))}
           suffix=""
+          title="Double click to type an exact value, leave the box empty for Off"
+        />
+      </Row>
+      <Row label="Cover Blend" hint="Moves Cover V2 toward normal Cover. Around 25% brings in more of your style's instruments while the melody holds, by 50% the melody goes. All the way left is Off. Adds a second or two of render time" onReset={cover.blend === null ? undefined : () => patch({ blend: null })}>
+        <TickSlider label="Cover Blend" value={cover.blend ?? m.min} min={m.min} max={m.max} step={m.step} ticks={ticks(m)} onChange={(v) => patch({ blend: v <= 0 ? null : v })} thresholdLabel={blendLabel} />
+        <EditableValue
+          label="Cover Blend"
+          value={cover.blend ?? 0}
+          onCommit={(v) => patch({ blend: v <= 0 ? null : v })}
+          onClear={() => patch({ blend: null })}
+          text={cover.blend === null ? "Off" : String(cover.blend)}
+          clamp={(v) => Math.min(100, Math.max(0, Math.round(v)))}
+          suffix={cover.blend === null ? "" : "%"}
           title="Double click to type an exact value, leave the box empty for Off"
         />
       </Row>

@@ -174,7 +174,7 @@ export function isDirty(s: Fields) {
 }
 
 export function coverDirty(c: CoverOptions) {
-  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== null || c.guidance !== null || c.styleBoost !== null;
+  return c.melody !== null || c.detail || c.pitch !== 0 || c.tempo !== null || c.guidance !== null || c.styleBoost !== null || c.blend !== null;
 }
 
 export function optionsDirty(s: Fields) {
