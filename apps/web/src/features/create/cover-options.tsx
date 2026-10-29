@@ -143,7 +143,7 @@ function CoverV2Rows() {
           title="Double click to type an exact value, leave the box empty for Off"
         />
       </Row>
-      <Row label="Cover Blend" hint="Moves Cover V2 toward normal Cover. Around 25% brings in more of your style's instruments while the melody holds, by 50% the melody goes. All the way left is Off. Adds a second or two of render time" onReset={cover.blend === null ? undefined : () => patch({ blend: null })}>
+      <Row label="Cover Blend" hint="Moves Cover V2 toward normal Cover. Around 25% brings in more of your style's instruments while the melody holds, 15% is barely different and by 35% the melody changes. Pairs well with Sounds like. All the way left is Off. Adds a second or two of render time" onReset={cover.blend === null ? undefined : () => patch({ blend: null })}>
         <TickSlider label="Cover Blend" value={cover.blend ?? m.min} min={m.min} max={m.max} step={m.step} ticks={ticks(m)} onChange={(v) => patch({ blend: v <= 0 ? null : v })} thresholdLabel={blendLabel} />
         <EditableValue
           label="Cover Blend"
