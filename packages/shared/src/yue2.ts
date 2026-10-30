@@ -92,7 +92,7 @@ export type Yue2Arrangement = z.infer<typeof Yue2Arrangement>;
 
 export const yue2ArrangementInfo: Record<Yue2Arrangement, { label: string; body: string }> = {
   original: { label: "Keep arrangement", body: "Keeps the source's sections, tempo and key, so your lyrics come in where the original vocals do. Put a tempo like 140 BPM in your style to change the speed" },
-  rearranged: { label: "Rearrange for style", body: "YuE2 rearranges the song for your style first, picking its own tempo, key and section lengths. Takes about half a minute longer and can move or repeat sections" },
+  rearranged: { label: "Rearrange for style", body: "YuE2 writes the whole song itself from your style and lyrics, its own melody, tempo, key and sections, then sings it. The original's tune is not used, only your lyrics carry over" },
 };
 
 export const Yue2LyricFit = z.enum(["fit", "written"]);
