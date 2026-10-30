@@ -8,13 +8,16 @@ type Props = {
   duration: number;
   onSeek: (seconds: number) => void;
   disabled?: boolean;
+  live?: boolean;
+  buffered?: number;
   className?: string;
 };
 
 const single = (v: number | readonly number[]) => (Array.isArray(v) ? (v[0] ?? 0) : (v as number));
 
-export function ProgressBar({ position, duration, onSeek, disabled, className }: Props) {
-  const max = duration > 0 ? duration : 1;
+export function ProgressBar({ position, duration, onSeek, disabled, live, buffered = 0, className }: Props) {
+  const length = live ? buffered : duration;
+  const max = length > 0 ? length : 1;
   const [drag, setDrag] = useState<number | null>(null);
   const shown = drag ?? Math.min(position, max);
   return (
@@ -43,7 +46,14 @@ export function ProgressBar({ position, duration, onSeek, disabled, className }:
           </Slider.Track>
         </Slider.Control>
       </Slider.Root>
-      <span className="min-w-8 text-left text-xs tabular-nums text-foreground-tertiary">{formatDuration(duration)}</span>
+      {live ? (
+        <span className="flex min-w-8 items-center gap-1 text-left text-[10px] font-medium tracking-wide text-accent-brand" title={`${formatDuration(buffered)} ready so far`}>
+          <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current" />
+          LIVE
+        </span>
+      ) : (
+        <span className="min-w-8 text-left text-xs tabular-nums text-foreground-tertiary">{formatDuration(duration)}</span>
+      )}
     </div>
   );
 }

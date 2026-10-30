@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
+import { useSongStream } from "@/features/player/stream-store";
 import { SongMenu } from "@/features/songs/song-menu";
 import { SongRow } from "@/features/songs/song-row";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
@@ -30,6 +31,7 @@ export function SongPage() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [tab, setTab] = useState<"lyrics" | "details">("lyrics");
+  const live = useSongStream(detail.data?.song ?? null);
   usePageTitle(detail.data?.song.title ?? (detail.isPending ? "" : "Song not found"));
 
   if (detail.isPending) return <div className="h-full rounded-xl bg-background-secondary" />;
@@ -38,10 +40,11 @@ export function SongPage() {
   const stems = stemsOf(children);
   const others = children.filter((c) => c.kind !== "stem");
   const ready = song.status === "done";
+  const playable = ready || !!live;
   const isPlaying = current && playing;
 
   const onPlay = () => {
-    if (!ready) return;
+    if (!playable) return;
     if (current) toggle();
     else play(song);
   };
@@ -68,9 +71,9 @@ export function SongPage() {
         </Button>
       </div>
       <div className="flex flex-wrap gap-4 px-4 pt-4 pb-6">
-        <button type="button" onClick={onPlay} disabled={!ready} aria-label={isPlaying ? "Pause" : "Play"} className="group relative size-75 shrink-0 overflow-hidden rounded-xl ring-1 ring-border-primary ring-inset outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60">
+        <button type="button" onClick={onPlay} disabled={!playable} aria-label={isPlaying ? "Pause" : "Play"} className="group relative size-75 shrink-0 overflow-hidden rounded-xl ring-1 ring-border-primary ring-inset outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60">
           <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", !ready && song.status !== "failed" && "animate-shimmer")} />
-          {ready && (
+          {playable && (
             <span className={cn("absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity", isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
               {isPlaying ? <Pause size={48} fill="currentColor" strokeWidth={0} /> : <Play size={48} fill="currentColor" strokeWidth={0} className="ml-2" />}
             </span>
@@ -120,7 +123,7 @@ export function SongPage() {
               <Wand2 size={16} strokeWidth={1.75} />
               Remix
             </Button>
-            <Button variant="primary" size="lg" onClick={onPlay} disabled={!ready} className="px-6">
+            <Button variant="primary" size="lg" onClick={onPlay} disabled={!playable} className="px-6">
               {isPlaying ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
             </Button>
           </div>

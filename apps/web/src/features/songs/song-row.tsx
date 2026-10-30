@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "@/features/player/player-store";
+import { useSongStream } from "@/features/player/stream-store";
 import { VoiceChip } from "@/features/voices/voice-chip";
 import { useCancelJob, usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
@@ -75,6 +76,8 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   const busy = !ready && song.status !== "failed" && song.status !== "cancelled";
   const unplayed = ready && song.playCount === 0;
   const eta = useJobEta(song.jobId, busy);
+  const live = useSongStream(song);
+  const playable = ready || !!live;
 
   const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, a, input, label, [role=menu]")) return;
@@ -82,7 +85,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
       rangeTo(song.id, queue().map((s) => s.id));
       return;
     }
-    if (ready && !anySelected && isMobile()) onPlay();
+    if (playable && !anySelected && isMobile()) onPlay();
     else showDetails(song);
   };
 
@@ -92,9 +95,9 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   };
 
   const onPlay = () => {
-    if (!ready) return;
+    if (!playable) return;
     if (current) toggle();
-    else play(song, queue().filter((s) => s.status === "done"));
+    else play(song, queue().filter((s) => s.status === "done" || s.id === song.id));
   };
 
   const commitTitle = () => {
@@ -137,13 +140,13 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
         <button
           type="button"
           onClick={onPlay}
-          disabled={!ready}
+          disabled={!playable}
           aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
           className="relative size-18 shrink-0 overflow-hidden rounded-xl @lg:size-21.5 outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
           <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && !eta && "animate-shimmer")} />
           {busy && eta && <ProgressRing eta={eta} song={song} />}
-          {ready && (
+          {playable && (
             <span className={cn("absolute inset-0 z-2 flex items-center justify-center bg-black/50 transition-opacity", isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
               {isPlaying ? <Pause size={28} fill="currentColor" strokeWidth={0} /> : <Play size={28} fill="currentColor" strokeWidth={0} className="ml-1" />}
             </span>
@@ -151,6 +154,12 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
           {ready && (
             <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/15 px-1.5 font-mono text-[10px] tracking-tight text-ink-950 backdrop-blur-xl [text-shadow:0_2px_5px_rgba(0,0,0,0.35)]">
               {formatDuration(song.duration)}
+            </span>
+          )}
+          {live && (
+            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center gap-1 rounded-xl bg-black/40 px-1.5 font-mono text-[10px] tracking-tight text-white backdrop-blur-xl">
+              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-accent-brand" />
+              LIVE
             </span>
           )}
         </button>
@@ -173,7 +182,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{coverLabel(song) ?? kindLabel[song.kind]}</span>}
           </div>
           <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
-            {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (statusLine(song, eta) ?? (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status])}
+            {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (live ? [`${formatDuration(live.seconds)} ready to play`, statusLine(song, eta)].filter(Boolean).join(", ") : null) ?? statusLine(song, eta) ?? (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status]}
           </p>
           <div className="mt-1 flex min-w-0 items-center gap-2">
             <VoiceChip voiceId={song.voiceId} />

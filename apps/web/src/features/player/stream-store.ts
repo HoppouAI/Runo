@@ -1,0 +1,38 @@
+import { create } from "zustand";
+import type { Song, SongStream } from "@runo/shared";
+import { formatDuration } from "@/lib/format";
+
+type StreamState = {
+  streams: Record<string, SongStream>;
+  set: (stream: SongStream) => void;
+  seed: (list: SongStream[]) => void;
+  remove: (songId: string) => void;
+};
+
+export const useStreams = create<StreamState>((set) => ({
+  streams: {},
+  set: (stream) => set((s) => ({ streams: { ...s.streams, [stream.songId]: stream } })),
+  seed: (list) => set((s) => ({ streams: { ...s.streams, ...Object.fromEntries(list.map((l) => [l.songId, l])) } })),
+  remove: (songId) =>
+    set((s) => {
+      if (!s.streams[songId]) return {};
+      const { [songId]: _, ...rest } = s.streams;
+      return { streams: rest };
+    }),
+}));
+
+export function streamable(song: Pick<Song, "id" | "status"> | null, stream: SongStream | null | undefined) {
+  if (!song || !stream || stream.chunks === 0) return false;
+  return song.status === "generating" || song.status === "finishing";
+}
+
+export function useSongStream(song: Pick<Song, "id" | "status"> | null) {
+  const stream = useStreams((s) => (song ? s.streams[song.id] : undefined));
+  return streamable(song, stream) ? (stream ?? null) : null;
+}
+
+export function streamText(stream: SongStream, waiting = false) {
+  if (stream.final) return "Finishing up";
+  if (waiting) return "Waiting for the next part";
+  return `Streaming, ${formatDuration(stream.seconds)} ready`;
+}

@@ -4,6 +4,8 @@ import type { Song } from "@runo/shared";
 
 export type RepeatMode = "off" | "all" | "one";
 
+export type LiveStream = { live: boolean; buffered: number; waiting: boolean };
+
 type PlayerState = {
   queue: Song[];
   index: number;
@@ -15,6 +17,7 @@ type PlayerState = {
   shuffle: boolean;
   repeat: RepeatMode;
   seekTo: number | null;
+  stream: LiveStream | null;
   current: () => Song | null;
   play: (song: Song, queue?: Song[]) => void;
   playQueue: (queue: Song[], index?: number) => void;
@@ -25,6 +28,7 @@ type PlayerState = {
   seek: (seconds: number) => void;
   consumeSeek: () => void;
   setProgress: (position: number, duration: number) => void;
+  setStream: (stream: LiveStream | null) => void;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
   toggleShuffle: () => void;
@@ -63,6 +67,7 @@ export const usePlayer = create<PlayerState>()(
       shuffle: false,
       repeat: "off",
       seekTo: null,
+      stream: null,
       current: () => get().queue[get().index] ?? null,
       play: (song, queue) => {
         const list = queue ?? (get().queue.some((s) => s.id === song.id) ? get().queue : [...get().queue, song]);
@@ -89,6 +94,7 @@ export const usePlayer = create<PlayerState>()(
       seek: (seconds) => set({ seekTo: seconds, position: seconds }),
       consumeSeek: () => set({ seekTo: null }),
       setProgress: (position, duration) => set({ position, duration }),
+      setStream: (stream) => set({ stream }),
       setVolume: (volume) => set({ volume: Math.min(1, Math.max(0, volume)), muted: false }),
       toggleMute: () => set((s) => ({ muted: !s.muted })),
       toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
