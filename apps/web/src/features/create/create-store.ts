@@ -43,6 +43,7 @@ type Fields = {
   yue2Steps: number | null;
   yue2Abc: string;
   yue2Cover: Yue2ScoreMode;
+  yue2Stream: boolean;
   cover: CoverOptions;
 };
 
@@ -94,7 +95,8 @@ const blankFields: Fields = {
   yue2Cot: null,
   yue2Steps: null,
   yue2Abc: "",
-  yue2Cover: "melody",
+  yue2Cover: "full",
+  yue2Stream: true,
   cover: coverOptionsDefault,
 };
 
@@ -145,11 +147,13 @@ export const useCreateStore = create<CreateState>()(
               instrumental: song.instrumental,
               yue2Abc: "",
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
       name: "runo-create",
+      version: 1,
+      migrate: (saved, version) => (version < 1 ? { ...(saved as object), yue2Cover: "full" } : saved) as CreateState,
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<CreateState>;
         return { ...current, ...s, cover: { ...coverOptionsDefault, ...s.cover } };
@@ -192,6 +196,7 @@ export function optionsDirty(s: Fields) {
     s.clips !== null ||
     s.seed >= 0 ||
     s.maxMode ||
+    !s.yue2Stream ||
     s.guidance !== null ||
     s.yue2Cot !== null ||
     s.yue2Steps !== null ||

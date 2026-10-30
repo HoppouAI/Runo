@@ -199,6 +199,7 @@ export function MoreOptionsCard() {
   );
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
   const max = !yue2 && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
+  const streaming = yue2 && <ChoiceRow label="Streaming" hint="Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done" value={s.yue2Stream ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Stream: v === "on" })} />;
 
   return (
     <ResizableCard
@@ -220,6 +221,7 @@ export function MoreOptionsCard() {
           {simpleRetention && <SourceRetentionRow />}
           {duration}
           {max}
+          {streaming}
           {hiddenChanges && (
             <button type="button" onClick={() => s.setOptionsView("advanced")} className="px-1 pt-1 text-left text-xs text-foreground-tertiary hover:text-foreground-primary">
               Some advanced options are changed and still apply, show them
@@ -250,6 +252,7 @@ export function MoreOptionsCard() {
           </Group>
           <Group title="Render">
             {max}
+            {streaming}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />

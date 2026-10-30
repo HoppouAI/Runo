@@ -58,7 +58,9 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
         </span>
         <SegmentedTabs ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} tabs={modeTabs} className="ml-auto w-full sm:w-80" />
       </div>
-      <p className="text-xs text-foreground-tertiary">{yue2ScoreModeInfo[mode].body}.</p>
+      <p className="text-xs text-foreground-tertiary">
+        {yue2ScoreModeInfo[mode].body}. {changed ? "" : "On Create, YuE2 rearranges it for your style, picking its own tempo, key and section lengths, and fits your lyrics to each section."}
+      </p>
       {busy ? (
         <div className="flex items-center gap-2 rounded-lg bg-background-glass-thin px-3 py-2 text-xs text-foreground-secondary">
           <Loader2 size={14} className="animate-spin" />
@@ -104,7 +106,7 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
           extraDownloads={source.data?.hasMidi ? [{ label: "MIDI timed to the source", onClick: () => saveUrl(midiUrl(songId, mode)) }] : []}
         />
       )}
-      {changed && <p className="text-xs text-foreground-tertiary">YuE2 sings your edited score instead of the transcription.</p>}
+      {changed && <p className="text-xs text-foreground-tertiary">YuE2 sings your edited score as written instead of rearranging the transcription.</p>}
     </div>
   );
 }

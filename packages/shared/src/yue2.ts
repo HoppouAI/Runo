@@ -83,8 +83,8 @@ export const Yue2ScoreMode = z.enum(["melody", "full"]);
 export type Yue2ScoreMode = z.infer<typeof Yue2ScoreMode>;
 
 export const yue2ScoreModeInfo: Record<Yue2ScoreMode, { label: string; body: string }> = {
-  melody: { label: "Melody only", body: "Keeps the tune and lets YuE2 pick its own chords for the new style, what the YuE2 team recommends for covers" },
-  full: { label: "Melody and chords", body: "Keeps the original harmony too, sticks closer to the source but fits a new style less freely" },
+  melody: { label: "Melody only", body: "Keeps the tune and lets YuE2 pick its own chords for the new style" },
+  full: { label: "Melody and chords", body: "Keeps the original chords too, so the cover sounds closest to the source while still taking on your style" },
 };
 
 export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "none"]);

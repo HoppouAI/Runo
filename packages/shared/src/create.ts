@@ -207,6 +207,7 @@ export const Yue2Quick = z.object({
   steps: z.number().int().min(4).max(64).nullable().default(null),
   abc: z.string().max(yue2AbcMax).default(""),
   revisionId: z.string().max(64).nullable().default(null),
+  stream: z.boolean().default(true),
 });
 export type Yue2Quick = z.infer<typeof Yue2Quick>;
 
