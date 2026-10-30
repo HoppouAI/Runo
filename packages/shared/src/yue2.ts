@@ -95,6 +95,14 @@ export const yue2ArrangementInfo: Record<Yue2Arrangement, { label: string; body:
   rearranged: { label: "Rearrange for style", body: "YuE2 rearranges the song for your style first, picking its own tempo, key and section lengths. Takes about half a minute longer and can move or repeat sections" },
 };
 
+export const Yue2LyricFit = z.enum(["fit", "written"]);
+export type Yue2LyricFit = z.infer<typeof Yue2LyricFit>;
+
+export const yue2LyricFitInfo: Record<Yue2LyricFit, { label: string; body: string }> = {
+  fit: { label: "Fit to sections", body: "Lays your lyric blocks over the sung sections of the score in order, one block per section. Best when your lyrics follow the original's structure block for block" },
+  written: { label: "As written", body: "Sends your lyrics exactly as you typed them and lets YuE2 place the lines, like Suno does. Use it when the fit puts lines in the wrong sections. Rearrange for style needs fitted lyrics, so it is off while this is picked" },
+};
+
 export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "none"]);
 export type Yue2ScoreOrigin = z.infer<typeof Yue2ScoreOrigin>;
 

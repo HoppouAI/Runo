@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Arrangement, type Yue2Cot, type Yue2ScoreMode } from "@runo/shared";
+import { coverOptionsDefault, loraScaleDefault, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Arrangement, type Yue2Cot, type Yue2LyricFit, type Yue2ScoreMode } from "@runo/shared";
 
 export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
 
@@ -44,6 +44,7 @@ type Fields = {
   yue2Abc: string;
   yue2Cover: Yue2ScoreMode;
   yue2Arrange: Yue2Arrangement;
+  yue2Fit: Yue2LyricFit;
   yue2Stream: boolean;
   cover: CoverOptions;
 };
@@ -98,6 +99,7 @@ const blankFields: Fields = {
   yue2Abc: "",
   yue2Cover: "full",
   yue2Arrange: "original",
+  yue2Fit: "fit",
   yue2Stream: true,
   cover: coverOptionsDefault,
 };
