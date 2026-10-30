@@ -65,7 +65,8 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
-  const arrange = cover && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
+  const fit = plan.extras?.lyric_fit !== "written";
+  const arrange = cover && fit && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   if (cover && source && !request.abc) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
@@ -74,7 +75,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     const tempo = arrange ? null : styleTempo(request.style ?? "");
     request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
   } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
-  const sung = cover && !!request.abc && sungLines(request.lyrics ?? "");
+  const sung = cover && fit && !!request.abc && sungLines(request.lyrics ?? "");
   if (sung) request.lyrics = fitLyrics(request.abc ?? "", request.lyrics ?? "");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;

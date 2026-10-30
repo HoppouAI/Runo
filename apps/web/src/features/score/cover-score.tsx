@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, PenLine, RotateCcw, ScrollText, X } from "lucide-react";
-import { yue2ArrangementInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
+import { yue2ArrangementInfo, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SlideTabs } from "@/components/ui/slide-tabs";
@@ -20,8 +20,8 @@ function saveUrl(url: string) {
   a.click();
 }
 
-function OptionRow<T extends string>({ ariaLabel, value, onChange, info }: { ariaLabel: string; value: T; onChange: (v: T) => void; info: Record<T, Info> }) {
-  const options = (Object.keys(info) as T[]).map((v) => ({ value: v, label: info[v].label }));
+function OptionRow<T extends string>({ ariaLabel, value, onChange, info, disabled }: { ariaLabel: string; value: T; onChange: (v: T) => void; info: Record<T, Info>; disabled?: T[] }) {
+  const options = (Object.keys(info) as T[]).map((v) => ({ value: v, label: info[v].label, disabled: disabled?.includes(v) }));
   return (
     <div className="flex items-center gap-1">
       <SlideTabs ariaLabel={ariaLabel} value={value} onChange={onChange} options={options} className="flex-1" />
@@ -36,6 +36,7 @@ function OptionRow<T extends string>({ ariaLabel, value, onChange, info }: { ari
 export function CoverScore({ songId, title }: { songId: string; title: string }) {
   const mode = useCreateStore((s) => s.yue2Cover);
   const arrange = useCreateStore((s) => s.yue2Arrange);
+  const fit = useCreateStore((s) => s.yue2Fit);
   const edited = useCreateStore((s) => s.yue2Abc);
   const set = useCreateStore((s) => s.set);
   const client = useQueryClient();
@@ -77,8 +78,15 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
       {changed ? (
         <p className="px-1 text-xs text-foreground-tertiary">Your edited score is sung as written, its own sections, tempo and key included.</p>
       ) : (
-        <OptionRow ariaLabel="How YuE2 arranges the cover" value={arrange} onChange={(next) => set({ yue2Arrange: next })} info={yue2ArrangementInfo} />
+        <OptionRow
+          ariaLabel="How YuE2 arranges the cover"
+          value={fit === "written" ? "original" : arrange}
+          onChange={(next) => set({ yue2Arrange: next })}
+          info={yue2ArrangementInfo}
+          disabled={fit === "written" ? ["rearranged"] : undefined}
+        />
       )}
+      <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />
       {busy ? (
         <div className="flex items-center gap-2 rounded-lg bg-background-glass-thin px-3 py-2 text-xs text-foreground-secondary">
           <Loader2 size={14} className="animate-spin" />

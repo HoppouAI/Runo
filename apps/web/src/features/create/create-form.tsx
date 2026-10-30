@@ -89,7 +89,7 @@ export function CreateForm() {
       seed: s.seed,
       maxMode: s.maxMode,
       guidance: s.audio ? null : s.guidance,
-      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, arrange: s.yue2Arrange },
+      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, arrange: s.yue2Arrange, lyricFit: s.yue2Fit },
       cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
       audio: s.audio
         ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: s.audio.mode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }

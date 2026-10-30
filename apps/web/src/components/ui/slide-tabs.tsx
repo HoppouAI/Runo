@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-type Option<T extends string> = { value: T; label: ReactNode };
+type Option<T extends string> = { value: T; label: ReactNode; disabled?: boolean };
 
 type Props<T extends string> = {
   value: T;
@@ -34,6 +34,7 @@ export function SlideTabs<T extends string>({ value, options, onChange, ariaLabe
     if (!step) return;
     e.preventDefault();
     const next = options[(index + step + options.length) % options.length]!;
+    if (next.disabled) return;
     onChange(next.value);
     e.currentTarget.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
   };
@@ -57,8 +58,9 @@ export function SlideTabs<T extends string>({ value, options, onChange, ariaLabe
             data-value={o.value}
             aria-checked={on}
             tabIndex={on ? 0 : -1}
+            disabled={o.disabled}
             onClick={() => onChange(o.value)}
-            className={cn("h-8 min-w-0 flex-auto truncate rounded-lg px-2 text-xs font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-border-focus", on ? "text-foreground-primary" : "text-foreground-tertiary hover:text-foreground-primary")}
+            className={cn("h-8 min-w-0 flex-auto truncate rounded-lg px-2 text-xs font-medium whitespace-nowrap outline-none transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-border-focus disabled:pointer-events-none disabled:opacity-40", on ? "text-foreground-primary" : "text-foreground-tertiary hover:text-foreground-primary")}
           >
             {o.label}
           </button>
