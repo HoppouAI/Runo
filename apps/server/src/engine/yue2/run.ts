@@ -123,7 +123,8 @@ async function arrangeCover(deps: PipelineDeps, jobId: string, request: Yue2Requ
   try {
     const arranged = planCover(request.abc ?? "", request.lyrics ?? "", (await client.resultPlan(id)).plan.abc);
     if (!arranged || checkAbc(arranged.abc).issues.length > 0) return request;
-    return { ...request, abc: arranged.abc, lyrics: fit ? arranged.lyrics : request.lyrics };
+    const tempo = styleTempo(request.style ?? "");
+    return { ...request, abc: tempo ? setTempo(arranged.abc, tempo) : arranged.abc, lyrics: fit ? arranged.lyrics : request.lyrics };
   } catch {
     return request;
   }

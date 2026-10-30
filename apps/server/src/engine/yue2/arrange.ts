@@ -13,6 +13,7 @@ const accOut: Record<number, string> = { 2: "^^", 1: "^", 0: "=", [-1]: "_", [-2
 const sharpNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const flatNames = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const vocalKinds = ["verse", "chorus", "pre-chorus", "prechorus", "bridge", "hook", "refrain"];
+const repeatKinds = ["chorus", "hook", "refrain"];
 const labelNames: Record<string, string> = { intro: "Intro", verse: "Verse", chorus: "Chorus", bridge: "Bridge", interlude: "Interlude", outro: "Outro", "pre-chorus": "Pre-Chorus" };
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -325,7 +326,7 @@ export function planCover(srcAbc: string, fitted: string, planAbc: string) {
     const pick = byKind.get(k) ?? [];
     const j = seen.get(k) ?? 0;
     if (vocalKinds.includes(k)) {
-      if (pick.length === 0) continue;
+      if (pick.length === 0 || (j >= pick.length && !repeatKinds.includes(k))) continue;
       seen.set(k, j + 1);
       const i = pick[Math.min(j, pick.length - 1)]!;
       const s = src.sections[i]!;
