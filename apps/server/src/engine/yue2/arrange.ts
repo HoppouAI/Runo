@@ -1,3 +1,5 @@
+import { bpmLimits } from "@runo/shared";
+
 type Bar = [meter: string, text: string];
 type Section = { label: string; Vocal: Bar[]; Ins: Bar[] };
 type Key = { tonic: string; minor: boolean; fifths: number };
@@ -75,6 +77,12 @@ export function fitLyrics(abc: string, lyrics: string) {
   if (out.length === 0) return lyrics;
   if (sung.length > 0) out[out.length - 1] += `\n${sung.flat().join("\n")}`;
   return out.join("\n\n");
+}
+
+export function styleTempo(style: string) {
+  const m = /\b(\d{2,3})\s*bpm\b/i.exec(style);
+  const bpm = m ? Number(m[1]) : 0;
+  return bpm >= bpmLimits.min && bpm <= bpmLimits.max ? bpm : null;
 }
 
 export function setTempo(abc: string, bpm: number) {

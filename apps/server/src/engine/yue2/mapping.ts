@@ -71,7 +71,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     caption: style,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: { score_origin: supplied ? "supplied" : cover ? "transcribed" : cot === "off" ? "none" : "planned", ...(req.yue2.revisionId ? { revision_id: req.yue2.revisionId } : {}) },
+    extras: { score_origin: supplied ? "supplied" : cover ? "transcribed" : cot === "off" ? "none" : "planned", ...(req.yue2.revisionId ? { revision_id: req.yue2.revisionId } : {}), ...(cover && !supplied ? { cover_arrangement: req.yue2.arrange } : {}) },
   };
 }
 

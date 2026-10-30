@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, PenLine, RotateCcw, ScrollText, X } from "lucide-react";
-import { yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
+import { yue2ArrangementInfo, yue2ScoreModeInfo, type Yue2Arrangement, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
@@ -11,6 +11,7 @@ import { ScoreEditor, ScoreSummary } from "./score-editor";
 import { midiUrl, scoreKeys, useSourceScore, useTaskRunner, useTranscribe } from "./use-score";
 
 const modeTabs = (Object.keys(yue2ScoreModeInfo) as Yue2ScoreMode[]).map((value) => ({ value, label: yue2ScoreModeInfo[value].label }));
+const arrangeTabs = (Object.keys(yue2ArrangementInfo) as Yue2Arrangement[]).map((value) => ({ value, label: yue2ArrangementInfo[value].label }));
 
 function saveUrl(url: string) {
   const a = document.createElement("a");
@@ -21,6 +22,7 @@ function saveUrl(url: string) {
 
 export function CoverScore({ songId, title }: { songId: string; title: string }) {
   const mode = useCreateStore((s) => s.yue2Cover);
+  const arrange = useCreateStore((s) => s.yue2Arrange);
   const edited = useCreateStore((s) => s.yue2Abc);
   const set = useCreateStore((s) => s.set);
   const client = useQueryClient();
@@ -58,9 +60,16 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
         </span>
         <SegmentedTabs ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} tabs={modeTabs} className="ml-auto w-full sm:w-80" />
       </div>
-      <p className="text-xs text-foreground-tertiary">
-        {yue2ScoreModeInfo[mode].body}. {changed ? "" : "On Create, YuE2 rearranges it for your style, picking its own tempo, key and section lengths, and fits your lyrics to each section."}
-      </p>
+      <p className="text-xs text-foreground-tertiary">{yue2ScoreModeInfo[mode].body}.</p>
+      {!changed && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm">Arrangement</span>
+            <SegmentedTabs ariaLabel="How YuE2 arranges the cover" value={arrange} onChange={(next) => set({ yue2Arrange: next })} tabs={arrangeTabs} className="ml-auto w-full sm:w-80" />
+          </div>
+          <p className="text-xs text-foreground-tertiary">{yue2ArrangementInfo[arrange].body}.</p>
+        </>
+      )}
       {busy ? (
         <div className="flex items-center gap-2 rounded-lg bg-background-glass-thin px-3 py-2 text-xs text-foreground-secondary">
           <Loader2 size={14} className="animate-spin" />
@@ -106,7 +115,7 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
           extraDownloads={source.data?.hasMidi ? [{ label: "MIDI timed to the source", onClick: () => saveUrl(midiUrl(songId, mode)) }] : []}
         />
       )}
-      {changed && <p className="text-xs text-foreground-tertiary">YuE2 sings your edited score as written instead of rearranging the transcription.</p>}
+      {changed && <p className="text-xs text-foreground-tertiary">YuE2 sings your edited score as written, with its own sections, tempo and key.</p>}
     </div>
   );
 }
