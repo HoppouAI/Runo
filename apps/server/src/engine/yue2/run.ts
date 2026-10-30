@@ -7,7 +7,7 @@ import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import type { Yue2Progress, Yue2Tracks } from "./client";
 import { transcribeSong } from "./abc";
-import { fitLyrics, planCover, sungLines } from "./arrange";
+import { fitLyrics, planCover, setTempo, styleTempo, sungLines } from "./arrange";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
 import { titleFrom, type PlanExtras } from "../plan";
@@ -65,13 +65,14 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
-  const arrange = cover && !!source && !request.abc;
+  const arrange = cover && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   if (cover && source && !request.abc) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
     const mode = request.cot === "full" ? "full" : "melody";
     const transcription = await transcribeSong(client, source.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
-    request.abc = transcription.abc;
+    const tempo = arrange ? null : styleTempo(request.style ?? "");
+    request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
   } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
   const sung = cover && !!request.abc && sungLines(request.lyrics ?? "");
   if (sung) request.lyrics = fitLyrics(request.abc ?? "", request.lyrics ?? "");
