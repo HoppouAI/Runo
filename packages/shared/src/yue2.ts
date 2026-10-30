@@ -91,8 +91,8 @@ export const Yue2Arrangement = z.enum(["original", "rearranged"]);
 export type Yue2Arrangement = z.infer<typeof Yue2Arrangement>;
 
 export const yue2ArrangementInfo: Record<Yue2Arrangement, { label: string; body: string }> = {
-  original: { label: "Original", body: "On Create, YuE2 keeps the source's sections, tempo and key and fits your lyrics to each section, so your lines come in where the original vocals do. Put a tempo like 140 BPM in your style to change the speed" },
-  rearranged: { label: "Rearranged", body: "On Create, YuE2 rearranges it for your style first, picking its own tempo, key and section lengths. Takes about half a minute longer and can move or repeat sections" },
+  original: { label: "Keep arrangement", body: "Keeps the source's sections, tempo and key, so your lyrics come in where the original vocals do. Put a tempo like 140 BPM in your style to change the speed" },
+  rearranged: { label: "Rearrange for style", body: "YuE2 rearranges the song for your style first, picking its own tempo, key and section lengths. Takes about half a minute longer and can move or repeat sections" },
 };
 
 export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "none"]);

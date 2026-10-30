@@ -73,7 +73,7 @@ const hint: Record<Mode, string> = {
 };
 
 const yue2Hint: Record<Mode, string> = {
-  cover: "YuE2 writes down the melody, then sings it again with your lyrics and style. The original recording, voice and mix are not reused, so Audio Influence does not apply.",
+  cover: "",
   "cover-v2": "YuE2 cannot do Cover V2, pick an ACE-Step model or use Cover.",
   "cover-v3": "YuE2 cannot do Cover V3, pick an ACE-Step model or use Cover.",
   remix: "YuE2 cannot do Composer Remix, pick an ACE-Step model or use Cover.",
