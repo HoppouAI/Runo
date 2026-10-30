@@ -10,6 +10,7 @@ import { useSongMenu } from "@/features/songs/song-menu";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
 import { ProgressBar } from "./progress-bar";
+import { streamText, useSongStream } from "./stream-store";
 import { useIsNarrow } from "@/lib/use-mobile";
 
 const dotsButton = (disabled: boolean) => (
@@ -38,6 +39,7 @@ export function PlayerBar() {
   const muted = usePlayer((s) => s.muted);
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
+  const live = usePlayer((s) => s.stream);
   const { toggle, next, prev, seek, setVolume, toggleMute, toggleShuffle, cycleRepeat } = usePlayer.getState();
   const patch = usePatchSong();
   const queueOpen = useUi((s) => s.queueOpen);
@@ -47,6 +49,9 @@ export function PlayerBar() {
   const toggleDetails = useUi((s) => s.toggleDetails);
 
   const ready = !!song && song.status === "done";
+  const songStream = useSongStream(song);
+  const playable = ready || !!songStream || !!live;
+  const subtitle = ready ? formatDuration(song.duration) : songStream ? streamText(songStream, live?.waiting) : "Generating...";
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
@@ -69,7 +74,7 @@ export function PlayerBar() {
                 <Link to={`/song/${song.id}`} className="truncate text-sm leading-5 font-medium hover:underline">
                   {song.title}
                 </Link>
-                <span className="truncate text-xs leading-4 font-medium text-foreground-tertiary">{ready ? formatDuration(song.duration) : "Generating..."}</span>
+                <span className="truncate text-xs leading-4 font-medium text-foreground-tertiary">{subtitle}</span>
               </div>
             </>
           ) : (
@@ -85,7 +90,7 @@ export function PlayerBar() {
             <Button variant="inherit" size="icon-xs" aria-label="Previous song" onClick={prev} disabled={!song}>
               <SkipBack size={18} strokeWidth={0} fill="currentColor" />
             </Button>
-            <Button variant="inherit" size="icon-xs" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!ready}>
+            <Button variant="inherit" size="icon-xs" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!playable}>
               {playing ? <Pause size={20} strokeWidth={0} fill="currentColor" /> : <Play size={20} strokeWidth={0} fill="currentColor" className="ml-0.5" />}
             </Button>
             <Button variant="inherit" size="icon-xs" aria-label="Next song" onClick={next} disabled={!song}>
@@ -95,7 +100,7 @@ export function PlayerBar() {
               <RepeatIcon size={16} strokeWidth={1.75} />
             </Button>
           </div>
-          <ProgressBar position={position} duration={duration || song?.duration || 0} onSeek={seek} disabled={!ready} className="w-full" />
+          <ProgressBar position={position} duration={duration || song?.duration || 0} onSeek={seek} disabled={!playable} live={live?.live} buffered={live?.buffered} className="w-full" />
         </div>
 
         <div className="ml-auto flex min-w-48 flex-1 shrink-0 items-center justify-end gap-2">

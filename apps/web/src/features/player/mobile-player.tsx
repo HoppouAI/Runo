@@ -13,6 +13,7 @@ import { usePlayer } from "./player-store";
 import { ProgressBar } from "./progress-bar";
 import { QueueList } from "./queue-panel";
 import { Details } from "./details-panel";
+import { streamText, useSongStream } from "./stream-store";
 
 export function Sheet({ title, onClose, actions, children, className }: { title: ReactNode; onClose: () => void; actions?: ReactNode; children: ReactNode; className?: string }) {
   useEffect(() => {
@@ -65,7 +66,10 @@ function NowPlaying({ song }: { song: Song }) {
   const { toggle, next, prev, seek, toggleShuffle, cycleRepeat } = usePlayer.getState();
   const setSheet = useUi((s) => s.setMobileSheet);
   const patch = usePatchSong();
+  const live = usePlayer((s) => s.stream);
+  const songStream = useSongStream(song);
   const ready = song.status === "done";
+  const playable = ready || !!songStream || !!live;
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
 
   return (
@@ -78,7 +82,7 @@ function NowPlaying({ song }: { song: Song }) {
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="truncate text-xl font-medium">{song.title}</p>
-            <p className="line-clamp-2 text-sm text-foreground-tertiary">{song.caption || (ready ? formatDuration(song.duration) : "Generating...")}</p>
+            <p className="line-clamp-2 text-sm text-foreground-tertiary">{song.caption || (ready ? formatDuration(song.duration) : songStream ? streamText(songStream, live?.waiting) : "Generating...")}</p>
           </div>
           <Button variant="tertiary" size="icon-sm" aria-label="Like" onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
             <ThumbsUp size={20} strokeWidth={1.75} fill={song.liked ? "currentColor" : "none"} />
@@ -87,7 +91,7 @@ function NowPlaying({ song }: { song: Song }) {
             <ThumbsDown size={20} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
           </Button>
         </div>
-        <ProgressBar position={position} duration={duration || song.duration || 0} onSeek={seek} disabled={!ready} />
+        <ProgressBar position={position} duration={duration || song.duration || 0} onSeek={seek} disabled={!playable} live={live?.live} buffered={live?.buffered} />
         <div className="flex items-center justify-between">
           <Button variant="inherit" size="icon-sm" aria-label="Toggle shuffle" onClick={toggleShuffle} className={cn(shuffle ? "text-accent-brand" : "text-foreground-secondary")}>
             <Shuffle size={20} strokeWidth={1.75} />
@@ -95,7 +99,7 @@ function NowPlaying({ song }: { song: Song }) {
           <Button variant="inherit" size="icon-sm" aria-label="Previous song" onClick={prev}>
             <SkipBack size={28} strokeWidth={0} fill="currentColor" />
           </Button>
-          <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!ready} className="flex size-16 items-center justify-center rounded-full bg-foreground-primary text-background-primary disabled:opacity-40">
+          <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!playable} className="flex size-16 items-center justify-center rounded-full bg-foreground-primary text-background-primary disabled:opacity-40">
             {playing ? <Pause size={28} strokeWidth={0} fill="currentColor" /> : <Play size={28} strokeWidth={0} fill="currentColor" className="ml-1" />}
           </button>
           <Button variant="inherit" size="icon-sm" aria-label="Next song" onClick={next}>
@@ -176,9 +180,12 @@ export function MiniPlayer() {
   const toggle = usePlayer((s) => s.toggle);
   const next = usePlayer((s) => s.next);
   const setSheet = useUi((s) => s.setMobileSheet);
+  const live = usePlayer((s) => s.stream);
+  const songStream = useSongStream(song);
   if (!song) return null;
   const ready = song.status === "done";
-  const total = duration || song.duration || 0;
+  const playable = ready || !!songStream || !!live;
+  const total = live?.live ? live.buffered : duration || song.duration || 0;
   const fraction = total > 0 ? Math.min(1, position / total) : 0;
   return (
     <div className="relative mx-2 mb-1 shrink-0 overflow-hidden rounded-xl bg-background-tertiary shadow-lg">
@@ -188,10 +195,10 @@ export function MiniPlayer() {
           <img src={songArtUrl(song.artSeed)} alt="" className="size-10 shrink-0 rounded-md object-cover" />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium">{song.title}</span>
-            <span className="truncate text-xs text-foreground-tertiary">{ready ? formatDuration(song.duration) : "Generating..."}</span>
+            <span className="truncate text-xs text-foreground-tertiary">{ready ? formatDuration(song.duration) : songStream ? streamText(songStream, live?.waiting) : "Generating..."}</span>
           </span>
         </button>
-        <Button variant="inherit" size="icon-sm" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!ready}>
+        <Button variant="inherit" size="icon-sm" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!playable}>
           {playing ? <Pause size={22} strokeWidth={0} fill="currentColor" /> : <Play size={22} strokeWidth={0} fill="currentColor" className="ml-0.5" />}
         </Button>
         <Button variant="inherit" size="icon-sm" aria-label="Next song" onClick={next}>

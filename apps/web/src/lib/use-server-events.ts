@@ -3,8 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toaster";
 import { engineKeys } from "@/features/engine/use-engine";
 import { useProgress } from "@/features/engine/progress-store";
+import { useStreams } from "@/features/player/stream-store";
 import { api } from "@/lib/api";
-import type { Progress, QueueSnapshot, ServerEvent } from "@runo/shared";
+import type { Progress, QueueSnapshot, ServerEvent, SongStream } from "@runo/shared";
 
 type Handler = (event: ServerEvent) => void;
 const handlers = new Set<Handler>();
@@ -47,13 +48,16 @@ export function useServerEvents() {
           refreshAll();
         }
         void api
-          .get<{ progress: Progress[]; queue: QueueSnapshot }>("/jobs")
-          .then((data) => useProgress.getState().seed(data.progress, data.queue))
+          .get<{ progress: Progress[]; queue: QueueSnapshot; streams?: SongStream[] }>("/jobs")
+          .then((data) => {
+            useProgress.getState().seed(data.progress, data.queue);
+            useStreams.getState().seed(data.streams ?? []);
+          })
           .catch(() => undefined);
       };
       source.onmessage = () => undefined;
       for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));
-      for (const type of ["song", "songRemoved", "job", "engine", "download", "log", "progress", "queue", "toast", "maintenance"]) {
+      for (const type of ["song", "songRemoved", "songStream", "job", "engine", "download", "log", "progress", "queue", "toast", "maintenance"]) {
         source.addEventListener(type, (raw) => {
           lastSeen = Date.now();
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
@@ -77,6 +81,8 @@ export function useServerEvents() {
       if (event.type === "toast") toast[event.level](event.message, { title: event.title });
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
     if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
+      if (event.type === "songStream") useStreams.getState().set(event.stream);
+      if (event.type === "songRemoved") useStreams.getState().remove(event.id);
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);
       if (event.type === "queue") useProgress.getState().setQueue(event.queue);
       if (event.type === "maintenance") void client.invalidateQueries({ queryKey: ["settings"] });
