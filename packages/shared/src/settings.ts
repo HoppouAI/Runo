@@ -11,7 +11,6 @@ export const Yue2Settings = z.object({
   cot: Yue2Cot.default("full"),
   steps: z.number().int().min(4).max(64).default(16),
   kvQ8: z.boolean().default(false),
-  stream: z.boolean().default(false),
 });
 export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
@@ -210,7 +209,6 @@ export const SettingsPatch = z.object({
       cot: Yue2Cot,
       steps: z.number().int().min(4).max(64),
       kvQ8: z.boolean(),
-      stream: z.boolean(),
     })
     .partial(),
 }).partial();

@@ -4,7 +4,7 @@ import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
 import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
-import { SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import { SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 
 const solverOptions: { value: Solver; label: string; description: string }[] = [
@@ -162,13 +162,6 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Render quality" body="Default flow matching steps for the final audio. Render Quality on the Create page can still pick the other one per song.">
           <Select ariaLabel="YuE2 render quality" value={yue2StepsValue} onChange={(v) => update({ yue2: { ...yue2, steps: Number(v) } })} options={yue2StepOptions} />
         </SettingsRow>
-        <ToggleRow
-          title="Stream while generating"
-          body="Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done."
-          label="Stream YuE2 songs while generating"
-          checked={yue2.stream}
-          onChange={(stream) => update({ yue2: { ...yue2, stream } })}
-        />
       </SettingsSection>
 
       <ResetButton
