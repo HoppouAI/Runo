@@ -13,7 +13,7 @@ import { usePlayer } from "./player-store";
 import { ProgressBar } from "./progress-bar";
 import { QueueList } from "./queue-panel";
 import { Details } from "./details-panel";
-import { streamText, useSongStream } from "./stream-store";
+import { pendingText, useSongStream } from "./stream-store";
 
 export function Sheet({ title, onClose, actions, children, className }: { title: ReactNode; onClose: () => void; actions?: ReactNode; children: ReactNode; className?: string }) {
   useEffect(() => {
@@ -82,7 +82,7 @@ function NowPlaying({ song }: { song: Song }) {
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="truncate text-xl font-medium">{song.title}</p>
-            <p className="line-clamp-2 text-sm text-foreground-tertiary">{song.caption || (ready ? formatDuration(song.duration) : songStream ? streamText(songStream, live?.waiting) : "Generating...")}</p>
+            <p className="line-clamp-2 text-sm text-foreground-tertiary">{song.caption || (ready ? formatDuration(song.duration) : pendingText(song, songStream, live?.waiting))}</p>
           </div>
           <Button variant="tertiary" size="icon-sm" aria-label="Like" onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
             <ThumbsUp size={20} strokeWidth={1.75} fill={song.liked ? "currentColor" : "none"} />
@@ -195,7 +195,7 @@ export function MiniPlayer() {
           <img src={songArtUrl(song.artSeed)} alt="" className="size-10 shrink-0 rounded-md object-cover" />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium">{song.title}</span>
-            <span className="truncate text-xs text-foreground-tertiary">{ready ? formatDuration(song.duration) : songStream ? streamText(songStream, live?.waiting) : "Generating..."}</span>
+            <span className="truncate text-xs text-foreground-tertiary">{ready ? formatDuration(song.duration) : pendingText(song, songStream, live?.waiting)}</span>
           </span>
         </button>
         <Button variant="inherit" size="icon-sm" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={!playable}>

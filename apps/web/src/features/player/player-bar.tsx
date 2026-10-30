@@ -10,7 +10,7 @@ import { useSongMenu } from "@/features/songs/song-menu";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
 import { ProgressBar } from "./progress-bar";
-import { streamText, useSongStream } from "./stream-store";
+import { pendingText, useSongStream } from "./stream-store";
 import { useIsNarrow } from "@/lib/use-mobile";
 
 const dotsButton = (disabled: boolean) => (
@@ -51,7 +51,7 @@ export function PlayerBar() {
   const ready = !!song && song.status === "done";
   const songStream = useSongStream(song);
   const playable = ready || !!songStream || !!live;
-  const subtitle = ready ? formatDuration(song.duration) : songStream ? streamText(songStream, live?.waiting) : "Generating...";
+  const subtitle = !song ? "" : ready ? formatDuration(song.duration) : pendingText(song, songStream, live?.waiting);
   const RepeatIcon = repeat === "one" ? Repeat1 : Repeat;
   const VolumeIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
