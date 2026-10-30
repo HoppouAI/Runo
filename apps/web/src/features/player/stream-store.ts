@@ -36,3 +36,10 @@ export function streamText(stream: SongStream, waiting = false) {
   if (waiting) return "Waiting for the next part";
   return `Streaming, ${formatDuration(stream.seconds)} ready`;
 }
+
+export function pendingText(song: Pick<Song, "status">, stream: SongStream | null, waiting = false) {
+  if (stream) return streamText(stream, waiting);
+  if (song.status === "failed") return "Failed";
+  if (song.status === "cancelled") return "Cancelled";
+  return "Generating...";
+}
