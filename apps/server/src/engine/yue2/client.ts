@@ -88,13 +88,19 @@ export class Yue2Client {
       }
       const job = await this.status(id, opts.signal);
       if (job.status !== "running") return { status: job.status, error: job.error };
-      const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}`;
+      const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}:${job.stream?.chunks ?? 0}`;
       if (key !== last) {
         last = key;
         opts.onProgress?.(job.progress, job);
       }
       await new Promise((r) => setTimeout(r, interval));
     }
+  }
+
+  async chunk(id: string, index: number) {
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&chunk=${index}`);
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return Buffer.from(await res.arrayBuffer());
   }
 
   async resultRaw(id: string): Promise<{ body: Buffer; contentType: string }> {

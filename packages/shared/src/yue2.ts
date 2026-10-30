@@ -40,6 +40,7 @@ export const Yue2Request = z.object({
   model: z.string().default(""),
   abc_sampling: Yue2Sampling.optional(),
   semantic_sampling: Yue2Sampling.optional(),
+  stream: z.boolean().optional(),
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
@@ -150,6 +151,7 @@ export const Yue2JobStatus = z.object({
   stages: z.array(z.object({ stage: z.string(), done: z.number().default(0), unit: z.string().default(""), seconds: z.number().default(0), rate: z.number().default(0) })).default([]),
   abc: z.string().default(""),
   error: z.string().default(""),
+  stream: z.object({ chunks: z.number().default(0), seconds: z.number().default(0) }).optional(),
 });
 export type Yue2JobStatus = z.infer<typeof Yue2JobStatus>;
 

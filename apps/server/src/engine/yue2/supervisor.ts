@@ -4,10 +4,12 @@ import type { EventBus } from "../../events";
 import type { SettingsRepo } from "../../db/repos/settings";
 import { yue2Binary, yue2Installed, yue2Ready } from "../../setup/yue2-manifest";
 import { EngineProcess, type LogRing } from "../process";
+import { StreamCache } from "./streams";
 import { Yue2Client } from "./client";
 
 export class Yue2Supervisor extends EngineProcess<Yue2Status> {
   readonly client: Yue2Client;
+  readonly streams = new StreamCache();
   private device = "";
   private loaded: Yue2Status["loaded"] = { lm: "", vae: false, transcriber: false };
 
