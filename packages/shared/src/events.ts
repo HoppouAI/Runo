@@ -46,9 +46,13 @@ export type QueueLane = z.infer<typeof QueueLane>;
 export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }), offload: QueueLane.default({ running: null, waiting: [] }) });
 export type QueueSnapshot = z.infer<typeof QueueSnapshot>;
 
+export const SongStream = z.object({ songId: z.string(), chunks: z.number(), seconds: z.number(), final: z.boolean() });
+export type SongStream = z.infer<typeof SongStream>;
+
 export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("song"), song: Song }),
   z.object({ type: z.literal("songRemoved"), id: z.string() }),
+  z.object({ type: z.literal("songStream"), stream: SongStream }),
   z.object({ type: z.literal("job"), job: Job }),
   z.object({ type: z.literal("engine"), status: EngineStatus }),
   z.object({ type: z.literal("yue2"), status: Yue2Status }),

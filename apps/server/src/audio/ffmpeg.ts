@@ -30,10 +30,10 @@ function run(args: string[], input?: Buffer): Promise<Buffer> {
   });
 }
 
-async function runToPath(args: string[]): Promise<Buffer> {
+async function runToPath(args: string[], input?: Buffer): Promise<Buffer> {
   const dest = resolve(paths.tmp, `ffmpeg-${Date.now()}-${Math.floor(Math.random() * 1e9)}.tmp`);
   try {
-    await run([...args, dest]);
+    await run([...args, dest], input);
     return await readFile(dest);
   } finally {
     await rm(dest, { force: true });
@@ -92,6 +92,10 @@ export function layerOverWav48k(base: string, layer: Buffer, gain = 0.7) {
 
 export function writeFlac(wav: Buffer, dest: string) {
   return run(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", dest], wav);
+}
+
+export function toFlac(wav: Buffer) {
+  return runToPath(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", "-f", "flac"], wav);
 }
 
 export function toWavFile(input: string, dest: string) {

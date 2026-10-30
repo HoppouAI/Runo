@@ -97,6 +97,17 @@ export function mediaRoutes(ctx: AppContext) {
     return streamMp3(songMp3Path(id), song.title, c.req.header("range"), c.req.query("download") !== undefined);
   });
 
+  app.get("/stream/:id/:chunk", (c) => {
+    const id = c.req.param("id");
+    const index = Number(c.req.param("chunk").replace(/\.flac$/, ""));
+    const chunk = ctx.songs.get(id) && Number.isInteger(index) ? ctx.yue2.streams.chunk(id, index) : null;
+    if (!chunk) return notFound("stream");
+    return new Response(new Uint8Array(chunk), {
+      status: 200,
+      headers: { "content-type": "audio/flac", "content-length": String(chunk.byteLength), "cache-control": "private, max-age=600" },
+    });
+  });
+
   app.get("/share/:file", (c) => {
     const share = ctx.shares.byToken(c.req.param("file").replace(/\.mp3$/, ""));
     const owner = share ? ctx.auth.user(share.userId) : null;

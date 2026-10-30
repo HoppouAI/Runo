@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { abcSeconds, clipSeed, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
-import { toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
+import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
+import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import type { Yue2Progress, Yue2Tracks } from "./client";
@@ -79,7 +80,15 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
     const id = await client.submitSynth({ ...request, seed });
     const guess: Guess = { abc: request.abc ?? "", seconds: cover && source ? source.duration : 0 };
-    const { status, error } = await client.wait(id, { signal, onProgress: (p, job) => applyStage(deps, jobId, p, job, guess, i + 1, songIds.length) });
+    const feed = request.stream ? streamFeed(deps, songId, id) : null;
+    const { status, error } = await client.wait(id, {
+      signal,
+      onProgress: (p, job) => {
+        applyStage(deps, jobId, p, job, guess, i + 1, songIds.length);
+        feed?.pull(job.stream?.chunks ?? 0);
+      },
+    });
+    await feed?.close(status === "done");
     if (status !== "done") {
       await Promise.all(saves);
       throw new Error(status === "cancelled" ? "Cancelled" : error || "YuE2 could not render the song, check its log");
@@ -93,6 +102,43 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   if (saved.length === 0) return;
   deps.progress.phase(jobId, "save", "Preparing the songs for remixing");
   await encodeAceLatent(deps, saved, signal);
+}
+
+function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
+  const { streams, client } = deps.yue2;
+  streams.start(songId, currentUserId());
+  let fetched = 0;
+  let seconds = 0;
+  let chain = Promise.resolve();
+  const pull = (chunks: number) => {
+    chain = chain
+      .then(async () => {
+        while (fetched < chunks) {
+          const wav = await client.chunk(engineJob, fetched);
+          const flac = await toFlac(wav);
+          fetched += 1;
+          seconds += wavDuration(wav);
+          const stream = streams.add(songId, flac, Math.round(seconds * 100) / 100);
+          if (stream) deps.events.emit({ type: "songStream", stream });
+        }
+      })
+      .catch(() => undefined);
+  };
+  return {
+    pull,
+    async close(done: boolean) {
+      if (!done) {
+        await chain;
+        streams.drop(songId);
+        return;
+      }
+      const job = await client.status(engineJob).catch(() => null);
+      pull(job?.stream?.chunks ?? 0);
+      await chain;
+      const stream = streams.finish(songId);
+      if (stream) deps.events.emit({ type: "songStream", stream });
+    },
+  };
 }
 
 async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus, extras: PlanExtras): Promise<Saved | null> {
@@ -128,7 +174,8 @@ function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue
   const stage = synthStages[p.stage] ?? synthStages[""];
   if (!stage) return;
   const prefix = clips > 1 ? `Clip ${clip} of ${clips}: ` : "";
-  const detail = `${prefix}${stage.detail(p)}`;
+  const ready = job.stream && job.stream.seconds > 0 ? `, ${formatClock(job.stream.seconds)} ready to play` : "";
+  const detail = `${prefix}${stage.detail(p)}${ready}`;
   let [step, total] = stage.step ? stage.step(p) : [0, 0];
   let approx = false;
   if (p.stage === "semantic") {
