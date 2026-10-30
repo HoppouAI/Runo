@@ -66,7 +66,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await claimYue2(deps);
   const client = deps.yue2.client;
   const fit = plan.extras?.lyric_fit !== "written";
-  const arrange = cover && fit && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
+  const arrange = cover && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   if (cover && source && !request.abc) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
@@ -75,8 +75,8 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     const tempo = arrange ? null : styleTempo(request.style ?? "");
     request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
   } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
-  const sung = cover && fit && !!request.abc && sungLines(request.lyrics ?? "");
-  if (sung) request.lyrics = fitLyrics(request.abc ?? "", request.lyrics ?? "");
+  const sung = cover && !!request.abc && sungLines(request.lyrics ?? "");
+  if (sung && fit) request.lyrics = fitLyrics(request.abc ?? "", request.lyrics ?? "");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
@@ -84,7 +84,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     const seed = fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1);
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
-    const clip = arrange && sung ? await arrangeCover(deps, jobId, request, seed, signal) : request;
+    const clip = arrange && sung ? await arrangeCover(deps, jobId, request, seed, signal, fit) : request;
     if (clip !== request) deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Composing");
     const id = await client.submitSynth({ ...clip, seed });
     const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
@@ -112,7 +112,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
-async function arrangeCover(deps: PipelineDeps, jobId: string, request: Yue2RequestInput, seed: number, signal: AbortSignal): Promise<Yue2RequestInput> {
+async function arrangeCover(deps: PipelineDeps, jobId: string, request: Yue2RequestInput, seed: number, signal: AbortSignal, fit: boolean): Promise<Yue2RequestInput> {
   const client = deps.yue2.client;
   const detail = "Arranging the cover for your style";
   deps.progress.phase(jobId, "compose", detail);
@@ -123,7 +123,7 @@ async function arrangeCover(deps: PipelineDeps, jobId: string, request: Yue2Requ
   try {
     const arranged = planCover(request.abc ?? "", request.lyrics ?? "", (await client.resultPlan(id)).plan.abc);
     if (!arranged || checkAbc(arranged.abc).issues.length > 0) return request;
-    return { ...request, abc: arranged.abc, lyrics: arranged.lyrics };
+    return { ...request, abc: arranged.abc, lyrics: fit ? arranged.lyrics : request.lyrics };
   } catch {
     return request;
   }
