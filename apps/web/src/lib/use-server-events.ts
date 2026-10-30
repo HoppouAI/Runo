@@ -5,11 +5,12 @@ import { engineKeys } from "@/features/engine/use-engine";
 import { useProgress } from "@/features/engine/progress-store";
 import { useStreams } from "@/features/player/stream-store";
 import { api } from "@/lib/api";
-import type { Progress, QueueSnapshot, ServerEvent, SongStream } from "@runo/shared";
+import { ServerEvent, type Progress, type QueueSnapshot, type SongStream } from "@runo/shared";
 
 type Handler = (event: ServerEvent) => void;
 const handlers = new Set<Handler>();
 const staleAfterMs = 12000;
+const eventTypes = ServerEvent.options.map((o) => o.shape.type.value);
 
 export function onServerEvent(handler: Handler) {
   handlers.add(handler);
@@ -57,7 +58,7 @@ export function useServerEvents() {
       };
       source.onmessage = () => undefined;
       for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));
-      for (const type of ["song", "songRemoved", "songStream", "job", "engine", "download", "log", "progress", "queue", "toast", "maintenance"]) {
+      for (const type of eventTypes) {
         source.addEventListener(type, (raw) => {
           lastSeen = Date.now();
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
@@ -80,7 +81,7 @@ export function useServerEvents() {
     const dispatch = (event: ServerEvent) => {
       if (event.type === "toast") toast[event.level](event.message, { title: event.title });
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
-    if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
+      if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
       if (event.type === "songStream") useStreams.getState().set(event.stream);
       if (event.type === "songRemoved") useStreams.getState().remove(event.id);
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);
