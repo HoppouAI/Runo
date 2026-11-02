@@ -6,7 +6,7 @@ The flake ships a service module that runs Runo headless as a systemd service, w
 
 ```nix
 {
-  inputs.runo.url = "github:HoppouAI/OpenSuno";
+  inputs.runo.url = "github:HoppouAI/Runo";
 
   outputs = { self, nixpkgs, runo, ... }: {
     nixosConfigurations.mybox = nixpkgs.lib.nixosSystem {
