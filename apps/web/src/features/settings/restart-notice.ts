@@ -19,7 +19,7 @@ export function restartNotice(patch: Partial<Settings>, current: Settings): Rest
   if (changed("backend")) {
     return { title: "Restart the engines?", body: `Switching the hardware restarts the music engine and YuE2 if they are running. ${cutOff}`, action: "Change and restart" };
   }
-  if (mode === "local" && (changed("modelMemory") || changed("decodeTile"))) {
+  if (mode === "local" && (changed("modelMemory") || changed("decodeTile") || changed("idleUnload"))) {
     return { title: "Restart the engine?", body: `The engine and YuE2 restart to pick this up if they are running. ${cutOff}`, action: "Change and restart" };
   }
   if (patch.yue2 && patch.yue2.kvQ8 !== current.yue2.kvQ8) {

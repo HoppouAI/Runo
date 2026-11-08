@@ -43,6 +43,10 @@ export const DecodeTile = z.union([z.literal(0), z.literal(1024), z.literal(512)
 export const ModelMemory = z.enum(["unload", "fit", "all"]);
 export type ModelMemory = z.infer<typeof ModelMemory>;
 
+export const idleUnloads = [0, 2, 5, 15, 30] as const;
+export type IdleUnload = (typeof idleUnloads)[number];
+export const IdleUnload = z.union([z.literal(0), z.literal(2), z.literal(5), z.literal(15), z.literal(30)]);
+
 export const EngineMode = z.enum(["local", "remote"]);
 export type EngineMode = z.infer<typeof EngineMode>;
 
@@ -79,6 +83,7 @@ export const Settings = z.object({
   clipsPerCreate: z.number().int().min(1).max(8).default(2),
   mp3Bitrate: z.number().int().min(96).max(320).default(192),
   modelMemory: ModelMemory.default("fit"),
+  idleUnload: IdleUnload.default(0),
   extendSeconds: z.number().int().min(5).max(300).default(60),
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
@@ -146,6 +151,7 @@ export const SettingsPatch = z.object({
   clipsPerCreate: z.number().int().min(1).max(8),
   mp3Bitrate: z.number().int().min(96).max(320),
   modelMemory: ModelMemory,
+  idleUnload: IdleUnload,
   extendSeconds: z.number().int().min(5).max(300),
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),

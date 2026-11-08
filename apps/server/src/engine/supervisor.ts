@@ -30,7 +30,7 @@ const backendAdvice: Record<string, string> = {
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false };
 
 export class EngineSupervisor extends EngineProcess<EngineStatus> {
   readonly client: AceClient;
@@ -222,7 +222,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload") };
       this.featureCache = { key, features };
       return features;
     } catch {
@@ -243,6 +243,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     const args = ["--host", "127.0.0.1", "--port", String(config.enginePort), "--models", config.modelsDir, "--adapters", config.adaptersDir, "--max-batch", "1"];
     if (s.modelMemory === "all") args.push("--keep-loaded");
     else if (s.modelMemory === "fit" && this.features().vramBudget) args.push("--vram-budget", "auto");
+    if (s.idleUnload && s.modelMemory !== "unload" && this.features().idleUnload) args.push("--idle-unload", String(s.idleUnload * 60));
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));
     return args;
