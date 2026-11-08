@@ -11,6 +11,8 @@ const onWindows = process.platform === "win32";
 const asset = onWindows ? "yt-dlp.exe" : process.platform === "darwin" ? "yt-dlp_macos" : "yt-dlp_linux";
 const downloadUrl = `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${asset}`;
 const separator = "\u001f";
+const jsRuntime = ["--js-runtimes", `${process.versions.bun ? "bun" : "node"}:${process.execPath}`];
+const refused = /http error 403|unable to download video data|forbidden/i;
 
 export class YoutubeError extends Error {}
 
@@ -93,7 +95,7 @@ function friendly(message: string) {
   if (/private video/i.test(text)) return "That video is private";
   if (/age/i.test(text) && /restrict/i.test(text)) return "That video is age restricted, which needs a signed in account";
   if (/video unavailable|not available|removed/i.test(text)) return "That video is not available any more";
-  if (/http error 403|unable to download video data|forbidden/i.test(text)) return "YouTube refused to hand the video over this time, wait a minute and try the link again";
+  if (refused.test(text)) return "YouTube refused to hand the video over this time, wait a minute and try the link again";
   if (/unsupported url|is not a valid url/i.test(text)) return "That link is not a video YouTube can give us";
   if (/no such file|not found|is not recognized/i.test(text)) return "The video downloader is missing, try again";
   const last = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? "";
@@ -105,7 +107,7 @@ export async function youtubeInfo(raw: string): Promise<YoutubeInfo> {
   if (!isYoutubeUrl(url)) throw new YoutubeError("That does not look like a YouTube link");
   await ensureYtdlp(() => undefined);
   const template = ["%(id)s", "%(title)s", "%(uploader)s", "%(duration)s", "%(thumbnail)s"].join(separator);
-  const { code, stdout, stderr } = await run(ytdlpPath(), ["--no-playlist", "--no-warnings", "--skip-download", "--print", template, url]);
+  const { code, stdout, stderr } = await run(ytdlpPath(), [...jsRuntime, "--no-playlist", "--no-warnings", "--skip-download", "--print", template, url]);
   if (code !== 0) throw new YoutubeError(friendly(stderr));
   const line = stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).pop() ?? "";
   const [id = "", title = "", uploader = "", duration = "", thumbnail = ""] = line.split(separator);
@@ -117,22 +119,30 @@ export async function downloadAudio(url: string, dir: string, onProgress: (ratio
   const trimmed = url.trim();
   if (!isYoutubeUrl(trimmed)) throw new YoutubeError("That does not look like a YouTube link");
   await ensureYtdlp(onProgress);
-  await rm(dir, { force: true, recursive: true });
-  mkdirSync(dir, { recursive: true });
-  onProgress(0, "Downloading the audio, 0%");
-  let last = 0;
-  const { code, stderr } = await run(
-    ytdlpPath(),
-    ["--no-playlist", "--no-warnings", "--newline", "--progress", "--no-mtime", "--retries", "3", "--concurrent-fragments", "4", "-f", "bestaudio/best", "-o", resolve(dir, "audio.%(ext)s"), trimmed],
-    (line) => {
-      const match = /^\[download\]\s+([\d.]+)%/.exec(line);
-      if (!match) return;
-      const ratio = Math.min(1, Number(match[1]) / 100);
-      if (ratio < 1 && ratio - last < 0.01) return;
-      last = ratio;
-      onProgress(ratio, `Downloading the audio, ${Math.round(ratio * 100)}%`);
-    },
-  );
+  const attempt = async () => {
+    await rm(dir, { force: true, recursive: true });
+    mkdirSync(dir, { recursive: true });
+    onProgress(0, "Downloading the audio, 0%");
+    let last = 0;
+    return run(
+      ytdlpPath(),
+      [...jsRuntime, "--no-playlist", "--no-warnings", "--newline", "--progress", "--no-mtime", "--retries", "3", "--concurrent-fragments", "4", "-f", "bestaudio/best", "-o", resolve(dir, "audio.%(ext)s"), trimmed],
+      (line) => {
+        const match = /^\[download\]\s+([\d.]+)%/.exec(line);
+        if (!match) return;
+        const ratio = Math.min(1, Number(match[1]) / 100);
+        if (ratio < 1 && ratio - last < 0.01) return;
+        last = ratio;
+        onProgress(ratio, `Downloading the audio, ${Math.round(ratio * 100)}%`);
+      },
+    );
+  };
+  let { code, stderr } = await attempt();
+  if (code !== 0 && refused.test(stderr)) {
+    onProgress(0, "YouTube refused the first try, trying again");
+    await new Promise((r) => setTimeout(r, 3000));
+    ({ code, stderr } = await attempt());
+  }
   if (code !== 0) {
     await rm(dir, { force: true, recursive: true });
     throw new YoutubeError(friendly(stderr));
