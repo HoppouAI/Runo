@@ -7,6 +7,17 @@ import type { EventBus } from "../events";
 
 const maxLogBytes = 5 * 1024 * 1024;
 
+function exited(child: ChildProcess, ms: number) {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+  return new Promise<boolean>((done) => {
+    const timer = setTimeout(() => done(false), ms);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      done(true);
+    });
+  });
+}
+
 export class LogRing {
   private lines: string[] = [];
 
@@ -165,13 +176,11 @@ export abstract class EngineProcess<S> {
     this.stopping = true;
     this.child = null;
     child.kill();
-    await new Promise<void>((done) => {
-      const timer = setTimeout(() => done(), 3000);
-      child.once("exit", () => {
-        clearTimeout(timer);
-        done();
-      });
-    });
+    if (!(await exited(child, 3000))) {
+      this.pushLog(`[Runo] ${this.label} did not stop, killing it so it lets go of the GPU`);
+      child.kill("SIGKILL");
+      await exited(child, 5000);
+    }
     this.afterExit();
     this.refreshInstallState();
   }
