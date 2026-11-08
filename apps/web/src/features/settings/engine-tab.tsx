@@ -1,4 +1,4 @@
-import { fastStudioSteps, ModelMemory, Settings, decodeTiles, type DecodeTile, type EngineMode } from "@runo/shared";
+import { fastStudioSteps, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -49,12 +49,22 @@ const memoryOptions: { value: ModelMemory; label: string; description: string }[
   { value: "all", label: "Keep everything", description: "Fastest, needs a big card, can run out of memory when switching models" },
 ];
 
+const idleOptions: { value: string; label: string; description: string }[] = [
+  { value: "0", label: "Never", description: "Models stay loaded until another one needs the room" },
+  { value: "2", label: "After 2 minutes", description: "Frees the card quickly, the next song after a break loads everything again" },
+  { value: "5", label: "After 5 minutes", description: "Back to back songs stay fast, the card frees up after a short break" },
+  { value: "15", label: "After 15 minutes", description: "Only frees the card when nobody has made anything for a while" },
+  { value: "30", label: "After 30 minutes", description: "Keeps models around through slow stretches" },
+];
+
 const toTile = (v: string): DecodeTile => decodeTiles.find((t) => t === Number(v)) ?? 0;
+const toIdle = (v: string): IdleUnload => idleUnloads.find((t) => t === Number(v)) ?? 0;
 
 export function EngineTab({ settings, update, pending }: TabProps) {
   const engine = useEngineStatus();
   const remote = settings.engineMode === "remote";
   const vramBudget = engine.data?.features?.vramBudget ?? true;
+  const idleUnload = engine.data?.features?.idleUnload ?? true;
   const start = useEngineAction("start");
   const stop = useEngineAction("stop");
   const restart = useEngineAction("restart");
@@ -66,7 +76,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ backend: d.backend, decodeTile: d.decodeTile, modelMemory: d.modelMemory, autoStartEngine: d.autoStartEngine, engineMode: d.engineMode, fastStudio: d.fastStudio, yue2: { ...settings.yue2, kvQ8: d.yue2.kvQ8 } });
+    update({ backend: d.backend, decodeTile: d.decodeTile, modelMemory: d.modelMemory, idleUnload: d.idleUnload, autoStartEngine: d.autoStartEngine, engineMode: d.engineMode, fastStudio: d.fastStudio, yue2: { ...settings.yue2, kvQ8: d.yue2.kvQ8 } });
     toast.success("Reset engine settings");
   };
 
@@ -128,6 +138,11 @@ export function EngineTab({ settings, update, pending }: TabProps) {
             <SettingsRow title="Model memory" tag="Restarts engine" body="What stays in video memory between songs. Keep what fits skips most reloading on a 12 GB card. Pick Unload after each step if you get out of memory errors.">
               <Select ariaLabel="Model memory" value={settings.modelMemory} onChange={(v) => update({ modelMemory: v })} options={vramBudget ? memoryOptions : memoryOptions.map((o) => (o.value === "fit" ? { ...o, description: "Needs a newer engine build, works like Unload after each step until then" } : o))} />
             </SettingsRow>
+            {settings.modelMemory !== "unload" && (
+              <SettingsRow title="Free memory when idle" tag="Restarts engine" body={idleUnload ? "Unloads every model once nobody has made a song for this long, so games and other apps get the card back. The next song loads them again, which adds a few seconds." : "Needs a newer engine build. Until then models stay loaded."}>
+                <Select ariaLabel="Free memory when idle" value={String(settings.idleUnload)} onChange={(v) => update({ idleUnload: toIdle(v) })} options={idleOptions} />
+              </SettingsRow>
+            )}
             <ToggleRow title="Start the engine with Runo" body="Otherwise it starts the first time someone hits Create." label="Auto start engine" checked={settings.autoStartEngine} onChange={(v) => update({ autoStartEngine: v })} />
           </>
         )}
@@ -151,7 +166,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
 
       <EngineLog />
 
-      <ResetButton title="Reset engine settings?" description={`This resets where songs render, the hardware, decode tile, model memory, auto start, ${fastStudioSteps} step Studio and YuE2 compact memory back to defaults.`} onReset={reset} disabled={pending} />
+      <ResetButton title="Reset engine settings?" description={`This resets where songs render, the hardware, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio and YuE2 compact memory back to defaults.`} onReset={reset} disabled={pending} />
     </div>
   );
 }

@@ -31,7 +31,7 @@ export function settingsRoutes(ctx: AppContext) {
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);
     const after = ctx.settings.server();
-    const engineChanged = before.backend !== after.backend || before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile;
+    const engineChanged = before.backend !== after.backend || before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile || before.idleUnload !== after.idleUnload;
     const moved = before.engineMode !== after.engineMode || (after.engineMode === "remote" && before.engineUrl !== after.engineUrl);
     if (moved) void ctx.engine.retarget();
     else if (engineChanged && !ctx.engine.isRemote() && ctx.engine.isReady()) void ctx.engine.restart();
