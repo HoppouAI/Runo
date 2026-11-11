@@ -13,6 +13,9 @@ export const yue2CotInfo: Record<Yue2Cot, { label: string; short: string; body: 
 
 export const yue2Steps = { fast: 16, quality: 32 } as const;
 
+export const Yue2Solver = z.enum(["midpoint", "er_sde"]);
+export type Yue2Solver = z.infer<typeof Yue2Solver>;
+
 export const Yue2Sampling = z
   .object({
     temperature: z.number(),
@@ -34,6 +37,7 @@ export const Yue2Request = z.object({
   abc: z.string().default(""),
   cfg_scale: z.number().nullable().default(null),
   ode_steps: z.number().int().default(0),
+  solver: Yue2Solver.optional(),
   output_format: OutputFormat.default("mp3"),
   mp3_bitrate: z.number().int().default(192),
   stage: z.enum(["plan", "semantic", "audio"]).default("audio"),

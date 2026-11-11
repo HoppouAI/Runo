@@ -45,6 +45,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     cfg_scale: influence > 0.5 ? round4(1 + 0.6 * (influence - 0.5)) : null,
   };
   if (req.yue2.stream) yue2.stream = true;
+  if (settings.yue2.solver !== "midpoint") yue2.solver = settings.yue2.solver;
   if (Math.abs(weird - 0.5) > 0.001) yue2.semantic_sampling = { temperature: round4(0.85 + 0.3 * weird) };
   if (req.seed >= 0) yue2.seed = req.seed;
   else if (settings.advanced.seed >= 0) yue2.seed = settings.advanced.seed;
