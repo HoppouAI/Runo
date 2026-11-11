@@ -4,12 +4,13 @@ import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
-import { Yue2Cot } from "./yue2";
+import { Yue2Cot, Yue2Solver } from "./yue2";
 import { OffloadTasks } from "./offload";
 
 export const Yue2Settings = z.object({
   cot: Yue2Cot.default("full"),
   steps: z.number().int().min(4).max(64).default(16),
+  solver: Yue2Solver.default("midpoint"),
   kvQ8: z.boolean().default(false),
 });
 export type Yue2Settings = z.infer<typeof Yue2Settings>;
@@ -214,6 +215,7 @@ export const SettingsPatch = z.object({
     .object({
       cot: Yue2Cot,
       steps: z.number().int().min(4).max(64),
+      solver: Yue2Solver,
       kvQ8: z.boolean(),
     })
     .partial(),

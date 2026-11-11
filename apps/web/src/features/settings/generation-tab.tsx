@@ -1,4 +1,4 @@
-import { Settings, timestepsPattern, yue2Steps, type DcwMode, type Solver } from "@runo/shared";
+import { Settings, timestepsPattern, yue2Steps, type DcwMode, type Solver, type Yue2Solver } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
@@ -23,6 +23,11 @@ const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
   { value: "pix", label: "Whole signal", description: "One correction over everything, no band split" },
 ];
 
+const yue2SolverOptions: { value: Yue2Solver; label: string; description: string }[] = [
+  { value: "midpoint", label: "Midpoint", description: "Default, deterministic, two passes per step" },
+  { value: "er_sde", label: "ER-SDE", description: "A bit of fresh noise each step, one pass per step so it renders about twice as fast" },
+];
+
 const yue2StepOptions = [
   { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
   { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
@@ -36,7 +41,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps } });
+    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver } });
     toast.success("Reset generation overrides");
   };
 
@@ -162,11 +167,14 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Render quality" body="Default flow matching steps for the final audio. Render Quality on the Create page can still pick the other one per song.">
           <Select ariaLabel="YuE2 render quality" value={yue2StepsValue} onChange={(v) => update({ yue2: { ...yue2, steps: Number(v) } })} options={yue2StepOptions} />
         </SettingsRow>
+        <SettingsRow title="Solver" body="How the final audio steps from noise to sound. ER-SDE needs a YuE2 engine new enough to know it, older ones quietly use Midpoint.">
+          <Select ariaLabel="YuE2 solver" value={yue2.solver} onChange={(solver) => update({ yue2: { ...yue2, solver } })} options={yue2SolverOptions} />
+        </SettingsRow>
       </SettingsSection>
 
       <ResetButton
         title="Reset generation overrides?"
-        description="This puts every override and sampler setting on this page back to Auto for everyone, and YuE2 render quality back to Fast."
+        description="This puts every override and sampler setting on this page back to Auto for everyone, and YuE2 render quality and solver back to Fast and Midpoint."
         onReset={reset}
         disabled={pending}
       />

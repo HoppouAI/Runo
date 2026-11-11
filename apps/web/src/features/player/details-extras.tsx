@@ -92,6 +92,7 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   if (cot) knobs.push({ label: "Planning", value: cot });
   const steps = num("ode_steps");
   if (steps) knobs.push({ label: "Render steps", value: String(steps) });
+  if (request.solver === "er_sde") knobs.push({ label: "Solver", value: "ER-SDE" });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
   return knobs;
 }
