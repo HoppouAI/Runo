@@ -13,6 +13,7 @@ const solverOptions: { value: Solver; label: string; description: string }[] = [
   { value: "dpm3m", label: "DPM++ 3M", description: "Higher order, can be cleaner at low steps" },
   { value: "stork4", label: "STORK 4", description: "Experimental fourth order solver" },
   { value: "er_sde", label: "ER-SDE", description: "A small, scheduled bit of fresh noise each step, can sharpen turbo covers" },
+  { value: "midpoint", label: "Midpoint", description: "Second order and deterministic, two passes per step so it takes about twice as long" },
 ];
 
 const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
