@@ -16,6 +16,7 @@ export type ResearchInput = {
   hints: { title?: string; duration?: number };
   signal?: AbortSignal;
   onStage?: (detail: string) => void;
+  models?: string[];
 };
 
 export type ResearchOutcome = { transcript: TranscribeResult; note: string };
@@ -47,7 +48,7 @@ export async function researchLyrics(input: ResearchInput): Promise<ResearchOutc
     input.onStage?.(`Checking ${sheets.length === 1 ? "the sheet" : `${sheets.length} sheets`} against the recording`);
     const parts = [audioPart, { text: reconcileUser(formatLyrics(best), sheets, { ...input.hints, recognized }) }];
     const { data, model } = await generateJson(
-      { apiKey: input.apiKey, system: reconcileSystem, parts, schema: reconcileSchema, signal: input.signal },
+      { apiKey: input.apiKey, system: reconcileSystem, parts, schema: reconcileSchema, signal: input.signal, models: input.models },
       ReconcileAnswer,
     );
     const merged: TranscribeResult = { ...data, model, source: data.used.trim() };

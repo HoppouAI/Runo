@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { QualityChips } from "@/features/setup/choices";
 import { AgentSection } from "./agent-section";
+import { GeminiModels } from "./gemini-models";
 import { ModelCard } from "./model-card";
 import { OpenAiSection } from "./openai-section";
 import { ResetButton } from "./reset-button";
@@ -77,6 +78,7 @@ export function ConnectionsTab({ settings, update, pending }: TabProps) {
             )}
           </div>
         </SettingsRow>
+        <GeminiModels settings={settings} update={update} />
         <SettingsFooter>
           <span className="min-w-0 flex-1">Recognized songs get their real title when Gemini transcribes them.</span>
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-accent-brand hover:underline">
