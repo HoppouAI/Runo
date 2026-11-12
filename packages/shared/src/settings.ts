@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
 import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
-import { TranscribeProvider } from "./transcribe";
+import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
 import { Yue2Cot, Yue2Solver } from "./yue2";
 import { OffloadTasks } from "./offload";
@@ -97,6 +97,7 @@ export const Settings = z.object({
   maintenance: z.boolean().default(false),
   maintenanceMessage: z.string().max(300).default(""),
   geminiApiKey: z.string().max(200).default(""),
+  geminiTranscribeModels: z.array(z.string().max(80)).default(geminiTranscribeDefaults),
   transcribeProvider: TranscribeProvider.default("auto"),
   captionProvider: CaptionProvider.default("engine"),
   geminiOnlyImports: z.boolean().default(false),
@@ -165,6 +166,7 @@ export const SettingsPatch = z.object({
   maintenance: z.boolean(),
   maintenanceMessage: z.string().max(300),
   geminiApiKey: z.string().max(200),
+  geminiTranscribeModels: z.array(GeminiModelId).min(1).max(geminiTranscribeMax),
   transcribeProvider: TranscribeProvider,
   captionProvider: CaptionProvider,
   geminiOnlyImports: z.boolean(),

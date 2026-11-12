@@ -1,6 +1,6 @@
 import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, geminiOnlyImports, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
+import { AceRequest, captionWriter, geminiOnlyImports, geminiTranscribeModels, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { AceClient } from "./client";
 import type { QueueEta, Workload } from "./queue-eta";
@@ -20,7 +20,6 @@ import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type Transcr
 import { describeAudio } from "../transcribe/caption";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
-import { geminiModels } from "../gemini/client";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
 export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean; normalize?: boolean };
@@ -223,7 +222,8 @@ export class Ingest {
     const research = lyricsSearchReady(settings);
     const audio = await this.mono(item);
     const extra = research ? { schema: researchTranscriptSchema, note: researchNote } : {};
-    const first = await transcribeLyrics({ apiKey, audio, hints, ...extra });
+    const models = geminiTranscribeModels(settings);
+    const first = await transcribeLyrics({ apiKey, audio, hints, models, ...extra });
     if (!research) return first;
     const outcome = await researchLyrics({
       apiKey,
@@ -234,6 +234,7 @@ export class Ingest {
       fileName: hints.title ?? "",
       hints: { title: hints.title, duration: hints.duration },
       onStage: (detail) => this.progress.phase(item.job.id, "analyze", detail),
+      models,
     });
     if (outcome.note) this.events.toast("info", `Lyric lookup: ${outcome.note}`);
     return outcome.transcript;
@@ -288,7 +289,7 @@ export class Ingest {
       const known = recognizedTitle(transcript);
       if (known) patch.title = known;
       this.setSong(item.songId, patch);
-      if (provider === "gemini" && transcript.model !== geminiModels[0]) this.events.toast("info", `Gemini was busy, transcribed the lyrics with ${transcript.model} instead`);
+      if (provider === "gemini" && transcript.model !== geminiTranscribeModels(this.settings.get())[0]) this.events.toast("info", `Gemini was busy, transcribed the lyrics with ${transcript.model} instead`);
       if (transcript.source) this.events.toast("info", `Checked the lyrics against the sheet on ${transcript.source}`);
       if (transcript.confidence === "low") {
         this.events.toast("info", provider === "gemini" ? "Gemini was not sure about some of the lyrics, give them a look" : "The transcription was not sure about some of the lyrics, give them a look");

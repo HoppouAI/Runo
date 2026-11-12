@@ -1,6 +1,5 @@
 import type { ZodType } from "zod";
-
-export const geminiModels = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+import { geminiTranscribeDefaults } from "@runo/shared";
 
 export class GeminiError extends Error {}
 
@@ -13,6 +12,7 @@ export type GenerateInput = {
   schema: unknown;
   signal?: AbortSignal;
   temperature?: number;
+  models?: string[];
 };
 
 type Candidate = { content?: { parts?: { text?: string }[] }; finishReason?: string };
@@ -20,7 +20,7 @@ type Response = { candidates?: Candidate[]; promptFeedback?: { blockReason?: str
 
 const waits = [3000, 8000];
 
-export async function generateJson<T>({ apiKey, system, parts, schema, signal, temperature }: GenerateInput, shape: ZodType<T>): Promise<{ data: T; model: string }> {
+export async function generateJson<T>({ apiKey, system, parts, schema, signal, temperature, models = geminiTranscribeDefaults }: GenerateInput, shape: ZodType<T>): Promise<{ data: T; model: string }> {
   if (!apiKey) throw new GeminiError("Add a Gemini API key in Settings first");
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
@@ -28,7 +28,8 @@ export async function generateJson<T>({ apiKey, system, parts, schema, signal, t
     generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, ...(temperature === undefined ? {} : { temperature }) },
   });
   let lastError = new GeminiError("Gemini is having trouble right now, try again later");
-  for (const model of geminiModels) {
+  for (const [index, model] of models.entries()) {
+    const fallback = index < models.length - 1;
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
@@ -39,10 +40,10 @@ export async function generateJson<T>({ apiKey, system, parts, schema, signal, t
       const data = (await res.json().catch(() => ({}))) as Response;
       if (res.ok) return { data: parseAnswer(data, shape), model };
       console.error(`gemini ${model} ${res.status}: ${JSON.stringify(data.error ?? data).slice(0, 600)}`);
-      lastError = new GeminiError(describeHttpError(res.status, data));
+      lastError = new GeminiError(describeHttpError(res.status, data, model));
       const busy = res.status === 503 || res.status === 429;
       if (!busy && res.status !== 404) throw lastError;
-      if (res.status === 404 || attempt >= waits.length) break;
+      if (res.status === 404 || (res.status === 429 && fallback) || attempt >= waits.length) break;
       await new Promise((r) => setTimeout(r, waits[attempt]));
     }
   }
@@ -65,10 +66,11 @@ function parseAnswer<T>(data: Response, shape: ZodType<T>): T {
   return result.data;
 }
 
-function describeHttpError(status: number, data: Response) {
+function describeHttpError(status: number, data: Response, model: string) {
   const detail = data.error?.message?.split("\n")[0] ?? "";
   if (status === 400 && /api key/i.test(detail)) return "The Gemini API key was rejected, check it in Settings";
   if (status === 401 || status === 403) return "The Gemini API key is not allowed to use this model";
+  if (status === 404) return `Gemini has no model called ${model}, check the model names in Settings`;
   if (status === 429) return "Gemini rate limit reached, try again in a minute";
   if (status >= 500) return "Gemini is having trouble right now, try again later";
   return detail ? `Gemini error ${status}: ${detail}` : `Gemini error ${status}`;

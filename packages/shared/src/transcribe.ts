@@ -15,6 +15,15 @@ export const TranscribeProvider = z.enum(["auto", "engine", "gemini", "whisper",
 export type TranscribeProvider = z.infer<typeof TranscribeProvider>;
 export type ResolvedTranscribeProvider = Exclude<TranscribeProvider, "auto">;
 
+export const geminiTranscribeDefaults = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
+export const geminiTranscribeMax = 6;
+export const GeminiModelId = z.string().trim().regex(/^[\w.-]{1,80}$/, "Model names are letters, numbers, dots and dashes");
+
+export function geminiTranscribeModels(settings: Pick<Settings, "geminiTranscribeModels">) {
+  const list = settings.geminiTranscribeModels.map((m) => m.trim()).filter(Boolean);
+  return list.length ? list : geminiTranscribeDefaults;
+}
+
 export function geminiOnlyImports(settings: Pick<Settings, "geminiOnlyImports" | "geminiApiKey">) {
   return settings.geminiOnlyImports && settings.geminiApiKey.trim().length > 0;
 }

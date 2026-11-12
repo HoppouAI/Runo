@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -199,7 +199,8 @@ export function songRoutes(ctx: AppContext) {
     const signal = c.req.raw.signal;
     const research = lyricsSearchReady(settings);
     const extra = research ? { schema: researchTranscriptSchema, note: researchNote } : {};
-    const t = await transcribeLyrics({ apiKey, audio, hints, signal, ...extra });
+    const models = geminiTranscribeModels(settings);
+    const t = await transcribeLyrics({ apiKey, audio, hints, signal, models, ...extra });
     if (!t.instrumental && !hasWords(t)) badRequest("Gemini could not hear any lyrics in this song");
     if (!research) return c.json(transcriptResult(t));
     const outcome = await researchLyrics({
@@ -211,6 +212,7 @@ export function songRoutes(ctx: AppContext) {
       fileName: song.title,
       hints: { title: song.title, duration: song.duration },
       signal,
+      models,
     });
     return c.json(transcriptResult(outcome.transcript));
   });
