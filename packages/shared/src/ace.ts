@@ -50,7 +50,7 @@ export type LmMode = z.infer<typeof LmMode>;
 export const OutputFormat = z.enum(["mp3", "wav16", "wav24", "wav32"]);
 export type OutputFormat = z.infer<typeof OutputFormat>;
 
-export const Solver = z.enum(["euler", "sde", "dpm3m", "stork4", "er_sde"]);
+export const Solver = z.enum(["euler", "sde", "dpm3m", "stork4", "er_sde", "midpoint"]);
 export type Solver = z.infer<typeof Solver>;
 
 export const dcwModes = ["off", "low", "high", "double", "pix"] as const;
