@@ -43,7 +43,7 @@ export const QueueLane = z.object({
 });
 export type QueueLane = z.infer<typeof QueueLane>;
 
-export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }), offload: QueueLane.default({ running: null, waiting: [] }) });
+export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }), offload: QueueLane.default({ running: null, waiting: [] }), yue2: QueueLane.default({ running: null, waiting: [] }) });
 export type QueueSnapshot = z.infer<typeof QueueSnapshot>;
 
 export const SongStream = z.object({ songId: z.string(), chunks: z.number(), seconds: z.number(), final: z.boolean() });

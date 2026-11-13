@@ -165,6 +165,14 @@ export function EngineTab({ settings, update, pending }: TabProps) {
       <SettingsSection plain title="YuE2" body="The second song engine. It starts by itself on the first YuE2 song.">
         <Yue2EngineCard />
         <SettingsCard>
+          <ToggleRow
+            title="Run alongside ACE-Step"
+            body={remote ? "Always on while songs render on another server, the two never share a card then." : "YuE2 songs get their own queue and both engines stay loaded, so a long YuE2 song never holds up ACE-Step songs. Needs room for both on the card, about 8 GB on top of ACE-Step. Off, they take turns and each one unloads the other."}
+            label="Run YuE2 alongside ACE-Step"
+            checked={settings.yue2.parallel || remote}
+            disabled={remote}
+            onChange={(parallel) => update({ yue2: { ...settings.yue2, parallel } })}
+          />
           <ToggleRow title="Compact memory" tag="Restarts YuE2" body="Halves the video memory the composing stage needs for long songs." label="Compact YuE2 memory" checked={settings.yue2.kvQ8} onChange={(kvQ8) => update({ yue2: { ...settings.yue2, kvQ8 } })} />
         </SettingsCard>
       </SettingsSection>

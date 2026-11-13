@@ -12,6 +12,7 @@ export const Yue2Settings = z.object({
   steps: z.number().int().min(4).max(64).default(16),
   solver: Yue2Solver.default("midpoint"),
   kvQ8: z.boolean().default(false),
+  parallel: z.boolean().default(false),
 });
 export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
@@ -221,6 +222,7 @@ export const SettingsPatch = z.object({
       steps: z.number().int().min(4).max(64),
       solver: Yue2Solver,
       kvQ8: z.boolean(),
+      parallel: z.boolean(),
     })
     .partial(),
 }).partial();

@@ -157,6 +157,10 @@ export class ProgressTracker {
     this.put(next);
   }
 
+  isolate(jobId: string) {
+    this.live.add(jobId);
+  }
+
   side(jobId: string, songId: string, label: string, s: EngineJobState | null) {
     const p = this.jobs.get(jobId);
     if (!p) return;
