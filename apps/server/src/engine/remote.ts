@@ -29,7 +29,7 @@ export function remoteLmSizes(lm: string[]): LmSize[] {
 
 export function remoteFeatures(defaults: Record<string, unknown>): EngineFeatures {
   const remake = "remake_before" in defaults;
-  return { flowEdit: "flow_edit_strength" in defaults, vramBudget: false, remake, remakeOrder: remake, remakeListen: remake, lmRemix: "lm_source_codes" in defaults, idleUnload: false };
+  return { flowEdit: "flow_edit_strength" in defaults, vramBudget: false, remake, remakeOrder: remake, remakeListen: remake, lmRemix: "lm_source_codes" in defaults, idleUnload: false, lmBatch: false };
 }
 
 export function missingRemoteSep(have: string[], models: SepModel[]) {

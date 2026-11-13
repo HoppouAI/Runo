@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { lmFileFor, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
+import { lmFileFor, maxClips, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
 import { config, paths } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
@@ -30,7 +30,7 @@ const backendAdvice: Record<string, string> = {
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false };
 
 export class EngineSupervisor extends EngineProcess<EngineStatus> {
   readonly client: AceClient;
@@ -222,7 +222,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized") };
       this.featureCache = { key, features };
       return features;
     } catch {
@@ -240,7 +240,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
 
   protected args() {
     const s = this.settings.get();
-    const args = ["--host", "127.0.0.1", "--port", String(config.enginePort), "--models", config.modelsDir, "--adapters", config.adaptersDir, "--max-batch", "1"];
+    const args = ["--host", "127.0.0.1", "--port", String(config.enginePort), "--models", config.modelsDir, "--adapters", config.adaptersDir, "--max-batch", this.features().lmBatch ? String(maxClips) : "1"];
     if (s.modelMemory === "all") args.push("--keep-loaded");
     else if (s.modelMemory === "fit" && this.features().vramBudget) args.push("--vram-budget", "auto");
     if (s.idleUnload && s.modelMemory !== "unload" && this.features().idleUnload) args.push("--idle-unload", String(s.idleUnload * 60));

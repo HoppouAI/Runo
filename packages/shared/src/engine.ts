@@ -258,6 +258,7 @@ export const EngineFeatures = z.object({
   remakeListen: z.boolean().default(false),
   lmRemix: z.boolean().default(false),
   idleUnload: z.boolean().default(false),
+  lmBatch: z.boolean().default(false),
 });
 export type EngineFeatures = z.infer<typeof EngineFeatures>;
 
@@ -278,7 +279,7 @@ export const EngineStatus = z.object({
   stemsReady: z.boolean().default(false),
   megaReady: z.boolean().default(false),
   remote: z.boolean().default(false),
-  features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false }),
+  features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false }),
 });
 export type EngineStatus = z.infer<typeof EngineStatus>;
 
