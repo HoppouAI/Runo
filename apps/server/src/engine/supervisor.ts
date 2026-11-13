@@ -288,6 +288,10 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
 
   protected onLine(line: string) {
     this.progress.parseLine(line);
+    if (line.startsWith("[LM-KV] ERROR")) {
+      this.crashHint = "";
+      return;
+    }
     const missing = /GGML_BACKEND=(\w+) not found\. Available: (.+)$/.exec(line);
     if (missing) {
       const wanted = backendNames[missing[1] ?? ""] ?? missing[1];
