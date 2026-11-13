@@ -76,7 +76,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ backend: d.backend, decodeTile: d.decodeTile, modelMemory: d.modelMemory, idleUnload: d.idleUnload, autoStartEngine: d.autoStartEngine, engineMode: d.engineMode, fastStudio: d.fastStudio, yue2: { ...settings.yue2, kvQ8: d.yue2.kvQ8 } });
+    update({ backend: d.backend, decodeTile: d.decodeTile, modelMemory: d.modelMemory, idleUnload: d.idleUnload, autoStartEngine: d.autoStartEngine, engineMode: d.engineMode, fastStudio: d.fastStudio, ditBatch: d.ditBatch, yue2: { ...settings.yue2, kvQ8: d.yue2.kvQ8 } });
     toast.success("Reset engine settings");
   };
 
@@ -153,6 +153,13 @@ export function EngineTab({ settings, update, pending }: TabProps) {
           checked={settings.fastStudio}
           onChange={(fastStudio) => update({ fastStudio })}
         />
+        <ToggleRow
+          title="Render clips together"
+          body="A Create with more than one clip renders them all in one pass on the sound model. Turn it off if the engine runs out of memory on multi clip creates. Covers and anything made from an uploaded song still render one clip at a time."
+          label="Render clips together"
+          checked={settings.ditBatch}
+          onChange={(ditBatch) => update({ ditBatch })}
+        />
       </SettingsSection>
 
       <SettingsSection plain title="YuE2" body="The second song engine. It starts by itself on the first YuE2 song.">
@@ -166,7 +173,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
 
       <EngineLog />
 
-      <ResetButton title="Reset engine settings?" description={`This resets where songs render, the hardware, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio and YuE2 compact memory back to defaults.`} onReset={reset} disabled={pending} />
+      <ResetButton title="Reset engine settings?" description={`This resets where songs render, the hardware, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio, rendering clips together and YuE2 compact memory back to defaults.`} onReset={reset} disabled={pending} />
     </div>
   );
 }
