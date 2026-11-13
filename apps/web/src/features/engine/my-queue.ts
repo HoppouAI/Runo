@@ -3,7 +3,7 @@ import { jobEta, useNow, useProgress, type Tracked } from "./progress-store";
 
 export type MyQueue = { jobs: number; running: boolean; fraction: number; position: number; queued: number; doneIn: number };
 
-const lanesOf = (q: QueueSnapshot): QueueLane[] => [q, q.imports, q.offload];
+const lanesOf = (q: QueueSnapshot): QueueLane[] => [q, q.imports, q.offload, q.yue2];
 
 function mineIn(queue: QueueSnapshot | null) {
   const ids = new Set<string>();

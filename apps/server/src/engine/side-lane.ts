@@ -33,6 +33,10 @@ export class SideLane {
     return { running, waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.deps.workload(q)) })) };
   }
 
+  active() {
+    return this.running !== null || this.queue.length > 0;
+  }
+
   cancel(jobId: string) {
     const waiting = this.queue.findIndex((q) => q.job.id === jobId);
     if (waiting >= 0) {

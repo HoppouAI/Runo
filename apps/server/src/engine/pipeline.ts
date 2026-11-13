@@ -16,7 +16,7 @@ import { toMp3 } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
 import type { SeparationPlan } from "./separate";
 import { titleFrom, type Plan } from "./mapping";
-import { runYue2 } from "./yue2/run";
+import { runYue2, yue2Parallel } from "./yue2/run";
 import { SeparationJob, type SeparationHelpers } from "./separation-job";
 import { SideLane } from "./side-lane";
 import { decodeElsewhere, decodeTrack } from "./remote-decode";
@@ -56,6 +56,8 @@ export class Pipeline {
   imports: () => QueueLane = () => ({ running: null, waiting: [] });
   private running: { id: string; abort: AbortController; item: QueuedJob; startedAt: number } | null = null;
   private side: SideLane;
+  private yue2Lane: SideLane;
+  private yue2Tasks: Promise<void> = Promise.resolve();
   private tasks: (() => Promise<void>)[] = [];
   private taskBusy = false;
   private engine: EngineSupervisor;
@@ -79,6 +81,29 @@ export class Pipeline {
       workload: (item) => this.workload(item),
       eta: deps.eta,
     });
+    this.yue2Lane = new SideLane({
+      run: (item, signal) => this.runYue2Job(item, signal).then(() => this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0)),
+      done: (item) => this.progress.end(item.job.id),
+      fail: (item, cancelled, message) => this.finish(item, cancelled ? "cancelled" : "failed", message),
+      as: (item, fn) => this.as(item, fn),
+      changed: () => this.emitQueue(),
+      workload: (item) => this.workload(item),
+      eta: deps.eta,
+    });
+  }
+
+  private async runYue2Job(item: QueuedJob, signal: AbortSignal) {
+    this.progress.isolate(item.job.id);
+    await this.deps.release().catch(() => undefined);
+    this.deps.yue2.setBusy(true);
+    try {
+      this.stage(item, "synth");
+      await runYue2(this.deps, item, signal, (songId, status, error) => this.setSongStatus(songId, status, error));
+      const job = this.jobs.setStage(item.job.id, "done");
+      if (job) this.events.emit({ type: "job", job });
+    } finally {
+      this.deps.yue2.setBusy(false);
+    }
   }
 
   enqueue(item: QueuedJob) {
@@ -86,6 +111,10 @@ export class Pipeline {
     if (item.owner) this.events.own(item.job.id, item.owner.id);
     if (item.separation && this.engine.offload.usable("stems", { sep: item.separation.plan.models })) {
       this.side.push(item);
+      return;
+    }
+    if (item.plan.engine === "yue2" && yue2Parallel(this.deps)) {
+      this.yue2Lane.push(item);
       return;
     }
     this.queue.push(item);
@@ -107,6 +136,7 @@ export class Pipeline {
       waiting: this.order().map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.workload(q)) })),
       imports: this.imports(),
       offload: this.side.snapshot(),
+      yue2: this.yue2Lane.snapshot(),
     };
   }
 
@@ -147,14 +177,31 @@ export class Pipeline {
       this.running.abort.abort();
       return true;
     }
-    return this.side.cancel(jobId);
+    return this.side.cancel(jobId) || this.yue2Lane.cancel(jobId);
   }
 
   isBusy() {
-    return this.running !== null || this.queue.length > 0 || this.taskBusy;
+    return this.running !== null || this.queue.length > 0 || this.taskBusy || this.yue2Lane.active();
   }
 
   exclusive<T>(fn: (deps: PipelineDeps) => Promise<T>): Promise<T> {
+    if (yue2Parallel(this.deps)) {
+      const run = async () => {
+        await this.deps.release().catch(() => undefined);
+        this.deps.yue2.setBusy(true);
+        try {
+          return await fn(this.deps);
+        } finally {
+          this.deps.yue2.setBusy(false);
+        }
+      };
+      const result = this.yue2Tasks.then(run);
+      this.yue2Tasks = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return result;
+    }
     return new Promise<T>((resolve, reject) => {
       this.tasks.push(() => fn(this.deps).then(resolve, reject));
       void this.pump();
@@ -194,7 +241,7 @@ export class Pipeline {
 
   private async ensureEngine() {
     if (this.engine.isReady()) return;
-    if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
+    if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     await this.engine.start();
     if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
   }
@@ -235,7 +282,7 @@ export class Pipeline {
     const { plan, songIds } = item;
     const jobId = item.job.id;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine", true);
-    if (this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
+    if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
     if (!this.engine.isReady()) {
       await this.engine.start();
       if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");

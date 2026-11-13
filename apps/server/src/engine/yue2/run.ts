@@ -196,9 +196,13 @@ function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue
   deps.progress.stepTo(jobId, stage.phase, detail, step, total, { activity: stage.activity, rate: rateText(p), approx });
 }
 
+export function yue2Parallel(deps: Pick<PipelineDeps, "engine" | "settings">) {
+  return deps.settings.get().yue2.parallel || deps.engine.isRemote();
+}
+
 export async function claimYue2(deps: PipelineDeps) {
   const ace = deps.engine;
-  if (deps.settings.get().modelMemory !== "unload" && ace.isRunning() && !ace.isBusy()) await ace.stop();
+  if (!yue2Parallel(deps) && deps.settings.get().modelMemory !== "unload" && ace.isRunning() && !ace.isBusy()) await ace.stop();
   if (!deps.yue2.isReady()) {
     await deps.yue2.start();
     if (!deps.yue2.isReady()) throw new Error(deps.yue2.status().message || "YuE2 is not running");

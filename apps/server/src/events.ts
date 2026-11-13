@@ -48,7 +48,7 @@ export class EventBus {
       running: l.running ? { ...l.running, jobId: mine(l.running.jobId) } : null,
       waiting: l.waiting.map((w) => ({ ...w, jobId: mine(w.jobId) })),
     });
-    return { ...lane(queue), imports: lane(queue.imports), offload: lane(queue.offload) };
+    return { ...lane(queue), imports: lane(queue.imports), offload: lane(queue.offload), yue2: lane(queue.yue2) };
   }
 
   progressFor(user: User, progress: Progress | null) {
