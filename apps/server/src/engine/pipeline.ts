@@ -7,7 +7,7 @@ import type { SettingsRepo } from "../db/repos/settings";
 import type { Assist } from "../assist/assist";
 import type { EngineSupervisor } from "./supervisor";
 import type { Yue2Supervisor } from "./yue2/supervisor";
-import type { AudioParts } from "./client";
+import { EngineError, type AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { planWorkload, type QueueEta } from "./queue-eta";
@@ -298,8 +298,29 @@ export class Pipeline {
     }
     const labels = plan.tracks?.map((t) => `${plan.kind === "layer" ? "Adding" : "Extracting"} ${stemLabels[t].toLowerCase()}`);
     const saves: Promise<void>[] = [];
+    const finish = (i: number, request: AceRequestInput, track: TrackResult | undefined, seed: number | undefined) => {
+      const songId = songIds[i] as string;
+      if (!track) return this.setSongStatus(songId, "failed", "The engine did not return a track");
+      this.setSongStatus(songId, "finishing");
+      saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : decodeTrack(this.engine, () => this.ensureEngine(), track, request, signal, (label, s) => this.progress.side(jobId, songId, label, s))).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
+    };
     try {
+      let rendered = 0;
+      const plain = !parts || Object.values(parts).every((v) => !v);
+      if (songIds.length > 1 && plain && !plan.tracks && plan.taskType !== "lego" && this.deps.settings.server().ditBatch && (this.engine.isRemote() || this.engine.features().lmBatch)) {
+        const seeded = requests.map((r) => (Number(r.seed ?? -1) >= 0 ? r : { ...r, seed: Math.floor(Math.random() * 2 ** 31) }));
+        const detail = `Rendering ${songIds.length} clips at once`;
+        for (const songId of songIds) this.setSongStatus(songId, "generating");
+        this.progress.clip(jobId, 1, detail);
+        this.progress.phase(jobId, "render", detail);
+        const tracks = await this.synthBatch(jobId, seeded as AceRequestInput[], signal);
+        if (tracks) {
+          seeded.forEach((r, i) => finish(i, r as AceRequestInput, tracks[i], Number(r.seed)));
+          rendered = songIds.length;
+        }
+      }
       for (const [i, songId] of songIds.entries()) {
+        if (i < rendered) continue;
         const request = requests[i] as AceRequestInput;
         this.setSongStatus(songId, "generating");
         if (songIds.length > 1) {
@@ -310,13 +331,7 @@ export class Pipeline {
         this.progress.takeSeeds();
         const decodeHere = i === songIds.length - 1 && this.queue.length === 0;
         const [track, engineSeeds] = await this.synthOne(jobId, !decodeHere && decodeElsewhere(this.engine, plan, request) ? { ...request, skip_decode: true } : request, parts, signal);
-        const seed = engineSeeds.at(-1) ?? this.progress.takeSeeds().at(-1);
-        if (!track) {
-          this.setSongStatus(songId, "failed", "The engine did not return a track");
-          continue;
-        }
-        this.setSongStatus(songId, "finishing");
-        saves.push((plan.taskType === "lego" && sourceId ? bestSongAudio(this.engine, this.songs.get(sourceId), sourceId).then((base) => layerOverSource(client, songId, base, track, signal)) : decodeTrack(this.engine, () => this.ensureEngine(), track, request, signal, (label, s) => this.progress.side(jobId, songId, label, s))).then((t) => this.saveClip(songId, t, request, seed ?? -1, plan)).catch((err: unknown) => this.setSongStatus(songId, "failed", err instanceof Error ? err.message : String(err))));
+        finish(i, request, track, engineSeeds.at(-1) ?? this.progress.takeSeeds().at(-1));
       }
     } catch (err) {
       await Promise.allSettled(saves);
@@ -331,6 +346,20 @@ export class Pipeline {
       if (job) this.events.emit({ type: "job", job });
     });
     return { tail };
+  }
+
+  private async synthBatch(jobId: string, requests: AceRequestInput[], signal: AbortSignal): Promise<TrackResult[] | null> {
+    const client = this.engine.client;
+    let id: string;
+    try {
+      id = await client.submitSynth(requests);
+    } catch (err) {
+      if (err instanceof EngineError && err.status === 400) return null;
+      throw err;
+    }
+    const status = await client.wait(id, { signal, onProgress: (s) => this.progress.engine(jobId, s) });
+    if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
+    return client.resultTracks(id);
   }
 
   private async synthOne(jobId: string, request: AceRequestInput, parts: AudioParts | null, signal: AbortSignal): Promise<[TrackResult | undefined, number[]]> {
