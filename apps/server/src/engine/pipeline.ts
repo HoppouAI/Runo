@@ -249,25 +249,28 @@ export class Pipeline {
     }
     if (plan.needsLm) {
       this.stage(item, "lm");
-      let first: AceRequest | null = null;
       const fixed = Number(plan.base.seed ?? -1);
-      for (const [i, songId] of songIds.entries()) {
-        this.setSongStatus(songId, "planning");
-        this.progress.clip(jobId, i + 1);
-        const seed = fixed >= 0 ? clipSeed(fixed, i) : -1;
-        const req: AceRequestInput = first
-          ? { ...lmBase, caption: first.caption, lyrics: first.lyrics, bpm: first.bpm, keyscale: first.keyscale, timesignature: first.timesignature, vocal_language: first.vocal_language, duration: first.duration, seed }
-          : { ...lmBase, seed };
-        const id = await client.submitLm(req);
+      for (const songId of songIds) this.setSongStatus(songId, "planning");
+      let longest = 0;
+      while (requests.length < songIds.length) {
+        const start = requests.length;
+        const want = songIds.length - start;
+        this.progress.clip(jobId, start + 1, want > 1 ? `Composing ${want} clips at once` : undefined);
+        const id = await client.submitLm({ ...lmBase, seed: fixed >= 0 ? clipSeed(fixed, start) : -1, lm_batch_size: want });
         const status = await client.wait(id, { signal, onProgress: (s) => this.progress.engine(jobId, s) });
         if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The composer failed, check the engine logs");
-        const [filled] = await client.resultJson<unknown[]>(id);
-        const parsed = ComposerResult.parse(filled);
-        if (i === 0) first = parsed;
-        requests.push(parsed);
-        this.applyMetadata(songId, parsed, plan);
-        if (parsed.duration > 0 && item.seconds !== parsed.duration) {
-          item.seconds = parsed.duration;
+        const filled = await client.resultJson<unknown[]>(id);
+        if (!filled.length) throw new Error("The composer returned nothing, check the engine logs");
+        for (const raw of filled.slice(0, want)) {
+          const i = requests.length;
+          const parsed = ComposerResult.parse(raw);
+          const req = fixed >= 0 ? { ...parsed, seed: clipSeed(fixed, i) } : parsed;
+          requests.push(req);
+          this.applyMetadata(songIds[i] as string, req, plan);
+          longest = Math.max(longest, req.duration);
+        }
+        if (longest > 0 && item.seconds !== longest) {
+          item.seconds = longest;
           this.emitQueue();
         }
       }
