@@ -12,6 +12,15 @@ export type Yue2WaitOptions = {
 
 export type Yue2Tracks = { audio: Buffer; audioType: string; latent: Buffer | null; result: Yue2Result };
 
+function tracksFrom(parts: MultipartPart[], suffix: string): Yue2Tracks {
+  const audio = parts.find((p) => p.name === `audio${suffix}`) ?? (suffix ? undefined : parts.find((p) => p.contentType.startsWith("audio/")));
+  if (!audio) throw new EngineError("The engine returned no audio");
+  const latent = parts.find((p) => p.name === `latent${suffix}`) ?? null;
+  const resultPart = parts.find((p) => p.name === `result${suffix}`);
+  const result = Yue2Result.parse(resultPart ? JSON.parse(resultPart.body.toString("utf8")) : {});
+  return { audio: audio.body, audioType: audio.contentType, latent: latent ? latent.body : null, result };
+}
+
 export class Yue2Client {
   constructor(private baseUrl: string) {}
 
@@ -31,6 +40,15 @@ export class Yue2Client {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),
+    });
+    return this.readJobId(res);
+  }
+
+  async submitSynthBatch(request: Yue2RequestInput, seeds: number[]) {
+    const res = await fetch(`${this.baseUrl}/synth`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...request, stream: false, seeds }),
     });
     return this.readJobId(res);
   }
@@ -124,13 +142,12 @@ export class Yue2Client {
   }
 
   async resultTracks(id: string): Promise<Yue2Tracks> {
+    return tracksFrom(await this.resultParts(id), "");
+  }
+
+  async resultBatch(id: string, clips: number): Promise<Yue2Tracks[]> {
     const parts = await this.resultParts(id);
-    const audio = parts.find((p) => p.name === "audio" || p.contentType.startsWith("audio/"));
-    if (!audio) throw new EngineError("The engine returned no audio");
-    const latent = parts.find((p) => p.name === "latent") ?? null;
-    const resultPart = parts.find((p) => p.name === "result");
-    const result = Yue2Result.parse(resultPart ? JSON.parse(resultPart.body.toString("utf8")) : {});
-    return { audio: audio.body, audioType: audio.contentType, latent: latent ? latent.body : null, result };
+    return Array.from({ length: clips }, (_, i) => tracksFrom(parts, `_${i}`));
   }
 
   private async readJobId(res: Response) {

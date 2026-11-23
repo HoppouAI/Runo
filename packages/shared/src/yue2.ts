@@ -165,6 +165,8 @@ export const Yue2JobStatus = z.object({
       rate: z.number().default(0),
       elapsed: z.number().default(0),
       eta: z.number().optional(),
+      clip: z.number().optional(),
+      clips: z.number().optional(),
     })
     .prefault({}),
   elapsed: z.number().default(0),
@@ -186,6 +188,7 @@ export const Yue2Props = z.object({
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
   devices: z.array(z.object({ name: z.string(), description: z.string().default(""), type: z.string().default(""), memory_free: z.number().default(0), memory_total: z.number().default(0) })).default([]),
   version: z.string().default(""),
+  max_batch: z.number().int().default(1),
 });
 export type Yue2Props = z.infer<typeof Yue2Props>;
 
