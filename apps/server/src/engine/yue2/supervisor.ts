@@ -70,6 +70,7 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
     const env = { ...process.env };
     if (this.settings.get().backend === "cpu") env.YUE2_DEVICE = "cpu";
     else delete env.YUE2_DEVICE;
+    if (config.yue2Gpu) env.CUDA_VISIBLE_DEVICES = config.yue2Gpu;
     return env;
   }
 
