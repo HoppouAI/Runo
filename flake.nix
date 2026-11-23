@@ -12,7 +12,7 @@
         x86_64-linux = "sha256-v+io/FEVMEV7UoxI13tXN1J7UEo3l6m8SGauymnC3/o=";
         aarch64-linux = "sha256-dUpnhnIpi8aBVq3/WKpzhaWSwrMLHQrodQxFyRXEusA=";
       };
-      acestepRev = "2461b11bd1dccacbb5260497717b0896d5435cc6";
+      acestepRev = "d9adbd50e657a44ae8d90eac744ab435d5991480";
       cudaArchitectures = "75-virtual;80-virtual;86-real;89-real";
       linuxSystems = [ "x86_64-linux" "aarch64-linux" ];
       cudaSystems = [ "x86_64-linux" ];
