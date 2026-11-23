@@ -38,6 +38,7 @@ export const config = {
   host: env.RUNO_HOST ?? "127.0.0.1",
   enginePort: Number(env.ACE_PORT ?? 8085),
   yue2Port: Number(env.YUE2_PORT ?? 8090),
+  yue2Gpu: env.RUNO_YUE2_GPU ?? "",
   offload: env.RUNO_OFFLOAD === "1" || process.argv.includes("--offload"),
   offloadPort: Number(env.RUNO_OFFLOAD_PORT ?? 8788),
   dataDir: resolve(env.RUNO_DATA ?? resolve(root, "data")),
