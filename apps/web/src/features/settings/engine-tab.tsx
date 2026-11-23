@@ -76,7 +76,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ backend: d.backend, decodeTile: d.decodeTile, modelMemory: d.modelMemory, idleUnload: d.idleUnload, autoStartEngine: d.autoStartEngine, engineMode: d.engineMode, fastStudio: d.fastStudio, ditBatch: d.ditBatch, yue2: { ...settings.yue2, kvQ8: d.yue2.kvQ8 } });
+    update({ backend: d.backend, decodeTile: d.decodeTile, modelMemory: d.modelMemory, idleUnload: d.idleUnload, autoStartEngine: d.autoStartEngine, engineMode: d.engineMode, fastStudio: d.fastStudio, ditBatch: d.ditBatch, yue2: { ...settings.yue2, kvQ8: d.yue2.kvQ8, batch: d.yue2.batch } });
     toast.success("Reset engine settings");
   };
 
@@ -173,6 +173,13 @@ export function EngineTab({ settings, update, pending }: TabProps) {
             disabled={remote}
             onChange={(parallel) => update({ yue2: { ...settings.yue2, parallel } })}
           />
+          <ToggleRow
+            title="Compose clips together"
+            body="A YuE2 Create with more than one clip writes all of them at once, then renders them one after another. Two clips finish about 1.4 times faster. Those clips do not stream while they are made. Turn it off if YuE2 runs out of memory on multi clip creates."
+            label="Compose YuE2 clips together"
+            checked={settings.yue2.batch}
+            onChange={(batch) => update({ yue2: { ...settings.yue2, batch } })}
+          />
           <ToggleRow title="Compact memory" tag="Restarts YuE2" body="Halves the video memory the composing stage needs for long songs." label="Compact YuE2 memory" checked={settings.yue2.kvQ8} onChange={(kvQ8) => update({ yue2: { ...settings.yue2, kvQ8 } })} />
         </SettingsCard>
       </SettingsSection>
@@ -181,7 +188,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
 
       <EngineLog />
 
-      <ResetButton title="Reset engine settings?" description={`This resets where songs render, the hardware, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio, rendering clips together and YuE2 compact memory back to defaults.`} onReset={reset} disabled={pending} />
+      <ResetButton title="Reset engine settings?" description={`This resets where songs render, the hardware, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio, rendering clips together, composing YuE2 clips together and YuE2 compact memory back to defaults.`} onReset={reset} disabled={pending} />
     </div>
   );
 }

@@ -81,29 +81,63 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
-  for (const [i, songId] of songIds.entries()) {
-    const seed = fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1);
-    setSongStatus(songId, "generating");
-    deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
-    const clip = arrange ? { ...request, abc: "" } : request;
-    const id = await client.submitSynth({ ...clip, seed });
-    const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
-    const feed = request.stream ? streamFeed(deps, songId, id) : null;
-    const { status, error } = await client.wait(id, {
-      signal,
-      onProgress: (p, job) => {
-        applyStage(deps, jobId, p, job, guess, i + 1, songIds.length);
-        feed?.pull(job.stream?.chunks ?? 0);
-      },
-    });
-    await feed?.close(status === "done");
-    if (status !== "done") {
-      await Promise.all(saves);
-      throw new Error(status === "cancelled" ? "Cancelled" : error || "YuE2 could not render the song, check its log");
+  const clip = arrange ? { ...request, abc: "" } : request;
+  const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
+  const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
+  const failed = async (status: string, error: string) => {
+    await Promise.all(saves);
+    throw new Error(status === "cancelled" ? "Cancelled" : error || "YuE2 could not render the song, check its log");
+  };
+  const group = Math.min(deps.yue2.maxBatch(), songIds.length);
+  if (songIds.length > 1 && group > 1 && deps.settings.get().yue2.batch) {
+    for (let start = 0; start < songIds.length; start += group) {
+      const ids = songIds.slice(start, start + group);
+      const batchSeeds = seeds.slice(start, start + group);
+      for (const songId of ids) setSongStatus(songId, "generating");
+      const label = ids.length === songIds.length ? `All ${ids.length} clips` : `Clips ${start + 1} to ${start + ids.length} of ${songIds.length}`;
+      deps.progress.clip(jobId, start + 1, `Composing ${ids.length} clips at once`);
+      const id = await client.submitSynthBatch(clip, batchSeeds);
+      let rendering = -1;
+      const { status, error } = await client.wait(id, {
+        signal,
+        onProgress: (p, job) => {
+          const index = p.clip !== undefined && p.stage !== "abc" && p.stage !== "semantic" ? start + p.clip : -1;
+          if (index >= 0 && index !== rendering) {
+            rendering = index;
+            deps.progress.clip(jobId, index + 1, undefined, songIds[index]);
+          }
+          applyStage(deps, jobId, p, job, guess, index >= 0 ? `Clip ${index + 1} of ${songIds.length}: ` : `${label}: `);
+        },
+      });
+      if (status !== "done") await failed(status, error);
+      const tracks = await client.resultBatch(id, ids.length);
+      for (const [k, songId] of ids.entries()) {
+        const track = tracks[k];
+        if (!track) continue;
+        setSongStatus(songId, "finishing");
+        saves.push(saveClip(deps, songId, { ...clip, seed: batchSeeds[k] }, track, bitrate, setSongStatus, plan.extras ?? {}));
+      }
     }
-    const tracks = await client.resultTracks(id);
-    setSongStatus(songId, "finishing");
-    saves.push(saveClip(deps, songId, { ...clip, seed }, tracks, bitrate, setSongStatus, plan.extras ?? {}));
+  } else {
+    for (const [i, songId] of songIds.entries()) {
+      const seed = seeds[i];
+      setSongStatus(songId, "generating");
+      deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
+      const id = await client.submitSynth({ ...clip, seed });
+      const feed = request.stream ? streamFeed(deps, songId, id) : null;
+      const { status, error } = await client.wait(id, {
+        signal,
+        onProgress: (p, job) => {
+          applyStage(deps, jobId, p, job, guess, songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "");
+          feed?.pull(job.stream?.chunks ?? 0);
+        },
+      });
+      await feed?.close(status === "done");
+      if (status !== "done") await failed(status, error);
+      const tracks = await client.resultTracks(id);
+      setSongStatus(songId, "finishing");
+      saves.push(saveClip(deps, songId, { ...clip, seed }, tracks, bitrate, setSongStatus, plan.extras ?? {}));
+    }
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s): s is Saved => s !== null);
@@ -178,10 +212,9 @@ async function saveClip(deps: PipelineDeps, songId: string, request: Yue2Request
   }
 }
 
-function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue2JobStatus, guess: Guess, clip: number, clips: number) {
+function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue2JobStatus, guess: Guess, prefix: string) {
   const stage = synthStages[p.stage] ?? synthStages[""];
   if (!stage) return;
-  const prefix = clips > 1 ? `Clip ${clip} of ${clips}: ` : "";
   const ready = job.stream && job.stream.seconds > 0 ? `, ${formatClock(job.stream.seconds)} ready to play` : "";
   const detail = `${prefix}${stage.detail(p)}${ready}`;
   let [step, total] = stage.step ? stage.step(p) : [0, 0];

@@ -12,6 +12,11 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
   readonly streams = new StreamCache();
   private device = "";
   private loaded: Yue2Status["loaded"] = { lm: "", vae: false, transcriber: false };
+  private batch = 1;
+
+  maxBatch() {
+    return this.batch;
+  }
 
   constructor(
     events: EventBus,
@@ -81,6 +86,7 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
     const props = await this.client.props();
     this.device = props.devices.find((d) => d.type === "gpu")?.name ?? props.devices[0]?.name ?? "";
     this.loaded = props.loaded;
+    this.batch = props.max_batch;
     return true;
   }
 
@@ -95,5 +101,6 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
   protected afterExit() {
     this.loaded = { lm: "", vae: false, transcriber: false };
     this.device = "";
+    this.batch = 1;
   }
 }
