@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
-import { LoraBlockedRow, LoraRows } from "@/features/loras/lora-rows";
+import { LoraRows } from "@/features/loras/lora-rows";
 import { useModelEngine, useSettings } from "@/features/setup/use-setup";
 import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
@@ -258,10 +258,11 @@ export function MoreOptionsCard() {
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
           </Group>
-          <Group title="LoRA">
-            {yue2 && <LoraBlockedRow />}
-            {yue2 ? <p className="px-1 text-xs text-foreground-tertiary">YuE2 decides the length from the lyrics and has no LoRA or voice input. Pick an ACE-Step model for those.</p> : <LoraRows />}
-          </Group>
+          {!yue2 && (
+            <Group title="LoRA">
+              <LoraRows />
+            </Group>
+          )}
         </div>
       )}
     </ResizableCard>

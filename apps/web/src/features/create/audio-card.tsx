@@ -72,21 +72,6 @@ const hint: Record<Mode, string> = {
   replace: "",
 };
 
-const yue2Hint: Record<Mode, string> = {
-  cover: "",
-  "cover-v2": "YuE2 cannot do Cover V2, pick an ACE-Step model or use Cover.",
-  "cover-v3": "YuE2 cannot do Cover V3, pick an ACE-Step model or use Cover.",
-  remix: "YuE2 cannot do Composer Remix, pick an ACE-Step model or use Cover.",
-  sample: "YuE2 cannot sample, pick an ACE-Step model.",
-  rerender: "YuE2 cannot render an ACE-Step composition, pick an ACE-Step model.",
-  mashup: "YuE2 cannot make mashups, pick an ACE-Step model.",
-  remaster: "YuE2 cannot remaster, pick an ACE-Step model.",
-  extend: "YuE2 cannot extend, pick an ACE-Step model.",
-  prepend: "YuE2 cannot add an intro, pick an ACE-Step model.",
-  join: "YuE2 cannot join songs, pick an ACE-Step model.",
-  replace: "YuE2 cannot replace a section, pick an ACE-Step model.",
-};
-
 const preparing: Partial<Record<Song["status"], string>> = {
   queued: "Waiting to import",
   planning: "Converting the audio",
@@ -194,7 +179,7 @@ export function AudioCard() {
   const seek = usePlayer((s) => s.seek);
   const [open, setOpen] = useState(true);
   if (!audio) return null;
-  const mode = (modeOptions.some((m) => m.value === audio.mode) ? audio.mode : "cover") as Mode;
+  const mode = (!yue2 && modeOptions.some((m) => m.value === audio.mode) ? audio.mode : "cover") as Mode;
   const duration = song?.duration || audio.duration;
   const rangeStart = Math.min(audio.rangeStart, duration);
   const rangeEnd = Math.min(audio.rangeEnd || duration, duration);
@@ -213,11 +198,11 @@ export function AudioCard() {
   const composed = !!song && !!songCodes(song.requestJson);
   const renderable = composed || !!song?.hasLatent;
   const options = yue2
-    ? modeOptions.map((m) => (m.value === "cover" ? m : { ...m, disabled: true, description: "Needs an ACE-Step model" }))
+    ? modeOptions.filter((m) => m.value === "cover")
     : modeOptions.map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
   const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake) || (mode === "remix" && !lmRemix);
-  const note = ready ? (yue2 ? yue2Hint[mode] : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
+  const note = ready ? (yue2 ? "" : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null, yue2Abc: "" });
 
   const onPlay = () => {
