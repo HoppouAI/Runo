@@ -48,8 +48,9 @@ export function CreateForm() {
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
-  const mashupShort = s.audio?.mode === "mashup" && (s.audio.mashup?.length ?? 0) < 2;
-  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (s.audio.mode === "join" && !s.audio.joinSongId) || mashupShort);
+  const audioMode = yue2 ? "cover" : s.audio?.mode;
+  const mashupShort = audioMode === "mashup" && (s.audio?.mashup?.length ?? 0) < 2;
+  const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (audioMode === "join" && !s.audio.joinSongId) || mashupShort);
   const canCreate = hasText && !audioBlocked;
   const engineMissing = yue2 ? !installed.includes("yue2") : engine.data?.state === "missing";
   const dirty = isDirty(s);
@@ -73,8 +74,8 @@ export function CreateForm() {
       instrumental: s.instrumental,
       title: s.title,
       workspaceId: s.workspaceId,
-      voiceId: s.voiceId,
-      referenceSongId: s.reference?.songId ?? null,
+      voiceId: yue2 ? null : s.voiceId,
+      referenceSongId: yue2 ? null : (s.reference?.songId ?? null),
       vocalGender: s.vocalGender,
       weirdness: s.weirdness,
       styleInfluence: s.styleInfluence,
@@ -84,16 +85,17 @@ export function CreateForm() {
       keyscale: s.keyscale,
       timesignature: s.timesignature,
       excludeStyles: s.excludeStyles,
-      lora: s.lora,
+      lora: yue2 ? null : s.lora,
       clips: s.clips ?? undefined,
       seed: s.seed,
       maxMode: s.maxMode,
-      guidance: s.audio ? null : s.guidance,
+      guidance: s.audio || yue2 ? null : s.guidance,
       yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, arrange: s.yue2Arrange, lyricFit: s.yue2Fit },
-      cover: s.audio?.mode === "cover" || s.audio?.mode === "cover-v2" ? s.cover : undefined,
-      audio: s.audio
-        ? { source: { songId: s.audio.songId, uploadId: null }, mode: s.audio.mode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: s.audio.joinSongId ?? null, bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: s.audio.mode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }
-        : null,
+      cover: !yue2 && (audioMode === "cover" || audioMode === "cover-v2") ? s.cover : undefined,
+      audio:
+        s.audio && audioMode
+          ? { source: { songId: s.audio.songId, uploadId: null }, mode: audioMode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: yue2 ? null : (s.audio.joinSongId ?? null), bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: audioMode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }
+          : null,
     };
     create.mutate(body, {
       onSuccess: () => {

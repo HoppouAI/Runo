@@ -12,11 +12,13 @@ import { useAskAnalysis } from "@/features/uploads/upload-choice";
 import { YoutubePopover } from "@/features/uploads/youtube-popover";
 import { VoicePickerDialog } from "@/features/voices/voice-slot";
 import { guardedAttach } from "@/features/create/overwrite-guard";
+import { useModelEngine } from "@/features/setup/use-setup";
 
 const segment = "flex h-full w-full items-center justify-center gap-1 bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick disabled:text-foreground-inactive disabled:hover:bg-background-fog-thin";
 
 export function AddAudioRow() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
+  const yue2 = useModelEngine() === "yue2";
   const upload = useUploadAudio();
   const fileInput = useRef<HTMLInputElement>(null);
   const [browse, setBrowse] = useState(false);
@@ -51,7 +53,7 @@ export function AddAudioRow() {
 
   return (
     <>
-      <div className="grid h-14 w-full grid-cols-2 gap-px overflow-hidden rounded-full">
+      <div className={cn("grid h-14 w-full gap-px overflow-hidden rounded-full", yue2 ? "grid-cols-1" : "grid-cols-2")}>
         <Menu
           align="center"
           popupClassName="min-w-40 p-1"
@@ -72,10 +74,12 @@ export function AddAudioRow() {
             </button>
           }
         />
-        <button type="button" onClick={() => setVoice(true)} className={segment} aria-label="Add voice">
-          <Mic2 size={16} strokeWidth={2} />
-          Voice
-        </button>
+        {!yue2 && (
+          <button type="button" onClick={() => setVoice(true)} className={segment} aria-label="Add voice">
+            <Mic2 size={16} strokeWidth={2} />
+            Voice
+          </button>
+        )}
       </div>
       <input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" className="hidden" onChange={(e) => onFile(e.target.files)} />
       <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} />

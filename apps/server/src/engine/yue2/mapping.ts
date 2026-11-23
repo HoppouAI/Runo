@@ -16,8 +16,6 @@ const modeLabels: Record<string, string> = {
 };
 
 export function planYue2(req: CreateRequest, settings: Settings, source: Song | null, _lora: LoraRef | null, tier: ModelTier): Plan {
-  if (req.lora) throw new PlanError("LoRAs only work with the ACE-Step models, drop the LoRA or pick another model");
-  if (req.voiceId) throw new PlanError("YuE2 has no voice input, its singer comes from the style prompt. Remove the voice or pick an ACE-Step model");
   const cover = !!req.audio && !!source;
   if (cover && req.audio?.mode !== "cover") {
     throw new PlanError(`${tierInfo[tier].label} only creates songs and covers, pick an ACE-Step model for ${modeLabels[req.audio?.mode ?? ""] ?? "that edit"}`);
