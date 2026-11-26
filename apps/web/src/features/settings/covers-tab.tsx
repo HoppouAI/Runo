@@ -15,7 +15,7 @@ export function CoversTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot } });
+    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip } });
     toast.success("Reset cover and YuE2 settings");
   };
 
@@ -42,9 +42,16 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
           <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => setYue2({ cot })} options={cotOptions} />
         </SettingsRow>
+        <ToggleRow
+          title="Reference clip"
+          body="Plays a chorus of the original to YuE2 before it sings a cover, which is what Audio Influence controls. Turn it off to compare covers made from the score alone, Audio Influence then hides on YuE2 covers and Style Influence uses plain guidance."
+          label="YuE2 reference clip"
+          checked={yue2.referenceClip}
+          onChange={(referenceClip) => setYue2({ referenceClip })}
+        />
       </SettingsSection>
 
-      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches and the YuE2 planning back to their defaults." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning and the reference clip back to their defaults." onReset={reset} disabled={pending} />
     </div>
   );
 }

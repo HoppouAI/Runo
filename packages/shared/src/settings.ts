@@ -14,6 +14,7 @@ export const Yue2Settings = z.object({
   kvQ8: z.boolean().default(false),
   parallel: z.boolean().default(false),
   batch: z.boolean().default(true),
+  referenceClip: z.boolean().default(true),
 });
 export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
@@ -225,6 +226,7 @@ export const SettingsPatch = z.object({
       kvQ8: z.boolean(),
       parallel: z.boolean(),
       batch: z.boolean(),
+      referenceClip: z.boolean(),
     })
     .partial(),
 }).partial();
