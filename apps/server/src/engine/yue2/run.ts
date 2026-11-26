@@ -6,7 +6,7 @@ import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import type { Yue2Client, Yue2Progress, Yue2Tracks } from "./client";
-import { pickReference } from "./reference";
+import { pickReference, type BarTime } from "./reference";
 import { tokenizeSong, transcribeSong } from "./abc";
 import { yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { fitLyrics, setTempo, styleTempo, sungLines } from "./arrange";
@@ -72,13 +72,15 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
+  let measures: BarTime[] = [];
   if (transcribe && source) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
     const mode = request.cot === "full" ? "full" : "melody";
-    const transcription = await transcribeSong(client, source.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
+    const transcription = await transcribeSong(client, source.id, { mode, timing: !!request.blend, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     const tempo = styleTempo(request.style ?? "");
     request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
+    measures = transcription.playback?.measures ?? [];
     // the reference clip only lines up with the score at the source's own tempo
     if (tempo) delete request.blend;
   } else if (cover && !arrange) deps.progress.phase(jobId, "analyze", "Using your edited score");
@@ -87,7 +89,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
   const clip = arrange ? { ...request, abc: "" } : request;
-  const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, signal) : clip;
+  const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, measures, signal) : clip;
   const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
   const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
   const failed = async (status: string, error: string) => {
@@ -152,10 +154,10 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
-async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, signal: AbortSignal): Promise<Yue2RequestInput> {
+async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, measures: BarTime[], signal: AbortSignal): Promise<Yue2RequestInput> {
   deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
   const tokens = await tokenizeSong(client, source.id, { signal });
-  const ref = pickReference(clip.abc ?? "", tokens, source.lyrics, clip.lyrics ?? "");
+  const ref = pickReference(clip.abc ?? "", tokens, source.lyrics, clip.lyrics ?? "", measures);
   if (!ref) {
     delete clip.blend;
     return clip;

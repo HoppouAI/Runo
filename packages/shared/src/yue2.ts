@@ -83,6 +83,7 @@ export const Yue2Transcription = z.object({
   elapsed_seconds: z.number().default(0),
   stats: z.object({ melody_notes: z.number().default(0), vocal_notes: z.number().default(0), instrumental_notes: z.number().default(0), abc_measures: z.number().default(0) }).loose().prefault({}),
   midis: z.record(z.string(), z.string()).default({}),
+  playback: z.object({ measures: z.array(z.object({ start: z.number(), end: z.number() })).default([]) }).optional(),
 });
 export type Yue2Transcription = z.infer<typeof Yue2Transcription>;
 

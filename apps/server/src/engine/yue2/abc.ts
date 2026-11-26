@@ -25,7 +25,7 @@ export async function readCachedAbc(songId: string, mode: Yue2ScoreMode): Promis
   }
 }
 
-type TranscribeOptions = { mode: Yue2ScoreMode; force?: boolean; signal?: AbortSignal; onProgress?: (p: Yue2Progress) => void };
+type TranscribeOptions = { mode: Yue2ScoreMode; force?: boolean; timing?: boolean; signal?: AbortSignal; onProgress?: (p: Yue2Progress) => void };
 
 export function tokenCachePath(songId: string) {
   return resolve(paths.abcCache, `${songId}.tokens.json`);
@@ -53,7 +53,8 @@ export async function tokenizeSong(client: Yue2Client, songId: string, opts: { s
 
 export async function transcribeSong(client: Yue2Client, songId: string, opts: TranscribeOptions): Promise<Yue2Transcription> {
   const cached = opts.force ? null : await readCachedAbc(songId, opts.mode);
-  if (cached && cached.abc) return cached;
+  // older caches were saved without the real bar times the reference clip needs
+  if (cached && cached.abc && (!opts.timing || cached.playback?.measures.length)) return cached;
   const audio = await readFile(songMp3Path(songId));
   const id = await client.submitTranscribe(audio, opts.mode === "melody");
   const { status, error } = await client.wait(id, { signal: opts.signal, onProgress: opts.onProgress });
