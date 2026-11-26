@@ -27,6 +27,30 @@ export async function readCachedAbc(songId: string, mode: Yue2ScoreMode): Promis
 
 type TranscribeOptions = { mode: Yue2ScoreMode; force?: boolean; signal?: AbortSignal; onProgress?: (p: Yue2Progress) => void };
 
+export function tokenCachePath(songId: string) {
+  return resolve(paths.abcCache, `${songId}.tokens.json`);
+}
+
+export async function tokenizeSong(client: Yue2Client, songId: string, opts: { signal?: AbortSignal } = {}): Promise<number[]> {
+  const file = tokenCachePath(songId);
+  if (existsSync(file)) {
+    try {
+      const codes = JSON.parse(await readFile(file, "utf8")) as unknown;
+      if (Array.isArray(codes) && codes.length > 0) return codes as number[];
+    } catch {
+      await rm(file, { force: true });
+    }
+  }
+  const id = await client.submitTokenize(await readFile(songMp3Path(songId)));
+  const { status, error } = await client.wait(id, { signal: opts.signal });
+  if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The source could not be tokenized, check the YuE2 log");
+  const { codes } = await client.resultJson<{ codes: number[] }>(id);
+  if (!codes?.length) throw new TranscribeError("The source came back with no audio tokens");
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(file, JSON.stringify(codes));
+  return codes;
+}
+
 export async function transcribeSong(client: Yue2Client, songId: string, opts: TranscribeOptions): Promise<Yue2Transcription> {
   const cached = opts.force ? null : await readCachedAbc(songId, opts.mode);
   if (cached && cached.abc) return cached;
