@@ -1,4 +1,4 @@
-import { Settings, yue2CotInfo, type Yue2Cot } from "@runo/shared";
+import { Settings, yue2CotInfo, type Yue2Cot, type Yue2SliderMode } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { ResetButton } from "./reset-button";
@@ -6,6 +6,10 @@ import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((value) => ({ value, label: yue2CotInfo[value].label, description: yue2CotInfo[value].body }));
+const sliderOptions: { value: Yue2SliderMode; label: string; description: string }[] = [
+  { value: "full", label: "Full", description: "The sliders as trained, slower to compose" },
+  { value: "fast", label: "Fast", description: "Simpler copies, close in sound and much quicker" },
+];
 
 export function CoversTab({ settings, update, pending }: TabProps) {
   const adv = settings.advanced;
@@ -15,7 +19,7 @@ export function CoversTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip } });
+    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip, sliderMode: d.yue2.sliderMode } });
     toast.success("Reset cover and YuE2 settings");
   };
 
@@ -49,9 +53,12 @@ export function CoversTab({ settings, update, pending }: TabProps) {
           checked={yue2.referenceClip}
           onChange={(referenceClip) => setYue2({ referenceClip })}
         />
+        <SettingsRow title="Sliders" body="Full runs each genre or voice slider the way it was trained, which slows composing (about half speed with one on the local card). Fast uses a simpler copy of each slider that is close in sound and costs much less.">
+          <Select ariaLabel="YuE2 slider type" value={yue2.sliderMode} onChange={(sliderMode) => setYue2({ sliderMode })} options={sliderOptions} />
+        </SettingsRow>
       </SettingsSection>
 
-      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning and the reference clip back to their defaults." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning, the reference clip and the slider type back to their defaults." onReset={reset} disabled={pending} />
     </div>
   );
 }

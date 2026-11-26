@@ -4,7 +4,7 @@ import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
-import { Yue2Cot, Yue2Solver } from "./yue2";
+import { Yue2Cot, Yue2SliderMode, Yue2Solver } from "./yue2";
 import { OffloadTasks } from "./offload";
 
 export const Yue2Settings = z.object({
@@ -15,6 +15,7 @@ export const Yue2Settings = z.object({
   parallel: z.boolean().default(false),
   batch: z.boolean().default(true),
   referenceClip: z.boolean().default(true),
+  sliderMode: Yue2SliderMode.default("full"),
 });
 export type Yue2Settings = z.infer<typeof Yue2Settings>;
 
@@ -227,6 +228,7 @@ export const SettingsPatch = z.object({
       parallel: z.boolean(),
       batch: z.boolean(),
       referenceClip: z.boolean(),
+      sliderMode: Yue2SliderMode,
     })
     .partial(),
 }).partial();

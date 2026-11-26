@@ -1,5 +1,5 @@
-import { maxClips, tierInfo, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
-import { resolveYue2Model } from "../../setup/yue2-manifest";
+import { maxClips, tierInfo, yue2SliderLabels, yue2SliderLimit, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
+import { resolveYue2Model, yue2SliderModel } from "../../setup/yue2-manifest";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
 const modeLabels: Record<string, string> = {
@@ -43,6 +43,15 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     cfg_scale: influence > 0.5 ? round4(1 + 0.6 * (influence - 0.5)) : null,
   };
   if (req.yue2.stream) yue2.stream = true;
+  const sliders = Object.entries(req.yue2.sliders).filter(([, v]) => v > 0);
+  if (sliders.length > yue2SliderLimit) throw new PlanError(`Use at most ${yue2SliderLimit} sliders at once`);
+  if (sliders.length) {
+    yue2.sliders = sliders.map(([id, v]) => {
+      const name = yue2SliderModel(id, settings.yue2.sliderMode);
+      if (!name) throw new PlanError(`The ${yue2SliderLabels[id] ?? id} slider is not installed`);
+      return { name, strength: round4(v / 100) };
+    });
+  }
   if (cover && req.audioInfluence > 0 && settings.yue2.referenceClip) yue2.blend = round4(req.audioInfluence / 100);
   if (settings.yue2.solver !== "midpoint") yue2.solver = settings.yue2.solver;
   if (Math.abs(weird - 0.5) > 0.001) yue2.semantic_sampling = { temperature: round4(0.85 + 0.3 * weird) };

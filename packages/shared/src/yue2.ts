@@ -50,8 +50,37 @@ export const Yue2Request = z.object({
   cut_prompt: z.boolean().optional(),
   blend_abc: z.string().optional(),
   blend_lyrics: z.string().optional(),
+  sliders: z.array(z.object({ name: z.string(), strength: z.number() })).optional(),
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
+
+export const yue2SliderMax = 150;
+export const yue2SliderLimit = 4;
+
+export const Yue2SliderMode = z.enum(["full", "fast"]);
+export type Yue2SliderMode = z.infer<typeof Yue2SliderMode>;
+
+export const yue2SliderLabels: Record<string, string> = {
+  female: "Female",
+  male: "Male",
+  pop: "Pop",
+  hiphop: "Hip-Hop",
+  rnb: "R&B",
+  "indie-rock": "Indie Rock",
+  "pop-punk": "Pop Punk",
+  metal: "Metal",
+  country: "Country",
+  "acoustic-folk": "Acoustic Folk",
+  house: "House",
+  "disco-funk": "Disco Funk",
+  kpop: "K-pop",
+  reggaeton: "Reggaeton",
+  afrobeats: "Afrobeats",
+  lofi: "Lo-fi",
+};
+
+export const Yue2SliderEntry = z.object({ id: z.string(), label: z.string(), full: z.boolean(), fast: z.boolean() });
+export type Yue2SliderEntry = z.infer<typeof Yue2SliderEntry>;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
 
 export const Yue2Result = z.object({
@@ -219,7 +248,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), transcriber: z.boolean(), tokenizer: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), transcriber: z.boolean(), tokenizer: z.boolean().default(false), sliders: z.array(Yue2SliderEntry).default([]) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

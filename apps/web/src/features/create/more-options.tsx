@@ -15,6 +15,7 @@ import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
 import { CoverSliderRows, CoverToggleRows, SourceRetentionRow } from "./cover-options";
 import { ResizableCard } from "./resizable-card";
+import { Yue2SliderRows } from "./yue2-sliders";
 
 const genders: { value: VocalGender; label: string }[] = [
   { value: "male", label: "Male" },
@@ -265,6 +266,11 @@ export function MoreOptionsCard() {
           {!yue2 && (
             <Group title="LoRA">
               <LoraRows />
+            </Group>
+          )}
+          {yue2 && !!yue2Status.data?.installed.sliders.length && (
+            <Group title="Sliders">
+              <Yue2SliderRows />
             </Group>
           )}
         </div>
