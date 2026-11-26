@@ -45,19 +45,13 @@ export const Yue2Request = z.object({
   abc_sampling: Yue2Sampling.optional(),
   semantic_sampling: Yue2Sampling.optional(),
   stream: z.boolean().optional(),
-  steer_tokens: z.array(z.number().int()).optional(),
-  steer: z.number().optional(),
-  steer_window: z.number().int().optional(),
-  steer_follow: z.boolean().optional(),
-  steer_target: z.number().min(0).max(1).optional(),
-  steer_forward: z.boolean().optional(),
-  steer_run: z.number().int().optional(),
-  steer_gain: z.number().optional(),
-  steer_ema: z.number().int().optional(),
+  blend: z.number().min(0).max(1).optional(),
+  prompt_tokens: z.array(z.number().int()).optional(),
+  cut_prompt: z.boolean().optional(),
+  blend_abc: z.string().optional(),
+  blend_lyrics: z.string().optional(),
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
-
-export const yue2Steer = { steer: 8, steer_window: 4, steer_follow: false, steer_forward: true, steer_run: 4, steer_gain: 0.1, steer_ema: 100 } as const;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
 
 export const Yue2Result = z.object({
