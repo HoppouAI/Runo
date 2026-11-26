@@ -1,12 +1,13 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
+import { abcSeconds, clipSeed, yue2Files, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import type { Yue2Progress, Yue2Tracks } from "./client";
-import { transcribeSong } from "./abc";
+import { tokenizeSong, transcribeSong } from "./abc";
+import { yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { fitLyrics, setTempo, styleTempo, sungLines } from "./arrange";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
@@ -64,7 +65,9 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const arrange = cover && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   const sung = cover && sungLines(request.lyrics ?? "");
   const transcribe = cover && !!source && !request.abc && (!arrange || (fit && sung));
-  const steps: ProgressPhase[] = cover && (transcribe || !arrange) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
+  if (request.steer_target && (!cover || !source || !yue2ModelInstalled(yue2Files.tokenizer))) dropSteer(request);
+  const steer = !!request.steer_target;
+  const steps: ProgressPhase[] = cover && (transcribe || !arrange || steer) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.yue2.isReady() ? "" : "Starting YuE2");
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
@@ -77,6 +80,10 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     const tempo = styleTempo(request.style ?? "");
     request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
   } else if (cover && !arrange) deps.progress.phase(jobId, "analyze", "Using your edited score");
+  if (steer && source) {
+    deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
+    request.steer_tokens = await tokenizeSong(client, source.id, { signal });
+  }
   if (sung && fit && request.abc) request.lyrics = fitLyrics(request.abc, request.lyrics ?? "");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
@@ -146,6 +153,14 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
+function dropSteer(request: Yue2RequestInput) {
+  delete request.steer;
+  delete request.steer_window;
+  delete request.steer_follow;
+  delete request.steer_target;
+  delete request.steer_tokens;
+}
+
 function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
   const { streams, client } = deps.yue2;
   streams.start(songId, currentUserId());
@@ -186,7 +201,8 @@ function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
 async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus, extras: PlanExtras): Promise<Saved | null> {
   try {
     const abc = tracks.result.request.abc || tracks.result.plan.abc || request.abc || "";
-    const stored: Yue2RequestInput = { ...request, abc, model: tracks.result.request.model || request.model };
+    const { steer_tokens: _tokens, ...kept } = request;
+    const stored: Yue2RequestInput = { ...kept, abc, model: tracks.result.request.model || request.model };
     const duration = tracks.result.audio_seconds || wavDuration(tracks.audio);
     const meta = abcMetadata(abc);
     const mp3 = await toMp3(tracks.audio, bitrate);

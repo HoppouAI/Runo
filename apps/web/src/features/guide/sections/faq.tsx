@@ -107,7 +107,7 @@ export function FaqSection() {
             <Link to="/guide/covers" className={go}>
               Covers and edits
             </Link>
-            . If you want the same tune with new words and nothing of the recording, that is a <Ui>YuE2</Ui> cover.
+            . If you want the same tune with new words and little or nothing of the recording, that is a <Ui>YuE2</Ui> cover with Audio Influence low or at 0.
           </p>
         </Qa>
         <Qa q="Which model for covers?">

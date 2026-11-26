@@ -73,6 +73,6 @@ export async function removeSongFiles(id: string) {
   await rm(resolve(paths.wavCache, `${id}.wav`), { force: true });
   await rm(resolve(paths.peaksCache, `${id}.json`), { force: true });
   await rm(resolve(paths.peaksCache, `${id}.fine.json`), { force: true });
-  await Promise.all(["", ".melody", ".full"].map((mode) => rm(resolve(paths.abcCache, `${id}${mode}.json`), { force: true })));
+  await Promise.all(["", ".melody", ".full", ".tokens"].map((mode) => rm(resolve(paths.abcCache, `${id}${mode}.json`), { force: true })));
   await rm(resolve(paths.lyricsCache, `${id}.json`), { force: true });
 }

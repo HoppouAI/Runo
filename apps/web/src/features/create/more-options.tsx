@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 import { LoraRows } from "@/features/loras/lora-rows";
 import { useModelEngine, useSettings } from "@/features/setup/use-setup";
+import { useYue2Status } from "@/features/engine/use-engine";
 import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
@@ -163,6 +164,7 @@ export function MoreOptionsCard() {
   const s = useCreateStore();
   const settings = useSettings().data;
   const yue2 = useModelEngine() === "yue2";
+  const yue2Status = useYue2Status();
   const collapsed = s.collapsed.more;
   const dirty = optionsDirty(s);
   const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2;
@@ -173,6 +175,7 @@ export function MoreOptionsCard() {
   const composes = (!s.audio || s.audio.mode === "sample") && !yue2;
   const mashup = s.audio?.mode === "mashup" && !yue2;
   const composerRemix = s.audio?.mode === "remix" && !yue2;
+  const yue2Cover = yue2 && s.audio?.mode === "cover" && !!yue2Status.data?.installed.tokenizer;
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim();
   const showMeta = !s.audio && !yue2;
@@ -195,6 +198,7 @@ export function MoreOptionsCard() {
       {coverV3 && s.audio && <SliderRow label="Audio Influence" hint="How long the model keeps listening to the original while it writes. All the way up it hears it the whole time and follows its flow closest. Lower it lets go partway through, so it only borrows the start of the idea and makes more of its own song" value={s.audio.influence ?? 100} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, influence: v } })} thresholdLabel={audioLabel} defaultValue={100} />}
       {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
       {mashup && <SliderRow label="Audio Influence" hint="How close the mashup stays to the two songs. Low keeps their structure and reimagines the sound, high keeps both melodies and arrangements and mostly smooths the joins" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
+      {yue2Cover && <SliderRow label="Audio Influence" hint="How much of the original's own sound YuE2 borrows while it performs. 0 only follows the score, higher pulls in more of the source's drums, groove and vocal feel, near 100 it gets close to the original" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
     </>
   );
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;

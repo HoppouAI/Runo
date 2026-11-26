@@ -45,8 +45,15 @@ export const Yue2Request = z.object({
   abc_sampling: Yue2Sampling.optional(),
   semantic_sampling: Yue2Sampling.optional(),
   stream: z.boolean().optional(),
+  steer_tokens: z.array(z.number().int()).optional(),
+  steer: z.number().optional(),
+  steer_window: z.number().int().optional(),
+  steer_follow: z.boolean().optional(),
+  steer_target: z.number().min(0).max(1).optional(),
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
+
+export const yue2Steer = { bonus: 8, window: 4 } as const;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
 
 export const Yue2Result = z.object({
@@ -198,13 +205,14 @@ export function yue2LmFile(quality: ModelQuality) {
   return ditFile("yue2", quality);
 }
 
-export const yue2Files = { vae: "yue2-vae-f16", transcriber: "sheetsage2-f16" } as const;
+export const yue2Files = { vae: "yue2-vae-f16", transcriber: "sheetsage2-f16", tokenizer: "yue2-audiotok-f16" } as const;
 
 export const yue2Bytes: Record<string, number> = {
   "yue2-3b-q8_0": 3807465536,
   "yue2-3b-bf16": 7163809856,
   "yue2-vae-f16": 265381536,
   "sheetsage2-f16": 1357653312,
+  "yue2-audiotok-f16": 1209265792,
 };
 
 export const Yue2Status = z.object({
@@ -212,7 +220,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), transcriber: z.boolean() }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), transcriber: z.boolean(), tokenizer: z.boolean().default(false) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

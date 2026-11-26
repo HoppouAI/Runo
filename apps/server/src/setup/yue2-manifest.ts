@@ -33,6 +33,7 @@ export function yue2Installed() {
     lm: yue2InstalledQualities(),
     vae: yue2ModelInstalled(yue2Files.vae),
     transcriber: yue2ModelInstalled(yue2Files.transcriber),
+    tokenizer: yue2ModelInstalled(yue2Files.tokenizer),
   };
 }
 
