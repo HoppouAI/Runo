@@ -57,7 +57,7 @@ export const Yue2Request = z.object({
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
 
-export const yue2Steer = { steer: 8, steer_window: 4, steer_follow: true, steer_forward: true, steer_run: 4, steer_gain: 0.1, steer_ema: 100 } as const;
+export const yue2Steer = { steer: 8, steer_window: 4, steer_follow: false, steer_forward: true, steer_run: 4, steer_gain: 0.1, steer_ema: 100 } as const;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
 
 export const Yue2Result = z.object({
