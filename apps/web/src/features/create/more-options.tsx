@@ -175,7 +175,7 @@ export function MoreOptionsCard() {
   const composes = (!s.audio || s.audio.mode === "sample") && !yue2;
   const mashup = s.audio?.mode === "mashup" && !yue2;
   const composerRemix = s.audio?.mode === "remix" && !yue2;
-  const yue2Cover = yue2 && s.audio?.mode === "cover" && !!yue2Status.data?.installed.tokenizer;
+  const yue2Cover = yue2 && s.audio?.mode === "cover" && !!yue2Status.data?.installed.tokenizer && settings?.yue2.referenceClip !== false;
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim();
   const showMeta = !s.audio && !yue2;

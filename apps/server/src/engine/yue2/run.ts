@@ -44,7 +44,7 @@ function rateText(p: Yue2Progress) {
 }
 
 function expectedTokens(job: Yue2JobStatus, guess: Guess) {
-  const seconds = abcSeconds(job.abc || guess.abc) ?? guess.seconds;
+  const seconds = abcSeconds(guess.abc || job.abc) ?? guess.seconds;
   return seconds > 0 ? Math.round(seconds * tokensPerSecond) : 0;
 }
 
