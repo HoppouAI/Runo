@@ -90,8 +90,8 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   const cot = typeof request.cot === "string" && request.cot in yue2CotInfo ? yue2CotInfo[request.cot as Yue2Cot].label : "";
   if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
   if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6), dial: true });
-  const steer = num("steer_target");
-  if (song.kind === "cover" && steer !== null && steer > 0) knobs.push({ label: "Audio Influence", value: pct(steer), dial: true });
+  const influence = num("blend") ?? num("steer_target");
+  if (song.kind === "cover" && influence !== null && influence > 0) knobs.push({ label: "Audio Influence", value: pct(influence), dial: true });
   if (cot) knobs.push({ label: "Planning", value: cot });
   const steps = num("ode_steps");
   if (steps) knobs.push({ label: "Render steps", value: String(steps) });

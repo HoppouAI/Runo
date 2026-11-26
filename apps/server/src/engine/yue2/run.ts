@@ -5,7 +5,8 @@ import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
-import type { Yue2Progress, Yue2Tracks } from "./client";
+import type { Yue2Client, Yue2Progress, Yue2Tracks } from "./client";
+import { pickReference } from "./reference";
 import { tokenizeSong, transcribeSong } from "./abc";
 import { yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { fitLyrics, setTempo, styleTempo, sungLines } from "./arrange";
@@ -65,9 +66,8 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const arrange = cover && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   const sung = cover && sungLines(request.lyrics ?? "");
   const transcribe = cover && !!source && !request.abc && (!arrange || (fit && sung));
-  if (request.steer_target && (!cover || !source || !yue2ModelInstalled(yue2Files.tokenizer))) dropSteer(request);
-  const steer = !!request.steer_target;
-  const steps: ProgressPhase[] = cover && (transcribe || !arrange || steer) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
+  if (request.blend && (!transcribe || arrange || !yue2ModelInstalled(yue2Files.tokenizer))) delete request.blend;
+  const steps: ProgressPhase[] = cover && (transcribe || !arrange) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.yue2.isReady() ? "" : "Starting YuE2");
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
@@ -79,16 +79,15 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     const transcription = await transcribeSong(client, source.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     const tempo = styleTempo(request.style ?? "");
     request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
+    // the reference clip only lines up with the score at the source's own tempo
+    if (tempo) delete request.blend;
   } else if (cover && !arrange) deps.progress.phase(jobId, "analyze", "Using your edited score");
-  if (steer && source) {
-    deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
-    request.steer_tokens = await tokenizeSong(client, source.id, { signal });
-  }
   if (sung && fit && request.abc) request.lyrics = fitLyrics(request.abc, request.lyrics ?? "");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
   const clip = arrange ? { ...request, abc: "" } : request;
+  const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, signal) : clip;
   const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
   const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
   const failed = async (status: string, error: string) => {
@@ -103,7 +102,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
       for (const songId of ids) setSongStatus(songId, "generating");
       const label = ids.length === songIds.length ? `All ${ids.length} clips` : `Clips ${start + 1} to ${start + ids.length} of ${songIds.length}`;
       deps.progress.clip(jobId, start + 1, `Composing ${ids.length} clips at once`);
-      const id = await client.submitSynthBatch(clip, batchSeeds);
+      const id = await client.submitSynthBatch(wire, batchSeeds);
       let rendering = -1;
       const { status, error } = await client.wait(id, {
         signal,
@@ -130,7 +129,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
       const seed = seeds[i];
       setSongStatus(songId, "generating");
       deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
-      const id = await client.submitSynth({ ...clip, seed });
+      const id = await client.submitSynth({ ...wire, seed });
       const feed = request.stream ? streamFeed(deps, songId, id) : null;
       const { status, error } = await client.wait(id, {
         signal,
@@ -153,16 +152,16 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
-function dropSteer(request: Yue2RequestInput) {
-  delete request.steer;
-  delete request.steer_window;
-  delete request.steer_follow;
-  delete request.steer_target;
-  delete request.steer_tokens;
-  delete request.steer_forward;
-  delete request.steer_run;
-  delete request.steer_gain;
-  delete request.steer_ema;
+async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, signal: AbortSignal): Promise<Yue2RequestInput> {
+  deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
+  const tokens = await tokenizeSong(client, source.id, { signal });
+  const ref = pickReference(clip.abc ?? "", tokens, source.lyrics, clip.lyrics ?? "");
+  if (!ref) {
+    delete clip.blend;
+    return clip;
+  }
+  deps.progress.phase(jobId, "analyze", `Using the source's ${ref.label} as the reference`);
+  return { ...clip, abc: ref.abc, lyrics: ref.lyrics, prompt_tokens: ref.tokens, cut_prompt: true, blend_abc: clip.abc, blend_lyrics: clip.lyrics };
 }
 
 function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
@@ -204,9 +203,8 @@ function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
 
 async function saveClip(deps: PipelineDeps, songId: string, request: Yue2RequestInput, tracks: Yue2Tracks, bitrate: number, setSongStatus: SetStatus, extras: PlanExtras): Promise<Saved | null> {
   try {
-    const abc = tracks.result.request.abc || tracks.result.plan.abc || request.abc || "";
-    const { steer_tokens: _tokens, ...kept } = request;
-    const stored: Yue2RequestInput = { ...kept, abc, model: tracks.result.request.model || request.model };
+    const abc = (request.blend ? request.abc : "") || tracks.result.request.abc || tracks.result.plan.abc || request.abc || "";
+    const stored: Yue2RequestInput = { ...request, abc, model: tracks.result.request.model || request.model };
     const duration = tracks.result.audio_seconds || wavDuration(tracks.audio);
     const meta = abcMetadata(abc);
     const mp3 = await toMp3(tracks.audio, bitrate);
