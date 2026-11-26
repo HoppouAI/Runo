@@ -159,6 +159,10 @@ function dropSteer(request: Yue2RequestInput) {
   delete request.steer_follow;
   delete request.steer_target;
   delete request.steer_tokens;
+  delete request.steer_forward;
+  delete request.steer_run;
+  delete request.steer_gain;
+  delete request.steer_ema;
 }
 
 function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {

@@ -43,7 +43,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     cfg_scale: influence > 0.5 ? round4(1 + 0.6 * (influence - 0.5)) : null,
   };
   if (req.yue2.stream) yue2.stream = true;
-  if (cover && req.audioInfluence > 0) Object.assign(yue2, { steer: yue2Steer.bonus, steer_window: yue2Steer.window, steer_follow: true, steer_target: round4(req.audioInfluence / 100) });
+  if (cover && req.audioInfluence > 0) Object.assign(yue2, { ...yue2Steer, steer_target: round4(req.audioInfluence / 100) });
   if (settings.yue2.solver !== "midpoint") yue2.solver = settings.yue2.solver;
   if (Math.abs(weird - 0.5) > 0.001) yue2.semantic_sampling = { temperature: round4(0.85 + 0.3 * weird) };
   if (req.seed >= 0) yue2.seed = req.seed;
