@@ -34,6 +34,7 @@ export function editFilter(edit: SongEditRequest, duration: number) {
     case "fade-out":
       return `afade=t=out:st=${Math.max(0, round2(duration - edit.fadeSeconds))}:d=${edit.fadeSeconds}`;
     case "normalize":
+    case "master":
       return "";
   }
 }
@@ -84,7 +85,8 @@ export function editRoutes(ctx: AppContext) {
     ctx.events.emit({ type: "song", song });
     const fullJob = ctx.jobs.get(job.id) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
-    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songSourcePath(source.id), edit: { filter: level || editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate } });
+    const master = edit.kind === "master" ? { style: edit.masterStyle, intensity: edit.masterIntensity } : undefined;
+    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songSourcePath(source.id), edit: { filter: level || editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate, master } });
     return c.json({ song, job: fullJob }, 201);
   });
 

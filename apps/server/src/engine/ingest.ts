@@ -1,6 +1,6 @@
 import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, geminiOnlyImports, geminiTranscribeModels, lyricsSearchReady, transcriptionProvider, type Job, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
+import { AceRequest, captionWriter, geminiOnlyImports, geminiTranscribeModels, lyricsSearchReady, transcriptionProvider, type Job, type MasterIntensity, type MasterStyle, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { AceClient } from "./client";
 import type { QueueEta, Workload } from "./queue-eta";
@@ -13,6 +13,7 @@ import type { ProgressTracker } from "./progress";
 import type { LocalLlama } from "../assist/local";
 import { loudnessFilter, toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
 import { latentDuration, songMasterPath, songMp3Path, songVaePath } from "../audio/files";
+import { masterFilter } from "../audio/master";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
@@ -22,7 +23,7 @@ import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean; normalize?: boolean };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number; master?: { style: MasterStyle; intensity: MasterIntensity } }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean; normalize?: boolean };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
@@ -164,7 +165,9 @@ export class Ingest {
     this.setSong(songId, { status: "planning" });
     if (item.normalize) this.progress.phase(item.job.id, "encode", "Measuring the loudness");
     const level = item.normalize ? await loudnessFilter(sourcePath) : "";
-    const filter = [edit?.filter, level].filter(Boolean).join(",") || undefined;
+    if (edit?.master) this.progress.phase(item.job.id, "encode", "Mastering the song");
+    const mastered = edit?.master ? await masterFilter(sourcePath, edit.master.style, edit.master.intensity) : "";
+    const filter = [edit?.filter, mastered, level].filter(Boolean).join(",") || undefined;
     const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, filter), toWav48k(sourcePath, filter)]);
     await writeFile(songMp3Path(songId), mp3);
     if (/\.(wav|flac|aiff?)$/i.test(sourcePath)) await writeFlac(wav, songMasterPath(songId));
