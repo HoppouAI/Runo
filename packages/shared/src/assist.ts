@@ -2,8 +2,11 @@ import { z } from "zod";
 import { DownloadItem } from "./engine";
 import { CoverGoal } from "./create";
 
-export const AssistProvider = z.enum(["engine", "gemini", "local", "openai"]);
+export const AssistProvider = z.enum(["engine", "gemini", "local", "openai", "anthropic"]);
 export type AssistProvider = z.infer<typeof AssistProvider>;
+
+export const AssistTarget = z.enum(["ace", "yue2"]);
+export type AssistTarget = z.infer<typeof AssistTarget>;
 
 export const EnhanceSource = z.object({
   mode: z.string().max(32).default("cover"),
@@ -19,6 +22,7 @@ export const EnhanceRequest = z.object({
   lyrics: z.string().max(8000).default(""),
   instrumental: z.boolean().default(false),
   source: EnhanceSource.nullable().default(null),
+  target: AssistTarget.default("ace"),
 });
 export type EnhanceRequest = z.infer<typeof EnhanceRequest>;
 export type EnhanceRequestInput = z.input<typeof EnhanceRequest>;
@@ -30,6 +34,7 @@ export const LyricsRequest = z.object({
   styles: z.string().max(1000).default(""),
   language: z.string().max(8).default(""),
   current: z.string().max(5000).default(""),
+  target: AssistTarget.default("ace"),
 });
 export type LyricsRequest = z.infer<typeof LyricsRequest>;
 export type LyricsRequestInput = z.input<typeof LyricsRequest>;
@@ -102,5 +107,5 @@ export type AssistState = z.infer<typeof AssistState>;
 export const RemoteModels = z.object({ models: z.array(z.string().max(200)) });
 export type RemoteModels = z.infer<typeof RemoteModels>;
 
-export const RemoteModelsQuery = z.object({ target: z.enum(["openai", "whisper", "agent"]).default("openai") });
+export const RemoteModelsQuery = z.object({ target: z.enum(["openai", "whisper", "agent", "anthropic"]).default("openai") });
 export type RemoteModelsQuery = z.infer<typeof RemoteModelsQuery>;

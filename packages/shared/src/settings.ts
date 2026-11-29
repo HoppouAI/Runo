@@ -121,6 +121,8 @@ export const Settings = z.object({
   openaiEndpoint: z.string().max(300).default(""),
   openaiModel: z.string().max(200).default("gpt-4o-mini"),
   openaiTranscribeModel: z.string().max(200).default("whisper-1"),
+  anthropicApiKey: z.string().max(300).default(""),
+  anthropicModel: z.string().max(200).default("claude-opus-5-5"),
   agentEndpoint: z.string().max(300).default(""),
   agentApiKey: z.string().max(200).default(""),
   agentModel: z.string().max(200).default(""),
@@ -191,6 +193,8 @@ export const SettingsPatch = z.object({
   openaiEndpoint: z.string().max(300),
   openaiModel: z.string().max(200),
   openaiTranscribeModel: z.string().max(200),
+  anthropicApiKey: z.string().max(300),
+  anthropicModel: z.string().max(200),
   agentEndpoint: z.string().max(300),
   agentApiKey: z.string().max(200),
   agentModel: z.string().max(200),
@@ -239,7 +243,7 @@ export const defaultSettings: Settings = Settings.parse({});
 export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads"] as const;
 export const userAdvancedKeys = ["seed", "useCotCaption", "coverKey", "coverTempo"] as const;
 export const userYue2Keys = ["cot"] as const;
-export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadKey", "offloadServeKey"] as const;
+export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadKey", "offloadServeKey"] as const;
 export const maskedSecret = "********";
 
 export function isUserPrefKey(key: string) {

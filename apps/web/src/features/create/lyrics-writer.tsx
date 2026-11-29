@@ -19,7 +19,7 @@ export function writtenPatch(r: LyricsResult) {
   return { patch, instrumental: false };
 }
 
-const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", local: "Written by your Local LLM" };
+const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", anthropic: "Written by Claude", local: "Written by your Local LLM" };
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; onWritten: (result: LyricsResult) => void };
 

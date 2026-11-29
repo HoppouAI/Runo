@@ -7,14 +7,15 @@ import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { useAssistState } from "./use-assist";
 
-type Readiness = { hasKey: boolean; localReady: boolean; openaiReady: boolean; whisperReady: boolean };
+type Readiness = { hasKey: boolean; localReady: boolean; openaiReady: boolean; whisperReady: boolean; claudeReady: boolean };
 
 const needs = (what: string) => `Needs ${what} on the Connections tab.`;
 
-const providerOptions = ({ hasKey, localReady, openaiReady }: Readiness) => [
+const providerOptions = ({ hasKey, localReady, openaiReady, claudeReady }: Readiness) => [
   { value: "engine" as AssistProvider, label: "Built in composer", description: "Runs on your GPU with the ACE-Step composer, no account needed." },
   { value: "gemini" as AssistProvider, label: "Gemini", description: hasKey ? "Follows your request much more closely." : needs("a Gemini key"), disabled: !hasKey },
   { value: "openai" as AssistProvider, label: "OpenAI", description: openaiReady ? "OpenAI in the cloud, or your own server." : needs("the OpenAI setup"), disabled: !openaiReady },
+  { value: "anthropic" as AssistProvider, label: "Claude", description: claudeReady ? "Anthropic's Claude in the cloud, with your own API key." : needs("a Claude API key"), disabled: !claudeReady },
   { value: "local" as AssistProvider, label: "Local LLM", description: localReady ? "Runs right here on your machine, nothing leaves it." : needs("a local model"), disabled: !localReady },
 ];
 
@@ -37,7 +38,8 @@ export function HelpersTab({ settings, update, pending }: TabProps) {
   const openaiReady = settings.openaiMode === "official" ? settings.openaiApiKey.trim().length > 0 : settings.openaiEndpoint.trim().length > 0 && settings.openaiModel.trim().length > 0;
   const whisperReady =
     settings.whisperMode === "server" ? settings.whisperEndpoint.trim().length > 0 && settings.whisperServerModel.trim().length > 0 : (assist.data?.whisperInstalled ?? []).includes(settings.whisperModel);
-  const readiness = { hasKey, localReady: Boolean(assistModelInfo(settings.assistModel)), openaiReady, whisperReady };
+  const claudeReady = settings.anthropicApiKey.trim().length > 0 && settings.anthropicModel.trim().length > 0;
+  const readiness = { hasKey, localReady: Boolean(assistModelInfo(settings.assistModel)), openaiReady, whisperReady, claudeReady };
 
   const reset = () => {
     const d = Settings.parse({});
