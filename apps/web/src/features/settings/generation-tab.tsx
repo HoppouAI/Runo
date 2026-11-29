@@ -181,7 +181,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         </SettingsRow>
         <ToggleRow
           title="Reference clip"
-          body="Plays the whole original to YuE2 before it sings a cover, which is what Audio Influence controls. Turn it off to compare covers made from the score alone, Audio Influence then hides on YuE2 covers and Style Influence uses plain guidance."
+          body="Plays a chorus of the original to YuE2 before it sings a cover, which is what Audio Influence controls. Turn it off to compare covers made from the score alone, Audio Influence then hides on YuE2 covers and Style Influence uses plain guidance."
           label="YuE2 reference clip"
           checked={yue2.referenceClip}
           onChange={(referenceClip) => update({ yue2: { ...yue2, referenceClip } })}

@@ -71,7 +71,7 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
         <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
         <span className="text-sm">Score</span>
         <InfoTip label="How YuE2 covers work">
-          YuE2 writes down the melody, then sings it again with your lyrics and style. Audio Influence in More Options lets it hear the whole original first, so some of its singer, groove and mix comes along.
+          YuE2 writes down the melody, then sings it again with your lyrics and style. Audio Influence in More Options lets it hear a clip of the original first, so some of its singer, groove and mix comes along.
         </InfoTip>
       </div>
       <OptionRow ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} info={yue2ScoreModeInfo} />
