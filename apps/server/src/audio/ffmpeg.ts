@@ -58,8 +58,8 @@ function runLog(args: string[]): Promise<string> {
   });
 }
 
-export async function measureLoudness(input: string) {
-  const log = await runLog(["-i", input, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"]);
+export async function measureLoudness(input: string, filter?: string) {
+  const log = await runLog(["-i", input, "-vn", "-af", filter ? `${filter},ebur128=peak=true` : "ebur128=peak=true", "-f", "null", "-"]);
   const last = (re: RegExp) => [...log.matchAll(re)].pop()?.[1];
   const lufs = Number(last(/\bI:\s+(-?[\d.]+) LUFS/g));
   const peakText = last(/\bPeak:\s+(-?[\d.]+|-inf) dBFS/g);
@@ -96,6 +96,10 @@ export function writeFlac(wav: Buffer, dest: string) {
 
 export function toFlac(wav: Buffer) {
   return runToPath(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", "-f", "flac"], wav);
+}
+
+export function toFloatWavFile(input: string, dest: string, filter?: string) {
+  return run(["-y", "-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_f32le", dest]);
 }
 
 export function toWavFile(input: string, dest: string) {

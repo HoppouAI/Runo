@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { songCodes, type Song } from "@runo/shared";
-import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -16,6 +16,7 @@ import { AddStemDialog } from "@/features/stems/add-stem-dialog";
 import { AddInstrumentalDialog } from "@/features/stems/add-instrumental-dialog";
 import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog";
 import { CropDialog } from "@/features/edits/crop-dialog";
+import { MasterDialog } from "@/features/edits/master-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
 import { useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
@@ -47,6 +48,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const [instrumentalOpen, setInstrumentalOpen] = useState(false);
   const [editKind, setEditKind] = useState<Exclude<EditKind, "reverse" | "crop" | "normalize"> | null>(null);
   const [cropOpen, setCropOpen] = useState(false);
+  const [masterOpen, setMasterOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const ensureShare = useSaveShare(song.id);
   const shareUrl = useShareUrl();
@@ -142,6 +144,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
               icon: <Volume2 />,
               onClick: () => songEdit.mutate({ songId: song.id, kind: "normalize" }, { onSuccess: (r) => toast.success(`Making ${r.song.title}`), onError: (err) => toast.error(err.message) }),
             },
+            { label: "Master", icon: <SlidersHorizontal />, onClick: () => setMasterOpen(true) },
             { type: "separator" },
             { label: "Extract Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
             { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
@@ -216,6 +219,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
       <AddStemDialog song={song} open={addStemOpen} onOpenChange={setAddStemOpen} />
       <AddInstrumentalDialog song={song} open={instrumentalOpen} onOpenChange={setInstrumentalOpen} />
       {cropOpen && <CropDialog song={song} open onOpenChange={setCropOpen} />}
+      {masterOpen && <MasterDialog song={song} open onOpenChange={setMasterOpen} />}
       {editKind && <AudioEditDialog song={song} kind={editKind} open onOpenChange={(o) => !o && setEditKind(null)} />}
     </>
   );
