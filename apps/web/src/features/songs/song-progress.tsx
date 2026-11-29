@@ -44,7 +44,7 @@ export function statusLine(song: Song, eta: JobEta | null) {
     parts.push(phaseText(p));
     parts.push(etaText(eta.clip?.remaining ?? eta.remaining));
     return parts.join(", ");
-  } else if (p) parts.push(phaseText(p, p.clips > 1 && p.phase !== "decode" ? `, clip ${p.clip} of ${p.clips}` : "")); else parts.push(song.status === "planning" ? "Writing the song" : "Starting");
+  } else if (p) parts.push(phaseText(p, p.clips > 1 && p.phase !== "decode" && (!p.perClip || p.songId) ? `, clip ${p.clip} of ${p.clips}` : "")); else parts.push(song.status === "planning" ? "Writing the song" : "Starting");
   parts.push(eta.fraction >= 0.97 ? "almost done" : etaText(eta.remaining));
   return parts.join(", ");
 }

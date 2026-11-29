@@ -121,6 +121,11 @@ export class ProgressTracker {
     this.put({ ...p, phase, detail, step, total, ...next });
   }
 
+  splitClips(jobId: string) {
+    const p = this.jobs.get(jobId);
+    if (p && !p.perClip) this.put({ ...p, perClip: true });
+  }
+
   clip(jobId: string, clip: number, detail?: string, songId = "") {
     const p = this.jobs.get(jobId);
     if (!p) return;

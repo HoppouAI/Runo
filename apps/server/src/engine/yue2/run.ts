@@ -104,26 +104,45 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
       for (const songId of ids) setSongStatus(songId, "generating");
       const label = ids.length === songIds.length ? `All ${ids.length} clips` : `Clips ${start + 1} to ${start + ids.length} of ${songIds.length}`;
       deps.progress.clip(jobId, start + 1, `Composing ${ids.length} clips at once`);
+      deps.progress.splitClips(jobId);
       const id = await client.submitSynthBatch(wire, batchSeeds);
       let rendering = -1;
+      const saved = new Set<number>();
+      let early = Promise.resolve();
+      const keep = (k: number, track: Yue2Tracks) => {
+        const songId = ids[k] as string;
+        saved.add(k);
+        setSongStatus(songId, "finishing");
+        saves.push(saveClip(deps, songId, { ...clip, seed: batchSeeds[k] }, track, bitrate, setSongStatus, plan.extras ?? {}));
+      };
+      const collect = (ready: number) => {
+        early = early.then(async () => {
+          for (let k = 0; k < ready; k++) {
+            if (saved.has(k)) continue;
+            const track = await client.resultClip(id, k).catch(() => null);
+            if (track) keep(k, track);
+          }
+        });
+      };
       const { status, error } = await client.wait(id, {
         signal,
         onProgress: (p, job) => {
           const index = p.clip !== undefined && p.stage !== "abc" && p.stage !== "semantic" ? start + p.clip : -1;
           if (index >= 0 && index !== rendering) {
             rendering = index;
+            for (const [k, songId] of ids.entries()) if (start + k > index && !saved.has(k)) setSongStatus(songId, "queued");
+            setSongStatus(songIds[index] as string, "generating");
             deps.progress.clip(jobId, index + 1, undefined, songIds[index]);
           }
+          if (job.clips_done > saved.size) collect(job.clips_done);
           applyStage(deps, jobId, p, job, guess, index >= 0 ? `Clip ${index + 1} of ${songIds.length}: ` : `${label}: `);
         },
       });
+      await early;
       if (status !== "done") await failed(status, error);
-      const tracks = await client.resultBatch(id, ids.length);
-      for (const [k, songId] of ids.entries()) {
-        const track = tracks[k];
-        if (!track) continue;
-        setSongStatus(songId, "finishing");
-        saves.push(saveClip(deps, songId, { ...clip, seed: batchSeeds[k] }, track, bitrate, setSongStatus, plan.extras ?? {}));
+      if (saved.size < ids.length) {
+        const tracks = await client.resultBatch(id, ids.length);
+        for (const [k, track] of tracks.entries()) if (!saved.has(k)) keep(k, track);
       }
     }
   } else {
