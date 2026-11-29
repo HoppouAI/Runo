@@ -65,7 +65,7 @@ type CreateState = Fields &
     toggleCard: (key: CardKey) => void;
     setOptionsView: (view: OptionsView) => void;
     prefill: (song: Song) => void;
-    attachAudio: (song: Song, mode: AudioMode) => void;
+    attachAudio: (song: Song, mode: AudioMode, keepText?: boolean) => void;
     resetOptions: () => void;
     reset: () => void;
   };
@@ -142,15 +142,13 @@ export const useCreateStore = create<CreateState>()(
           workspaceId: song.workspaceId,
           lora: loraFromSong(song),
         }),
-      attachAudio: (song, mode) =>
+      attachAudio: (song, mode, keepText = false) =>
         mode === "sample"
           ? set({ audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60, yue2Abc: "" })
           : set({
               audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
-              styles: song.caption,
-              lyrics: song.instrumental ? "" : song.lyrics,
-              instrumental: song.instrumental,
+              ...(keepText ? {} : { styles: song.caption, lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             }),
       resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Sliders: {}, cover: coverOptionsDefault }),
