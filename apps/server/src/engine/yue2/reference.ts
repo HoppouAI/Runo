@@ -2,14 +2,16 @@ import { abcSeconds, checkAbc } from "@runo/shared";
 import { fitLyrics, sungLines } from "./arrange";
 
 const tokenHz = 25;
+const kvSlots = 24576;
+const charTokens = 0.75;
+const promptSlack = 300;
 const minSeconds = 10;
-const maxSeconds = 40;
 
 export type BarTime = { start: number; end: number };
 
 type Section = { label: string; text: string; start: number; seconds: number; vocal: boolean };
 
-export type Reference = { abc: string; lyrics: string; tokens: number[]; label: string; start: number; seconds: number };
+export type Reference = { abc: string; lyrics: string; tokens: number[]; whole: boolean; label: string; seconds: number; maxTokens: number };
 
 function sections(abc: string, measures: BarTime[]): { head: string; list: Section[] } | null {
   const at = abc.search(/^% /m);
@@ -39,24 +41,35 @@ function sections(abc: string, measures: BarTime[]): { head: string; list: Secti
   return { head, list };
 }
 
-export function pickReference(abc: string, tokens: number[], sourceLyrics: string, lyrics: string, measures: BarTime[] = []): Reference | null {
+export function composeBudget(seconds: number) {
+  return Math.ceil(seconds * tokenHz * 1.2) + 250;
+}
+
+export function pickReference(abc: string, tokens: number[], sourceLyrics: string, lyrics: string, style: string, measures: BarTime[], fit: boolean): Reference | null {
   const parsed = sections(abc, measures);
-  if (!parsed) return null;
-  const fits = (s: Section) => s.vocal && s.seconds >= minSeconds && s.seconds <= maxSeconds && Math.round((s.start + s.seconds) * tokenHz) <= tokens.length;
-  const chorus = parsed.list.findIndex((s) => /^chorus/i.test(s.label) && fits(s));
-  const pick = chorus >= 0 ? chorus : parsed.list.findIndex(fits);
-  const section = parsed.list[pick];
-  if (!section) return null;
+  const list = parsed?.list ?? [];
+  const first = list[0];
+  const last = list[list.length - 1];
+  if (!parsed || !first || !last) return null;
+  const maxTokens = composeBudget(last.start + last.seconds - first.start);
   const words = sungLines(sourceLyrics) ? sourceLyrics : lyrics;
-  const block = fitLyrics(abc, words).split(/\n\s*\n/)[pick] ?? `[${section.label}]`;
-  const from = Math.round(section.start * tokenHz);
-  const to = Math.round((section.start + section.seconds) * tokenHz);
-  return {
-    abc: parsed.head + section.text + abc.slice(parsed.head.length),
-    lyrics: `${block}\n\n${lyrics}`,
-    tokens: tokens.slice(from, to),
-    label: section.label,
-    start: section.start,
-    seconds: section.seconds,
-  };
+  const blocks = fitLyrics(abc, words).split(/\n\s*\n/);
+  const from = Math.round(first.start * tokenHz);
+  let top = list.length;
+  while (top > 1 && /^silence/i.test(list[top - 1]?.label ?? "")) top--;
+  for (let n = top; n > 0; n--) {
+    const kept = list.slice(0, n);
+    const end = kept[n - 1] as Section;
+    const to = Math.round((end.start + end.seconds) * tokenHz);
+    if (to > tokens.length + 2 || !kept.some((s) => s.vocal)) continue;
+    const seconds = end.start + end.seconds - first.start;
+    if (seconds < minSeconds) return null;
+    const whole = n === top;
+    const refLyrics = whole && !fit ? words.trim() : blocks.slice(0, n).join("\n\n");
+    const refAbc = parsed.head + kept.map((s) => s.text).join("") + abc.slice(parsed.head.length);
+    const prompt = Math.ceil((style.length + refAbc.length + refLyrics.length + lyrics.length) * charTokens) + (to - from) + promptSlack;
+    if (prompt + maxTokens > kvSlots) continue;
+    return { abc: refAbc, lyrics: `${refLyrics}\n\n${lyrics}`, tokens: tokens.slice(from, Math.min(to, tokens.length)), whole, label: end.label, seconds, maxTokens };
+  }
+  return null;
 }

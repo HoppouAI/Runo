@@ -89,7 +89,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
   const clip = arrange ? { ...request, abc: "" } : request;
-  const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, measures, signal) : clip;
+  const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, measures, sung && fit, signal) : clip;
   const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
   const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
   const failed = async (status: string, error: string) => {
@@ -173,16 +173,17 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   await encodeAceLatent(deps, saved, signal);
 }
 
-async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, measures: BarTime[], signal: AbortSignal): Promise<Yue2RequestInput> {
+async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, measures: BarTime[], fit: boolean, signal: AbortSignal): Promise<Yue2RequestInput> {
   deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
   const tokens = await tokenizeSong(client, source.id, { signal });
-  const ref = pickReference(clip.abc ?? "", tokens, source.lyrics, clip.lyrics ?? "", measures);
+  const ref = pickReference(clip.abc ?? "", tokens, source.lyrics, clip.lyrics ?? "", clip.style ?? "", measures, fit);
   if (!ref) {
     delete clip.blend;
     return clip;
   }
-  deps.progress.phase(jobId, "analyze", `Using the source's ${ref.label} as the reference`);
-  return { ...clip, abc: ref.abc, lyrics: ref.lyrics, prompt_tokens: ref.tokens, cut_prompt: true, blend_abc: clip.abc, blend_lyrics: clip.lyrics };
+  deps.progress.phase(jobId, "analyze", ref.whole ? "Using the whole source song as the reference" : `Using the source up to its ${ref.label} as the reference`);
+  const sampling = { ...clip.semantic_sampling, max_tokens: ref.maxTokens };
+  return { ...clip, abc: ref.abc, lyrics: ref.lyrics, prompt_tokens: ref.tokens, cut_prompt: true, blend_abc: clip.abc, blend_lyrics: clip.lyrics, semantic_sampling: sampling };
 }
 
 function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
