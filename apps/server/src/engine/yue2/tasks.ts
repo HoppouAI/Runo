@@ -43,7 +43,7 @@ export class ScoreTasks {
     return this.start({ kind: "plan", songId: null, mode: null }, async (deps, signal, detail) => {
       await claimYue2(deps);
       const client = deps.yue2.client;
-      const model = resolveYue2Model(deps.settings.get().modelQuality);
+      const model = resolveYue2Model(deps.settings.get().modelQuality, deps.settings.get().yue2.backbone);
       const seed = body.seed ?? randomInt(1, 2 ** 31 - 1);
       const id = await client.submitPlan({ style: body.style, lyrics, cot: body.cot, seed, model });
       const { status, error } = await client.wait(id, { signal, onProgress: (p) => detail(planDetail(p)) });

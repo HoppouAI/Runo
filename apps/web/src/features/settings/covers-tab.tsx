@@ -1,4 +1,4 @@
-import { Settings, yue2CotInfo, type Yue2Cot, type Yue2SliderMode, type Yue2Vae } from "@runo/shared";
+import { Settings, yue2CotInfo, type Yue2Cot, type Yue2Backbone, type Yue2SliderMode, type Yue2Vae } from "@runo/shared";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -17,11 +17,13 @@ export function CoversTab({ settings, update, pending }: TabProps) {
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
   const yue2 = settings.yue2;
   const setYue2 = (patch: Partial<Settings["yue2"]>) => update({ yue2: { ...yue2, ...patch } });
-  const legacyReady = useYue2Status().data?.installed.vaeLegacy ?? false;
+  const installed = useYue2Status().data?.installed;
+  const legacyReady = installed?.vaeLegacy ?? false;
+  const rsTwReady = installed?.rsTw ?? false;
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip, sliderMode: d.yue2.sliderMode, vae: d.yue2.vae } });
+    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip, sliderMode: d.yue2.sliderMode, vae: d.yue2.vae, backbone: d.yue2.backbone } });
     toast.success("Reset cover and YuE2 settings");
   };
 
@@ -58,6 +60,17 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Sliders" body="Full runs each genre or voice slider the way it was trained, which slows composing (about half speed with one on the local card). Fast uses a simpler copy of each slider that is close in sound and costs much less.">
           <Select ariaLabel="YuE2 slider type" value={yue2.sliderMode} onChange={(sliderMode) => setYue2({ sliderMode })} options={sliderOptions} />
         </SettingsRow>
+        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music. Sliders were trained on Stock and may sound off on RS-TW. Switching loads the other model on the next song.">
+          <Select
+            ariaLabel="YuE2 model"
+            value={yue2.backbone}
+            onChange={(backbone) => setYue2({ backbone })}
+            options={[
+              { value: "stock" as Yue2Backbone, label: "Stock", description: "YuE2-3B as released" },
+              { value: "rs-tw" as Yue2Backbone, label: "RS-TW 2.0", description: rsTwReady ? "Ruach Studio's Tsunami Wave fine-tune, non-commercial license" : "Not installed on this server", disabled: !rsTwReady },
+            ]}
+          />
+        </SettingsRow>
         <SettingsRow title="Decoder" body="Which VAE turns YuE2's output into audio. Same model either way, the two releases just sound a little different. Switching takes a second on the next song.">
           <Select
             ariaLabel="YuE2 decoder"
@@ -71,7 +84,7 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         </SettingsRow>
       </SettingsSection>
 
-      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning, the reference clip, the slider type and the decoder back to their defaults." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning, the reference clip, the slider type, the model and the decoder back to their defaults." onReset={reset} disabled={pending} />
     </div>
   );
 }

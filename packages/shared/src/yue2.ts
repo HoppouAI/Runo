@@ -239,6 +239,10 @@ export const yue2Files = { vae: "yue2-vae-f16", vaeLegacy: "yue2-vae-legacy-f16"
 export const Yue2Vae = z.enum(["standard", "legacy"]);
 export type Yue2Vae = z.infer<typeof Yue2Vae>;
 
+export const Yue2Backbone = z.enum(["stock", "rs-tw"]);
+export type Yue2Backbone = z.infer<typeof Yue2Backbone>;
+export const yue2BackboneFiles: Record<Exclude<Yue2Backbone, "stock">, string> = { "rs-tw": "yue2-3b-rs-tw-2.0x0.75-q8_0" };
+
 export const yue2Bytes: Record<string, number> = {
   "yue2-3b-q8_0": 3807465536,
   "yue2-3b-bf16": 7163809856,
@@ -253,7 +257,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), transcriber: z.boolean(), tokenizer: z.boolean().default(false), sliders: z.array(Yue2SliderEntry).default([]) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), transcriber: z.boolean(), tokenizer: z.boolean().default(false), sliders: z.array(Yue2SliderEntry).default([]) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

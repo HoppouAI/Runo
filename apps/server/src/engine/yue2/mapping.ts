@@ -27,7 +27,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   const clips = req.yue2.revisionId ? 1 : Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const influence = req.styleInfluence / 100;
-  const model = resolveYue2Model(settings.modelQuality);
+  const model = resolveYue2Model(settings.modelQuality, settings.yue2.backbone);
   const supplied = req.yue2.abc.trim();
   const picked = req.yue2.cot ?? settings.yue2.cot;
   const cot = cover ? (req.yue2.cot === "full" ? "full" : "melody") : supplied && picked === "off" ? "full" : picked;
