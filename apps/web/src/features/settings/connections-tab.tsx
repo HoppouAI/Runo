@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { QualityChips } from "@/features/setup/choices";
 import { AgentSection } from "./agent-section";
+import { ClaudeSection } from "./claude-section";
 import { GeminiModels } from "./gemini-models";
 import { ModelCard } from "./model-card";
 import { OpenAiSection } from "./openai-section";
@@ -89,6 +90,8 @@ export function ConnectionsTab({ settings, update, pending }: TabProps) {
       </SettingsSection>
 
       <OpenAiSection settings={settings} update={update} />
+
+      <ClaudeSection settings={settings} update={update} />
 
       <SettingsSection plain title="Local LLM" body="A language model that runs right here for the writing helpers. Nothing leaves your computer.">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">

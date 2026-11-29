@@ -267,7 +267,7 @@ async function writeLyrics(deps: PipelineDeps, item: QueuedJob, request: Yue2Req
   for (const songId of item.songIds) setSongStatus(songId, "planning");
   deps.progress.phase(jobId, "compose", "Writing the lyrics");
   const settings = deps.settings.get();
-  const result = await deps.assist.lyrics({ prompt: item.plan.caption, styles: "", language: settings.vocalLanguage, current: "" });
+  const result = await deps.assist.lyrics({ prompt: item.plan.caption, styles: "", language: settings.vocalLanguage, current: "", target: "yue2" });
   request.lyrics = result.lyrics;
   if (result.styles) request.style = result.styles;
   const title = item.plan.title || result.title || titleFrom(result.lyrics, request.style ?? "", "");

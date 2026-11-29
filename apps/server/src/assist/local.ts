@@ -24,8 +24,9 @@ import {
   type Settings,
 } from "@runo/shared";
 import { config } from "../config";
-import { AssistError, parseAnswer, tidyCaption, weakEnhance, weakLyrics } from "./common";
-import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";
+import { AssistError, parseAnswer, tidyCaption, weakLyrics } from "./common";
+import { EnhanceAnswer, LyricsAnswer, enhanceUser, lyricsUser } from "./prompts";
+import { enhanceSpec, lyricsSpec, weakStyles } from "./target";
 
 const idleMs = 5 * 60 * 1000;
 
@@ -147,18 +148,17 @@ export class LocalLlama {
 
 export async function localEnhance(input: EnhanceRequest, settings: Settings, local: LocalLlama, signal?: AbortSignal): Promise<EnhanceResult> {
   const request = {
-    system: enhanceSystem,
+    ...enhanceSpec(input.target),
     user: enhanceUser(input.styles, input.lyrics, input.instrumental, input.source),
-    schema: enhanceSchema,
     shape: EnhanceAnswer,
     temperature: 0.8,
     maxTokens: 300,
     signal,
   };
   const first = await localJson(settings, local, request);
-  const answer = weakEnhance(first.data.styles, input.styles) ? await localJson(settings, local, request) : first;
+  const answer = weakStyles(input.target, first.data.styles, input.styles) ? await localJson(settings, local, request) : first;
   const styles = tidyCaption(answer.data.styles);
-  if (!styles || weakEnhance(styles, input.styles)) throw new AssistError("The local model could not expand that style prompt, try again or pick a different model");
+  if (!styles || weakStyles(input.target, styles, input.styles)) throw new AssistError("The local model could not expand that style prompt, try again or pick a different model");
   return { styles, provider: "local", model: answer.model };
 }
 
@@ -170,9 +170,8 @@ export async function localLyrics(
   language = settings.vocalLanguage,
 ): Promise<LyricsResult> {
   const request = {
-    system: lyricsSystem,
+    ...lyricsSpec(input.target),
     user: lyricsUser(input.prompt, input.styles, input.language || language, input.current),
-    schema: lyricsSchema,
     shape: LyricsAnswer,
     temperature: 1,
     maxTokens: 1200,

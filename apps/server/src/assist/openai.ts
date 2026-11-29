@@ -1,7 +1,8 @@
 import type { ZodType } from "zod";
 import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult, Settings } from "@runo/shared";
-import { AssistError, parseAnswer, tidyCaption, weakEnhance, weakLyrics } from "./common";
-import { EnhanceAnswer, LyricsAnswer, enhanceSchema, enhanceSystem, enhanceUser, lyricsSchema, lyricsSystem, lyricsUser } from "./prompts";
+import { AssistError, parseAnswer, tidyCaption, weakLyrics } from "./common";
+import { EnhanceAnswer, LyricsAnswer, enhanceUser, lyricsUser } from "./prompts";
+import { enhanceSpec, lyricsSpec, weakStyles } from "./target";
 import { remoteChatJson } from "./remote";
 
 export type OpenAiTarget = { endpoint: string; apiKey: string };
@@ -47,18 +48,17 @@ export async function openaiEnhance(input: EnhanceRequest, settings: Settings, s
   const answer = await chatAnswer(
     settings,
     {
-      system: enhanceSystem,
+      ...enhanceSpec(input.target),
       user: enhanceUser(input.styles, input.lyrics, input.instrumental, input.source),
-      schema: enhanceSchema,
       temperature: 0.8,
       maxTokens: 1500,
     },
     EnhanceAnswer,
-    (result) => weakEnhance(result.styles, input.styles),
+    (result) => weakStyles(input.target, result.styles, input.styles),
     signal,
   );
   const styles = tidyCaption(answer.styles);
-  if (!styles || weakEnhance(styles, input.styles)) throw new AssistError("OpenAI could not expand that style prompt, try again or pick a different model");
+  if (!styles || weakStyles(input.target, styles, input.styles)) throw new AssistError("OpenAI could not expand that style prompt, try again or pick a different model");
   return { styles, provider: "openai", model: settings.openaiModel.trim() };
 }
 
@@ -66,9 +66,8 @@ export async function openaiLyrics(input: LyricsRequest, settings: Settings, sig
   const answer = await chatAnswer(
     settings,
     {
-      system: lyricsSystem,
+      ...lyricsSpec(input.target),
       user: lyricsUser(input.prompt, input.styles, input.language || language, input.current),
-      schema: lyricsSchema,
       temperature: 1,
       maxTokens: 4000,
     },

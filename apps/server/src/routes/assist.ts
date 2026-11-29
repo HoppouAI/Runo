@@ -5,6 +5,7 @@ import { badRequest, parseBody, parseQuery } from "./validate";
 import { assistModelItems, installedAssistQualities, installedWhisperModels, vadModelInstalled, whisperModelItems } from "../setup/manifest";
 import { remoteModelList } from "../assist/remote";
 import { openaiTarget } from "../assist/openai";
+import { anthropicModelList } from "../assist/anthropic";
 import { AssistError } from "../assist/common";
 import { checkMaintenance } from "../auth/limits";
 
@@ -64,6 +65,14 @@ export function assistRoutes(ctx: AppContext) {
       if (!endpoint) badRequest("Add the address of your Whisper server first");
       const models = await remoteModelList(endpoint, settings.whisperApiKey, c.req.raw.signal);
       return c.json<RemoteModels>({ models });
+    }
+    if (target === "anthropic") {
+      try {
+        return c.json<RemoteModels>({ models: await anthropicModelList(settings, c.req.raw.signal) });
+      } catch (err) {
+        if (err instanceof AssistError) badRequest(err.message);
+        throw err;
+      }
     }
     if (target === "agent") {
       const endpoint = settings.agentEndpoint.trim();
