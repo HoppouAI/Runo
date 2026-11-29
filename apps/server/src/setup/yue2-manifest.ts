@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { ditFile, yue2Bytes, yue2Files, yue2Qualities, yue2SliderLabels, type ModelQuality, type Yue2SliderEntry, type Yue2SliderMode } from "@runo/shared";
+import { ditFile, yue2BackboneFiles, yue2Bytes, yue2Files, yue2Qualities, yue2SliderLabels, type ModelQuality, type Yue2Backbone, type Yue2SliderEntry, type Yue2SliderMode } from "@runo/shared";
 import { paths } from "../config";
 
 const onWindows = process.platform === "win32";
@@ -63,6 +63,7 @@ export function yue2Installed() {
     lm: yue2InstalledQualities(),
     vae: yue2ModelInstalled(yue2Files.vae),
     vaeLegacy: yue2ModelInstalled(yue2Files.vaeLegacy),
+    rsTw: yue2ModelInstalled(yue2BackboneFiles["rs-tw"]),
     transcriber: yue2ModelInstalled(yue2Files.transcriber),
     tokenizer: yue2ModelInstalled(yue2Files.tokenizer),
     sliders: yue2Sliders(),
@@ -74,7 +75,8 @@ export function yue2Ready() {
   return installed.engine && installed.lm.length > 0 && installed.vae;
 }
 
-export function resolveYue2Model(quality: ModelQuality) {
+export function resolveYue2Model(quality: ModelQuality, backbone: Yue2Backbone = "stock") {
+  if (backbone !== "stock" && yue2ModelInstalled(yue2BackboneFiles[backbone])) return yue2BackboneFiles[backbone];
   const wanted = ditFile("yue2", quality);
   if (yue2ModelInstalled(wanted)) return wanted;
   const installed = yue2InstalledQualities();
