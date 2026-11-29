@@ -1,10 +1,10 @@
-import { Settings, timestepsPattern, yue2Steps, type DcwMode, type Solver, type Yue2Solver } from "@runo/shared";
+import { Settings, timestepsPattern, yue2Steps, type DcwMode, type Solver, type Yue2SliderMode, type Yue2Solver } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
 import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
-import { SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
+import { SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 
 const solverOptions: { value: Solver; label: string; description: string }[] = [
@@ -29,6 +29,11 @@ const yue2SolverOptions: { value: Yue2Solver; label: string; description: string
   { value: "er_sde", label: "ER-SDE", description: "A bit of fresh noise each step, one pass per step so it renders about twice as fast" },
 ];
 
+const sliderOptions: { value: Yue2SliderMode; label: string; description: string }[] = [
+  { value: "full", label: "Full", description: "The sliders as trained, slower to compose" },
+  { value: "fast", label: "Fast", description: "Simpler copies, close in sound and much quicker" },
+];
+
 const yue2StepOptions = [
   { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
   { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
@@ -42,7 +47,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver } });
+    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, sliderMode: d.yue2.sliderMode, referenceClip: d.yue2.referenceClip } });
     toast.success("Reset generation overrides");
   };
 
@@ -171,11 +176,21 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Solver" body="How the final audio steps from noise to sound. ER-SDE needs a YuE2 engine new enough to know it, older ones quietly use Midpoint.">
           <Select ariaLabel="YuE2 solver" value={yue2.solver} onChange={(solver) => update({ yue2: { ...yue2, solver } })} options={yue2SolverOptions} />
         </SettingsRow>
+        <SettingsRow title="Sliders" body="Full runs each genre or voice slider the way it was trained, which slows composing (about half speed with one on the local card). Fast uses a simpler copy of each slider that is close in sound and costs much less.">
+          <Select ariaLabel="YuE2 slider type" value={yue2.sliderMode} onChange={(sliderMode) => update({ yue2: { ...yue2, sliderMode } })} options={sliderOptions} />
+        </SettingsRow>
+        <ToggleRow
+          title="Reference clip"
+          body="Plays a chorus of the original to YuE2 before it sings a cover, which is what Audio Influence controls. Turn it off to compare covers made from the score alone, Audio Influence then hides on YuE2 covers and Style Influence uses plain guidance."
+          label="YuE2 reference clip"
+          checked={yue2.referenceClip}
+          onChange={(referenceClip) => update({ yue2: { ...yue2, referenceClip } })}
+        />
       </SettingsSection>
 
       <ResetButton
         title="Reset generation overrides?"
-        description="This puts every override and sampler setting on this page back to Auto for everyone, and YuE2 render quality and solver back to Fast and Midpoint."
+        description="This puts every override and sampler setting on this page back to Auto for everyone, and the YuE2 render quality, solver, slider type and reference clip back to their defaults."
         onReset={reset}
         disabled={pending}
       />
