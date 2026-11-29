@@ -59,6 +59,7 @@ export const paths = {
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   abcCache: resolve(config.dataDir, "cache", "abc"),
   lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
+  masterCache: resolve(config.dataDir, "cache", "master"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
   engine: resolve(env.RUNO_ENGINE ?? resolve(config.binDir, "acestep")),

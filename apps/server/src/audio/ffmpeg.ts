@@ -64,7 +64,27 @@ export async function measureLoudness(input: string, filter?: string) {
   const lufs = Number(last(/\bI:\s+(-?[\d.]+) LUFS/g));
   const peakText = last(/\bPeak:\s+(-?[\d.]+|-inf) dBFS/g);
   const peak = peakText === "-inf" ? -Infinity : Number(peakText);
-  return { lufs, peak };
+  const shortTerm = [...log.matchAll(/\bt:\s+([\d.]+)\s.*?\bS:\s+(-?[\d.]+|-inf)/g)].map((m) => ({ t: Number(m[1]), s: m[2] === "-inf" ? -120 : Number(m[2]) }));
+  return { lufs, peak, shortTerm };
+}
+
+export function loudestStart(shortTerm: { t: number; s: number }[], seconds: number) {
+  if (!shortTerm.length) return 0;
+  const end = shortTerm[shortTerm.length - 1]!.t;
+  if (end <= seconds) return 0;
+  let best = 0;
+  let bestSum = -Infinity;
+  for (let start = 0; start + seconds <= end; start += 1) {
+    const inside = shortTerm.filter((f) => f.t >= start + 3 && f.t <= start + seconds);
+    const sum = inside.reduce((a, f) => a + Math.pow(10, f.s / 10), 0);
+    if (sum > bestSum) [best, bestSum] = [start, sum];
+  }
+  return best;
+}
+
+export function excerptMp3(input: string, start: number, seconds: number, filter?: string) {
+  const fades = `afade=t=in:d=0.3,afade=t=out:st=${(seconds - 1).toFixed(2)}:d=1`;
+  return runToPath(["-ss", start.toFixed(2), "-t", seconds.toFixed(2), "-i", input, "-vn", "-af", filter ? `${filter},${fades}` : fades, "-ac", "2", "-ar", "48000", "-codec:a", "libmp3lame", "-b:a", "160k", "-f", "mp3"]);
 }
 
 export async function loudnessFilter(input: string) {
@@ -98,8 +118,8 @@ export function toFlac(wav: Buffer) {
   return runToPath(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", "-f", "flac"], wav);
 }
 
-export function toFloatWavFile(input: string, dest: string, filter?: string) {
-  return run(["-y", "-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_f32le", dest]);
+export function toFloatWavFile(input: string, dest: string, filter?: string, sampleRate = 48000) {
+  return run(["-y", "-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", String(sampleRate), "-f", "wav", "-acodec", "pcm_f32le", dest]);
 }
 
 export function toWavFile(input: string, dest: string) {

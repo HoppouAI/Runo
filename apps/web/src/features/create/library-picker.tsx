@@ -15,7 +15,7 @@ import { SearchBox, sortOptions, toggleFlag, useSongListState } from "@/features
 import { usePatchSong, useSongFeed } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string };
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string; audioOnly?: boolean; excludeId?: string };
 
 type Scope = "workspace" | "everything";
 
@@ -24,13 +24,13 @@ const scopeTabs: { value: Scope; label: string }[] = [
   { value: "everything", label: "Everything" },
 ];
 
-function PickRow({ song, onPick }: { song: Song; onPick: () => void }) {
+function PickRow({ song, onPick, audioOnly }: { song: Song; onPick: () => void; audioOnly?: boolean }) {
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
   const patch = usePatchSong();
-  const ready = song.status === "done" && song.hasLatent;
+  const ready = song.status === "done" && (audioOnly || song.hasLatent);
   const label = kindLabel[song.kind] ? (coverLabel(song) ?? kindLabel[song.kind]) : null;
   return (
     <div className={cn("flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-background-glass-thin", song.disliked && "opacity-60")}>
@@ -58,13 +58,13 @@ function PickRow({ song, onPick }: { song: Song; onPick: () => void }) {
   );
 }
 
-export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description }: Props) {
+export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description, audioOnly, excludeId }: Props) {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const [scope, setScope] = useState<Scope>("workspace");
   const { state, update } = useSongListState();
   const query = { ...state, workspaceId: scope === "workspace" ? workspaceId : undefined, pageSize: 50 };
   const feed = useSongFeed(query);
-  const items = (feed.data?.pages ?? []).flatMap((p) => p.items).filter((s) => s.status === "done");
+  const items = (feed.data?.pages ?? []).flatMap((p) => p.items).filter((s) => s.status === "done" && s.id !== excludeId);
   const liked = state.flags.includes("liked");
   const end = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = feed;
@@ -102,6 +102,7 @@ export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song 
           <PickRow
             key={song.id}
             song={song}
+            audioOnly={audioOnly}
             onPick={() => {
               onPick(song);
               onOpenChange(false);
