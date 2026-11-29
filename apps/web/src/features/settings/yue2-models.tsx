@@ -1,4 +1,5 @@
-import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings } from "@runo/shared";
+import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Vae } from "@runo/shared";
+import { Select } from "@/components/ui/select";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { QualityChips } from "@/features/setup/choices";
 import { useSetupState } from "@/features/setup/use-setup";
@@ -67,6 +68,28 @@ export function Yue2Models({ settings, update }: Props) {
       <SettingsCard>
         <SettingsRow title="Quality" body="Shares the quality pick with the sound models above. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.">
           <QualityChips value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
+        </SettingsRow>
+        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music, under a non-commercial license. Sliders were trained on Stock and may sound off on RS-TW. Switching loads the other model on the next song.">
+          <Select
+            ariaLabel="YuE2 model"
+            value={settings.yue2.backbone}
+            onChange={(backbone) => update({ yue2: { ...settings.yue2, backbone } })}
+            options={[
+              { value: "stock" as Yue2Backbone, label: "Stock", description: "YuE2-3B as released" },
+              { value: "rs-tw" as Yue2Backbone, label: "RS-TW 2.0", description: installed?.rsTw ? "Ruach Studio's Tsunami Wave fine-tune, Q8_0" : "Not installed on this server", disabled: !installed?.rsTw },
+            ]}
+          />
+        </SettingsRow>
+        <SettingsRow title="Decoder" body="Which VAE turns YuE2's output into audio. Same model either way, the two releases just sound a little different. Switching takes a second on the next song.">
+          <Select
+            ariaLabel="YuE2 decoder"
+            value={settings.yue2.vae}
+            onChange={(vae) => update({ yue2: { ...settings.yue2, vae } })}
+            options={[
+              { value: "standard" as Yue2Vae, label: "Standard", description: "The current YuE2-Vae release" },
+              { value: "legacy" as Yue2Vae, label: "Legacy", description: installed?.vaeLegacy ? "The older release the YuE2 benchmarks were scored with" : "Not installed on this server", disabled: !installed?.vaeLegacy },
+            ]}
+          />
         </SettingsRow>
       </SettingsCard>
 
