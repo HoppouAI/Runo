@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { SongEditRequest, cropMinSeconds, editSuffix, type Song } from "@runo/shared";
+import { MasterPreviewQuery, SongEditRequest, cropMinSeconds, editSuffix, type Song } from "@runo/shared";
+import { masterPreview } from "../audio/master";
 import type { AppContext } from "../context";
 import { badRequest, parseBody } from "./validate";
 import { newId, nowIso } from "../db/database";
@@ -54,6 +55,8 @@ export function editRoutes(ctx: AppContext) {
       if (edit.end - edit.start < cropMinSeconds) return badRequest(`The crop has to be longer than ${cropMinSeconds} second`);
       if (edit.start <= 0.05 && edit.end >= source.duration - 0.05) return badRequest("Move the handles in to crop something off");
     }
+    const reference = edit.kind === "master" && edit.masterStyle === "match" ? readyReference(ctx, edit.referenceId, source.id) : null;
+    if (reference && "error" in reference) return badRequest(reference.error);
     const level = edit.kind === "normalize" ? await loudnessFilter(songSourcePath(source.id)) : "";
     if (edit.kind === "normalize" && !level) return badRequest("This song is already at a normal volume");
     const id = newId();
@@ -85,10 +88,38 @@ export function editRoutes(ctx: AppContext) {
     ctx.events.emit({ type: "song", song });
     const fullJob = ctx.jobs.get(job.id) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
-    const master = edit.kind === "master" ? { style: edit.masterStyle, intensity: edit.masterIntensity } : undefined;
+    const master = edit.kind === "master" ? { style: edit.masterStyle, intensity: edit.masterIntensity, sourceId: source.id, reference: reference?.song } : undefined;
     ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songSourcePath(source.id), edit: { filter: level || editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate, master } });
     return c.json({ song, job: fullJob }, 201);
   });
 
+  app.get("/preview", async (c) => {
+    const q = MasterPreviewQuery.safeParse(c.req.query());
+    if (!q.success) return badRequest("That preview request is not valid");
+    const { songId, style, intensity, referenceId } = q.data;
+    const source = ctx.songs.get(songId);
+    if (!source || source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready");
+    let reference: Song | undefined;
+    if (style === "match") {
+      const found = readyReference(ctx, referenceId, source.id);
+      if ("error" in found) return badRequest(found.error);
+      reference = found.song;
+    }
+    try {
+      const audio = await masterPreview(source.id, songSourcePath(source.id), style, intensity, reference ? { id: reference.id, path: songSourcePath(reference.id) } : undefined);
+      return c.body(new Uint8Array(audio), 200, { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=3600" });
+    } catch (err) {
+      return badRequest(err instanceof Error ? err.message : "The preview could not be made");
+    }
+  });
+
   return app;
+}
+
+function readyReference(ctx: AppContext, referenceId: string | undefined, sourceId: string): { song: Song } | { error: string } {
+  if (!referenceId) return { error: "Pick a song to match first" };
+  if (referenceId === sourceId) return { error: "Pick a different song to match, not the same one" };
+  const song = ctx.songs.get(referenceId);
+  if (!song || song.status !== "done" || !hasSongAudio(song.id)) return { error: "The song to match is not ready" };
+  return { song };
 }
