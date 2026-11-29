@@ -62,6 +62,7 @@ export function yue2Installed() {
     engine: yue2EngineInstalled(),
     lm: yue2InstalledQualities(),
     vae: yue2ModelInstalled(yue2Files.vae),
+    vaeLegacy: yue2ModelInstalled(yue2Files.vaeLegacy),
     transcriber: yue2ModelInstalled(yue2Files.transcriber),
     tokenizer: yue2ModelInstalled(yue2Files.tokenizer),
     sliders: yue2Sliders(),

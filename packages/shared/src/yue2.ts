@@ -42,6 +42,7 @@ export const Yue2Request = z.object({
   mp3_bitrate: z.number().int().default(192),
   stage: z.enum(["plan", "semantic", "audio"]).default("audio"),
   model: z.string().default(""),
+  vae: z.string().optional(),
   abc_sampling: Yue2Sampling.optional(),
   semantic_sampling: Yue2Sampling.optional(),
   stream: z.boolean().optional(),
@@ -233,12 +234,16 @@ export function yue2LmFile(quality: ModelQuality) {
   return ditFile("yue2", quality);
 }
 
-export const yue2Files = { vae: "yue2-vae-f16", transcriber: "sheetsage2-f16", tokenizer: "yue2-audiotok-f16" } as const;
+export const yue2Files = { vae: "yue2-vae-f16", vaeLegacy: "yue2-vae-legacy-f16", transcriber: "sheetsage2-f16", tokenizer: "yue2-audiotok-f16" } as const;
+
+export const Yue2Vae = z.enum(["standard", "legacy"]);
+export type Yue2Vae = z.infer<typeof Yue2Vae>;
 
 export const yue2Bytes: Record<string, number> = {
   "yue2-3b-q8_0": 3807465536,
   "yue2-3b-bf16": 7163809856,
   "yue2-vae-f16": 265381536,
+  "yue2-vae-legacy-f16": 265381536,
   "sheetsage2-f16": 1357653312,
   "yue2-audiotok-f16": 1209265792,
 };
@@ -248,7 +253,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), transcriber: z.boolean(), tokenizer: z.boolean().default(false), sliders: z.array(Yue2SliderEntry).default([]) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), transcriber: z.boolean(), tokenizer: z.boolean().default(false), sliders: z.array(Yue2SliderEntry).default([]) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

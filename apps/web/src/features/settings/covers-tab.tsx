@@ -1,4 +1,5 @@
-import { Settings, yue2CotInfo, type Yue2Cot, type Yue2SliderMode } from "@runo/shared";
+import { Settings, yue2CotInfo, type Yue2Cot, type Yue2SliderMode, type Yue2Vae } from "@runo/shared";
+import { useYue2Status } from "@/features/engine/use-engine";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { ResetButton } from "./reset-button";
@@ -16,10 +17,11 @@ export function CoversTab({ settings, update, pending }: TabProps) {
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
   const yue2 = settings.yue2;
   const setYue2 = (patch: Partial<Settings["yue2"]>) => update({ yue2: { ...yue2, ...patch } });
+  const legacyReady = useYue2Status().data?.installed.vaeLegacy ?? false;
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip, sliderMode: d.yue2.sliderMode } });
+    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot, referenceClip: d.yue2.referenceClip, sliderMode: d.yue2.sliderMode, vae: d.yue2.vae } });
     toast.success("Reset cover and YuE2 settings");
   };
 
@@ -56,9 +58,20 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Sliders" body="Full runs each genre or voice slider the way it was trained, which slows composing (about half speed with one on the local card). Fast uses a simpler copy of each slider that is close in sound and costs much less.">
           <Select ariaLabel="YuE2 slider type" value={yue2.sliderMode} onChange={(sliderMode) => setYue2({ sliderMode })} options={sliderOptions} />
         </SettingsRow>
+        <SettingsRow title="Decoder" body="Which VAE turns YuE2's output into audio. Same model either way, the two releases just sound a little different. Switching takes a second on the next song.">
+          <Select
+            ariaLabel="YuE2 decoder"
+            value={yue2.vae}
+            onChange={(vae) => setYue2({ vae })}
+            options={[
+              { value: "standard" as Yue2Vae, label: "Standard", description: "The current YuE2-Vae release" },
+              { value: "legacy" as Yue2Vae, label: "Legacy", description: legacyReady ? "The older release the YuE2 benchmarks were scored with" : "Not installed on this server", disabled: !legacyReady },
+            ]}
+          />
+        </SettingsRow>
       </SettingsSection>
 
-      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning, the reference clip and the slider type back to their defaults." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches, the YuE2 planning, the reference clip, the slider type and the decoder back to their defaults." onReset={reset} disabled={pending} />
     </div>
   );
 }

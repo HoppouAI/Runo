@@ -1,5 +1,5 @@
-import { maxClips, tierInfo, yue2SliderLabels, yue2SliderLimit, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
-import { resolveYue2Model, yue2SliderModel } from "../../setup/yue2-manifest";
+import { maxClips, tierInfo, yue2Files, yue2SliderLabels, yue2SliderLimit, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
+import { resolveYue2Model, yue2ModelInstalled, yue2SliderModel } from "../../setup/yue2-manifest";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
 const modeLabels: Record<string, string> = {
@@ -40,6 +40,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     output_format: "wav16",
     mp3_bitrate: settings.mp3Bitrate,
     model,
+    vae: settings.yue2.vae === "legacy" && yue2ModelInstalled(yue2Files.vaeLegacy) ? yue2Files.vaeLegacy : yue2Files.vae,
     cfg_scale: influence > 0.5 ? round4(1 + 0.6 * (influence - 0.5)) : null,
   };
   if (req.yue2.stream) yue2.stream = true;
