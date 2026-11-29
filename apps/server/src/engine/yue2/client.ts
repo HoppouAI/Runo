@@ -113,7 +113,7 @@ export class Yue2Client {
       }
       const job = await this.status(id, opts.signal);
       if (job.status !== "running") return { status: job.status, error: job.error };
-      const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}:${job.stream?.chunks ?? 0}`;
+      const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}:${job.stream?.chunks ?? 0}:${job.clips_done}`;
       if (key !== last) {
         last = key;
         opts.onProgress?.(job.progress, job);
@@ -150,6 +150,13 @@ export class Yue2Client {
 
   async resultTracks(id: string): Promise<Yue2Tracks> {
     return tracksFrom(await this.resultParts(id), "");
+  }
+
+  async resultClip(id: string, index: number): Promise<Yue2Tracks> {
+    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&clip=${index}`);
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    const body = Buffer.from(await res.arrayBuffer());
+    return tracksFrom(parseMultipart(body, boundaryFrom(res.headers.get("content-type") ?? "")), "");
   }
 
   async resultBatch(id: string, clips: number): Promise<Yue2Tracks[]> {

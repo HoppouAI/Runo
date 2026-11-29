@@ -210,6 +210,7 @@ export const Yue2JobStatus = z.object({
   abc: z.string().default(""),
   error: z.string().default(""),
   stream: z.object({ chunks: z.number().default(0), seconds: z.number().default(0) }).optional(),
+  clips_done: z.number().default(0),
 });
 export type Yue2JobStatus = z.infer<typeof Yue2JobStatus>;
 
