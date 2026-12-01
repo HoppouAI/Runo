@@ -7,7 +7,8 @@ import { chatJson as openaiChat, openaiTarget } from "./openai";
 import { remoteChatJson } from "./remote";
 import { agentReady, agentTarget } from "./score-agent";
 import { abcRules } from "./score-prompts";
-import { arrangeScore, repairScore, sourceParts, type Drift } from "../engine/yue2/scores";
+import { repairScore } from "../engine/yue2/scores";
+import { arrangeScore, sourceParts, type Drift } from "../engine/yue2/arrangement";
 import { labeledBlocks } from "../engine/yue2/arrange";
 
 export type WriterMode = "song" | "cover" | "mashup" | "continue";
