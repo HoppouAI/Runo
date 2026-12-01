@@ -69,7 +69,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   const derived = mode === "mashup" && first && second ? `${first.title} x ${second.title}` : mode === "continue" && source ? `${source.title} (Continued)` : cover && source ? `${source.title} (Cover)` : "";
   const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, style, "") : "");
   const modeExtras: PlanExtras = mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: "transcribed" } : mode === "continue" ? { keep_sections: req.yue2.keepSections, score_origin: "planned" } : {};
-  const sourceExtras: PlanExtras = writer ? { ...modeExtras, score_writer: true } : modeExtras;
+  const sourceExtras: PlanExtras = writer ? { ...modeExtras, score_writer: true, ...(mode === "cover" || mode === "mashup" ? { score_influence: req.yue2.scoreInfluence } : {}) } : modeExtras;
   return {
     tier,
     engine: "yue2",

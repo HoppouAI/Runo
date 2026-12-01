@@ -280,18 +280,21 @@ async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client
     deps.progress.phase(jobId, "analyze", `${name} is writing the score`);
     const seconds = songs[0]?.duration ? Math.min(songs[0].duration, writerLongest) : null;
     const given = sungLines(typed);
-    const score = await writeScore(settings, { mode, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, sliders, sources, opening }, signal);
+    const score = await writeScore(settings, { mode, title: plan.title, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, influence: extras.score_influence ?? 100, sliders, sources, opening }, signal);
     const abc = opening ? keepOpening(opening.abc, score.abc, opening.kept.length) : score.abc;
-    if (given && abc.split("\n").filter((l) => l.startsWith("% ")).length !== labeledBlocks(typed).length) throw new Error("the kept opening does not line up with the lyrics");
+    const arranged = mode === "cover" || mode === "mashup";
+    if (given && !arranged && abc.split("\n").filter((l) => l.startsWith("% ")).length !== labeledBlocks(typed).length) throw new Error("the kept opening does not line up with the lyrics");
     request.abc = abc;
     delete request.abc_prefix;
     delete request.blend;
+    if (given && arranged && extras.lyric_fit !== "written") request.lyrics = fitLyrics(abc, typed);
     if (!given && !plan.instrumental && score.lyrics) {
       request.lyrics = score.lyrics;
       showLyrics(deps, songIds, score.lyrics);
     }
     plan.extras = { ...extras, score_origin: "written", writer_model: score.model, ...(score.notes ? { writer_notes: score.notes } : {}) };
-    deps.progress.phase(jobId, "analyze", score.notes ? `${name}: ${score.notes}` : `${name} wrote the score`);
+    const kept = score.edited.length ? ` Melody edited in ${score.edited.length} sections, keeping ${Math.round((100 * score.edited.reduce((s, d) => s + d.kept, 0)) / score.edited.length)}% of their notes.` : "";
+    deps.progress.phase(jobId, "analyze", `${score.notes ? `${name}: ${score.notes}` : `${name} wrote the score.`}${kept}`);
     return true;
   } catch (err) {
     if (signal.aborted) throw err;
