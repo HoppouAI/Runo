@@ -4,17 +4,22 @@ const labelNames: Record<string, string> = { intro: "Intro", verse: "Verse", cho
 
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 
-function lyricBlocks(lyrics: string) {
-  const blocks: string[][] = [];
-  let cur: string[] | null = null;
+type Block = { tag: string | null; lines: string[] };
+export type SectionLyrics = { label: string; lines: string[] };
+
+function labeledBlocks(lyrics: string): Block[] {
+  const blocks: Block[] = [];
+  let cur: Block | null = null;
   for (const line of lyrics.split(/\r?\n/)) {
     const s = line.trim();
-    if (s.startsWith("[") && s.endsWith("]")) blocks.push((cur = []));
-    else if (s && cur) cur.push(s);
+    if (s.startsWith("[") && s.endsWith("]")) blocks.push((cur = { tag: s, lines: [] }));
+    else if (s && cur) cur.lines.push(s);
   }
   if (blocks.length > 0) return blocks;
-  return lyrics.split(/\n\s*\n/).map((p) => p.split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
+  return lyrics.split(/\n\s*\n/).map((p) => ({ tag: null, lines: p.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) }));
 }
+
+const lyricBlocks = (lyrics: string) => labeledBlocks(lyrics).map((b) => b.lines);
 
 function scoreSections(abc: string) {
   const out: { label: string; lines: string[] }[] = [];
@@ -32,17 +37,33 @@ export function sungLines(lyrics: string) {
   return lyricBlocks(lyrics).some((b) => b.length > 0);
 }
 
+export const sectionLabel = (label: string) => labelNames[label.toLowerCase()] ?? titleCase(label);
+
+function deal(abc: string, blocks: Block[]) {
+  const sung = blocks.filter((b) => b.lines.length > 0);
+  const sections: SectionLyrics[] = scoreSections(abc).map((sec) => ({ label: sectionLabel(sec.label), lines: sec.vocal && sung.length > 0 ? sung.shift()!.lines : [] }));
+  return { sections, rest: sung };
+}
+
+const sectionText = (s: SectionLyrics) => `[${s.label}]\n${s.lines.join("\n")}`;
+export const joinSections = (sections: SectionLyrics[]) => sections.map(sectionText).join("\n\n");
+
+export function sectionLyrics(abc: string, lyrics: string) {
+  return deal(abc, labeledBlocks(lyrics)).sections;
+}
+
 export function fitLyrics(abc: string, lyrics: string) {
-  const sung = lyricBlocks(lyrics).filter((b) => b.length > 0);
-  const out: string[] = [];
-  for (const sec of scoreSections(abc)) {
-    const label = labelNames[sec.label.toLowerCase()] ?? titleCase(sec.label);
-    const lines = sec.vocal && sung.length > 0 ? sung.shift()! : [];
-    out.push(`[${label}]\n${lines.join("\n")}`);
-  }
+  const { sections, rest } = deal(abc, labeledBlocks(lyrics));
+  const out = sections.map(sectionText);
   if (out.length === 0) return lyrics;
-  if (sung.length > 0) out[out.length - 1] += `\n${sung.flat().join("\n")}`;
+  if (rest.length > 0) out[out.length - 1] += `\n${rest.flatMap((b) => b.lines).join("\n")}`;
   return out.join("\n\n");
+}
+
+export function fitOpening(opening: string, lyrics: string) {
+  const { sections, rest } = deal(opening, labeledBlocks(lyrics));
+  if (sections.length === 0) return lyrics;
+  return [joinSections(sections), ...rest.map((b) => `${b.tag ?? "[Verse]"}\n${b.lines.join("\n")}`)].join("\n\n");
 }
 
 export function styleTempo(style: string) {

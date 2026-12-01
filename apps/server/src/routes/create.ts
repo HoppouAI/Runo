@@ -84,6 +84,15 @@ export function createRoutes(ctx: AppContext) {
       if (!source || source.status !== "done") return badRequest("The source song is not ready");
       if (yue2) {
         if (!hasSongAudio(source.id)) return badRequest("The source song has no audio file to transcribe");
+        if (req.audio.mode === "mashup") {
+          const ids = [...new Set([source.id, ...req.audio.parts.map((p) => p.songId)])];
+          if (ids.length !== 2) return badRequest("A YuE2 mashup takes exactly two different songs");
+          for (const id of ids) {
+            const song = ctx.songs.get(id);
+            if (!song || song.status !== "done" || !hasSongAudio(id)) return badRequest("One of the mashup songs is not ready or has no audio, swap it for another one");
+            mashup.push(song);
+          }
+        }
       } else if (req.audio.mode === "join") {
         partner = req.audio.joinSongId ? ctx.songs.get(req.audio.joinSongId) : null;
         if (!partner || partner.status !== "done") return badRequest("Pick a finished song to join on");

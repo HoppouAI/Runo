@@ -68,7 +68,7 @@ export async function loadSections() {
   );
 }
 
-export async function addMashupSong(song: Song) {
+export async function addMashupSong(song: Song, yue2 = false) {
   const store = useCreateStore.getState();
   const audio = store.audio;
   if (!audio || audio.mode !== "mashup") return;
@@ -76,6 +76,11 @@ export async function addMashupSong(song: Song) {
   const next = [...songs.slice(0, mashupLimits.songs - 1), mashupSong(song)];
   const first = next[0] as MashupSong;
   store.set({ audio: { ...audio, mashup: next, songId: first.songId, title: first.title, duration: first.duration } });
+  if (yue2) {
+    const own = next.map((s) => s.lyrics.trim());
+    if (own.includes(store.lyrics.trim())) store.set({ lyrics: "", instrumental: false });
+    return;
+  }
   await loadSections();
   const lyrics = useCreateStore.getState().lyrics;
   const incoming = song.instrumental ? "" : song.lyrics.trim();

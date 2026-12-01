@@ -8,7 +8,7 @@ export type SampleCut = { start: number; end: number; length: number; loop: bool
 
 export type JoinCut = { first: string; second: string; bridge: number };
 
-export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string; max_mode?: boolean; mashup_song_ids?: string[]; score_origin?: Yue2ScoreOrigin; revision_id?: string; cover_arrangement?: Yue2Arrangement; lyric_fit?: Yue2LyricFit };
+export type PlanExtras = { pitch_shift?: number; tempo_scale?: number; reference_song_id?: string; max_mode?: boolean; mashup_song_ids?: string[]; keep_sections?: number; score_origin?: Yue2ScoreOrigin; revision_id?: string; cover_arrangement?: Yue2Arrangement; lyric_fit?: Yue2LyricFit };
 
 export type Plan = {
   tier: ModelTier;

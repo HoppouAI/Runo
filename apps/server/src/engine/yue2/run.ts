@@ -9,7 +9,8 @@ import type { Yue2Client, Yue2Progress, Yue2Tracks } from "./client";
 import { pickReference, type BarTime } from "./reference";
 import { tokenizeSong, transcribeSong } from "./abc";
 import { yue2ModelInstalled } from "../../setup/yue2-manifest";
-import { fitLyrics, setTempo, styleTempo, sungLines } from "./arrange";
+import { fitLyrics, fitOpening, setTempo, styleTempo, sungLines } from "./arrange";
+import { buildMashup, scoreOpening } from "./scores";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
 import { titleFrom, type PlanExtras } from "../plan";
@@ -60,18 +61,27 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const { plan, songIds } = item;
   const request = plan.yue2 as Yue2RequestInput;
   const jobId = item.job.id;
-  const cover = plan.kind === "cover";
   const source = item.request.audio?.source.songId ? deps.songs.get(item.request.audio.source.songId) : null;
+  const mode = plan.kind === "cover" && source ? (item.request.audio?.mode ?? "cover") : null;
+  const cover = mode === "cover";
   const fit = plan.extras?.lyric_fit !== "written";
-  const arrange = cover && !!source && !request.abc && plan.extras?.cover_arrangement === "rearranged";
+  const arrange = cover && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   const sung = cover && sungLines(request.lyrics ?? "");
-  const transcribe = cover && !!source && !request.abc && (!arrange || (fit && sung));
+  const transcribe = cover && !request.abc && (!arrange || (fit && sung));
   if (request.blend && (!transcribe || arrange || !yue2ModelInstalled(yue2Files.tokenizer))) delete request.blend;
-  const steps: ProgressPhase[] = cover && (transcribe || !arrange) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
+  const steps: ProgressPhase[] = mode && (transcribe || !arrange) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.yue2.isReady() ? "" : "Starting YuE2");
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
+  if ((mode === "mashup" || mode === "continue") && source) {
+    for (const songId of songIds) setSongStatus(songId, "planning");
+    if (mode === "continue") await prepareOpening(deps, item, client, source, request, fit, signal);
+    else {
+      const built = await prepareMashup(deps, item, client, request, fit, signal);
+      if (built) showLyrics(deps, songIds, built);
+    }
+  }
   let measures: BarTime[] = [];
   if (transcribe && source) {
     for (const songId of songIds) setSongStatus(songId, "planning");
@@ -90,7 +100,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const saves: Promise<Saved | null>[] = [];
   const clip = arrange ? { ...request, abc: "" } : request;
   const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, measures, signal) : clip;
-  const guess: Guess = { abc: clip.abc ?? "", seconds: cover && source ? source.duration : 0 };
+  const guess: Guess = { abc: clip.abc ?? "", seconds: mode && source ? source.duration : 0 };
   const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
   const failed = async (status: string, error: string) => {
     await Promise.all(saves);
@@ -183,6 +193,62 @@ async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2C
   }
   deps.progress.phase(jobId, "analyze", `Using the source's ${ref.label} as the reference`);
   return { ...clip, abc: ref.abc, lyrics: ref.lyrics, prompt_tokens: ref.tokens, cut_prompt: true, blend_abc: clip.abc, blend_lyrics: clip.lyrics };
+}
+
+async function prepareMashup(deps: PipelineDeps, item: QueuedJob, client: Yue2Client, request: Yue2RequestInput, fit: boolean, signal: AbortSignal) {
+  const jobId = item.job.id;
+  const songs = (item.plan.extras?.mashup_song_ids ?? []).map((id) => deps.songs.get(id)).filter((s): s is Song => !!s);
+  const [a, b] = songs;
+  if (!a || !b) throw new Error("One of the mashup songs is gone, pick the two songs again");
+  const mode = request.cot === "full" ? "full" : "melody";
+  const scores: string[] = [];
+  for (const [i, song] of songs.entries()) {
+    const which = i === 0 ? "First song" : "Second song";
+    deps.progress.phase(jobId, "analyze", `${which}: transcribing ${song.title}`);
+    const transcription = await transcribeSong(client, song.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}: ${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
+    scores.push(transcription.abc);
+  }
+  deps.progress.phase(jobId, "analyze", "Trading sections between the songs");
+  const built = buildMashup(
+    [
+      { abc: scores[0] ?? "", lyrics: a.lyrics, instrumental: a.instrumental },
+      { abc: scores[1] ?? "", lyrics: b.lyrics, instrumental: b.instrumental },
+    ],
+    styleTempo(request.style ?? ""),
+  );
+  request.abc = built.abc;
+  const typed = (request.lyrics ?? "").trim();
+  if (!typed) {
+    request.lyrics = built.lyrics;
+    return built.lyrics;
+  }
+  if (fit && sungLines(typed)) request.lyrics = fitLyrics(built.abc, typed);
+  return null;
+}
+
+async function prepareOpening(deps: PipelineDeps, item: QueuedJob, client: Yue2Client, source: Song, request: Yue2RequestInput, fit: boolean, signal: AbortSignal) {
+  const jobId = item.job.id;
+  let abc = request.abc ?? "";
+  if (abc) deps.progress.phase(jobId, "analyze", "Using your edited score");
+  else {
+    deps.progress.phase(jobId, "analyze", "Transcribing the melody");
+    const transcription = await transcribeSong(client, source.id, { mode: request.cot === "full" ? "full" : "melody", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
+    abc = transcription.abc;
+  }
+  const tempo = styleTempo(request.style ?? "");
+  const opening = scoreOpening(tempo ? setTempo(abc, tempo) : abc, item.plan.extras?.keep_sections ?? 2);
+  request.abc = "";
+  request.abc_prefix = opening.abc;
+  deps.progress.phase(jobId, "analyze", `Keeping the ${opening.kept.join(", ")}, YuE2 writes the rest`);
+  const lyrics = request.lyrics ?? "";
+  if (fit && sungLines(lyrics)) request.lyrics = fitOpening(opening.abc, lyrics);
+}
+
+function showLyrics(deps: PipelineDeps, songIds: string[], lyrics: string) {
+  for (const songId of songIds) {
+    const song = deps.songs.update(songId, { lyrics });
+    if (song) deps.events.emit({ type: "song", song });
+  }
 }
 
 function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
