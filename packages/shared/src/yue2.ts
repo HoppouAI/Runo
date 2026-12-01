@@ -148,6 +148,8 @@ export const yue2LyricFitInfo: Record<Yue2LyricFit, { label: string; body: strin
 export const Yue2WriterProvider = z.enum(["anthropic", "openai", "gemini", "agent"]);
 export type Yue2WriterProvider = z.infer<typeof Yue2WriterProvider>;
 export const yue2WriterLabels: Record<Yue2WriterProvider, string> = { anthropic: "Claude", openai: "OpenAI", gemini: "Gemini", agent: "The score agent" };
+export const Yue2WriterEffort = z.enum(["low", "medium", "high"]);
+export type Yue2WriterEffort = z.infer<typeof Yue2WriterEffort>;
 
 export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "written", "none"]);
 export type Yue2ScoreOrigin = z.infer<typeof Yue2ScoreOrigin>;

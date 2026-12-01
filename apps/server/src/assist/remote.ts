@@ -29,6 +29,7 @@ type ChatOptions = {
   temperature: number;
   maxTokens: number;
   thinkingOff?: boolean;
+  effort?: "low" | "medium" | "high";
   signal?: AbortSignal;
 };
 
@@ -73,7 +74,7 @@ async function chatOnce(options: ChatOptions, plan: ChatPlan): Promise<ChatAttem
   if (plan.hints && options.thinkingOff !== false) {
     body.reasoning_effort = "none";
     body.chat_template_kwargs = { enable_thinking: false };
-  }
+  } else if (plan.hints && options.effort) body.reasoning_effort = options.effort;
   let res: Response;
   try {
     res = await fetch(`${base(options.endpoint)}/chat/completions`, {
