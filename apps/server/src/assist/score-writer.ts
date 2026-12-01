@@ -8,7 +8,7 @@ import { remoteChatJson } from "./remote";
 import { agentReady, agentTarget } from "./score-agent";
 import { abcRules } from "./score-prompts";
 import { repairScore } from "../engine/yue2/scores";
-import { arrangeScore, sourceParts, type Drift } from "../engine/yue2/arrangement";
+import { arrangeScore, keyDistance, sourceMeta, sourceParts, type Drift } from "../engine/yue2/arrangement";
 import { labeledBlocks } from "../engine/yue2/arrange";
 
 export type WriterMode = "song" | "cover" | "mashup" | "continue";
@@ -115,24 +115,30 @@ function composeUser(job: WriterJob) {
   return [composeTask(job), ...common(job), job.seconds ? "Write the whole song out at that length, every section and every repeat in full, no repeat signs." : "", composeLyrics(job), ...scores].filter(Boolean).join("\n\n");
 }
 
+type Lock = "all" | "close" | "free";
+
+const lockOf = (influence: number): Lock => (influence >= lockAll ? "all" : influence >= lockClose ? "close" : "free");
+const lockAll = 95;
+const lockClose = 80;
+
 function influenceText(influence: number) {
   const level =
-    influence >= 100
-      ? "Leave every vocal field empty, the melody is copied exactly."
-      : influence >= 85
-        ? "Keep the melody nearly note for note, with small edits where the new style wants them: rhythms adjusted to the new groove, a few passing or neighbor notes, a varied phrase ending. Write an edited vocal for at least a few sung sections, especially repeats, and leave the rest empty."
+    influence >= lockAll
+      ? "This cover keeps the original song and only changes its sound. The app keeps the original key, tempo, chords and sections, so use the original key and tempo, add no new sections, leave every vocal field empty, and put your work into the Ins part and the groove it sets for the new style. Chords you send are ignored."
+      : influence >= lockClose
+        ? "Stay faithful to the original. Keep its form (you may add a short intro or outro), keep the key within two semitones and the tempo within 15% of the original. You may reharmonize the chords for the style. Keep the melody nearly note for note with small edits where the style wants them: rhythms adjusted to the new groove, a few passing or neighbor notes, a varied phrase ending. Write an edited vocal for at least a few sung sections, especially repeats, and leave the rest empty."
         : influence >= 60
-          ? "Write an edited vocal for every sung section. Stay close: keep the contour, hooks and phrasing so it is clearly the same tune, but rework rhythms for the new groove, change notes, vary repeated sections and change how the words sit on the notes."
+          ? "Key, tempo, chords and form are yours to change for the style. Write an edited vocal for every sung section. Stay close: keep the contour, hooks and phrasing so it is clearly the same tune, but rework rhythms for the new groove, change notes, vary repeated sections and change how the words sit on the notes."
           : influence >= 30
-            ? "Write an edited vocal for every sung section. Use the melody as a starting point: keep the main hooks recognizable, especially the chorus, and freely rework the rest."
-            : "Write an edited vocal for every sung section. Treat the melody as loose inspiration: keep the chorus hook recognizable and write the rest fresh.";
-  return `Score Influence: ${influence} of 100. ${level}${influence < 100 ? " If an edited vocal changes a section's bar count, write its chords and Ins for the new bar count." : ""}`;
+            ? "Key, tempo, chords and form are yours to change. Write an edited vocal for every sung section. Use the melody as a starting point: keep the main hooks recognizable, especially the chorus, and freely rework the rest."
+            : "Key, tempo, chords and form are yours to change. Write an edited vocal for every sung section. Treat the melody as loose inspiration: keep the chorus hook recognizable and write the rest fresh.";
+  return `Score Influence: ${influence} of 100. ${level}${influence < lockAll ? " If an edited vocal changes a section's bar count, write its chords and Ins for the new bar count." : ""}`;
 }
 
-const editsWanted = (influence: number) => (influence >= 100 ? "none" : influence >= 85 ? "some" : "all");
+const editsWanted = (influence: number) => (influence >= lockAll ? "none" : influence >= lockClose ? "some" : "all");
 
 export function minKept(influence: number) {
-  return influence >= 50 && influence < 100 ? (influence - 20) / 100 : 0;
+  return influence >= 50 && influence < lockAll ? (influence - 20) / 100 : 0;
 }
 
 function arrangeSources(job: WriterJob) {
@@ -212,7 +218,7 @@ function expectedTokens(job: WriterJob) {
   if (job.mode === "cover" || job.mode === "mashup") {
     const parts = sourceParts(arrangeSources(job)).flatMap((s) => s.parts);
     const bars = job.mode === "mashup" ? Math.round((parts.reduce((n, p) => n + p.bars, 0) * 0.6)) : parts.reduce((n, p) => n + p.bars, 0);
-    return Math.round((bars * (job.influence < 100 ? 38 : 16) * 1.1 + 400) / charsPerToken);
+    return Math.round((bars * (job.influence < lockAll ? 38 : 16) * 1.1 + 400) / charsPerToken);
   }
   const lines = labeledBlocks(job.lyrics).reduce((n, b) => n + b.lines.length, 0);
   const bars = job.seconds ? (job.seconds * (job.tempo ?? 120)) / 240 : lines * 2 + 16;
@@ -285,9 +291,15 @@ function composeBuild(job: WriterJob) {
 
 function arrangeBuild(job: WriterJob) {
   return (answer: ArrangeAnswer): Attempt => {
-    const tempo = Math.max(40, Math.min(240, Math.round(job.tempo ?? answer.tempo) || 120));
+    const lock = lockOf(job.influence);
+    const meta = sourceMeta(arrangeSources(job));
+    let tempo = job.tempo ?? (lock === "all" ? meta.tempo : answer.tempo);
+    if (lock === "close" && !job.tempo) tempo = Math.max(meta.tempo * 0.85, Math.min(meta.tempo * 1.15, tempo));
+    tempo = Math.max(40, Math.min(240, Math.round(tempo) || 120));
+    const key = lock === "all" || (lock === "close" && keyDistance(meta.key, answer.key) > 2) ? meta.key : answer.key;
     const floor = minKept(job.influence);
-    const built = arrangeScore(arrangeSources(job), { key: answer.key, tempo, sections: answer.sections }, job.title, job.mode === "cover", job.influence < 100, floor);
+    const rules = { cover: job.mode === "cover", editable: lock !== "all", floor, keepChords: lock === "all", keepSections: lock === "all" };
+    const built = arrangeScore(arrangeSources(job), { key, tempo, sections: answer.sections }, job.title, rules);
     const abc = tidy(built.abc);
     const hard = [...built.problems];
     const far = built.drift.filter((d) => d.reverted);
