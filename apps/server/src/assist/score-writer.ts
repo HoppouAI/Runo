@@ -176,19 +176,63 @@ export function writerReady(settings: Settings, provider = settings.yue2.writerP
   }
 }
 
-async function askModel<T>(settings: Settings, provider: Yue2WriterProvider, request: Ask<T>, signal?: AbortSignal): Promise<{ answer: T; model: string }> {
+export type WriterProgress = { attempt: number; stage: "waiting" | "thinking" | "writing"; tokens: number; thought: number; rate: number; expected: number; seconds: number };
+type OnProgress = (p: WriterProgress) => void;
+type OnDelta = (kind: "thinking" | "text", chars: number) => void;
+
+const charsPerToken = 1.03;
+
+function watch(onProgress: OnProgress | undefined, expected: number, attempt: number) {
+  const start = Date.now();
+  let text = 0;
+  let thinking = 0;
+  let firstText = 0;
+  let stage: WriterProgress["stage"] = "waiting";
+  const emit = () => {
+    const tokens = Math.round(text / charsPerToken);
+    const writing = firstText ? (Date.now() - firstText) / 1000 : 0;
+    onProgress?.({ attempt, stage, tokens, thought: Math.round(thinking / charsPerToken), rate: writing > 1 ? tokens / writing : 0, expected, seconds: (Date.now() - start) / 1000 });
+  };
+  const timer = onProgress ? setInterval(emit, 1000) : null;
+  emit();
+  const delta: OnDelta = (kind, chars) => {
+    if (kind === "thinking") {
+      thinking += chars;
+      if (stage === "waiting") stage = "thinking";
+      return;
+    }
+    if (!firstText) firstText = Date.now();
+    text += chars;
+    stage = "writing";
+  };
+  return { delta, stop: () => timer && clearInterval(timer) };
+}
+
+function expectedTokens(job: WriterJob) {
+  if (job.mode === "cover" || job.mode === "mashup") {
+    const parts = sourceParts(arrangeSources(job)).flatMap((s) => s.parts);
+    const bars = job.mode === "mashup" ? Math.round((parts.reduce((n, p) => n + p.bars, 0) * 0.6)) : parts.reduce((n, p) => n + p.bars, 0);
+    return Math.round((bars * (job.influence < 100 ? 38 : 16) * 1.1 + 400) / charsPerToken);
+  }
+  const lines = labeledBlocks(job.lyrics).reduce((n, b) => n + b.lines.length, 0);
+  const bars = job.seconds ? (job.seconds * (job.tempo ?? 120)) / 240 : lines * 2 + 16;
+  return Math.round((bars * 75 + 600) / charsPerToken);
+}
+
+async function askModel<T>(settings: Settings, provider: Yue2WriterProvider, request: Ask<T>, signal?: AbortSignal, onDelta?: OnDelta): Promise<{ answer: T; model: string }> {
   const { system, user, shape, schema } = request;
-  if (provider === "anthropic") return { answer: await anthropicAsk(settings, { system, user, shape, effort: "medium", maxTokens: 32000 }, signal), model: modelOf(settings) };
+  const effort = settings.yue2.writerEffort;
+  if (provider === "anthropic") return { answer: await anthropicAsk(settings, { system, user, shape, effort, maxTokens: 32000, onDelta }, signal), model: modelOf(settings) };
   if (provider === "gemini") {
     const { data, model } = await generateJson({ apiKey: settings.geminiApiKey, system, parts: [{ text: user }], schema, signal, temperature: 0.8, models: geminiWriters }, shape);
     return { answer: data, model };
   }
   if (provider === "agent") {
     const { endpoint, apiKey, model } = agentTarget(settings);
-    const text = await remoteChatJson({ endpoint, apiKey, model, system, user, schema, temperature: 0.8, maxTokens: 24000, thinkingOff: false, signal });
+    const text = await remoteChatJson({ endpoint, apiKey, model, system, user, schema, temperature: 0.8, maxTokens: 24000, thinkingOff: false, effort, signal });
     return { answer: parseAnswer(text, shape), model };
   }
-  const text = await openaiChat(settings, { system, user, schema, temperature: 0.8, maxTokens: 24000 }, signal);
+  const text = await openaiChat(settings, { system, user, schema, temperature: 0.8, maxTokens: 24000, effort }, signal);
   return { answer: parseAnswer(text, shape), model: settings.openaiModel.trim() };
 }
 
@@ -206,11 +250,20 @@ function scoreProblems(job: WriterJob, abc: string) {
 
 type Attempt = { abc: string; lyrics: string; notes: string; problems: string[]; hard: number; raw: string; drift?: Drift[] };
 
-async function attempt<T>(settings: Settings, provider: Yue2WriterProvider, ask: Ask<T>, build: (answer: T) => Attempt, signal?: AbortSignal) {
-  const first = await askModel(settings, provider, ask, signal);
+async function tracked<T>(settings: Settings, provider: Yue2WriterProvider, ask: Ask<T>, signal: AbortSignal | undefined, onProgress: OnProgress | undefined, expected: number, round: number) {
+  const w = watch(onProgress, expected, round);
+  try {
+    return await askModel(settings, provider, ask, signal, w.delta);
+  } finally {
+    w.stop();
+  }
+}
+
+async function attempt<T>(settings: Settings, provider: Yue2WriterProvider, ask: Ask<T>, build: (answer: T) => Attempt, expected: number, signal?: AbortSignal, onProgress?: OnProgress) {
+  const first = await tracked(settings, provider, ask, signal, onProgress, expected, 1);
   let best = { ...build(first.answer), model: first.model };
   if (best.problems.length === 0) return best;
-  const retry = await askModel(settings, provider, { ...ask, user: fixText(ask.user, best.problems, best.raw) }, signal).catch(() => null);
+  const retry = await tracked(settings, provider, { ...ask, user: fixText(ask.user, best.problems, best.raw) }, signal, onProgress, expected, 2).catch(() => null);
   if (retry) {
     const next = build(retry.answer);
     if (next.problems.length < best.problems.length) best = { ...next, model: retry.model };
@@ -233,11 +286,11 @@ function composeBuild(job: WriterJob) {
 function arrangeBuild(job: WriterJob) {
   return (answer: ArrangeAnswer): Attempt => {
     const tempo = Math.max(40, Math.min(240, Math.round(job.tempo ?? answer.tempo) || 120));
-    const built = arrangeScore(arrangeSources(job), { key: answer.key, tempo, sections: answer.sections }, job.title, job.mode === "cover", job.influence < 100);
+    const floor = minKept(job.influence);
+    const built = arrangeScore(arrangeSources(job), { key: answer.key, tempo, sections: answer.sections }, job.title, job.mode === "cover", job.influence < 100, floor);
     const abc = tidy(built.abc);
     const hard = [...built.problems];
-    const floor = minKept(job.influence);
-    const far = built.drift.filter((d) => d.kept < floor);
+    const far = built.drift.filter((d) => d.reverted);
     const soft = far.length > 0 ? [`At Score Influence ${job.influence} each edited section should keep at least ${Math.round(floor * 100)}% of the source melody's notes, but ${far.map((d) => `${d.id} kept ${Math.round(d.kept * 100)}%`).join(", ")}. Edit those less.`] : [];
     const wanted = editsWanted(job.influence);
     const sungIds = sourceParts(arrangeSources(job)).flatMap((s) => s.parts.filter((p) => p.sung).map((p) => p.id));
@@ -250,14 +303,15 @@ function arrangeBuild(job: WriterJob) {
   };
 }
 
-export async function writeScore(settings: Settings, job: WriterJob, signal?: AbortSignal): Promise<WrittenScore> {
+export async function writeScore(settings: Settings, job: WriterJob, signal?: AbortSignal, onProgress?: OnProgress): Promise<WrittenScore> {
   const provider = settings.yue2.writerProvider;
   const name = yue2WriterLabels[provider];
   if (!writerReady(settings, provider)) throw new AssistError(`${name} is not set up for the score writer yet, staff can add it under Settings, Connections`);
   const arranging = job.mode === "cover" || job.mode === "mashup";
+  const expected = expectedTokens(job);
   const best = arranging
-    ? await attempt(settings, provider, { system: arrangeSystem, user: arrangeUser(job), shape: ArrangeAnswer, schema: arrangeSchema }, arrangeBuild(job), signal)
-    : await attempt(settings, provider, { system: composeSystem, user: composeUser(job), shape: ComposeAnswer, schema: composeSchema }, composeBuild(job), signal);
+    ? await attempt(settings, provider, { system: arrangeSystem, user: arrangeUser(job), shape: ArrangeAnswer, schema: arrangeSchema }, arrangeBuild(job), expected, signal, onProgress)
+    : await attempt(settings, provider, { system: composeSystem, user: composeUser(job), shape: ComposeAnswer, schema: composeSchema }, composeBuild(job), expected, signal, onProgress);
   if (!best.abc || !/^% /m.test(best.abc)) throw new AssistError(`${name} did not write a usable score`);
   if (best.hard > 0 || best.problems.length > brokenLimit || shortBy(job, best.abc) !== null) throw new AssistError(`${name} wrote a score with problems: ${best.problems.slice(0, 3).join("; ")}`);
   return { abc: best.abc, lyrics: best.lyrics, notes: best.notes, model: best.model, edited: best.drift ?? [] };

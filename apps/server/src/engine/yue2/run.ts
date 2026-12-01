@@ -11,7 +11,7 @@ import { tokenizeSong, transcribeSong } from "./abc";
 import { yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { fitLyrics, fitOpening, labeledBlocks, setTempo, styleTempo, sungLines } from "./arrange";
 import { buildMashup, keepOpening, scoreOpening } from "./scores";
-import { writeScore, type WriterMode, type WriterSource } from "../../assist/score-writer";
+import { writeScore, type WriterMode, type WriterProgress, type WriterSource } from "../../assist/score-writer";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
 import { titleFrom, type PlanExtras } from "../plan";
@@ -280,7 +280,7 @@ async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client
     deps.progress.phase(jobId, "analyze", `${name} is writing the score`);
     const seconds = songs[0]?.duration ? Math.min(songs[0].duration, writerLongest) : null;
     const given = sungLines(typed);
-    const score = await writeScore(settings, { mode, title: plan.title, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, influence: extras.score_influence ?? 100, sliders, sources, opening }, signal);
+    const score = await writeScore(settings, { mode, title: plan.title, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, influence: extras.score_influence ?? 100, sliders, sources, opening }, signal, (p) => writerStage(deps, jobId, name, p));
     const abc = opening ? keepOpening(opening.abc, score.abc, opening.kept.length) : score.abc;
     const arranged = mode === "cover" || mode === "mashup";
     if (given && !arranged && abc.split("\n").filter((l) => l.startsWith("% ")).length !== labeledBlocks(typed).length) throw new Error("the kept opening does not line up with the lyrics");
@@ -293,7 +293,9 @@ async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client
       showLyrics(deps, songIds, score.lyrics);
     }
     plan.extras = { ...extras, score_origin: "written", writer_model: score.model, ...(score.notes ? { writer_notes: score.notes } : {}) };
-    const kept = score.edited.length ? ` Melody edited in ${score.edited.length} sections, keeping ${Math.round((100 * score.edited.reduce((s, d) => s + d.kept, 0)) / score.edited.length)}% of their notes.` : "";
+    const changed = score.edited.filter((d) => !d.reverted);
+    const back = score.edited.length - changed.length;
+    const kept = `${changed.length ? ` Melody edited in ${changed.length} sections, keeping ${Math.round((100 * changed.reduce((s, d) => s + d.kept, 0)) / changed.length)}% of their notes.` : ""}${back ? ` ${back} edits strayed too far and use the original melody.` : ""}`;
     deps.progress.phase(jobId, "analyze", `${score.notes ? `${name}: ${score.notes}` : `${name} wrote the score.`}${kept}`);
     return true;
   } catch (err) {
@@ -303,6 +305,20 @@ async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client
     deps.progress.phase(jobId, "analyze", `${name} could not write the score, YuE2 is taking over`);
     return false;
   }
+}
+
+function writerStage(deps: PipelineDeps, jobId: string, name: string, p: WriterProgress) {
+  const prefix = p.attempt > 1 ? "Fixing the score: " : "";
+  const clock = formatClock(p.seconds);
+  const left = p.rate > 0 && p.expected > p.tokens ? `, about ${formatClock((p.expected - p.tokens) / p.rate)} left` : "";
+  const detail =
+    p.stage === "writing"
+      ? `${prefix}${name} is writing the score, ${p.tokens} tokens${p.rate > 0 ? `, ${Math.round(p.rate)} tok/s` : ""}${left}`
+      : p.stage === "thinking"
+        ? `${prefix}${name} is planning the score, ${clock} so far${p.thought > 0 ? `, ${p.thought} tokens of notes` : ""}`
+        : `${prefix}${name} is working on the score, ${clock} so far`;
+  const activity = p.stage === "writing" ? `${name} writing` : `${name} ${p.stage === "thinking" ? "planning" : "working"} ${clock}`;
+  deps.progress.stepTo(jobId, "analyze", detail, Math.min(p.tokens, p.expected), p.expected, { activity, rate: p.rate > 0 ? `${Math.round(p.rate)} tok/s` : "", approx: true });
 }
 
 function showLyrics(deps: PipelineDeps, songIds: string[], lyrics: string) {
