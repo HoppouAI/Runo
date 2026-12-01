@@ -5,7 +5,7 @@ export type ArrangeSource = { abc: string; lyrics: string };
 export type ArrangePart = { from: string; label: string; bars: number; chords: string[]; ins: string; vocal?: string };
 export type ArrangePlan = { key: string; tempo: number; sections: ArrangePart[] };
 export type SourcePart = { id: string; label: string; bars: number; sung: boolean; words: string[] };
-export type Drift = { id: string; kept: number };
+export type Drift = { id: string; kept: number; reverted: boolean };
 
 type Loaded = { score: Score; key: Key | null; unit: number; parts: { id: string; full: number; section: Section }[]; lyrics: SectionLyrics[] };
 
@@ -118,7 +118,7 @@ export function sourceParts(sources: ArrangeSource[]): { abc: string; parts: Sou
   });
 }
 
-export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title: string, cover: boolean, editable = false) {
+export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title: string, cover: boolean, editable = false, floor = 0) {
   const drift: Drift[] = [];
   const loaded = sources.map(loadSource);
   const first = loaded[0];
@@ -155,8 +155,10 @@ export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title:
       const edited = edit && editable ? splitBars(scaleLengths([edit], Math.round(1 / 16 / unit))[0] ?? "", target).map((bar) => fixBar(bar, target).trim()) : [];
       if (edited.length > 0) {
         const pc = (notes: number[]) => notes.map((x) => ((x % 12) + 12) % 12);
-        drift.push({ id: pick.id, kept: keptShare(pc(pitches(vocal, key)), pc(pitches(edited, key))) });
-        vocal = edited;
+        const kept = keptShare(pc(pitches(vocal, key)), pc(pitches(edited, key)));
+        const reverted = kept < floor;
+        drift.push({ id: pick.id, kept, reverted });
+        if (!reverted) vocal = edited;
       }
       lyrics.push({ label: sectionLabel(label), lines: pick.source.lyrics[pick.full]?.lines ?? [] });
     } else {
