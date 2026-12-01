@@ -17,7 +17,7 @@ export function openaiTarget(settings: Settings): OpenAiTarget {
   return { endpoint: "https://api.openai.com/v1", apiKey: settings.openaiApiKey };
 }
 
-type ChatRequest = { system: string; user: string; schema: unknown; temperature: number; maxTokens: number };
+type ChatRequest = { system: string; user: string; schema: unknown; temperature: number; maxTokens: number; effort?: "low" | "medium" | "high" };
 
 export function chatJson(settings: Settings, request: ChatRequest, signal?: AbortSignal) {
   const { endpoint, apiKey } = openaiTarget(settings);
@@ -32,7 +32,8 @@ export function chatJson(settings: Settings, request: ChatRequest, signal?: Abor
     schema: request.schema,
     temperature: request.temperature,
     maxTokens: request.maxTokens,
-    thinkingOff: settings.openaiMode !== "official",
+    thinkingOff: request.effort ? false : settings.openaiMode !== "official",
+    effort: request.effort,
     signal,
   });
 }
