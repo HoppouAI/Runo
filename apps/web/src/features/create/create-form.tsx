@@ -13,7 +13,7 @@ import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { isDirty, useCreateStore } from "./create-store";
 import { useActiveCustomModel } from "./use-custom-models";
 import { AddAudioRow } from "./add-audio";
-import { AudioCard, sourceReady } from "./audio-card";
+import { AudioCard, sourceReady, yue2AudioMode } from "./audio-card";
 import { MoreOptionsCard } from "./more-options";
 import { DescriptionCard } from "./text-cards";
 import { LyricsCard } from "./lyrics-card";
@@ -48,7 +48,7 @@ export function CreateForm() {
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
-  const audioMode = yue2 ? "cover" : s.audio?.mode;
+  const audioMode = yue2 ? yue2AudioMode(s.audio?.mode) : s.audio?.mode;
   const mashupShort = audioMode === "mashup" && (s.audio?.mashup?.length ?? 0) < 2;
   const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (audioMode === "join" && !s.audio.joinSongId) || mashupShort);
   const canCreate = hasText && !audioBlocked;
@@ -90,7 +90,7 @@ export function CreateForm() {
       seed: s.seed,
       maxMode: s.maxMode,
       guidance: s.audio || yue2 ? null : s.guidance,
-      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, arrange: s.yue2Arrange, lyricFit: s.yue2Fit, sliders: s.yue2Sliders },
+      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, arrange: s.yue2Arrange, lyricFit: s.yue2Fit, keepSections: s.yue2Keep, sliders: s.yue2Sliders },
       cover: !yue2 && (audioMode === "cover" || audioMode === "cover-v2") ? s.cover : undefined,
       audio:
         s.audio && audioMode

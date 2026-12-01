@@ -9,6 +9,7 @@ import { useSong } from "@/features/songs/use-songs";
 import { mashupSong, useCreateStore, type MashupSong } from "./create-store";
 import { LibraryPicker } from "./library-picker";
 import { addMashupSong, loadSections } from "./mashup-lyrics";
+import { MashupScore } from "@/features/score/cover-score";
 
 function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void }) {
   const song = useSong(item.songId).data?.song;
@@ -37,12 +38,12 @@ function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void })
   );
 }
 
-export function MashupSongs() {
+export function MashupSongs({ yue2 = false }: { yue2?: boolean }) {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const [browse, setBrowse] = useState(false);
   const fallback = useSong(audio?.mashup?.length ? null : (audio?.songId ?? null)).data?.song;
-  const unscanned = audio?.mashup?.some((s) => !s.sections) ?? false;
+  const unscanned = !yue2 && (audio?.mashup?.some((s) => !s.sections) ?? false);
   useEffect(() => {
     if (unscanned) void loadSections();
   }, [unscanned]);
@@ -66,17 +67,22 @@ export function MashupSongs() {
           Add another song to Mashup
         </button>
       )}
-      <p className="px-1 text-xs text-foreground-tertiary">
-        {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade whole sections, verse for chorus, and get sung again as one song in your styles. Edit the lyrics freely."}
-      </p>
+      {yue2 && songs.length >= mashupLimits.songs ? (
+        <MashupScore />
+      ) : (
+        <p className="px-1 text-xs text-foreground-tertiary">
+          {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade whole sections, verse for chorus, and get sung again as one song in your styles. Edit the lyrics freely."}
+        </p>
+      )}
       <LibraryPicker
         open={browse}
         onOpenChange={setBrowse}
         title="Add a song to the mashup"
         description="Pick the song to mash up with."
+        audioOnly={yue2}
         onPick={(song) => {
           if (!audio.mashup?.length) set({ audio: { ...audio, mashup: songs } });
-          void addMashupSong(song);
+          void addMashupSong(song, yue2);
         }}
       />
     </div>

@@ -85,7 +85,7 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
 export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = []): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierFor(tier, req.customModel ?? settings.customModel);
-  if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier);
+  if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier, mashup);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
@@ -361,6 +361,8 @@ function applyAudioMode(plan: Plan, req: CreateRequest, source: Song, settings: 
       const vocalsOnly = !(source.kind === "stem" && source.track && isVocalStem(source.track));
       return { ...plan, kind: "layer", taskType: "complete", needsLm: false, title: plan.title || `${source.title} (New Instrumental)`, caption: base.caption, lyrics: base.lyrics, vocalsOnly, meta };
     }
+    case "continue":
+      throw new PlanError("Continue Melody runs on YuE2, pick a YuE2 model");
     default:
       return plan;
   }

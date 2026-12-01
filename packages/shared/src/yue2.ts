@@ -35,6 +35,7 @@ export const Yue2Request = z.object({
   cot: Yue2Cot.default("full"),
   seed: z.number().int().optional(),
   abc: z.string().default(""),
+  abc_prefix: z.string().optional(),
   cfg_scale: z.number().nullable().default(null),
   ode_steps: z.number().int().default(0),
   solver: Yue2Solver.optional(),
@@ -118,6 +119,7 @@ export const Yue2Transcription = z.object({
 export type Yue2Transcription = z.infer<typeof Yue2Transcription>;
 
 export const yue2AbcMax = 60000;
+export const yue2KeepMax = 24;
 
 export const Yue2ScoreMode = z.enum(["melody", "full"]);
 export type Yue2ScoreMode = z.infer<typeof Yue2ScoreMode>;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, PenLine, RotateCcw, ScrollText, X } from "lucide-react";
-import { yue2ArrangementInfo, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
+import { ChevronDown, Loader2, Minus, PenLine, Plus, RotateCcw, ScrollText, X } from "lucide-react";
+import { yue2ArrangementInfo, yue2KeepMax, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SlideTabs } from "@/components/ui/slide-tabs";
@@ -33,7 +33,63 @@ function OptionRow<T extends string>({ ariaLabel, value, onChange, info }: { ari
   );
 }
 
-export function CoverScore({ songId, title }: { songId: string; title: string }) {
+const titleCase = (s: string) => s.replace(/(^|[^a-z])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+
+function sectionNames(abc: string) {
+  return [...abc.matchAll(/^% (.+)$/gm)].map((m) => (m[1] ?? "").trim()).filter((label) => label && !/^(silence|end)\b/i.test(label));
+}
+
+function KeepRow({ abc }: { abc: string }) {
+  const keep = useCreateStore((s) => s.yue2Keep);
+  const set = useCreateStore((s) => s.set);
+  const names = sectionNames(abc);
+  const max = names.length > 1 ? names.length - 1 : yue2KeepMax;
+  const value = Math.min(keep, max);
+  useEffect(() => {
+    if (keep > max) set({ yue2Keep: max });
+  }, [keep, max]);
+  return (
+    <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-background-glass-thin py-1 pr-2 pl-3">
+        <span className="shrink-0 text-xs text-foreground-secondary">Keep the first</span>
+        <Button variant="tertiary" size="icon-xs" aria-label="Keep one section less" disabled={value <= 1} onClick={() => set({ yue2Keep: value - 1 })}>
+          <Minus size={13} strokeWidth={2} />
+        </Button>
+        <span className="w-4 shrink-0 text-center text-sm tabular-nums">{value}</span>
+        <Button variant="tertiary" size="icon-xs" aria-label="Keep one section more" disabled={value >= max} onClick={() => set({ yue2Keep: value + 1 })}>
+          <Plus size={13} strokeWidth={2} />
+        </Button>
+        <span className="min-w-0 flex-1 truncate text-xs text-foreground-tertiary">{names.length > 0 ? names.slice(0, value).map(titleCase).join(", ") : value === 1 ? "section" : "sections"}</span>
+      </div>
+      <InfoTip label="About Continue Melody">
+        <p className="font-medium text-foreground-primary">Continue Melody</p>
+        <p>YuE2 keeps these opening sections note for note, then composes the rest of the song itself in your style. Transcribe now to see which sections the song has.</p>
+      </InfoTip>
+    </div>
+  );
+}
+
+export function MashupScore() {
+  const mode = useCreateStore((s) => s.yue2Cover);
+  const fit = useCreateStore((s) => s.yue2Fit);
+  const set = useCreateStore((s) => s.set);
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-3">
+      <div className="-my-1 flex items-center gap-1.5">
+        <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
+        <span className="text-sm">Score</span>
+        <InfoTip label="How YuE2 mashups work">
+          YuE2 writes down both melodies when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Then YuE2 sings it all as one song in your style.
+        </InfoTip>
+      </div>
+      <OptionRow ariaLabel="What YuE2 keeps from the songs" value={mode} onChange={(next) => set({ yue2Cover: next })} info={yue2ScoreModeInfo} />
+      <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />
+      <p className="px-1 text-xs text-foreground-tertiary">Leave the lyrics empty to keep each section's own words, or write your own.</p>
+    </div>
+  );
+}
+
+export function CoverScore({ songId, title, continuation = false }: { songId: string; title: string; continuation?: boolean }) {
   const mode = useCreateStore((s) => s.yue2Cover);
   const arrange = useCreateStore((s) => s.yue2Arrange);
   const fit = useCreateStore((s) => s.yue2Fit);
@@ -70,12 +126,18 @@ export function CoverScore({ songId, title }: { songId: string; title: string })
       <div className="-my-1 flex items-center gap-1.5">
         <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
         <span className="text-sm">Score</span>
-        <InfoTip label="How YuE2 covers work">
-          YuE2 writes down the melody, then sings it again with your lyrics and style. Audio Influence in More Options lets it hear a clip of the original first, so some of its singer, groove and mix comes along.
-        </InfoTip>
+        {continuation ? (
+          <InfoTip label="How Continue Melody works">YuE2 writes down the melody, keeps the opening sections you pick exactly as they are, then writes the rest of the score itself and sings the whole song in your style.</InfoTip>
+        ) : (
+          <InfoTip label="How YuE2 covers work">
+            YuE2 writes down the melody, then sings it again with your lyrics and style. Audio Influence in More Options lets it hear a clip of the original first, so some of its singer, groove and mix comes along.
+          </InfoTip>
+        )}
       </div>
       <OptionRow ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} info={yue2ScoreModeInfo} />
-      {changed ? (
+      {continuation ? (
+        <KeepRow abc={score} />
+      ) : changed ? (
         <p className="px-1 text-xs text-foreground-tertiary">Your edited score is sung as written, its own sections, tempo and key included.</p>
       ) : (
         <OptionRow ariaLabel="How YuE2 arranges the cover" value={arrange} onChange={(next) => set({ yue2Arrange: next })} info={yue2ArrangementInfo} />
