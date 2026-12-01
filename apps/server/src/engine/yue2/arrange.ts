@@ -7,7 +7,7 @@ const titleCase = (s: string) => s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (
 type Block = { tag: string | null; lines: string[] };
 export type SectionLyrics = { label: string; lines: string[] };
 
-function labeledBlocks(lyrics: string): Block[] {
+export function labeledBlocks(lyrics: string): Block[] {
   const blocks: Block[] = [];
   let cur: Block | null = null;
   for (const line of lyrics.split(/\r?\n/)) {

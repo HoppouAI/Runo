@@ -10,7 +10,7 @@ import { AbcSheet } from "./abc-sheet";
 import { ScoreEditor, ScoreSummary } from "./score-editor";
 import { useSongScore } from "./use-score";
 
-const originLabel = { planned: "Written by YuE2", supplied: "Your score", transcribed: "Transcribed from the source", none: "" } as const;
+const originLabel = { planned: "Written by YuE2", written: "Written by the score writer", supplied: "Your score", transcribed: "Transcribed from the source", none: "" } as const;
 
 export function SongScoreCard({ song }: { song: Song }) {
   const navigate = useNavigate();

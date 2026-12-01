@@ -1,5 +1,6 @@
-import { maxClips, tierInfo, yue2Files, yue2SliderLabels, yue2SliderLimit, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
+import { maxClips, tierInfo, yue2Files, yue2SliderLabels, yue2SliderLimit, yue2WriterLabels, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
 import { resolveYue2Model, yue2ModelInstalled, yue2SliderModel } from "../../setup/yue2-manifest";
+import { writerReady } from "../../assist/score-writer";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras } from "../plan";
 
 const modeLabels: Record<string, string> = {
@@ -56,7 +57,10 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
       return { name, strength: round4(v / 100) };
     });
   }
-  if (mode === "cover" && req.audioInfluence > 0 && settings.yue2.referenceClip) yue2.blend = round4(req.audioInfluence / 100);
+  const writer = req.yue2.writer && settings.yue2.writer && !req.yue2.revisionId && (!supplied || mode === "continue");
+  if (writer && !writerReady(settings)) throw new PlanError(`The score writer is on but ${yue2WriterLabels[settings.yue2.writerProvider]} is not set up yet, turn Score Writer off or ask staff to add it under Settings, Connections`);
+  if (writer) yue2.cot = "full";
+  if (!writer && mode === "cover" && req.audioInfluence > 0 && settings.yue2.referenceClip) yue2.blend = round4(req.audioInfluence / 100);
   if (settings.yue2.solver !== "midpoint") yue2.solver = settings.yue2.solver;
   if (Math.abs(weird - 0.5) > 0.001) yue2.semantic_sampling = { temperature: round4(0.85 + 0.3 * weird) };
   if (req.seed >= 0) yue2.seed = req.seed;
@@ -64,7 +68,8 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   const [first, second] = mashup;
   const derived = mode === "mashup" && first && second ? `${first.title} x ${second.title}` : mode === "continue" && source ? `${source.title} (Continued)` : cover && source ? `${source.title} (Cover)` : "";
   const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, style, "") : "");
-  const sourceExtras: PlanExtras = mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: "transcribed" } : mode === "continue" ? { keep_sections: req.yue2.keepSections, score_origin: "planned" } : {};
+  const modeExtras: PlanExtras = mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: "transcribed" } : mode === "continue" ? { keep_sections: req.yue2.keepSections, score_origin: "planned" } : {};
+  const sourceExtras: PlanExtras = writer ? { ...modeExtras, score_writer: true } : modeExtras;
   return {
     tier,
     engine: "yue2",

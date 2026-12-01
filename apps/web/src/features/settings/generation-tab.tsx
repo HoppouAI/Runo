@@ -1,4 +1,4 @@
-import { Settings, timestepsPattern, yue2Steps, type DcwMode, type Solver, type Yue2SliderMode, type Yue2Solver } from "@runo/shared";
+import { Settings, timestepsPattern, yue2Steps, yue2WriterLabels, Yue2WriterProvider, type DcwMode, type Solver, type Yue2SliderMode, type Yue2Solver } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
@@ -34,6 +34,8 @@ const sliderOptions: { value: Yue2SliderMode; label: string; description: string
   { value: "fast", label: "Fast", description: "Simpler copies, close in sound and much quicker" },
 ];
 
+const writerOptions = Yue2WriterProvider.options.map((value) => ({ value, label: yue2WriterLabels[value] }));
+
 const yue2StepOptions = [
   { value: String(yue2Steps.fast), label: "Fast (16 steps)", description: "Auditioning, about a third quicker" },
   { value: String(yue2Steps.quality), label: "Quality (32 steps)", description: "The model's default, for the keeper" },
@@ -47,7 +49,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, sliderMode: d.yue2.sliderMode, referenceClip: d.yue2.referenceClip } });
+    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, sliderMode: d.yue2.sliderMode, referenceClip: d.yue2.referenceClip, writer: d.yue2.writer, writerProvider: d.yue2.writerProvider } });
     toast.success("Reset generation overrides");
   };
 
@@ -186,11 +188,23 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
           checked={yue2.referenceClip}
           onChange={(referenceClip) => update({ yue2: { ...yue2, referenceClip } })}
         />
+        <ToggleRow
+          title="Score writer"
+          body="Lets a chat model write the score YuE2 sings, from the style, lyrics and sliders, plus the transcribed scores of the source songs for covers, mashups and continuations. Adds a Score Writer switch to More Options on the Create page. Each song costs one or two calls to the provider below, and if it writes a broken score YuE2 plans the song itself."
+          label="YuE2 score writer"
+          checked={yue2.writer}
+          onChange={(writer) => update({ yue2: { ...yue2, writer } })}
+        />
+        {yue2.writer && (
+          <SettingsRow title="Writer" body="Which connection writes the scores. Set its key and model under Settings, Connections.">
+            <Select ariaLabel="Score writer provider" value={yue2.writerProvider} onChange={(writerProvider) => update({ yue2: { ...yue2, writerProvider } })} options={writerOptions} />
+          </SettingsRow>
+        )}
       </SettingsSection>
 
       <ResetButton
         title="Reset generation overrides?"
-        description="This puts every override and sampler setting on this page back to Auto for everyone, and the YuE2 render quality, solver, slider type and reference clip back to their defaults."
+        description="This puts every override and sampler setting on this page back to Auto for everyone, and the YuE2 render quality, solver, slider type, reference clip and score writer back to their defaults."
         onReset={reset}
         disabled={pending}
       />

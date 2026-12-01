@@ -13,7 +13,7 @@ const fallbackModels = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-
 const effortModels = /^claude-(fable|mythos|opus-5|sonnet-5|haiku-5|opus-4-[678]|sonnet-4-6)/;
 
 type Effort = "low" | "medium" | "high";
-type Ask<T> = { system: string; user: string; shape: z.ZodType<T>; effort: Effort; maxTokens: number };
+export type Ask<T> = { system: string; user: string; shape: z.ZodType<T>; effort: Effort; maxTokens: number };
 
 export function anthropicClient(settings: Settings) {
   const apiKey = settings.anthropicApiKey.trim();
@@ -21,28 +21,30 @@ export function anthropicClient(settings: Settings) {
   return new Anthropic({ apiKey, maxRetries: 2 });
 }
 
-function modelOf(settings: Settings) {
+export function modelOf(settings: Settings) {
   const model = settings.anthropicModel.trim();
   if (!model) throw new AssistError("Pick a Claude model first, under Settings, Connections");
   return model;
 }
 
-async function ask<T>(settings: Settings, request: Ask<T>, signal?: AbortSignal): Promise<T> {
+export async function ask<T>(settings: Settings, request: Ask<T>, signal?: AbortSignal): Promise<T> {
   const client = anthropicClient(settings);
   const model = modelOf(settings);
   const fallback = fallbackModels.has(model);
   try {
-    const response = await client.beta.messages.parse(
-      {
-        model,
-        max_tokens: request.maxTokens,
-        system: request.system,
-        messages: [{ role: "user", content: request.user }],
-        output_config: { format: betaZodOutputFormat(request.shape), ...(effortModels.test(model) ? { effort: request.effort } : {}) },
-        ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-      },
-      { signal },
-    );
+    const response = await client.beta.messages
+      .stream(
+        {
+          model,
+          max_tokens: request.maxTokens,
+          system: request.system,
+          messages: [{ role: "user", content: request.user }],
+          output_config: { format: betaZodOutputFormat(request.shape), ...(effortModels.test(model) ? { effort: request.effort } : {}) },
+          ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+        },
+        { signal },
+      )
+      .finalMessage();
     if (response.stop_reason === "refusal") throw new AssistError("Claude declined to write that, try rewording the request");
     if (response.stop_reason === "max_tokens") throw new AssistError("Claude ran out of room before finishing, try again");
     if (!response.parsed_output) throw new AssistError("Claude answered in an unexpected shape, try again");

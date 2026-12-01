@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, yue2Files, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
+import { abcSeconds, clipSeed, yue2Files, yue2SliderLabels, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
@@ -9,8 +9,9 @@ import type { Yue2Client, Yue2Progress, Yue2Tracks } from "./client";
 import { pickReference, type BarTime } from "./reference";
 import { tokenizeSong, transcribeSong } from "./abc";
 import { yue2ModelInstalled } from "../../setup/yue2-manifest";
-import { fitLyrics, fitOpening, setTempo, styleTempo, sungLines } from "./arrange";
-import { buildMashup, scoreOpening } from "./scores";
+import { fitLyrics, fitOpening, labeledBlocks, setTempo, styleTempo, sungLines } from "./arrange";
+import { buildMashup, keepOpening, scoreOpening } from "./scores";
+import { writeScore, type WriterMode, type WriterSource } from "../../assist/score-writer";
 import { abcMetadata } from "./mapping";
 import { encodeAceLatent } from "./latent";
 import { titleFrom, type PlanExtras } from "../plan";
@@ -36,6 +37,7 @@ const synthStages: Record<string, Stage> = {
 };
 
 const tokensPerSecond = 25;
+const writerLongest = 330;
 
 function rateText(p: Yue2Progress) {
   if (p.rate <= 0) return "";
@@ -69,12 +71,13 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const sung = cover && sungLines(request.lyrics ?? "");
   const transcribe = cover && !request.abc && (!arrange || (fit && sung));
   if (request.blend && (!transcribe || arrange || !yue2ModelInstalled(yue2Files.tokenizer))) delete request.blend;
-  const steps: ProgressPhase[] = mode && (transcribe || !arrange) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
+  const steps: ProgressPhase[] = plan.extras?.score_writer || (mode && (transcribe || !arrange)) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.yue2.isReady() ? "" : "Starting YuE2");
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
   await claimYue2(deps);
   const client = deps.yue2.client;
-  if ((mode === "mashup" || mode === "continue") && source) {
+  const written = plan.extras?.score_writer ? await runWriter(deps, item, client, source, request, signal, setSongStatus) : false;
+  if (!written && (mode === "mashup" || mode === "continue") && source) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     if (mode === "continue") await prepareOpening(deps, item, client, source, request, fit, signal);
     else {
@@ -83,7 +86,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     }
   }
   let measures: BarTime[] = [];
-  if (transcribe && source) {
+  if (!written && transcribe && source) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
     const mode = request.cot === "full" ? "full" : "melody";
@@ -93,12 +96,12 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     measures = transcription.playback?.measures ?? [];
     // the reference clip only lines up with the score at the source's own tempo
     if (tempo) delete request.blend;
-  } else if (cover && !arrange) deps.progress.phase(jobId, "analyze", "Using your edited score");
-  if (sung && fit && request.abc) request.lyrics = fitLyrics(request.abc, request.lyrics ?? "");
+  } else if (!written && cover && !arrange) deps.progress.phase(jobId, "analyze", "Using your edited score");
+  if (!written && sung && fit && request.abc) request.lyrics = fitLyrics(request.abc, request.lyrics ?? "");
   const fixedSeed = typeof request.seed === "number" ? request.seed : null;
   const bitrate = deps.settings.get().mp3Bitrate;
   const saves: Promise<Saved | null>[] = [];
-  const clip = arrange ? { ...request, abc: "" } : request;
+  const clip = arrange && !written ? { ...request, abc: "" } : request;
   const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, measures, signal) : clip;
   const guess: Guess = { abc: clip.abc ?? "", seconds: mode && source ? source.duration : 0 };
   const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
@@ -242,6 +245,61 @@ async function prepareOpening(deps: PipelineDeps, item: QueuedJob, client: Yue2C
   deps.progress.phase(jobId, "analyze", `Keeping the ${opening.kept.join(", ")}, YuE2 writes the rest`);
   const lyrics = request.lyrics ?? "";
   if (fit && sungLines(lyrics)) request.lyrics = fitOpening(opening.abc, lyrics);
+}
+
+async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client, source: Song | null | undefined, request: Yue2RequestInput, signal: AbortSignal, setSongStatus: SetStatus) {
+  const { plan, songIds } = item;
+  const jobId = item.job.id;
+  const settings = deps.settings.get();
+  const name = yue2WriterLabels[settings.yue2.writerProvider];
+  const extras = plan.extras ?? {};
+  const mode: WriterMode = plan.kind === "cover" && source ? ((item.request.audio?.mode ?? "cover") as WriterMode) : "song";
+  for (const songId of songIds) setSongStatus(songId, "planning");
+  try {
+    const tempo = styleTempo(request.style ?? "");
+    const songs = mode === "mashup" ? (extras.mashup_song_ids ?? []).map((id) => deps.songs.get(id)).filter((s): s is Song => !!s) : source ? [source] : [];
+    const edited = mode === "continue" ? (request.abc ?? "").trim() : "";
+    const sources: WriterSource[] = [];
+    for (const [i, song] of songs.entries()) {
+      const which = songs.length > 1 ? (i === 0 ? "First song: " : "Second song: ") : "";
+      const lyrics = song.instrumental ? "" : song.lyrics;
+      if (i === 0 && edited) {
+        sources.push({ title: song.title, abc: edited, lyrics });
+        continue;
+      }
+      deps.progress.phase(jobId, "analyze", `${which}transcribing ${song.title}`);
+      const transcription = await transcribeSong(client, song.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
+      sources.push({ title: song.title, abc: transcription.abc, lyrics });
+    }
+    const first = sources[0];
+    const opening = mode === "continue" && first ? scoreOpening(tempo ? setTempo(first.abc, tempo) : first.abc, extras.keep_sections ?? 2) : undefined;
+    const typed = (request.lyrics ?? "").trim();
+    const sliders = Object.entries(item.request.yue2.sliders)
+      .filter(([, v]) => v > 0)
+      .map(([id, v]) => `${yue2SliderLabels[id] ?? id} at ${v}%`);
+    deps.progress.phase(jobId, "analyze", `${name} is writing the score`);
+    const seconds = songs[0]?.duration ? Math.min(songs[0].duration, writerLongest) : null;
+    const given = sungLines(typed);
+    const score = await writeScore(settings, { mode, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, sliders, sources, opening }, signal);
+    const abc = opening ? keepOpening(opening.abc, score.abc, opening.kept.length) : score.abc;
+    if (given && abc.split("\n").filter((l) => l.startsWith("% ")).length !== labeledBlocks(typed).length) throw new Error("the kept opening does not line up with the lyrics");
+    request.abc = abc;
+    delete request.abc_prefix;
+    delete request.blend;
+    if (!given && !plan.instrumental && score.lyrics) {
+      request.lyrics = score.lyrics;
+      showLyrics(deps, songIds, score.lyrics);
+    }
+    plan.extras = { ...extras, score_origin: "written", writer_model: score.model, ...(score.notes ? { writer_notes: score.notes } : {}) };
+    deps.progress.phase(jobId, "analyze", score.notes ? `${name}: ${score.notes}` : `${name} wrote the score`);
+    return true;
+  } catch (err) {
+    if (signal.aborted) throw err;
+    const reason = err instanceof Error ? err.message : String(err);
+    console.warn(`score writer failed, using the normal path: ${reason}`);
+    deps.progress.phase(jobId, "analyze", `${name} could not write the score, YuE2 is taking over`);
+    return false;
+  }
 }
 
 function showLyrics(deps: PipelineDeps, songIds: string[], lyrics: string) {

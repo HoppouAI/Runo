@@ -19,7 +19,7 @@ export function openaiTarget(settings: Settings): OpenAiTarget {
 
 type ChatRequest = { system: string; user: string; schema: unknown; temperature: number; maxTokens: number };
 
-function chatJson(settings: Settings, request: ChatRequest, signal?: AbortSignal) {
+export function chatJson(settings: Settings, request: ChatRequest, signal?: AbortSignal) {
   const { endpoint, apiKey } = openaiTarget(settings);
   const model = settings.openaiModel.trim();
   if (!model) throw new AssistError("Pick an OpenAI model first, under Settings, Connections");
