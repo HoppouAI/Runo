@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -176,9 +176,11 @@ export function MoreOptionsCard() {
   const composes = (!s.audio || s.audio.mode === "sample") && !yue2;
   const mashup = s.audio?.mode === "mashup" && !yue2;
   const composerRemix = s.audio?.mode === "remix" && !yue2;
-  const yue2Cover = yue2 && s.audio?.mode === "cover" && !!yue2Status.data?.installed.tokenizer && settings?.yue2.referenceClip !== false;
+  const writerOn = yue2 && !!settings?.yue2.writer;
+  const writing = writerOn && s.yue2Writer && (!s.yue2Abc.trim() || s.audio?.mode === "continue");
+  const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!yue2Status.data?.installed.tokenizer && settings?.yue2.referenceClip !== false;
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2;
-  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim();
+  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
@@ -205,6 +207,8 @@ export function MoreOptionsCard() {
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
   const max = !yue2 && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
   const streaming = yue2 && <ChoiceRow label="Streaming" hint="Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done" value={s.yue2Stream ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Stream: v === "on" })} />;
+  const writerName = settings ? yue2WriterLabels[settings.yue2.writerProvider] : "";
+  const writer = writerOn && <ChoiceRow label="Score Writer" hint={`${writerName} writes the score before YuE2 sings it. It reads your style, lyrics and sliders, and for covers, mashups and continuations it also reads the transcribed score of the source songs and reworks it. Off lets YuE2 plan the score itself. A score you edited by hand is kept as it is`} value={s.yue2Writer ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Writer: v === "on" })} />;
 
   return (
     <ResizableCard
@@ -227,6 +231,7 @@ export function MoreOptionsCard() {
           {duration}
           {max}
           {streaming}
+          {writer}
           {hiddenChanges && (
             <button type="button" onClick={() => s.setOptionsView("advanced")} className="px-1 pt-1 text-left text-xs text-foreground-tertiary hover:text-foreground-primary">
               Some advanced options are changed and still apply, show them
@@ -258,6 +263,7 @@ export function MoreOptionsCard() {
           <Group title="Render">
             {max}
             {streaming}
+            {writer}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />

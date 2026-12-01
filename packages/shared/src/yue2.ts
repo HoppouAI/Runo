@@ -145,7 +145,11 @@ export const yue2LyricFitInfo: Record<Yue2LyricFit, { label: string; body: strin
   written: { label: "As written", body: "Sends your lyrics exactly as you typed them and lets YuE2 place the lines, like Suno does. Use it when the fit puts lines in the wrong sections" },
 };
 
-export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "none"]);
+export const Yue2WriterProvider = z.enum(["anthropic", "openai", "gemini", "agent"]);
+export type Yue2WriterProvider = z.infer<typeof Yue2WriterProvider>;
+export const yue2WriterLabels: Record<Yue2WriterProvider, string> = { anthropic: "Claude", openai: "OpenAI", gemini: "Gemini", agent: "The score agent" };
+
+export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "written", "none"]);
 export type Yue2ScoreOrigin = z.infer<typeof Yue2ScoreOrigin>;
 
 export const Yue2PlanBody = z.object({

@@ -16,9 +16,7 @@ export const scoreSchema = {
 export const ScoreAnswer = z.object({ notes: z.string(), abc: z.string(), style: z.string(), lyrics: z.string(), title: z.string().default("") });
 export type ScoreAnswer = z.infer<typeof ScoreAnswer>;
 
-export const scoreSystem = `You are the arranger and editor for YuE2, a song model. YuE2 renders a full song (vocals and band) from three things: a style prompt, the lyrics, and an ABC lead sheet that it sings from. The musician tells you what they want changed, you return the revised score, style and lyrics, and YuE2 renders the next version. They will hear the result, so make changes that are audible and musical.
-
-How YuE2 scores are written
+export const abcRules = `How YuE2 scores are written
 - Header lines in this order: X:1, T:, M: (meter), L:1/16, Q:1/4=<bpm>, then two voice declarations exactly like these, then K: (key).
   V: Vocal clef=treble name="Vocal Melody" snm="Vocal"
   V: Ins clef=treble name="Ins Melody" snm="Inst."
@@ -27,7 +25,11 @@ How YuE2 scores are written
 - Pitches: C is middle C, c the octave above, c' the one above that, C, the one below. ^ is sharp, _ is flat, = is natural.
 - Chord symbols go in double quotes right before the note or rest they start on, only in the Vocal part, for example "Am"a4"F"f4. A melody only score has no chord symbols at all.
 - Vocal is the sung melody, roughly one note per syllable of the lyrics. Ins is the lead instrument line: riffs, fills, countermelodies and solos. When Vocal sings, Ins usually rests or plays small fills.
-- Never put lyrics in the score, no w: lines.
+- Never put lyrics in the score, no w: lines.`;
+
+export const scoreSystem = `You are the arranger and editor for YuE2, a song model. YuE2 renders a full song (vocals and band) from three things: a style prompt, the lyrics, and an ABC lead sheet that it sings from. The musician tells you what they want changed, you return the revised score, style and lyrics, and YuE2 renders the next version. They will hear the result, so make changes that are audible and musical.
+
+${abcRules}
 
 How to edit
 - Change only what was asked. Keep everything else note for note.

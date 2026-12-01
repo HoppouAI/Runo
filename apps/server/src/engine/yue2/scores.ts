@@ -190,6 +190,118 @@ function transposeLines(lines: string[], from: Key, semis: number, toFifths: num
   });
 }
 
+type Piece = { text: string; units: number; note: string };
+
+function barPieces(bar: string): Piece[] | null {
+  const pieces: Piece[] = [];
+  const note = /(\^\^|\^|__|_|=)?[A-Ga-gzx][,']*/y;
+  const dur = /(\d*)(\/*)(\d*)(-?)/y;
+  let i = 0;
+  while (i < bar.length) {
+    const ch = bar[i]!;
+    if (ch === '"' || ch === "!") {
+      const close = bar.indexOf(ch, i + 1);
+      const end = close < 0 ? bar.length : close + 1;
+      pieces.push({ text: bar.slice(i, end), units: 0, note: "" });
+      i = end;
+      continue;
+    }
+    if (ch === "[" && /^\[[A-Za-z]:/.test(bar.slice(i, i + 3))) {
+      const close = bar.indexOf("]", i);
+      const end = close < 0 ? bar.length : close + 1;
+      pieces.push({ text: bar.slice(i, end), units: 0, note: "" });
+      i = end;
+      continue;
+    }
+    if (/[([<>Z]/.test(ch)) return null;
+    note.lastIndex = i;
+    const m = note.exec(bar);
+    if (m) {
+      dur.lastIndex = note.lastIndex;
+      const d = dur.exec(bar)!;
+      const num = d[1] ? Number(d[1]) : 1;
+      const den = d[2] ? (d[3] ? Number(d[3]) : 2 ** d[2].length) : 1;
+      pieces.push({ text: m[0] + d[0], units: num / den, note: m[0] });
+      i = dur.lastIndex;
+      continue;
+    }
+    pieces.push({ text: ch, units: 0, note: "" });
+    i += 1;
+  }
+  return pieces;
+}
+
+function lengthText(units: number) {
+  for (const den of [1, 2, 4, 8, 16, 32, 64]) {
+    const num = units * den;
+    if (Math.abs(num - Math.round(num)) < 1e-6) return length(Math.round(num), den);
+  }
+  return length(Math.max(1, Math.round(units * 64)), 64);
+}
+
+function fixBar(bar: string, target: number) {
+  const pieces = barPieces(bar);
+  if (!pieces || !pieces.some((p) => p.note)) return bar;
+  const total = pieces.reduce((sum, p) => sum + p.units, 0);
+  if (Math.abs(total - target) < 1e-6) return bar;
+  if (total < target) return `${bar.replace(/-(\s*)$/, "$1").trimEnd()} z${lengthText(target - total)} `;
+  let used = 0;
+  let out = "";
+  let pending = "";
+  for (const p of pieces) {
+    if (!p.note) {
+      pending += p.text;
+      continue;
+    }
+    if (used >= target - 1e-6) break;
+    const left = target - used;
+    out += pending + (p.units <= left + 1e-6 ? p.text : p.note + lengthText(left));
+    used += Math.min(p.units, left);
+    pending = "";
+  }
+  return `${out.replace(/-\s*$/, "").trimEnd()} `;
+}
+
+function voiceOf(line: string) {
+  return /^V:\s*(\S+)/.exec(line)?.[1] ?? "";
+}
+
+export function repairScore(abc: string) {
+  const score = parseScore(abc);
+  if (!score) return abc;
+  const meter = field(score.head, "M");
+  const m = /^(\d+)\s*\/\s*(\d+)$/.exec(meter);
+  const bar = m ? Number(m[1]) / Number(m[2]) : meter.startsWith("C") || !meter ? 1 : 0;
+  if (!bar) return abc;
+  const target = bar / unitOf(score.head);
+  const sections = score.sections.map((section) => {
+    const lines = section.lines.map((line) => (isMusic(line) ? line.split(/(\|\]|\|\||\|:|:\||\|)/).map((part, i) => (i % 2 === 0 && part.trim() ? fixBar(part, target) : part)).join("") : line));
+    const counts = new Map<string, { bars: number; last: number }>();
+    const even = () => {
+      const most = Math.max(0, ...[...counts.values()].map((c) => c.bars));
+      for (const c of counts.values()) {
+        if (c.bars >= most) continue;
+        const line = lines[c.last]!.trimEnd();
+        lines[c.last] = `${line.endsWith("|") ? line : `${line} |`} Z${most - c.bars} |`;
+      }
+      counts.clear();
+    };
+    let voice = "";
+    lines.forEach((line, i) => {
+      if (line.startsWith("V:")) {
+        voice = voiceOf(line);
+        if (counts.has(voice)) even();
+      } else if (isMusic(line) && voice) {
+        const c = counts.get(voice) ?? { bars: 0, last: i };
+        counts.set(voice, { bars: c.bars + lineBars(line), last: i });
+      }
+    });
+    even();
+    return { ...section, lines };
+  });
+  return emit(score.head, sections);
+}
+
 type Source = { abc: string; lyrics: string; instrumental: boolean };
 type Picked = { song: number; section: Section; index: number; slot: Section };
 
@@ -287,4 +399,23 @@ export function scoreOpening(abc: string, keep: number) {
   const sections = score.sections.filter((s) => !dropped(s.label));
   if (sections.length <= keep) throw new ScoreError(`The score only has ${sections.length} sections, keep fewer than that so YuE2 has something to write`);
   return { abc: `${emit(score.head, sections.slice(0, keep))}\n`, kept: sections.slice(0, keep).map((s) => sectionLabel(s.label)) };
+}
+
+export function keepOpening(opening: string, written: string, keep: number) {
+  const fixed = parseScore(opening);
+  const fresh = parseScore(written);
+  if (!fixed || !fresh) throw new ScoreError("The written score has no sections");
+  const rest = fresh.sections.filter((s) => !dropped(s.label)).slice(keep);
+  if (rest.length === 0) throw new ScoreError("The written score stops where the kept opening ends");
+  if ((field(fixed.head, "M") || "4/4") !== (field(fresh.head, "M") || "4/4")) throw new ScoreError("The written score changed the time signature of the opening");
+  const unitFixed = unitOf(fixed.head);
+  const unitFresh = unitOf(fresh.head);
+  const unit = Math.min(unitFixed, unitFresh);
+  const head = unit === unitFixed ? fixed.head : fixed.head.map((l) => (l.startsWith("L:") ? `L:${field(fresh.head, "L")}` : l));
+  const keyFixed = parseKey(field(fixed.head, "K"));
+  const keyFresh = parseKey(field(fresh.head, "K"));
+  const move = (lines: string[]) => (keyFixed && keyFresh && keyFixed.fifths !== keyFresh.fifths ? transposeLines(lines, keyFresh, keyShift(keyFresh, keyFixed), keyFixed.fifths) : lines);
+  const kept = fixed.sections.slice(0, keep).map((s) => ({ ...s, lines: scaleLengths(s.lines, Math.round(unitFixed / unit)) }));
+  const after = rest.map((s) => ({ ...s, lines: move(scaleLengths(s.lines, Math.round(unitFresh / unit))) }));
+  return emit(head, [...kept, ...after]);
 }
