@@ -118,7 +118,24 @@ export function sourceParts(sources: ArrangeSource[]): { abc: string; parts: Sou
   });
 }
 
-export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title: string, cover: boolean, editable = false, floor = 0) {
+export type ArrangeRules = { cover: boolean; editable: boolean; floor: number; keepChords: boolean; keepSections: boolean };
+
+export function sourceMeta(sources: ArrangeSource[]) {
+  const score = sources[0] ? parseScore(sources[0].abc) : null;
+  const head = score?.head ?? [];
+  const tempo = /^(?:\d+\s*\/\s*\d+\s*=\s*)?(\d+)/.exec(field(head, "Q"));
+  return { key: field(head, "K"), tempo: tempo ? Number(tempo[1]) : 120 };
+}
+
+export function keyDistance(from: string, to: string) {
+  const a = parseKey(from);
+  const b = parseKey(to);
+  if (!a || !b) return 0;
+  return a.minor !== b.minor ? 12 : Math.abs(keyShift(a, b));
+}
+
+export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title: string, rules: ArrangeRules) {
+  const { cover, editable, floor, keepChords, keepSections } = rules;
   const drift: Drift[] = [];
   const loaded = sources.map(loadSource);
   const first = loaded[0];
@@ -138,12 +155,14 @@ export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title:
     const id = part.from.replace(/[^0-9A-Z]/gi, "").toUpperCase();
     const label = (part.label || "section").replace(/[\r\n%]/g, " ").trim().toLowerCase();
     const pick = id ? byId.get(id) : undefined;
+    if (!id && keepSections) continue;
     if (id && !pick) {
       problems.push(`Section ${n + 1} uses ${part.from}, which is not one of the source sections`);
       continue;
     }
     let vocal: string[];
     let ins: string[];
+    let original = false;
     if (pick) {
       used.push(pick.id);
       const lines = voiceLines(pick.section);
@@ -151,6 +170,7 @@ export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title:
       const scale = (text: string[]) => scaleLengths(text, Math.round(pick.source.unit / unit));
       vocal = splitBars(move(scale(lines.Vocal ?? [])).join("|"), target);
       ins = splitBars(move(scale(lines.Ins ?? [])).join("|"), target);
+      original = true;
       const edit = cleanPart(part.vocal ?? "");
       const edited = edit && editable ? splitBars(scaleLengths([edit], Math.round(1 / 16 / unit))[0] ?? "", target).map((bar) => fixBar(bar, target).trim()) : [];
       if (edited.length > 0) {
@@ -158,7 +178,10 @@ export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title:
         const kept = keptShare(pc(pitches(vocal, key)), pc(pitches(edited, key)));
         const reverted = kept < floor;
         drift.push({ id: pick.id, kept, reverted });
-        if (!reverted) vocal = edited;
+        if (!reverted) {
+          vocal = edited;
+          original = false;
+        }
       }
       lyrics.push({ label: sectionLabel(label), lines: pick.source.lyrics[pick.full]?.lines ?? [] });
     } else {
@@ -171,7 +194,7 @@ export function arrangeScore(sources: ArrangeSource[], plan: ArrangePlan, title:
     const written = insText ? splitBars(scaleLengths([insText], Math.round(1 / 16 / unit))[0] ?? "", target) : [];
     const insBars = fitBars(written.length > 0 ? written : ins, vocal.length, target);
     const chords = part.chords.map((c) => c.replace(/"/g, "").trim().split(/\s+/).filter((x) => chordName.test(x)));
-    const vocalBars = vocal.map((bar, i) => chordBar(bar, chords[i] ?? [], target));
+    const vocalBars = keepChords && original && vocal.some((bar) => bar.includes('"')) ? vocal : vocal.map((bar, i) => chordBar(bar, chords[i] ?? [], target));
     sections.push({ label, lines: ["V: Vocal", `${vocalBars.join("|")}|`, "V: Ins", `${insBars.join("|")}|`] });
   }
   const all = loaded.flatMap((l) => l.parts).map((p) => p.id);
