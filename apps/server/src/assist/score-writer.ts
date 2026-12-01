@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { abcSeconds, checkAbc, geminiTranscribeDefaults, yue2WriterLabels, type AbcIssue, type Settings, type Yue2WriterProvider } from "@runo/shared";
+import { abcSeconds, checkAbc, geminiTranscribeDefaults, yue2WriterLabels, type Settings, type Yue2WriterProvider } from "@runo/shared";
 import { generateJson } from "../gemini/client";
 import { ask as anthropicAsk, modelOf } from "./anthropic";
 import { AssistError, parseAnswer } from "./common";
@@ -7,30 +7,62 @@ import { chatJson as openaiChat, openaiTarget } from "./openai";
 import { remoteChatJson } from "./remote";
 import { agentReady, agentTarget } from "./score-agent";
 import { abcRules } from "./score-prompts";
-import { repairScore } from "../engine/yue2/scores";
-import { joinSections, labeledBlocks, sectionLabel } from "../engine/yue2/arrange";
+import { arrangeScore, repairScore, sourceParts, type Drift } from "../engine/yue2/scores";
+import { labeledBlocks } from "../engine/yue2/arrange";
 
 export type WriterMode = "song" | "cover" | "mashup" | "continue";
 export type WriterSource = { title: string; abc: string; lyrics: string };
-export type WriterJob = { mode: WriterMode; style: string; lyrics: string; lyricsGiven: boolean; tempo: number | null; seconds: number | null; sliders: string[]; sources: WriterSource[]; opening?: { abc: string; kept: string[] } };
-export type WrittenScore = { abc: string; lyrics: string; notes: string; model: string };
+export type WriterJob = { mode: WriterMode; title: string; style: string; lyrics: string; lyricsGiven: boolean; tempo: number | null; seconds: number | null; influence: number; sliders: string[]; sources: WriterSource[]; opening?: { abc: string; kept: string[] } };
+export type WrittenScore = { abc: string; lyrics: string; notes: string; model: string; edited: Drift[] };
 
-const WriterAnswer = z.object({ notes: z.string(), abc: z.string(), layout: z.array(z.string()) });
-type WriterAnswer = z.infer<typeof WriterAnswer>;
+type Ask<T> = { system: string; user: string; shape: z.ZodType<T>; schema: object };
 
-type LyricBlock = { id: string; tag: string; lines: string[] };
+const ComposeAnswer = z.object({ notes: z.string(), abc: z.string() });
+type ComposeAnswer = z.infer<typeof ComposeAnswer>;
 
-const writerSchema = {
+const ArrangeAnswer = z.object({
+  notes: z.string(),
+  key: z.string(),
+  tempo: z.number(),
+  sections: z.array(z.object({ from: z.string(), label: z.string(), bars: z.number(), chords: z.array(z.string()), ins: z.string(), vocal: z.string().default("") })),
+});
+type ArrangeAnswer = z.infer<typeof ArrangeAnswer>;
+
+const notesField = { type: "string", description: "One to three plain sentences for the musician about the choices you made: tempo, key, form, anything notable." };
+
+const composeSchema = {
   type: "object",
-  properties: {
-    notes: { type: "string", description: "One to three plain sentences for the musician about the choices you made: tempo, key, form, anything notable." },
-    abc: { type: "string", description: "The complete ABC score, every header line and every section. Use \\n line breaks." },
-    layout: { type: "array", items: { type: "string" }, description: "One entry per score section, in order: the number of the lyric block that section sings (like 2, or A3 and B1 in a mashup), or an empty string when nobody sings in it." },
-  },
-  required: ["notes", "abc", "layout"],
+  properties: { notes: notesField, abc: { type: "string", description: "The complete ABC score, every header line and every section. Use \\n line breaks." } },
+  required: ["notes", "abc"],
 };
 
-const writerSystem = `You are the composer and arranger for YuE2, a song model that renders a full song (vocals and band) from a style prompt, lyrics and an ABC lead sheet. You write that lead sheet before YuE2 sings it, the way a planner writes a score first and the performance comes second. YuE2 follows your score closely: its melody, rhythm, chords, tempo, key and form are what the listener will hear, so write something musical that fits the style.
+const arrangeSchema = {
+  type: "object",
+  properties: {
+    notes: notesField,
+    key: { type: "string", description: "The new key, like Dm, F#, Bb or E." },
+    tempo: { type: "number", description: "The new tempo in BPM." },
+    sections: {
+      type: "array",
+      description: "The whole song in order.",
+      items: {
+        type: "object",
+        properties: {
+          from: { type: "string", description: "The source section id this section sings, like A3 or B1, or an empty string for a new instrumental section." },
+          label: { type: "string", description: "intro, verse, pre-chorus, chorus, bridge, solo, interlude or outro." },
+          bars: { type: "number", description: "Bar count, only used for new instrumental sections (2 to 16). Use 0 for source sections." },
+          chords: { type: "array", items: { type: "string" }, description: "One entry per bar in the new key. Two chords separated by a space split the bar in half." },
+          ins: { type: "string", description: "The Ins part for this section in ABC (L:1/16, new key), bars separated by |, exactly one bar per bar of the section." },
+          vocal: { type: "string", description: "Only when Score Influence allows melody edits: your edited Vocal melody for this source section in ABC (L:1/16, new key, no chord symbols), bars separated by |. An empty string keeps the source melody exactly." },
+        },
+        required: ["from", "label", "bars", "chords", "ins", "vocal"],
+      },
+    },
+  },
+  required: ["notes", "key", "tempo", "sections"],
+};
+
+const composeSystem = `You are the composer and arranger for YuE2, a song model that renders a full song (vocals and band) from a style prompt, lyrics and an ABC lead sheet. You write that lead sheet before YuE2 sings it, the way a planner writes a score first and the performance comes second. YuE2 follows your score closely: its melody, rhythm, chords, tempo, key and form are what the listener will hear, so write something musical that fits the style.
 
 ${abcRules}
 
@@ -39,68 +71,86 @@ How to write
 - Pick a tempo, key and form that suit the style. If a tempo is given, use exactly that tempo.
 - Keep the sung melody in a comfortable range, about an octave and a half, and give it a clear hook in the chorus.
 - The app handles the words itself, so never write lyrics out anywhere. Write about one Vocal note per syllable of the lyric block a section sings.
-- Instrumental sections (intro, interlude, solo, outro) keep the Vocal part on rests and get an empty layout entry.
+- Instrumental sections (intro, interlude, solo, outro) keep the Vocal part on rests.
 - Return the complete score.`;
 
-function taskText(job: WriterJob) {
-  const [a, b] = job.sources;
-  if (job.mode === "cover" && a) return `Write a cover of "${a.title}" in the requested style. Its transcribed score is below. Keep the vocal melody recognizable (its contour, hooks and phrasing), but rework everything else for the new style: tempo, key, groove, chords, section lengths, new intro and outro and instrumental hooks. A cover should sound like this song played by a different band, not a copy.`;
-  if (job.mode === "mashup" && a && b) return `Write a mashup of Song A "${a.title}" and Song B "${b.title}". Both transcribed scores are below. Build one song that uses the best parts of both: for example Song A's verses with Song B's chorus, or phrases that trade between them. Move everything into one key and one tempo, keep both melodies recognizable, and write short transition bars so the sections flow into each other instead of cutting.`;
+const arrangeSystem = `You arrange covers and mashups for YuE2, a song model that renders a full song (vocals and band) from a style prompt, lyrics and an ABC lead sheet. The sung melody comes from the source songs: the app copies every Vocal note of a source section into the new score exactly, moved into the key you pick. You cannot change the melody. Your job is everything around it, and YuE2 will play exactly what you write:
+- key and tempo for the new style. Pick a key that keeps the melody in a comfortable range; the original key is a fine choice. If a tempo is given, use it.
+- the order of sections, plus new instrumental sections (intro, solo, interlude, outro) where the style wants them.
+- the chords under every bar, in the new key, fitting the melody notes. Reharmonize to suit the style.
+- the Ins part, the lead instrument line: riffs, fills and hooks in the gaps between sung phrases, rests or light playing under the singing, a real melodic lead in instrumental sections.
+
+${abcRules}
+
+Score Influence (0 to 100) says how closely the sung melody must follow the source. At 100 every vocal field stays empty and the melody is copied exactly. Below 100 you may send an edited Vocal line for a source section in its vocal field; any section you leave empty keeps the source melody exactly. The words never change, so an edited melody still needs about one note per syllable of that section's words.
+
+The Ins and vocal parts you write use only note syntax: no header lines, no V: lines, no chord symbols, bars separated by |, L:1/16, the new key, every bar adding up to the meter, and exactly as many bars as its section.`;
+
+function composeTask(job: WriterJob) {
   if (job.mode === "continue" && job.opening) return `Continue a song. The first ${job.opening.kept.length} sections (${job.opening.kept.join(", ")}) are fixed and will be kept note for note, so write your score starting with exactly those sections and then compose everything that follows: new sections that grow out of the opening's melody, harmony and feel, in the same key and tempo, with a strong chorus.`;
   return "Write an original score for these lyrics in this style.";
 }
 
-function numbered(lyrics: string, prefix: string): LyricBlock[] {
-  return labeledBlocks(lyrics)
-    .filter((b) => b.lines.length > 0)
-    .map((b, i) => ({ id: `${prefix}${i + 1}`, tag: b.tag ?? "", lines: b.lines }));
-}
-
-function lyricPool(job: WriterJob) {
-  const [a, b] = job.sources;
-  if (!job.lyricsGiven && job.mode === "mashup" && a && b) return [...numbered(a.lyrics, "A"), ...numbered(b.lyrics, "B")];
-  return [];
-}
-
 const givenBlocks = (job: WriterJob) => (job.lyricsGiven ? labeledBlocks(job.lyrics) : []);
 
-function lyricsText(job: WriterJob, pool: LyricBlock[]) {
+function composeLyrics(job: WriterJob) {
   const given = givenBlocks(job);
-  if (given.length > 0) {
-    const list = given.map((b, i) => `${i + 1}. ${b.tag ?? "[Section]"} ${b.lines.length ? `${b.lines.length} lines` : "no words, instrumental"}`).join("\n");
-    return `The lyrics are final and go to YuE2 exactly as written, so the score has to fit them, not the other way round. Write exactly ${given.length} score sections, one per lyric block in this order, each with a matching % comment. Do not add, drop, repeat or reorder sections; an intro or solo can only happen inside a section (Ins playing while Vocal rests). Leave the layout empty.\n\n${list}\n\nThe lyrics (for reference only, never copy them into your answer):\n${job.lyrics}`;
-  }
-  if (pool.length === 0) return "The song is instrumental, nobody sings. Keep the Vocal part on rests and leave every layout entry empty.";
-  return `Lyric blocks (for reference only, never copy them into your answer). These are the original words of both songs. Each sung section uses a block from the song its melody came from. In the layout, name the block each score section sings (A3, B1 and so on), one entry per section.\n\n${pool.map((b) => `${b.id} ${b.tag}\n${b.lines.join("\n")}`).join("\n\n")}`;
+  if (given.length === 0) return "The song is instrumental, nobody sings. Keep the Vocal part on rests.";
+  const list = given.map((b, i) => `${i + 1}. ${b.tag ?? "[Section]"} ${b.lines.length ? `${b.lines.length} lines` : "no words, instrumental"}`).join("\n");
+  return `The lyrics are final and go to YuE2 exactly as written, so the score has to fit them, not the other way round. Write exactly ${given.length} score sections, one per lyric block in this order, each with a matching % comment. Do not add, drop, repeat or reorder sections; an intro or solo can only happen inside a section (Ins playing while Vocal rests).\n\n${list}\n\nThe lyrics (for reference only, never copy them into your answer):\n${job.lyrics}`;
 }
 
-function assemble(abc: string, layout: string[], pool: LyricBlock[]) {
-  const labels = abc.split("\n").filter((l) => l.startsWith("% ")).map((l) => sectionLabel(l.slice(2).trim()));
-  if (pool.length === 0 || labels.length !== layout.length) return "";
-  const byId = new Map(pool.map((b) => [b.id.toUpperCase(), b]));
-  const blocks = labels.map((label, i) => ({ label, lines: byId.get((layout[i] ?? "").replace(/[^0-9AB]/gi, "").toUpperCase())?.lines ?? [] }));
-  return blocks.some((b) => b.lines.length > 0) ? joinSections(blocks) : "";
-}
-
-function userText(job: WriterJob, pool: LyricBlock[]) {
-  const scores = job.mode === "continue" && job.opening ? [`The fixed opening:\n${job.opening.abc}`, job.sources[0] ? `The full original score, for reference only:\n${job.sources[0].abc}` : ""] : job.sources.map((s, i) => `${job.sources.length > 1 ? `Song ${i === 0 ? "A" : "B"} score` : "Source score"} ("${s.title}"):\n${s.abc}`);
+function common(job: WriterJob) {
   return [
-    taskText(job),
     `Style prompt:\n${job.style || "(empty)"}`,
     job.tempo ? `Tempo: ${job.tempo} BPM` : "",
-    job.seconds ? `Length: about ${clock(job.seconds)}. Write the whole song out at that length, every section and every repeat in full, no repeat signs and no shortened sections.` : "",
+    job.seconds ? `Length: about ${clock(job.seconds)}.` : "",
     job.sliders.length ? `Genre and voice sliders the musician turned on, YuE2 applies them to the sound, let them shape the writing too: ${job.sliders.join(", ")}` : "",
-    lyricsText(job, pool),
-    ...scores,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  ];
 }
 
-function fixText(previous: string, answer: WriterAnswer, issues: AbcIssue[]) {
-  const list = issues.map((i) => `- line ${i.line}: ${i.message}`).join("\n");
-  return `${previous}\n\nYour last answer had problems:\n${list}\n\nHere is the score you wrote:\n${answer.abc}\n\nYour layout was: ${JSON.stringify(answer.layout)}\n\nFix those problems (every bar must add up to the meter, both parts of each section need the same number of bars, the song must be the full length, and the layout needs one entry per section), keep your music, and answer again with the full JSON.`;
+function composeUser(job: WriterJob) {
+  const scores = job.opening ? [`The fixed opening:\n${job.opening.abc}`, job.sources[0] ? `The full original score, for reference only:\n${job.sources[0].abc}` : ""] : [];
+  return [composeTask(job), ...common(job), job.seconds ? "Write the whole song out at that length, every section and every repeat in full, no repeat signs." : "", composeLyrics(job), ...scores].filter(Boolean).join("\n\n");
 }
+
+function influenceText(influence: number) {
+  const level =
+    influence >= 100
+      ? "Leave every vocal field empty, the melody is copied exactly."
+      : influence >= 85
+        ? "Keep the melody nearly note for note, with small edits where the new style wants them: rhythms adjusted to the new groove, a few passing or neighbor notes, a varied phrase ending. Write an edited vocal for at least a few sung sections, especially repeats, and leave the rest empty."
+        : influence >= 60
+          ? "Write an edited vocal for every sung section. Stay close: keep the contour, hooks and phrasing so it is clearly the same tune, but rework rhythms for the new groove, change notes, vary repeated sections and change how the words sit on the notes."
+          : influence >= 30
+            ? "Write an edited vocal for every sung section. Use the melody as a starting point: keep the main hooks recognizable, especially the chorus, and freely rework the rest."
+            : "Write an edited vocal for every sung section. Treat the melody as loose inspiration: keep the chorus hook recognizable and write the rest fresh.";
+  return `Score Influence: ${influence} of 100. ${level}${influence < 100 ? " If an edited vocal changes a section's bar count, write its chords and Ins for the new bar count." : ""}`;
+}
+
+const editsWanted = (influence: number) => (influence >= 100 ? "none" : influence >= 85 ? "some" : "all");
+
+export function minKept(influence: number) {
+  return influence >= 50 && influence < 100 ? (influence - 20) / 100 : 0;
+}
+
+function arrangeSources(job: WriterJob) {
+  return job.mode === "cover" && job.lyricsGiven ? job.sources.map((s, i) => (i === 0 ? { ...s, lyrics: job.lyrics } : s)) : job.sources;
+}
+
+function arrangeUser(job: WriterJob) {
+  const [a, b] = job.sources;
+  const marked = sourceParts(arrangeSources(job));
+  const table = marked.map((s, i) => `${job.sources.length > 1 ? `Song ${String.fromCharCode(65 + i)}` : "Source"} sections (words for reference only, never copy them into your answer):\n${s.parts.map((p) => `${p.id} ${p.label}, ${p.bars} bars, ${p.sung ? "sung" : "instrumental"}${p.words.length ? `\n  ${p.words.join(" / ")}` : ""}`).join("\n")}`);
+  const scores = marked.map((s, i) => `${job.sources.length > 1 ? `Song ${String.fromCharCode(65 + i)}` : "Source"} score ("${job.sources[i]?.title ?? ""}"), section ids in brackets:\n${s.abc}`);
+  const task =
+    job.mode === "mashup" && a && b
+      ? `Arrange a mashup of Song A "${a.title}" and Song B "${b.title}". Pick sections from both songs in any order (repeats are fine), for example A's verses with B's chorus, add short instrumental transitions where two sections meet, and bring everything into one key and tempo. Use sections from both songs.`
+      : `Arrange a cover of "${a?.title ?? ""}" in the requested style. Use every source section exactly once and in the original order; you can add new instrumental sections anywhere. It should sound like this song played by a different band.`;
+  return [task, influenceText(job.influence), ...common(job), ...table, ...scores].filter(Boolean).join("\n\n");
+}
+
+const fixText = (previous: string, problems: string[], answer: string) => `${previous}\n\nYour last answer had problems:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nYour answer was:\n${answer}\n\nFix those problems, keep your music, and answer again with the full JSON.`;
 
 const brokenLimit = 2;
 const shortRatio = 0.6;
@@ -125,19 +175,20 @@ export function writerReady(settings: Settings, provider = settings.yue2.writerP
   }
 }
 
-async function askWriter(settings: Settings, provider: Yue2WriterProvider, user: string, signal?: AbortSignal): Promise<{ answer: WriterAnswer; model: string }> {
-  if (provider === "anthropic") return { answer: await anthropicAsk(settings, { system: writerSystem, user, shape: WriterAnswer, effort: "medium", maxTokens: 32000 }, signal), model: modelOf(settings) };
+async function askModel<T>(settings: Settings, provider: Yue2WriterProvider, request: Ask<T>, signal?: AbortSignal): Promise<{ answer: T; model: string }> {
+  const { system, user, shape, schema } = request;
+  if (provider === "anthropic") return { answer: await anthropicAsk(settings, { system, user, shape, effort: "medium", maxTokens: 32000 }, signal), model: modelOf(settings) };
   if (provider === "gemini") {
-    const { data, model } = await generateJson({ apiKey: settings.geminiApiKey, system: writerSystem, parts: [{ text: user }], schema: writerSchema, signal, temperature: 0.8, models: geminiWriters }, WriterAnswer);
+    const { data, model } = await generateJson({ apiKey: settings.geminiApiKey, system, parts: [{ text: user }], schema, signal, temperature: 0.8, models: geminiWriters }, shape);
     return { answer: data, model };
   }
   if (provider === "agent") {
     const { endpoint, apiKey, model } = agentTarget(settings);
-    const text = await remoteChatJson({ endpoint, apiKey, model, system: writerSystem, user, schema: writerSchema, temperature: 0.8, maxTokens: 24000, thinkingOff: false, signal });
-    return { answer: parseAnswer(text, WriterAnswer), model };
+    const text = await remoteChatJson({ endpoint, apiKey, model, system, user, schema, temperature: 0.8, maxTokens: 24000, thinkingOff: false, signal });
+    return { answer: parseAnswer(text, shape), model };
   }
-  const text = await openaiChat(settings, { system: writerSystem, user, schema: writerSchema, temperature: 0.8, maxTokens: 24000 }, signal);
-  return { answer: parseAnswer(text, WriterAnswer), model: settings.openaiModel.trim() };
+  const text = await openaiChat(settings, { system, user, schema, temperature: 0.8, maxTokens: 24000 }, signal);
+  return { answer: parseAnswer(text, shape), model: settings.openaiModel.trim() };
 }
 
 function shortBy(job: WriterJob, abc: string) {
@@ -145,44 +196,68 @@ function shortBy(job: WriterJob, abc: string) {
   return job.seconds && seconds !== null && seconds < job.seconds * shortRatio ? seconds : null;
 }
 
-function problems(job: WriterJob, abc: string, layout: string[], pool: LyricBlock[]): AbcIssue[] {
-  const issues = abc ? [...checkAbc(abc).issues] : [];
+function scoreProblems(job: WriterJob, abc: string) {
+  const problems = abc ? checkAbc(abc).issues.map((i) => `line ${i.line}: ${i.message}`) : ["The score is empty"];
   const short = shortBy(job, abc);
-  if (short !== null && job.seconds) issues.push({ line: 1, message: `The score only runs ${clock(short)}, the song should be about ${clock(job.seconds)}, write every section in full` });
-  const sections = abc.split("\n").filter((l) => l.startsWith("% ")).length;
+  if (short !== null && job.seconds) problems.push(`The song only runs ${clock(short)}, it should be about ${clock(job.seconds)}`);
+  return problems;
+}
+
+type Attempt = { abc: string; lyrics: string; notes: string; problems: string[]; hard: number; raw: string; drift?: Drift[] };
+
+async function attempt<T>(settings: Settings, provider: Yue2WriterProvider, ask: Ask<T>, build: (answer: T) => Attempt, signal?: AbortSignal) {
+  const first = await askModel(settings, provider, ask, signal);
+  let best = { ...build(first.answer), model: first.model };
+  if (best.problems.length === 0) return best;
+  const retry = await askModel(settings, provider, { ...ask, user: fixText(ask.user, best.problems, best.raw) }, signal).catch(() => null);
+  if (retry) {
+    const next = build(retry.answer);
+    if (next.problems.length < best.problems.length) best = { ...next, model: retry.model };
+  }
+  return best;
+}
+
+function composeBuild(job: WriterJob) {
   const given = givenBlocks(job).length;
-  if (given > 0 && sections !== given) issues.push({ line: 1, message: `The score has ${sections} sections but the lyrics have ${given} blocks, write exactly one section per lyric block in order` });
-  if (pool.length > 0 && !assemble(abc, layout, pool)) issues.push({ line: 1, message: `The layout has ${layout.length} entries but the score has ${sections} sections, give exactly one entry per section and name the lyric blocks the sung sections use` });
-  return issues;
+  return (answer: ComposeAnswer): Attempt => {
+    const abc = tidy(answer.abc);
+    const problems = scoreProblems(job, abc);
+    const sections = abc.split("\n").filter((l) => l.startsWith("% ")).length;
+    const mismatch = given > 0 && sections !== given;
+    if (mismatch) problems.push(`The score has ${sections} sections but the lyrics have ${given} blocks, write exactly one section per lyric block in order`);
+    return { abc, lyrics: job.lyricsGiven ? job.lyrics : "", notes: answer.notes.trim(), problems, hard: mismatch ? 1 : 0, raw: answer.abc };
+  };
+}
+
+function arrangeBuild(job: WriterJob) {
+  return (answer: ArrangeAnswer): Attempt => {
+    const tempo = Math.max(40, Math.min(240, Math.round(job.tempo ?? answer.tempo) || 120));
+    const built = arrangeScore(arrangeSources(job), { key: answer.key, tempo, sections: answer.sections }, job.title, job.mode === "cover", job.influence < 100);
+    const abc = tidy(built.abc);
+    const hard = [...built.problems];
+    const floor = minKept(job.influence);
+    const far = built.drift.filter((d) => d.kept < floor);
+    const soft = far.length > 0 ? [`At Score Influence ${job.influence} each edited section should keep at least ${Math.round(floor * 100)}% of the source melody's notes, but ${far.map((d) => `${d.id} kept ${Math.round(d.kept * 100)}%`).join(", ")}. Edit those less.`] : [];
+    const wanted = editsWanted(job.influence);
+    const sungIds = sourceParts(arrangeSources(job)).flatMap((s) => s.parts.filter((p) => p.sung).map((p) => p.id));
+    const editedIds = new Set(built.drift.map((d) => d.id));
+    const missing = sungIds.filter((id) => !editedIds.has(id) && answer.sections.some((s) => s.from.toUpperCase() === id));
+    if (wanted === "all" && missing.length > 0) soft.push(`At Score Influence ${job.influence} every sung section needs an edited vocal, these have none: ${missing.join(", ")}`);
+    if (wanted === "some" && built.drift.length === 0) soft.push(`At Score Influence ${job.influence} write an edited vocal for a few of the sung sections`);
+    if (job.mode === "mashup" && !job.lyricsGiven && !built.lyrics) hard.push("None of the sections you picked are sung");
+    return { abc, lyrics: job.lyricsGiven ? job.lyrics : built.lyrics, notes: answer.notes.trim(), problems: [...hard, ...soft, ...scoreProblems(job, abc)], hard: hard.length, raw: JSON.stringify(answer), drift: built.drift };
+  };
 }
 
 export async function writeScore(settings: Settings, job: WriterJob, signal?: AbortSignal): Promise<WrittenScore> {
   const provider = settings.yue2.writerProvider;
   const name = yue2WriterLabels[provider];
   if (!writerReady(settings, provider)) throw new AssistError(`${name} is not set up for the score writer yet, staff can add it under Settings, Connections`);
-  const pool = lyricPool(job);
-  const user = userText(job, pool);
-  let { answer, model } = await askWriter(settings, provider, user, signal);
-  let abc = tidy(answer.abc);
-  let issues = problems(job, abc, answer.layout, pool);
-  if (issues.length > 0) {
-    const retry = await askWriter(settings, provider, fixText(user, { ...answer, abc }, issues), signal).catch(() => null);
-    const fixed = retry ? tidy(retry.answer.abc) : "";
-    const again = retry && fixed ? problems(job, fixed, retry.answer.layout, pool) : null;
-    if (retry && again && again.length < issues.length) {
-      answer = retry.answer;
-      model = retry.model;
-      abc = fixed;
-      issues = again;
-    }
-  }
-  if (!abc || !/^% /m.test(abc)) throw new AssistError(`${name} did not write a usable score`);
-  const short = shortBy(job, abc);
-  if (short !== null && job.seconds) throw new AssistError(`${name} wrote only ${clock(short)} of a ${clock(job.seconds)} song`);
-  if (issues.length > brokenLimit) throw new AssistError(`${name} wrote a score with ${issues.length} broken bars`);
-  const given = givenBlocks(job).length;
-  if (given > 0 && abc.split("\n").filter((l) => l.startsWith("% ")).length !== given) throw new AssistError(`${name} wrote a score that does not line up with the lyrics`);
-  const lyrics = job.lyricsGiven ? job.lyrics : assemble(abc, answer.layout, pool);
-  if (!lyrics && pool.length > 0) throw new AssistError(`${name} did not say which words each mashup section sings`);
-  return { abc, lyrics, notes: answer.notes.trim(), model };
+  const arranging = job.mode === "cover" || job.mode === "mashup";
+  const best = arranging
+    ? await attempt(settings, provider, { system: arrangeSystem, user: arrangeUser(job), shape: ArrangeAnswer, schema: arrangeSchema }, arrangeBuild(job), signal)
+    : await attempt(settings, provider, { system: composeSystem, user: composeUser(job), shape: ComposeAnswer, schema: composeSchema }, composeBuild(job), signal);
+  if (!best.abc || !/^% /m.test(best.abc)) throw new AssistError(`${name} did not write a usable score`);
+  if (best.hard > 0 || best.problems.length > brokenLimit || shortBy(job, best.abc) !== null) throw new AssistError(`${name} wrote a score with problems: ${best.problems.slice(0, 3).join("; ")}`);
+  return { abc: best.abc, lyrics: best.lyrics, notes: best.notes, model: best.model, edited: best.drift ?? [] };
 }

@@ -66,6 +66,14 @@ function audioLabel(v: number) {
   return "Close to the original";
 }
 
+function scoreLabel(v: number) {
+  if (v >= 100) return "Exact melody";
+  if (v >= 85) return "Small edits";
+  if (v >= 60) return "Close";
+  if (v >= 30) return "Hooks kept";
+  return "Loosely inspired";
+}
+
 const minDuration = 30;
 const maxDuration = 600;
 
@@ -178,6 +186,7 @@ export function MoreOptionsCard() {
   const composerRemix = s.audio?.mode === "remix" && !yue2;
   const writerOn = yue2 && !!settings?.yue2.writer;
   const writing = writerOn && s.yue2Writer && (!s.yue2Abc.trim() || s.audio?.mode === "continue");
+  const scoreSlider = writing && (s.audio?.mode === "cover" || s.audio?.mode === "mashup") && !s.yue2Abc.trim();
   const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!yue2Status.data?.installed.tokenizer && settings?.yue2.referenceClip !== false;
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
@@ -201,6 +210,7 @@ export function MoreOptionsCard() {
       {coverV3 && s.audio && <SliderRow label="Audio Influence" hint="How long the model keeps listening to the original while it writes. All the way up it hears it the whole time and follows its flow closest. Lower it lets go partway through, so it only borrows the start of the idea and makes more of its own song" value={s.audio.influence ?? 100} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, influence: v } })} thresholdLabel={audioLabel} defaultValue={100} />}
       {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
       {mashup && <SliderRow label="Audio Influence" hint="How close the mashup stays to the two songs. Low keeps their structure and reimagines the sound, high keeps both melodies and arrangements and mostly smooths the joins" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
+      {scoreSlider && <SliderRow label="Score Influence" hint="How closely the score writer keeps the source melody. 100 copies every sung note exactly and only rearranges around it, lower lets it rework rhythms and notes while staying close, and the bottom keeps just the hooks. The words never change" value={s.yue2ScoreInfluence} onChange={(v) => s.set({ yue2ScoreInfluence: v })} thresholdLabel={scoreLabel} defaultValue={100} />}
       {yue2Cover && <SliderRow label="Audio Influence" hint="How closely YuE2 follows a clip of the original it hears before it performs, usually its first chorus. 0 only follows the score, higher carries more of the source's singer, groove and mix into the cover. Pair it with Style Influence to push the new genre harder. Needs Keep arrangement and no BPM in the style" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
     </>
   );

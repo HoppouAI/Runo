@@ -210,6 +210,7 @@ export const Yue2Quick = z.object({
   revisionId: z.string().max(64).nullable().default(null),
   stream: z.boolean().default(true),
   writer: z.boolean().default(false),
+  scoreInfluence: z.number().int().min(0).max(100).default(100),
   arrange: Yue2Arrangement.default("original"),
   lyricFit: Yue2LyricFit.default("fit"),
   keepSections: z.number().int().min(1).max(yue2KeepMax).default(2),
