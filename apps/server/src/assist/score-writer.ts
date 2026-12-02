@@ -13,7 +13,7 @@ import { labeledBlocks } from "../engine/yue2/arrange";
 
 export type WriterMode = "song" | "cover" | "mashup" | "continue";
 export type WriterSource = { title: string; abc: string; lyrics: string };
-export type WriterJob = { mode: WriterMode; title: string; style: string; lyrics: string; lyricsGiven: boolean; tempo: number | null; seconds: number | null; influence: number; sliders: string[]; sources: WriterSource[]; opening?: { abc: string; kept: string[] } };
+export type WriterJob = { mode: WriterMode; title: string; style: string; lyrics: string; lyricsGiven: boolean; tempo: number | null; seconds: number | null; influence: number; sources: WriterSource[]; opening?: { abc: string; kept: string[] } };
 export type WrittenScore = { abc: string; lyrics: string; notes: string; model: string; edited: Drift[] };
 
 type Ask<T> = { system: string; user: string; shape: z.ZodType<T>; schema: object };
@@ -106,7 +106,6 @@ function common(job: WriterJob) {
     `Style prompt:\n${job.style || "(empty)"}`,
     job.tempo ? `Tempo: ${job.tempo} BPM` : "",
     job.seconds ? `Length: about ${clock(job.seconds)}.` : "",
-    job.sliders.length ? `Genre and voice sliders the musician turned on, YuE2 applies them to the sound, let them shape the writing too: ${job.sliders.join(", ")}` : "",
   ];
 }
 

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, yue2Files, yue2SliderLabels, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
+import { abcSeconds, clipSeed, yue2Files, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
@@ -274,13 +274,10 @@ async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client
     const first = sources[0];
     const opening = mode === "continue" && first ? scoreOpening(tempo ? setTempo(first.abc, tempo) : first.abc, extras.keep_sections ?? 2) : undefined;
     const typed = (request.lyrics ?? "").trim();
-    const sliders = Object.entries(item.request.yue2.sliders)
-      .filter(([, v]) => v > 0)
-      .map(([id, v]) => `${yue2SliderLabels[id] ?? id} at ${v}%`);
     deps.progress.phase(jobId, "analyze", `${name} is writing the score`);
     const seconds = songs[0]?.duration ? Math.min(songs[0].duration, writerLongest) : null;
     const given = sungLines(typed);
-    const score = await writeScore(settings, { mode, title: plan.title, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, influence: extras.score_influence ?? 100, sliders, sources, opening }, signal, (p) => writerStage(deps, jobId, name, p));
+    const score = await writeScore(settings, { mode, title: plan.title, style: request.style ?? "", lyrics: typed, lyricsGiven: given, tempo, seconds, influence: extras.score_influence ?? 100, sources, opening }, signal, (p) => writerStage(deps, jobId, name, p));
     const abc = opening ? keepOpening(opening.abc, score.abc, opening.kept.length) : score.abc;
     const arranged = mode === "cover" || mode === "mashup";
     if (given && !arranged && abc.split("\n").filter((l) => l.startsWith("% ")).length !== labeledBlocks(typed).length) throw new Error("the kept opening does not line up with the lyrics");

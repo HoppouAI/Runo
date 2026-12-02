@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ModelTier } from "./engine";
 import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
-import { Yue2Arrangement, Yue2Cot, Yue2LyricFit, yue2AbcMax, yue2KeepMax, yue2SliderMax } from "./yue2";
+import { Yue2Arrangement, Yue2Cot, Yue2LyricFit, yue2AbcMax, yue2KeepMax } from "./yue2";
 import { CoverOptions } from "./cover";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
@@ -214,7 +214,6 @@ export const Yue2Quick = z.object({
   arrange: Yue2Arrangement.default("original"),
   lyricFit: Yue2LyricFit.default("fit"),
   keepSections: z.number().int().min(1).max(yue2KeepMax).default(2),
-  sliders: z.record(z.string().max(40), z.number().min(0).max(yue2SliderMax)).default({}),
 });
 export type Yue2Quick = z.infer<typeof Yue2Quick>;
 
