@@ -69,7 +69,7 @@ export function Yue2Models({ settings, update }: Props) {
         <SettingsRow title="Quality" body="Shares the quality pick with the sound models above. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.">
           <QualityChips value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
         </SettingsRow>
-        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music, under a non-commercial license. Sliders were trained on Stock and may sound off on RS-TW. Switching loads the other model on the next song.">
+        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music. FTW 4.6B is Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Both Ruach models are non-commercial only. Sliders were trained on Stock and may sound off on the others. Switching loads the other model on the next song.">
           <Select
             ariaLabel="YuE2 model"
             value={settings.yue2.backbone}
@@ -77,6 +77,7 @@ export function Yue2Models({ settings, update }: Props) {
             options={[
               { value: "stock" as Yue2Backbone, label: "Stock", description: "YuE2-3B as released" },
               { value: "rs-tw" as Yue2Backbone, label: "RS-TW 2.0", description: installed?.rsTw ? "Ruach Studio's Tsunami Wave fine-tune, Q8_0" : "Not installed on this server", disabled: !installed?.rsTw },
+              { value: "ftw" as Yue2Backbone, label: "FTW 4.6B", description: installed?.ftw ? "Ruach Studio's 38 layer YuE2, Q8_0" : "Not installed on this server", disabled: !installed?.ftw },
             ]}
           />
         </SettingsRow>
