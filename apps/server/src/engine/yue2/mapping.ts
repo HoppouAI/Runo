@@ -52,6 +52,10 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
   if (writer && !writerReady(settings)) throw new PlanError(`The score writer is on but ${yue2WriterLabels[settings.yue2.writerProvider]} is not set up yet, turn Score Writer off or ask staff to add it under Settings, Connections`);
   if (writer) yue2.cot = "full";
   if (!writer && mode === "cover" && req.audioInfluence > 0 && settings.yue2.referenceClip) yue2.blend = round4(req.audioInfluence / 100);
+  if (settings.yue2.dualGuidance && !yue2.blend && !req.instrumental && mode !== "continue") {
+    yue2.cfg_scale = round4(Math.max(1, settings.yue2.musicGuidance + 0.6 * (influence - 0.5)));
+    yue2.cfg_lyrics = settings.yue2.lyricsGuidance;
+  }
   if (settings.yue2.solver !== "midpoint") yue2.solver = settings.yue2.solver;
   if (Math.abs(weird - 0.5) > 0.001) yue2.semantic_sampling = { temperature: round4(0.85 + 0.3 * weird) };
   if (req.seed >= 0) yue2.seed = req.seed;

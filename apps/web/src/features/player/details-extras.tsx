@@ -89,7 +89,11 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   const cfg = num("cfg_scale");
   const cot = typeof request.cot === "string" && request.cot in yue2CotInfo ? yue2CotInfo[request.cot as Yue2Cot].label : "";
   if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
-  if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6), dial: true });
+  const lyricsCfg = num("cfg_lyrics");
+  if (lyricsCfg !== null && cfg !== null) {
+    knobs.push({ label: "Music guidance", value: cfg.toFixed(2) });
+    knobs.push({ label: "Lyrics guidance", value: lyricsCfg.toFixed(2) });
+  } else if (cfg !== null && cfg > 1) knobs.push({ label: "Style Influence", value: pct(0.5 + (cfg - 1) / 0.6), dial: true });
   const influence = num("blend") ?? num("steer_target");
   if (song.kind === "cover" && influence !== null && influence > 0) knobs.push({ label: "Audio Influence", value: pct(influence), dial: true });
   if (cot) knobs.push({ label: "Planning", value: cot });
