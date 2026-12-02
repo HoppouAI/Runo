@@ -68,6 +68,10 @@ export function pickerShown(models: Record<string, PickerModel>, key: string) {
   return !models[key]?.off;
 }
 
+export function pickerName(models: Record<string, PickerModel>, key: string, fallback: string) {
+  return models[key]?.name?.trim() || fallback;
+}
+
 export function pickerBlurb(models: Record<string, PickerModel>, key: string, fallback: string) {
   return models[key]?.blurb.trim() || fallback;
 }

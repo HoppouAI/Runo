@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
-import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerShown, pickerTierKey, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
+import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerName, pickerShown, pickerTierKey, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -36,7 +36,7 @@ export function ModelPicker() {
   const mine = (customs.data ?? []).filter((m) => pickerShown(picks, pickerCustomKey(m.file)));
   const tiers = (Object.keys(tierInfo) as ModelTier[]).filter((t) => installed.includes(t) && pickerShown(picks, pickerTierKey(t)));
   const active = (customs.data ?? []).find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
-  const label = active ? active.name : tierInfo[tier].label;
+  const label = active ? pickerName(picks, pickerCustomKey(active.file), active.name) : pickerName(picks, pickerTierKey(tier), tierInfo[tier].label);
   const turnedOff = !!settings.data && customs.isSuccess && !pickerShown(picks, active ? pickerCustomKey(active.file) : pickerTierKey(tier));
   const fallback = mine[0] ?? tiers[0] ?? null;
 
@@ -77,7 +77,7 @@ export function ModelPicker() {
                     <Menu.Item key={m.file} onClick={() => pickCustom(m)} className={itemClass}>
                       <Check size={14} className={cn("mt-0.5 shrink-0 text-accent-brand", active?.file !== m.file && "invisible")} />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-foreground-primary">{m.name}</span>
+                        <span className="truncate text-foreground-primary">{pickerName(picks, pickerCustomKey(m.file), m.name)}</span>
                         <span className="line-clamp-2 text-xs text-foreground-tertiary">{pickerBlurb(picks, pickerCustomKey(m.file), customModelBlurb(m))}</span>
                       </span>
                       {staff && (
@@ -104,7 +104,7 @@ export function ModelPicker() {
                 <Menu.Item key={t} onClick={() => pickTier(t)} className={itemClass}>
                   <Check size={14} className={cn("mt-0.5 shrink-0 text-accent-brand", (active || tier !== t) && "invisible")} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="text-foreground-primary">{tierInfo[t].label}</span>
+                    <span className="text-foreground-primary">{pickerName(picks, pickerTierKey(t), tierInfo[t].label)}</span>
                     <span className="text-xs text-foreground-tertiary">{pickerBlurb(picks, pickerTierKey(t), tierInfo[t].blurb)}</span>
                   </span>
                 </Menu.Item>
