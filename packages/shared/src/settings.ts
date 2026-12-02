@@ -61,6 +61,7 @@ export type EngineMode = z.infer<typeof EngineMode>;
 
 export const PickerModel = z.object({
   off: z.boolean().default(false),
+  name: z.string().max(60).default(""),
   blurb: z.string().max(200).default(""),
 });
 export type PickerModel = z.infer<typeof PickerModel>;
@@ -206,7 +207,7 @@ export const SettingsPatch = z.object({
   assistQuality: z.string().max(16),
   fastStudio: z.boolean(),
   megaStems: z.boolean(),
-  pickerModels: z.record(z.string().max(300), z.object({ off: z.boolean(), blurb: z.string().max(200) })),
+  pickerModels: z.record(z.string().max(300), z.object({ off: z.boolean(), name: z.string().max(60).default(""), blurb: z.string().max(200) })),
   advanced: z
     .object({
       steps: z.number().int().min(0).max(200),
