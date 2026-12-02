@@ -52,6 +52,7 @@ export const Yue2Request = z.object({
   cut_prompt: z.boolean().optional(),
   blend_abc: z.string().optional(),
   blend_lyrics: z.string().optional(),
+  cfg_lyrics: z.number().optional(),
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
