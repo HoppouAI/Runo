@@ -1,5 +1,5 @@
-import { maxClips, tierInfo, yue2Files, yue2SliderLabels, yue2SliderLimit, yue2WriterLabels, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
-import { resolveYue2Model, yue2ModelInstalled, yue2SliderModel } from "../../setup/yue2-manifest";
+import { maxClips, tierInfo, yue2Files, yue2WriterLabels, type CreateRequest, type ModelTier, type Settings, type Song, type Yue2RequestInput } from "@runo/shared";
+import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { writerReady } from "../../assist/score-writer";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras } from "../plan";
 
@@ -48,15 +48,6 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     cfg_scale: influence > 0.5 ? round4(1 + 0.6 * (influence - 0.5)) : null,
   };
   if (req.yue2.stream) yue2.stream = true;
-  const sliders = Object.entries(req.yue2.sliders).filter(([, v]) => v > 0);
-  if (sliders.length > yue2SliderLimit) throw new PlanError(`Use at most ${yue2SliderLimit} sliders at once`);
-  if (sliders.length) {
-    yue2.sliders = sliders.map(([id, v]) => {
-      const name = yue2SliderModel(id, settings.yue2.sliderMode);
-      if (!name) throw new PlanError(`The ${yue2SliderLabels[id] ?? id} slider is not installed`);
-      return { name, strength: round4(v / 100) };
-    });
-  }
   const writer = req.yue2.writer && settings.yue2.writer && !req.yue2.revisionId && (!supplied || mode === "continue");
   if (writer && !writerReady(settings)) throw new PlanError(`The score writer is on but ${yue2WriterLabels[settings.yue2.writerProvider]} is not set up yet, turn Score Writer off or ask staff to add it under Settings, Connections`);
   if (writer) yue2.cot = "full";

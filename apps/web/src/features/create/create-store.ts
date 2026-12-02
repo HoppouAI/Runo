@@ -49,7 +49,6 @@ type Fields = {
   yue2Stream: boolean;
   yue2Writer: boolean;
   yue2ScoreInfluence: number;
-  yue2Sliders: Record<string, number>;
   cover: CoverOptions;
 };
 
@@ -108,7 +107,6 @@ const blankFields: Fields = {
   yue2Stream: true,
   yue2Writer: true,
   yue2ScoreInfluence: 100,
-  yue2Sliders: {},
   cover: coverOptionsDefault,
 };
 
@@ -157,7 +155,7 @@ export const useCreateStore = create<CreateState>()(
               ...(keepText ? {} : { styles: song.caption, lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2Sliders: {}, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -166,7 +164,7 @@ export const useCreateStore = create<CreateState>()(
       migrate: (saved, version) => (version < 1 ? { ...(saved as object), yue2Cover: "full" } : saved) as CreateState,
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<CreateState>;
-        return { ...current, ...s, yue2Sliders: s.yue2Sliders ?? {}, cover: { ...coverOptionsDefault, ...s.cover } };
+        return { ...current, ...s, cover: { ...coverOptionsDefault, ...s.cover } };
       },
     },
   ),
@@ -212,12 +210,11 @@ export function optionsDirty(s: Fields) {
     s.guidance !== null ||
     s.yue2Cot !== null ||
     s.yue2Steps !== null ||
-    Object.keys(s.yue2Sliders).length > 0 ||
     coverDirty(s.cover)
   );
 }
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || Object.keys(s.yue2Sliders).length > 0 || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(cover);
 }

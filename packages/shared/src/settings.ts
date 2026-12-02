@@ -4,7 +4,7 @@ import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
-import { Yue2Backbone, Yue2Cot, Yue2SliderMode, Yue2Solver, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
+import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { OffloadTasks } from "./offload";
 
 export const Yue2Settings = z.object({
@@ -15,7 +15,6 @@ export const Yue2Settings = z.object({
   parallel: z.boolean().default(false),
   batch: z.boolean().default(true),
   referenceClip: z.boolean().default(true),
-  sliderMode: Yue2SliderMode.default("full"),
   vae: Yue2Vae.default("standard"),
   backbone: Yue2Backbone.default("stock"),
   writer: z.boolean().default(false),
@@ -237,7 +236,6 @@ export const SettingsPatch = z.object({
       parallel: z.boolean(),
       batch: z.boolean(),
       referenceClip: z.boolean(),
-      sliderMode: Yue2SliderMode,
       vae: Yue2Vae,
       backbone: Yue2Backbone,
       writer: z.boolean(),

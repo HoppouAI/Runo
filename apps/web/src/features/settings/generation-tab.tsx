@@ -1,4 +1,4 @@
-import { Settings, timestepsPattern, yue2Steps, yue2WriterLabels, Yue2WriterProvider, type DcwMode, type Yue2WriterEffort, type Solver, type Yue2SliderMode, type Yue2Solver } from "@runo/shared";
+import { Settings, timestepsPattern, yue2Steps, yue2WriterLabels, Yue2WriterProvider, type DcwMode, type Yue2WriterEffort, type Solver, type Yue2Solver } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { NumberSetting, TextSetting } from "./setting-input";
@@ -29,11 +29,6 @@ const yue2SolverOptions: { value: Yue2Solver; label: string; description: string
   { value: "er_sde", label: "ER-SDE", description: "A bit of fresh noise each step, one pass per step so it renders about twice as fast" },
 ];
 
-const sliderOptions: { value: Yue2SliderMode; label: string; description: string }[] = [
-  { value: "full", label: "Full", description: "The sliders as trained, slower to compose" },
-  { value: "fast", label: "Fast", description: "Simpler copies, close in sound and much quicker" },
-];
-
 const writerOptions = Yue2WriterProvider.options.map((value) => ({ value, label: yue2WriterLabels[value] }));
 
 const effortOptions: { value: Yue2WriterEffort; label: string; description: string }[] = [
@@ -55,7 +50,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, sliderMode: d.yue2.sliderMode, referenceClip: d.yue2.referenceClip, writer: d.yue2.writer, writerProvider: d.yue2.writerProvider, writerEffort: d.yue2.writerEffort } });
+    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, referenceClip: d.yue2.referenceClip, writer: d.yue2.writer, writerProvider: d.yue2.writerProvider, writerEffort: d.yue2.writerEffort } });
     toast.success("Reset generation overrides");
   };
 
@@ -184,9 +179,6 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         <SettingsRow title="Solver" body="How the final audio steps from noise to sound. ER-SDE needs a YuE2 engine new enough to know it, older ones quietly use Midpoint.">
           <Select ariaLabel="YuE2 solver" value={yue2.solver} onChange={(solver) => update({ yue2: { ...yue2, solver } })} options={yue2SolverOptions} />
         </SettingsRow>
-        <SettingsRow title="Sliders" body="Full runs each genre or voice slider the way it was trained, which slows composing (about half speed with one on the local card). Fast uses a simpler copy of each slider that is close in sound and costs much less.">
-          <Select ariaLabel="YuE2 slider type" value={yue2.sliderMode} onChange={(sliderMode) => update({ yue2: { ...yue2, sliderMode } })} options={sliderOptions} />
-        </SettingsRow>
         <ToggleRow
           title="Reference clip"
           body="Plays a chorus of the original to YuE2 before it sings a cover, which is what Audio Influence controls. Turn it off to compare covers made from the score alone, Audio Influence then hides on YuE2 covers and Style Influence uses plain guidance."
@@ -196,7 +188,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         />
         <ToggleRow
           title="Score writer"
-          body="Lets a chat model write the score YuE2 sings, from the style, lyrics and sliders, plus the transcribed scores of the source songs for covers, mashups and continuations. Adds a Score Writer switch to More Options on the Create page. Each song costs one or two calls to the provider below, and if it writes a broken score YuE2 plans the song itself."
+          body="Lets a chat model write the score YuE2 sings, from the style and lyrics, plus the transcribed scores of the source songs for covers, mashups and continuations. Adds a Score Writer switch to More Options on the Create page. Each song costs one or two calls to the provider below, and if it writes a broken score YuE2 plans the song itself."
           label="YuE2 score writer"
           checked={yue2.writer}
           onChange={(writer) => update({ yue2: { ...yue2, writer } })}

@@ -15,7 +15,6 @@ import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
 import { CoverSliderRows, CoverToggleRows, SourceRetentionRow } from "./cover-options";
 import { ResizableCard } from "./resizable-card";
-import { Yue2SliderRows } from "./yue2-sliders";
 
 const genders: { value: VocalGender; label: string }[] = [
   { value: "male", label: "Male" },
@@ -218,7 +217,7 @@ export function MoreOptionsCard() {
   const max = !yue2 && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
   const streaming = yue2 && <ChoiceRow label="Streaming" hint="Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done" value={s.yue2Stream ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Stream: v === "on" })} />;
   const writerName = settings ? yue2WriterLabels[settings.yue2.writerProvider] : "";
-  const writer = writerOn && <ChoiceRow label="Score Writer" hint={`${writerName} writes the score before YuE2 sings it. It reads your style, lyrics and sliders, and for covers, mashups and continuations it also reads the transcribed score of the source songs and reworks it. Off lets YuE2 plan the score itself. A score you edited by hand is kept as it is`} value={s.yue2Writer ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Writer: v === "on" })} />;
+  const writer = writerOn && <ChoiceRow label="Score Writer" hint={`${writerName} writes the score before YuE2 sings it. It reads your style and lyrics, and for covers, mashups and continuations it also reads the transcribed score of the source songs and reworks it. Off lets YuE2 plan the score itself. A score you edited by hand is kept as it is`} value={s.yue2Writer ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Writer: v === "on" })} />;
 
   return (
     <ResizableCard
@@ -282,11 +281,6 @@ export function MoreOptionsCard() {
           {!yue2 && (
             <Group title="LoRA">
               <LoraRows />
-            </Group>
-          )}
-          {yue2 && !!yue2Status.data?.installed.sliders.length && (
-            <Group title="Sliders">
-              <Yue2SliderRows />
             </Group>
           )}
         </div>

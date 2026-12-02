@@ -69,7 +69,7 @@ export function Yue2Models({ settings, update }: Props) {
         <SettingsRow title="Quality" body="Shares the quality pick with the sound models above. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.">
           <QualityChips value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
         </SettingsRow>
-        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music. FTW 4.6B is Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Both Ruach models are non-commercial only. Sliders were trained on Stock and may sound off on the others. Switching loads the other model on the next song.">
+        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music. FTW 4.6B is Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Both Ruach models are non-commercial only. Switching loads the other model on the next song.">
           <Select
             ariaLabel="YuE2 model"
             value={settings.yue2.backbone}

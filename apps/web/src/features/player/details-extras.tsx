@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, yue2SliderLabels, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -93,12 +93,6 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   const influence = num("blend") ?? num("steer_target");
   if (song.kind === "cover" && influence !== null && influence > 0) knobs.push({ label: "Audio Influence", value: pct(influence), dial: true });
   if (cot) knobs.push({ label: "Planning", value: cot });
-  const sliders = Array.isArray(request.sliders) ? (request.sliders as { name?: unknown; strength?: unknown }[]) : [];
-  for (const s of sliders) {
-    if (typeof s.name !== "string" || typeof s.strength !== "number") continue;
-    const id = s.name.replace(/^slider-/, "").replace(/-lora$/, "");
-    knobs.push({ label: `${yue2SliderLabels[id] ?? id} slider`, value: `${Math.round(s.strength * 100)}%${s.name.endsWith("-lora") ? " (fast)" : ""}`, dial: true });
-  }
   const steps = num("ode_steps");
   if (steps) knobs.push({ label: "Render steps", value: String(steps) });
   if (request.solver === "er_sde") knobs.push({ label: "Solver", value: "ER-SDE" });
