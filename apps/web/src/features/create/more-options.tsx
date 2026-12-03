@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -47,6 +47,18 @@ function weirdnessLabel(v: number) {
   if (v < 60) return "Expected results";
   if (v < 80) return "Experimental";
   return "Chaotic";
+}
+
+const guidanceSteps = (g: number) => Math.round((g - 1) * 10);
+const guidanceValue = (v: number) => Math.round(10 + v) / 10;
+const guidanceFormat = { text: (v: number) => guidanceValue(v).toFixed(1), parse: guidanceSteps };
+
+function yue2GuidanceLabel(v: number) {
+  if (v === 0) return "Off";
+  if (v < 10) return "Gentle";
+  if (v < 20) return "Moderate";
+  if (v < 30) return "Strong";
+  return "Very strong";
 }
 
 function influenceLabel(v: number) {
@@ -187,6 +199,7 @@ export function MoreOptionsCard() {
   const writing = writerOn && s.yue2Writer && (!s.yue2Abc.trim() || s.audio?.mode === "continue");
   const scoreSlider = writing && (s.audio?.mode === "cover" || s.audio?.mode === "mashup") && !s.yue2Abc.trim();
   const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!yue2Status.data?.installed.tokenizer && settings?.yue2.referenceClip !== false;
+  const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const showDuration = (!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
@@ -204,7 +217,33 @@ export function MoreOptionsCard() {
   const feel = (
     <>
       <SliderRow label="Weirdness" hint={yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : "How adventurous the composer gets with structure and lyrics"} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
-      <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />
+      {dual && (
+        <SliderRow
+          label="Music Guidance"
+          hint="How hard YuE2 pulls toward your style while it composes. 1.0 is off, 2.4 is the default. Higher follows the genre and sound harder but can get harsh"
+          value={guidanceSteps(s.yue2MusicGuidance)}
+          onChange={(v) => s.set({ yue2MusicGuidance: guidanceValue(v) })}
+          thresholdLabel={yue2GuidanceLabel}
+          defaultValue={guidanceSteps(yue2DualDefaults.music)}
+          max={40}
+          ticks={9}
+          format={guidanceFormat}
+        />
+      )}
+      {dual && (
+        <SliderRow
+          label="Lyrics Guidance"
+          hint="How hard YuE2 pulls toward singing your words. 1.0 is off, 1.6 is the default. Higher gives steadier, clearer pronunciation, too high can sound stiff"
+          value={guidanceSteps(s.yue2LyricsGuidance)}
+          onChange={(v) => s.set({ yue2LyricsGuidance: guidanceValue(v) })}
+          thresholdLabel={yue2GuidanceLabel}
+          defaultValue={guidanceSteps(yue2DualDefaults.lyrics)}
+          max={40}
+          ticks={9}
+          format={guidanceFormat}
+        />
+      )}
+      {!dual && <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />}
       {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
       {coverV3 && s.audio && <SliderRow label="Audio Influence" hint="How long the model keeps listening to the original while it writes. All the way up it hears it the whole time and follows its flow closest. Lower it lets go partway through, so it only borrows the start of the idea and makes more of its own song" value={s.audio.influence ?? 100} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, influence: v } })} thresholdLabel={audioLabel} defaultValue={100} />}
       {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
