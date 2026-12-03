@@ -89,7 +89,7 @@
       mkRuno = pkgs:
         let
           nodejs = pkgs.nodejs_24;
-          pnpm = pkgs.pnpm_10;
+          pnpm = mkPnpm pkgs;
           ffmpegGz = pkgs.fetchurl {
             url = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-${if pkgs.stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.gz";
             hash = ffmpegHashes.${pkgs.stdenv.hostPlatform.system};
