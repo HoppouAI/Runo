@@ -87,7 +87,7 @@ export function planYue2(req: CreateRequest, settings: Settings, source: Song | 
     caption: style,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: { score_origin: supplied ? "supplied" : cover ? (req.yue2.arrange === "rearranged" ? "planned" : "transcribed") : cot === "off" ? "none" : "planned", ...(req.yue2.revisionId ? { revision_id: req.yue2.revisionId } : {}), ...(mode === "cover" && !supplied ? { cover_arrangement: req.yue2.arrange } : {}), ...(cover ? { lyric_fit: req.yue2.lyricFit } : {}), ...sourceExtras },
+    extras: { score_origin: supplied ? "supplied" : cover ? (req.yue2.arrange === "rearranged" ? "planned" : "transcribed") : cot === "off" ? "none" : "planned", ...(req.yue2.revisionId ? { revision_id: req.yue2.revisionId } : {}), ...(mode === "cover" && !supplied ? { cover_arrangement: req.yue2.arrange } : {}), ...(cover ? { lyric_fit: req.yue2.lyricFit } : {}), ...((mode === "cover" || mode === "continue") && !supplied && req.yue2.evenBars ? { even_bars: true } : {}), ...sourceExtras },
   };
 }
 

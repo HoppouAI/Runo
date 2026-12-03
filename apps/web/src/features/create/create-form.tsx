@@ -90,7 +90,7 @@ export function CreateForm() {
       seed: s.seed,
       maxMode: s.maxMode,
       guidance: s.audio || yue2 ? null : s.guidance,
-      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, writer: s.yue2Writer, scoreInfluence: s.yue2ScoreInfluence, arrange: s.yue2Arrange, lyricFit: s.yue2Fit, keepSections: s.yue2Keep, musicGuidance: s.yue2MusicGuidance, lyricsGuidance: s.yue2LyricsGuidance },
+      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, writer: s.yue2Writer, scoreInfluence: s.yue2ScoreInfluence, arrange: s.yue2Arrange, lyricFit: s.yue2Fit, evenBars: s.yue2EvenBars, keepSections: s.yue2Keep, musicGuidance: s.yue2MusicGuidance, lyricsGuidance: s.yue2LyricsGuidance },
       cover: !yue2 && (audioMode === "cover" || audioMode === "cover-v2") ? s.cover : undefined,
       audio:
         s.audio && audioMode

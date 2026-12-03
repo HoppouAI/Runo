@@ -45,6 +45,7 @@ type Fields = {
   yue2Cover: Yue2ScoreMode;
   yue2Arrange: Yue2Arrangement;
   yue2Fit: Yue2LyricFit;
+  yue2EvenBars: boolean;
   yue2Keep: number;
   yue2Stream: boolean;
   yue2Writer: boolean;
@@ -105,6 +106,7 @@ const blankFields: Fields = {
   yue2Cover: "full",
   yue2Arrange: "original",
   yue2Fit: "fit",
+  yue2EvenBars: true,
   yue2Keep: 2,
   yue2Stream: true,
   yue2Writer: true,

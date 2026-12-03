@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Loader2, Minus, PenLine, Plus, RotateCcw, ScrollText, X } from "lucide-react";
-import { yue2ArrangementInfo, yue2KeepMax, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
+import { evenBars, yue2ArrangementInfo, yue2KeepMax, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SlideTabs } from "@/components/ui/slide-tabs";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
@@ -94,6 +95,7 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
   const arrange = useCreateStore((s) => s.yue2Arrange);
   const fit = useCreateStore((s) => s.yue2Fit);
   const edited = useCreateStore((s) => s.yue2Abc);
+  const even = useCreateStore((s) => s.yue2EvenBars);
   const set = useCreateStore((s) => s.set);
   const client = useQueryClient();
   const source = useSourceScore(songId, mode);
@@ -109,7 +111,10 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
   useEffect(() => {
     if (pending && (pending.state === "queued" || pending.state === "running")) follow(pending);
   }, [pending?.id]);
-  const abc = source.data?.abc ?? "";
+  const raw = source.data?.abc ?? "";
+  const evened = useMemo(() => evenBars(raw), [raw]);
+  const odd = evened.dropped.length;
+  const abc = even ? evened.abc : raw;
   const busy = runner.running || transcribe.isPending;
   const score = edited || abc;
   const changed = !!edited && edited !== abc;
@@ -177,6 +182,18 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
           <Button variant="tertiary" size="xs" onClick={() => start(true)} disabled={!abc && !!edited}>
             Redo transcription
           </Button>
+        </div>
+      )}
+      {!busy && !changed && odd > 0 && (
+        <div className="flex items-center gap-2 px-1">
+          <Switch checked={even} onChange={(next) => set({ yue2EvenBars: next })} label="Drop odd bars" size="sm" />
+          <span className="min-w-0 flex-1 truncate text-xs text-foreground-secondary">
+            Drop {odd} odd {odd === 1 ? "bar" : "bars"}
+          </span>
+          <InfoTip label="About odd bars">
+            <p className="font-medium text-foreground-primary">Drop odd bars</p>
+            <p>The transcriber found {odd === 1 ? "a bar" : "bars"} only a beat or two long, where the source stretched a phrase. Those make YuE2 lose the beat and speed up. On keeps every bar the same length, and leaves out those few beats.</p>
+          </InfoTip>
         </div>
       )}
       {open && score && !busy && (

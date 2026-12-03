@@ -148,6 +148,109 @@ export function checkAbc(abc: string): AbcCheck {
   return { issues, measures, voices: declared, sections };
 }
 
+type MusicLine = { voice: string; short: boolean; bars: number; first: number; drop: boolean };
+
+export function evenBars(abc: string): { abc: string; dropped: number[] } {
+  const lines = abc.replace(/\r\n?/g, "\n").split("\n");
+  const music = new Map<number, MusicLine>();
+  const meterFor = new Map<number, number>();
+  const meterValue = new Map<number, number>();
+  const byVoice = new Map<string, number[]>();
+  let main = 0;
+  let unit = 0;
+  let key = false;
+  let voice = "";
+  let firstVoice = "";
+  let bar = 0;
+  const meters = new Map<string, number>();
+  const pendingMeter = new Map<string, number>();
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    const field = /^([A-Za-z]):\s*(.*)$/.exec(line);
+    if (!key) {
+      if (field?.[1] === "M") main = fraction(field[2] ?? "");
+      else if (field?.[1] === "L") unit = fraction(field[2] ?? "");
+      else if (field?.[1] === "K") key = true;
+      else if (field?.[1] === "V" && !firstVoice) firstVoice = (field[2] ?? "").split(/\s+/)[0] ?? "";
+      return;
+    }
+    if (field) {
+      if (field[1] === "V") voice = (field[2] ?? "").split(/\s+/)[0] ?? "";
+      else if (field[1] === "M") {
+        const m = fraction(field[2] ?? "");
+        meters.set(voice, m);
+        meterValue.set(i, m);
+        pendingMeter.set(voice, i);
+      }
+      return;
+    }
+    if (!line || line.startsWith("%")) return;
+    const bars = barCount(readBars(line));
+    const meter = meters.get(voice) ?? main;
+    music.set(i, { voice, short: !!main && meter > 0 && meter < main - 1e-9, bars, first: voice === firstVoice ? bar : -1, drop: false });
+    if (voice === firstVoice) bar += bars;
+    const m = pendingMeter.get(voice);
+    if (m !== undefined) {
+      meterFor.set(m, i);
+      pendingMeter.delete(voice);
+    }
+    byVoice.set(voice, [...(byVoice.get(voice) ?? []), i]);
+  });
+  if (!main || !unit) return { abc, dropped: [] };
+  for (const list of byVoice.values()) {
+    let run: number[] = [];
+    const close = () => {
+      if (run.length && run.reduce((n, i) => n + music.get(i)!.bars, 0) <= 1) for (const i of run) music.get(i)!.drop = true;
+      run = [];
+    };
+    for (const i of list) {
+      if (music.get(i)!.short) run.push(i);
+      else close();
+    }
+    close();
+  }
+  const dropped: number[] = [];
+  for (const m of music.values()) if (m.drop && m.first >= 0) for (let k = 0; k < m.bars; k++) dropped.push(m.first + k);
+  if (![...music.values()].some((m) => m.drop)) return { abc, dropped: [] };
+  const out: string[] = [];
+  const shown = new Map<string, number>();
+  let head = true;
+  voice = "";
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    const field = /^([A-Za-z]):\s*(.*)$/.exec(line);
+    if (head) {
+      out.push(raw);
+      if (field?.[1] === "K") head = false;
+      return;
+    }
+    if (field?.[1] === "V") {
+      voice = (field[2] ?? "").split(/\s+/)[0] ?? "";
+      let kept = false;
+      for (let j = i + 1; j < lines.length; j++) {
+        const next = lines[j]!.trim();
+        if (/^V:/.test(next) || next.startsWith("%")) break;
+        const m = music.get(j);
+        if (m && !m.drop) kept = true;
+      }
+      if (kept) out.push(raw);
+      return;
+    }
+    if (field?.[1] === "M") {
+      const target = meterFor.get(i);
+      if (target !== undefined && music.get(target)?.drop) return;
+      const value = meterValue.get(i) ?? 0;
+      if (value === (shown.get(voice) ?? main)) return;
+      shown.set(voice, value);
+      out.push(raw);
+      return;
+    }
+    if (music.get(i)?.drop) return;
+    out.push(raw);
+  });
+  return { abc: out.join("\n"), dropped };
+}
+
 export function abcSeconds(abc: string): number | null {
   const meter = /^M:\s*(\d+)\s*\/\s*(\d+)/m.exec(abc);
   const tempo = /^Q:\s*(?:(\d+)\s*\/\s*(\d+)\s*=\s*)?(\d+)/m.exec(abc);

@@ -213,6 +213,7 @@ export const Yue2Quick = z.object({
   scoreInfluence: z.number().int().min(0).max(100).default(100),
   arrange: Yue2Arrangement.default("original"),
   lyricFit: Yue2LyricFit.default("fit"),
+  evenBars: z.boolean().default(true),
   keepSections: z.number().int().min(1).max(yue2KeepMax).default(2),
   musicGuidance: z.number().min(1).max(5).default(yue2DualDefaults.music),
   lyricsGuidance: z.number().min(1).max(5).default(yue2DualDefaults.lyrics),

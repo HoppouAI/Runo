@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, yue2Files, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
+import { abcSeconds, clipSeed, evenBars, yue2Files, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
@@ -92,8 +92,10 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     const mode = request.cot === "full" ? "full" : "melody";
     const transcription = await transcribeSong(client, source.id, { mode, timing: !!request.blend, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     const tempo = styleTempo(request.style ?? "");
-    request.abc = tempo ? setTempo(transcription.abc, tempo) : transcription.abc;
-    measures = transcription.playback?.measures ?? [];
+    const even = plan.extras?.even_bars ? evenBars(transcription.abc) : { abc: transcription.abc, dropped: [] };
+    const gone = new Set(even.dropped);
+    request.abc = tempo ? setTempo(even.abc, tempo) : even.abc;
+    measures = (transcription.playback?.measures ?? []).filter((_, i) => !gone.has(i));
     // the reference clip only lines up with the score at the source's own tempo
     if (tempo) delete request.blend;
   } else if (!written && cover && !arrange) deps.progress.phase(jobId, "analyze", "Using your edited score");
@@ -236,7 +238,7 @@ async function prepareOpening(deps: PipelineDeps, item: QueuedJob, client: Yue2C
   else {
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
     const transcription = await transcribeSong(client, source.id, { mode: request.cot === "full" ? "full" : "melody", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
-    abc = transcription.abc;
+    abc = item.plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
   }
   const tempo = styleTempo(request.style ?? "");
   const opening = scoreOpening(tempo ? setTempo(abc, tempo) : abc, item.plan.extras?.keep_sections ?? 2);
@@ -269,7 +271,7 @@ async function runWriter(deps: PipelineDeps, item: QueuedJob, client: Yue2Client
       }
       deps.progress.phase(jobId, "analyze", `${which}transcribing ${song.title}`);
       const transcription = await transcribeSong(client, song.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
-      sources.push({ title: song.title, abc: transcription.abc, lyrics });
+      sources.push({ title: song.title, abc: extras.even_bars ? evenBars(transcription.abc).abc : transcription.abc, lyrics });
     }
     const first = sources[0];
     const opening = mode === "continue" && first ? scoreOpening(tempo ? setTempo(first.abc, tempo) : first.abc, extras.keep_sections ?? 2) : undefined;
