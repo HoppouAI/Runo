@@ -50,7 +50,7 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
 
   const reset = () => {
     const d = Settings.parse({});
-    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, referenceClip: d.yue2.referenceClip, dualGuidance: d.yue2.dualGuidance, musicGuidance: d.yue2.musicGuidance, lyricsGuidance: d.yue2.lyricsGuidance, writer: d.yue2.writer, writerProvider: d.yue2.writerProvider, writerEffort: d.yue2.writerEffort } });
+    update({ advanced: { ...d.advanced, seed: adv.seed, useCotCaption: adv.useCotCaption, coverKey: adv.coverKey, coverTempo: adv.coverTempo }, yue2: { ...yue2, steps: d.yue2.steps, solver: d.yue2.solver, referenceClip: d.yue2.referenceClip, dualGuidance: d.yue2.dualGuidance, writer: d.yue2.writer, writerProvider: d.yue2.writerProvider, writerEffort: d.yue2.writerEffort } });
     toast.success("Reset generation overrides");
   };
 
@@ -188,21 +188,11 @@ export function GenerationTab({ settings, update, pending }: TabProps) {
         />
         <ToggleRow
           title="Dual guidance"
-          body="Guides the music and the lyrics at their own strengths while YuE2 composes, which can make the words come out clearer. About 20% slower to compose, and each clip keeps a third copy of the music cache, so FTW with two clips needs about 11 GB of video memory for it and will not fit on a 12 GB card. Style Influence on Create still nudges the music strength. Covers using a reference clip, continuations and instrumentals keep the normal guidance."
+          body="Guides the music and the lyrics at their own strengths while YuE2 composes, which can make the words come out clearer. On Create, Style Influence becomes two sliders, Music Guidance and Lyrics Guidance. About 20% slower to compose, and each clip keeps a third copy of the music cache, so FTW with two clips needs about 11 GB of video memory for it and will not fit on a 12 GB card. Covers using a reference clip, continuations and instrumentals keep Style Influence."
           label="YuE2 dual guidance"
           checked={yue2.dualGuidance}
           onChange={(dualGuidance) => update({ yue2: { ...yue2, dualGuidance } })}
         />
-        {yue2.dualGuidance && (
-          <SettingsRow title="Music strength" body="How hard it pulls toward the style. 2.4 is what the FTW authors use.">
-            <NumberSetting ariaLabel="YuE2 music guidance" min={1} max={5} step={0.1} value={yue2.musicGuidance} onCommit={(musicGuidance) => update({ yue2: { ...yue2, musicGuidance } })} />
-          </SettingsRow>
-        )}
-        {yue2.dualGuidance && (
-          <SettingsRow title="Lyrics strength" body="How hard it pulls toward singing the words. 1.6 is what the FTW authors use, higher gives steadier pronunciation.">
-            <NumberSetting ariaLabel="YuE2 lyrics guidance" min={1} max={5} step={0.1} value={yue2.lyricsGuidance} onCommit={(lyricsGuidance) => update({ yue2: { ...yue2, lyricsGuidance } })} />
-          </SettingsRow>
-        )}
         <ToggleRow
           title="Score writer"
           body="Lets a chat model write the score YuE2 sings, from the style and lyrics, plus the transcribed scores of the source songs for covers, mashups and continuations. Adds a Score Writer switch to More Options on the Create page. Each song costs one or two calls to the provider below, and if it writes a broken score YuE2 plans the song itself."

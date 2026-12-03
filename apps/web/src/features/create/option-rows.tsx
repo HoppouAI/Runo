@@ -33,13 +33,23 @@ type SliderRowProps = {
   defaultValue?: number;
   max?: number;
   ticks?: number;
+  format?: { text: (v: number) => string; parse: (typed: number) => number };
 };
 
-export function SliderRow({ label, hint, value, onChange, thresholdLabel, defaultValue = 50, max = 100, ticks = 11 }: SliderRowProps) {
+export function SliderRow({ label, hint, value, onChange, thresholdLabel, defaultValue = 50, max = 100, ticks = 11, format }: SliderRowProps) {
+  const shown = format ? format.text(value) : String(value);
   return (
     <Row label={label} hint={hint} onReset={value === defaultValue ? undefined : () => onChange(defaultValue)}>
       <TickSlider label={label} value={value} max={max} ticks={ticks} onChange={onChange} thresholdLabel={thresholdLabel} />
-      <EditableValue label={label} value={value} onCommit={onChange} text={String(value)} clamp={(v) => Math.min(max, Math.max(0, Math.round(v)))} />
+      <EditableValue
+        label={label}
+        value={value}
+        onCommit={onChange}
+        text={shown}
+        draft={format ? shown : undefined}
+        suffix={format ? "" : undefined}
+        clamp={(v) => Math.min(max, Math.max(0, Math.round(format ? format.parse(v) : v)))}
+      />
     </Row>
   );
 }

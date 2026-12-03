@@ -55,6 +55,7 @@ export const Yue2Request = z.object({
   cfg_lyrics: z.number().optional(),
 });
 export type Yue2Request = z.infer<typeof Yue2Request>;
+export const yue2DualDefaults = { music: 2.4, lyrics: 1.6 } as const;
 export type Yue2RequestInput = z.input<typeof Yue2Request>;
 
 export const Yue2Result = z.object({
