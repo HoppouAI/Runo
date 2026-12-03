@@ -26,7 +26,8 @@
           config.allowUnfree = true;
         };
       mkPnpm = pkgs:
-        pkgs.stdenv.mkDerivation {
+        let
+          pnpmDrv = pkgs.stdenv.mkDerivation {
           pname = "pnpm";
           version = pnpmVersion;
           src = pkgs.fetchurl {
@@ -44,6 +45,11 @@
             makeWrapper ${pkgs.nodejs_24}/bin/node $out/bin/pnpm --add-flags "$out/lib/pnpm/bin/pnpm.cjs"
             runHook postInstall
           '';
+        };
+        in
+        pnpmDrv // {
+          # fetchPnpmDeps reads nodejs-slim off the pnpm package
+          nodejs-slim = pkgs.nodejs-slim;
         };
       mkAcestep = { pkgs, cuda, engineSrc ? builtins.fetchGit {
           url = "git@github.com:HoppouAI/ace-step.cpp.git";
