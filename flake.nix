@@ -13,7 +13,7 @@
         aarch64-linux = "sha256-dUpnhnIpi8aBVq3/WKpzhaWSwrMLHQrodQxFyRXEusA=";
       };
       acestepRev = "d9adbd50e657a44ae8d90eac744ab435d5991480";
-      cudaArchitectures = "75-virtual;80-virtual;86-real;89-real";
+      cudaArchitectures = "75-virtual;80-virtual;86-real;89-real;120-real";
       linuxSystems = [ "x86_64-linux" "aarch64-linux" ];
       cudaSystems = [ "x86_64-linux" ];
       systems = linuxSystems ++ [ "x86_64-darwin" "aarch64-darwin" ];
