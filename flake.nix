@@ -7,7 +7,7 @@
     let
       pnpmVersion = "10.33.0";
       pnpmHash = "sha256-v8wby60nmxOlFsRGp1s8WLaQS0XVehlRQRAV5Qt1GoA=";
-      pnpmDepsHash = "sha256-Giew2xnM7PL6YPW5oinXD296K84NtL/l3byqLfcrNrM=";
+      pnpmDepsHash = "";
       ffmpegHashes = {
         x86_64-linux = "sha256-v+io/FEVMEV7UoxI13tXN1J7UEo3l6m8SGauymnC3/o=";
         aarch64-linux = "sha256-dUpnhnIpi8aBVq3/WKpzhaWSwrMLHQrodQxFyRXEusA=";
