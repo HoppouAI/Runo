@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, evenBars, yue2Files, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
+import { abcSeconds, clipSeed, evenBars, yue2Files, yue2TokenizerFile, yue2WriterLabels, type ProgressPhase, type Song, type Yue2JobStatus, type Yue2RequestInput } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
@@ -59,6 +59,10 @@ export const transcribeDetail: Record<string, string> = {
   window_complete: "Writing down the melody",
 };
 
+function tokenizerModel(deps: Pick<PipelineDeps, "settings">) {
+  return yue2TokenizerFile(deps.settings.get().yue2.tokenizer, { tokenizer: yue2ModelInstalled(yue2Files.tokenizer), tokenizerWannabe: yue2ModelInstalled(yue2Files.tokenizerWannabe) });
+}
+
 export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus) {
   const { plan, songIds } = item;
   const request = plan.yue2 as Yue2RequestInput;
@@ -70,7 +74,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const arrange = cover && !request.abc && plan.extras?.cover_arrangement === "rearranged";
   const sung = cover && sungLines(request.lyrics ?? "");
   const transcribe = cover && !request.abc && (!arrange || (fit && sung));
-  if (request.blend && (!transcribe || arrange || !yue2ModelInstalled(yue2Files.tokenizer))) delete request.blend;
+  if (request.blend && (!transcribe || arrange || !tokenizerModel(deps))) delete request.blend;
   const steps: ProgressPhase[] = plan.extras?.score_writer || (mode && (transcribe || !arrange)) ? ["analyze", "compose", "render", "decode", "save"] : ["compose", "render", "decode", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.yue2.isReady() ? "" : "Starting YuE2");
   if (plan.needsLyrics) await writeLyrics(deps, item, request, setSongStatus);
@@ -190,7 +194,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
 
 async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, measures: BarTime[], signal: AbortSignal): Promise<Yue2RequestInput> {
   deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
-  const tokens = await tokenizeSong(client, source.id, { signal });
+  const tokens = await tokenizeSong(client, source.id, { model: tokenizerModel(deps), signal });
   const ref = pickReference(clip.abc ?? "", tokens, source.lyrics, clip.lyrics ?? "", measures);
   if (!ref) {
     delete clip.blend;

@@ -216,10 +216,26 @@ export function yue2LmFile(quality: ModelQuality) {
   return ditFile("yue2", quality);
 }
 
-export const yue2Files = { vae: "yue2-vae-f16", vaeLegacy: "yue2-vae-legacy-f16", transcriber: "sheetsage2-f16", tokenizer: "yue2-audiotok-f16" } as const;
+export const yue2Files = {
+  vae: "yue2-vae-f16",
+  vaeLegacy: "yue2-vae-legacy-f16",
+  transcriber: "sheetsage2-f16",
+  tokenizer: "yue2-audiotok-f16",
+  tokenizerWannabe: "yue2-audiotok-wannabe-v3-f16",
+} as const;
 
 export const Yue2Vae = z.enum(["standard", "legacy"]);
 export type Yue2Vae = z.infer<typeof Yue2Vae>;
+
+export const Yue2Tokenizer = z.enum(["wannabe", "v9"]);
+export type Yue2Tokenizer = z.infer<typeof Yue2Tokenizer>;
+
+// the picked tokenizer when its file is there, else whichever one is, "" when neither
+export function yue2TokenizerFile(pick: Yue2Tokenizer, installed: { tokenizer?: boolean; tokenizerWannabe?: boolean }) {
+  const wannabe = installed.tokenizerWannabe ? yue2Files.tokenizerWannabe : "";
+  const v9 = installed.tokenizer ? yue2Files.tokenizer : "";
+  return pick === "wannabe" ? wannabe || v9 : v9 || wannabe;
+}
 
 export const Yue2Backbone = z.enum(["stock", "rs-tw", "ftw"]);
 export type Yue2Backbone = z.infer<typeof Yue2Backbone>;
@@ -232,6 +248,7 @@ export const yue2Bytes: Record<string, number> = {
   "yue2-vae-legacy-f16": 265381536,
   "sheetsage2-f16": 1357653312,
   "yue2-audiotok-f16": 1209265792,
+  "yue2-audiotok-wannabe-v3-f16": 868580096,
 };
 
 export const Yue2Status = z.object({
@@ -239,7 +256,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), tokenizer: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

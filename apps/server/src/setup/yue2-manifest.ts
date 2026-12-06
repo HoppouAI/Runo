@@ -37,6 +37,7 @@ export function yue2Installed() {
     ftw: yue2ModelInstalled(yue2BackboneFiles.ftw),
     transcriber: yue2ModelInstalled(yue2Files.transcriber),
     tokenizer: yue2ModelInstalled(yue2Files.tokenizer),
+    tokenizerWannabe: yue2ModelInstalled(yue2Files.tokenizerWannabe),
   };
 }
 

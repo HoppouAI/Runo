@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Yue2Transcription, type Yue2ScoreMode } from "@runo/shared";
+import { Yue2Transcription, yue2Files, type Yue2ScoreMode } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
 import type { Yue2Client, Yue2Progress } from "./client";
@@ -27,12 +27,13 @@ export async function readCachedAbc(songId: string, mode: Yue2ScoreMode): Promis
 
 type TranscribeOptions = { mode: Yue2ScoreMode; force?: boolean; timing?: boolean; signal?: AbortSignal; onProgress?: (p: Yue2Progress) => void };
 
-export function tokenCachePath(songId: string) {
-  return resolve(paths.abcCache, `${songId}.tokens.json`);
+// v9 codes keep the old file name so existing caches still hit
+export function tokenCachePath(songId: string, model = "") {
+  return resolve(paths.abcCache, model && model !== yue2Files.tokenizer ? `${songId}.tokens.${model}.json` : `${songId}.tokens.json`);
 }
 
-export async function tokenizeSong(client: Yue2Client, songId: string, opts: { signal?: AbortSignal } = {}): Promise<number[]> {
-  const file = tokenCachePath(songId);
+export async function tokenizeSong(client: Yue2Client, songId: string, opts: { model?: string; signal?: AbortSignal } = {}): Promise<number[]> {
+  const file = tokenCachePath(songId, opts.model);
   if (existsSync(file)) {
     try {
       const codes = JSON.parse(await readFile(file, "utf8")) as unknown;
@@ -41,7 +42,7 @@ export async function tokenizeSong(client: Yue2Client, songId: string, opts: { s
       await rm(file, { force: true });
     }
   }
-  const id = await client.submitTokenize(await readFile(songMp3Path(songId)));
+  const id = await client.submitTokenize(await readFile(songMp3Path(songId)), opts.model);
   const { status, error } = await client.wait(id, { signal: opts.signal });
   if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The source could not be tokenized, check the YuE2 log");
   const { codes } = await client.resultJson<{ codes: number[] }>(id);

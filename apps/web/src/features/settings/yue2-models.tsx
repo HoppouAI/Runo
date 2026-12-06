@@ -1,4 +1,4 @@
-import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Vae } from "@runo/shared";
+import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Vae } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { QualityChips } from "@/features/setup/choices";
@@ -49,10 +49,10 @@ export function Yue2Models({ settings, update }: Props) {
         />
         <ModelCard
           title="YuE2 audio tokenizer"
-          blurb="Turns a source song into YuE2's own audio tokens so covers can borrow its sound. Only Audio Influence on a YuE2 cover needs it."
-          meta={gb(yue2Bytes[yue2Files.tokenizer] ?? 0)}
+          blurb="Turns a source song into YuE2's own audio tokens so covers can borrow its sound. Only Audio Influence on a YuE2 cover needs one."
+          meta={gb(yue2Bytes[yue2Files.tokenizerWannabe] ?? 0)}
           selected={false}
-          installed={!!installed?.tokenizer}
+          installed={!!(installed?.tokenizerWannabe || installed?.tokenizer)}
           onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
@@ -92,11 +92,22 @@ export function Yue2Models({ settings, update }: Props) {
             ]}
           />
         </SettingsRow>
+        <SettingsRow title="Audio tokenizer" body="Which tokenizer turns a source song into YuE2's audio tokens for Audio Influence on covers. Wannabe V3 stays closer to the original's sound. Both are non-commercial only. Switching reads each source again the next time it is used.">
+          <Select
+            ariaLabel="YuE2 audio tokenizer"
+            value={settings.yue2.tokenizer}
+            onChange={(tokenizer) => update({ yue2: { ...settings.yue2, tokenizer } })}
+            options={[
+              { value: "wannabe" as Yue2Tokenizer, label: "Wannabe V3", description: installed?.tokenizerWannabe ? "ManyOtherFunctions' tokenizer, fine tuned on real songs" : "Not installed on this server", disabled: !installed?.tokenizerWannabe },
+              { value: "v9" as Yue2Tokenizer, label: "v9", description: installed?.tokenizer ? "Mothersuperior's joint v9 head, the original one" : "Not installed on this server", disabled: !installed?.tokenizer },
+            ]}
+          />
+        </SettingsRow>
       </SettingsCard>
 
       {!complete && (
         <SettingsNote>
-          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-f16.gguf too if you want Audio Influence on YuE2 covers. The Storage tab shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
+          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-wannabe-v3-f16.gguf (or the older yue2-audiotok-f16.gguf) too if you want Audio Influence on YuE2 covers. The Storage tab shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
         </SettingsNote>
       )}
     </SettingsSection>

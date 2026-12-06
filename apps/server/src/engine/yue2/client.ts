@@ -74,8 +74,9 @@ export class Yue2Client {
     return this.readJobId(res);
   }
 
-  async submitTokenize(audio: Buffer) {
+  async submitTokenize(audio: Buffer, model = "") {
     const form = new FormData();
+    if (model) form.append("model", model);
     form.append("audio", new Blob([new Uint8Array(audio)]), "source.mp3");
     const res = await fetch(`${this.baseUrl}/tokenize`, { method: "POST", body: form });
     return this.readJobId(res);
