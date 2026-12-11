@@ -41,6 +41,7 @@ export const config = {
   yue2Gpu: env.RUNO_YUE2_GPU ?? "",
   flashPort: Number(env.FLASH_PORT ?? 8095),
   flashGpu: env.RUNO_FLASH_GPU ?? "",
+  flashDecoderGpu: env.RUNO_FLASH_DECODER_GPU ?? "",
   offload: env.RUNO_OFFLOAD === "1" || process.argv.includes("--offload"),
   offloadPort: Number(env.RUNO_OFFLOAD_PORT ?? 8788),
   dataDir: resolve(env.RUNO_DATA ?? resolve(root, "data")),

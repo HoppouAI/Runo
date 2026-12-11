@@ -45,12 +45,13 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
     const bits = process.env.RUNO_FLASH_BITS || (have.includes(flash.bits) ? flash.bits : (have[0] ?? flash.bits));
     args.push("--bits", bits, "--loop-depth", String(flash.loops));
     if (!flash.drafter || process.env.RUNO_FLASH_DRAFTER === "0") args.push("--no-drafter");
+    if (config.flashDecoderGpu) args.push("--device", "CUDA0", "--decoder-device", "CUDA1");
     return args;
   }
 
   protected env() {
     const env = { ...process.env };
-    if (config.flashGpu) env.CUDA_VISIBLE_DEVICES = config.flashGpu;
+    if (config.flashGpu) env.CUDA_VISIBLE_DEVICES = config.flashDecoderGpu ? `${config.flashGpu},${config.flashDecoderGpu}` : config.flashGpu;
     return env;
   }
 
