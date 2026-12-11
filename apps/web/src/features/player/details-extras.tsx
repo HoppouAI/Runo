@@ -110,6 +110,8 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   const sampling = request.sampling as { music?: { temperature?: unknown } } | undefined;
   const temp = typeof sampling?.music?.temperature === "number" ? sampling.music.temperature : null;
   if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
+  const guidance = typeof request.guidance === "number" ? request.guidance : null;
+  if (guidance !== null) knobs.push({ label: "Style Influence", value: pct(guidance > 1 ? 0.5 + (guidance - 1) / 3 : guidance - 0.5), dial: true });
   const origin = request.score_origin;
   const score = origin === "transcribed" ? "Transcribed from the source" : origin === "source" ? "The source's own score" : origin === "supplied" ? "Your score" : origin === "none" ? "None, straight to music" : "Written by Flash";
   knobs.push({ label: "Score", value: score });

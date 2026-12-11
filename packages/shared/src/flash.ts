@@ -60,6 +60,7 @@ export const FlashRequestInput = z.object({
   stream: z.boolean().optional(),
   master: z.boolean().optional(),
   music: z.boolean().optional(),
+  guidance: z.number().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;

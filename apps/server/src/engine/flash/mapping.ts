@@ -25,6 +25,8 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   else if (own) flash.score = own;
   if (flash.score) flash.abc = true;
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
+  const influence = req.styleInfluence / 100;
+  if (!settings.flash.drafter && Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
   const [first, second] = mashup;
