@@ -133,7 +133,7 @@ export function CoverScore({ songId, title, continuation = false, flash = false,
         <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
         <span className="text-sm">Score</span>
         {flash ? (
-          <InfoTip label="How Flash covers work">Flash reads the source as a lead sheet, melody and chords with its sections, tempo and key, then writes new music over that score in your styles and lyrics. The cover runs as long as the original. Edit the score to change notes or chords before you create.</InfoTip>
+          <InfoTip label="How Flash covers work">The source is written down as a lead sheet, melody and chords with its sections, tempo and key. Flash plans the song first, then plays this score in your styles and lyrics instead of writing its own, so the tune stays and everything else changes. Edit the score to change notes or chords before you create.</InfoTip>
         ) : continuation ? (
           <InfoTip label="How Continue Melody works">YuE2 writes down the melody, keeps the opening sections you pick exactly as they are, then writes the rest of the score itself and sings the whole song in your style.</InfoTip>
         ) : (

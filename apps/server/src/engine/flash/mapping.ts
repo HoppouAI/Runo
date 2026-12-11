@@ -17,7 +17,6 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   const sampler = req.flash.sampler ?? settings.flash.sampler;
   const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler, steps: flashSamplerInfo[sampler].steps, abc: cover || (req.flash.score ?? settings.flash.score) };
   if (req.duration > 0) flash.duration = req.duration;
-  else if (cover && source) flash.duration = Math.min(600, Math.round(source.duration));
   if (req.bpm > 0) flash.bpm = req.bpm;
   if (req.keyscale) flash.keyscale = req.keyscale;
   if (req.timesignature) flash.timesignature = req.timesignature;
