@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, flashSamplerInfo, flashSamplers, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -36,7 +36,6 @@ const onOff = [
 ];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
-const flashSamplerOptions = flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label }));
 const renderOptions = [
   { value: yue2Steps.fast, label: "Fast" },
   { value: yue2Steps.quality, label: "Quality" },
@@ -216,7 +215,6 @@ export function MoreOptionsCard() {
   const hiddenChanges = !advanced && advancedDirty(s, simpleRetention);
   const sourceRows = showAudio || coverV3 || sampling;
   const songGuidance = !s.audio && !yue2 && !flash && !!turbo?.turbo;
-  const flashSampler = s.flashSampler ?? settings?.flash.sampler ?? "ab3";
   const flashScore = s.flashScore ?? settings?.flash.score ?? true;
   const weirdHint = yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : flash ? "How freely Flash writes the music on top of its score. Middle is the model's own setting, higher takes more chances and can wander" : "How adventurous the composer gets with structure and lyrics";
 
@@ -323,7 +321,6 @@ export function MoreOptionsCard() {
             {writer}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
             {flash && !s.audio && !s.yue2Abc.trim() && <ChoiceRow label="Score" hint="Flash writes a lead sheet (melody and chords in ABC) before the music, which is the recipe it scored best with. Off goes straight from the plan to the music, a little faster and looser. Covers always follow the source's score" value={flashScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashScore: v === "on" })} />}
-            {flash && <ChoiceRow label="Sampler" hint={`How the diffusion model turns Flash's music into audio. ${flashSamplerInfo[flashSampler].hint}`} value={flashSampler} options={flashSamplerOptions} onChange={(v) => s.set({ flashSampler: v })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
