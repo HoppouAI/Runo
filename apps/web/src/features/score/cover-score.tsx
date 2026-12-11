@@ -115,7 +115,7 @@ export function CoverScore({ songId, title, continuation = false, flash = false,
   const raw = own || source.data?.abc || "";
   const evened = useMemo(() => evenBars(raw), [raw]);
   const odd = evened.dropped.length;
-  const abc = even && !own ? evened.abc : raw;
+  const abc = even && !own && !flash ? evened.abc : raw;
   const busy = runner.running || transcribe.isPending;
   const score = edited || abc;
   const changed = !!edited && edited !== abc;
@@ -189,7 +189,7 @@ export function CoverScore({ songId, title, continuation = false, flash = false,
           )}
         </div>
       )}
-      {!busy && !changed && !own && odd > 0 && (
+      {!busy && !changed && !own && !flash && odd > 0 && (
         <div className="flex items-center gap-2 px-1">
           <Switch checked={even} onChange={(next) => set({ yue2EvenBars: next })} label="Drop odd bars" size="sm" />
           <span className="min-w-0 flex-1 truncate text-xs text-foreground-secondary">

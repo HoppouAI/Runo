@@ -52,7 +52,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(req.yue2.evenBars && !supplied && !own ? { even_bars: true } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed" } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

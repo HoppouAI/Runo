@@ -30,7 +30,7 @@ export type FlashLoopDepth = z.infer<typeof FlashLoopDepth>;
 export const FlashSettings = z.object({
   bits: FlashLmPrecision.default("16"),
   loops: FlashLoopDepth.default(2),
-  drafter: z.boolean().default(true),
+  drafter: z.boolean().default(false),
   sampler: FlashSampler.default("ab3"),
   score: z.boolean().default(true),
 });
