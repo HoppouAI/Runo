@@ -70,10 +70,24 @@ function KeepRow({ abc }: { abc: string }) {
   );
 }
 
-export function MashupScore() {
+export function MashupScore({ flash = false }: { flash?: boolean }) {
   const mode = useCreateStore((s) => s.yue2Cover);
   const fit = useCreateStore((s) => s.yue2Fit);
   const set = useCreateStore((s) => s.set);
+  if (flash) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-3">
+        <div className="-my-1 flex items-center gap-1.5">
+          <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
+          <span className="text-sm">Score</span>
+          <InfoTip label="How Flash mashups work">
+            Both songs get written down as lead sheets when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Flash plans the song, then plays that combined score in your styles.
+          </InfoTip>
+        </div>
+        <p className="px-1 text-xs text-foreground-tertiary">Leave the lyrics empty to keep each section's own words, or write your own.</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-3">
       <div className="-my-1 flex items-center gap-1.5">

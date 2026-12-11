@@ -1,19 +1,20 @@
 import { flashSamplerInfo, maxClips, tierInfo, type CreateRequest, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type Plan } from "../plan";
 
-export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier): Plan {
+export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = []): Plan {
   const cover = !!req.audio && !!source;
   const mode = cover ? (req.audio?.mode ?? "cover") : null;
-  if (mode && mode !== "cover") throw new PlanError(`${tierInfo[tier].label} only creates songs and covers right now, pick another model for that edit`);
+  if (mode && mode !== "cover" && mode !== "mashup") throw new PlanError(`${tierInfo[tier].label} only creates songs, covers and mashups right now, pick another model for that edit`);
+  if (mode === "mashup" && mashup.length !== 2) throw new PlanError("A Flash mashup needs two different finished songs");
   const caption = captionFor(req);
   let lyrics = lyricsFor(req);
-  if (cover && !lyrics && source) lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim();
-  const needsLyrics = !lyrics && !req.instrumental;
+  if (mode === "cover" && !lyrics && source) lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim();
+  const needsLyrics = !lyrics && !req.instrumental && mode !== "mashup";
   if (!caption && !needsLyrics) throw new PlanError("Describe the style first, Flash needs a caption");
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const supplied = req.yue2.abc.trim();
-  const own = cover && source && !supplied ? ownScore(source) : "";
+  const own = mode === "cover" && source && !supplied ? ownScore(source) : "";
   const sampler = req.flash.sampler ?? settings.flash.sampler;
   const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler, steps: flashSamplerInfo[sampler].steps, abc: cover || (req.flash.score ?? settings.flash.score) };
   if (req.duration > 0) flash.duration = req.duration;
@@ -26,7 +27,8 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
-  const derived = cover && source ? `${source.title} (Cover)` : "";
+  const [first, second] = mashup;
+  const derived = mode === "mashup" && first && second ? `${first.title} x ${second.title}` : cover && source ? `${source.title} (Cover)` : "";
   const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, caption, "") : "");
   return {
     tier,
@@ -51,7 +53,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed" } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed" } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

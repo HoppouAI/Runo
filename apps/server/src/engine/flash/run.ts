@@ -7,6 +7,8 @@ import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { transcribeSong } from "../yue2/abc";
 import { claimYue2, transcribeDetail, yue2Parallel } from "../yue2/run";
+import { buildMashup } from "../yue2/scores";
+import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { FlashTracks } from "./client";
@@ -25,7 +27,38 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const steps: ProgressPhase[] = cover ? ["analyze", "compose", "render", "save"] : ["compose", "render", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.flash.isReady() ? "" : "Starting ACE Music Flash");
   if (plan.needsLyrics) await writeLyrics(deps, item, setSongStatus);
-  if (cover && source && !request.score) {
+  const mashupIds = plan.extras?.mashup_song_ids ?? [];
+  if (mashupIds.length && !request.score) {
+    for (const songId of songIds) setSongStatus(songId, "planning");
+    await claimYue2(deps);
+    const songs = mashupIds.map((id) => deps.songs.get(id)).filter((s): s is Song => !!s);
+    const [a, b] = songs;
+    if (!a || !b) throw new Error("One of the mashup songs is gone, pick the two songs again");
+    const scores: string[] = [];
+    for (const [i, song] of songs.entries()) {
+      const which = i === 0 ? "First song" : "Second song";
+      deps.progress.phase(jobId, "analyze", `${which}: transcribing ${song.title}`);
+      const t = await transcribeSong(deps.yue2.client, song.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}: ${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
+      scores.push(t.abc);
+    }
+    if (!yue2Parallel(deps)) await deps.yue2.stop();
+    deps.progress.phase(jobId, "analyze", "Trading sections between the songs");
+    const built = buildMashup(
+      [
+        { abc: scores[0] ?? "", lyrics: a.lyrics, instrumental: a.instrumental },
+        { abc: scores[1] ?? "", lyrics: b.lyrics, instrumental: b.instrumental },
+      ],
+      styleTempo(request.caption),
+    );
+    request.score = built.abc;
+    if (!request.lyrics.trim()) {
+      request.lyrics = built.lyrics;
+      for (const songId of songIds) {
+        const song = deps.songs.update(songId, { lyrics: built.lyrics });
+        if (song) deps.events.emit({ type: "song", song });
+      }
+    }
+  } else if (cover && source && !request.score) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
     await claimYue2(deps);

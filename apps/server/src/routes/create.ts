@@ -59,18 +59,21 @@ export function createRoutes(ctx: AppContext) {
     const req = await parseBody(c, CreateRequest);
     checkQueueLimit(ctx);
     const settings = ctx.settings.get();
-    const yue2 = tierInfo[req.modelTier ?? settings.modelTier].engine === "yue2";
+    const engineName = tierInfo[req.modelTier ?? settings.modelTier].engine;
+    const yue2 = engineName === "yue2";
+    const scored = yue2 || engineName === "flash";
     if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
-    if (!yue2 && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
-    if (!yue2 && ctx.engine.isRemote() && !ctx.engine.isReady()) {
+    if (engineName === "flash" && ctx.flash.status().state === "missing") return badRequest("ACE Music Flash is not installed, put its engine and models in place first or pick another model");
+    if (!scored && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
+    if (!scored && ctx.engine.isRemote() && !ctx.engine.isReady()) {
       const status = await ctx.engine.start();
       if (status.state !== "ready" && status.state !== "busy") return badRequest(status.message || "The engine server is not connected");
     }
-    if (!yue2 && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
-    if (!yue2 && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
-    if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
-    if (!yue2 && req.audio?.mode === "cover-v3" && req.audio.influence < 100 && !ctx.engine.features().remakeListen) return badRequest("Audio Influence on Cover V3 needs a newer engine build, put it back to 100 for now");
-    if (!yue2 && req.audio?.mode === "remix") {
+    if (!scored && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
+    if (!scored && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
+    if (!scored && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
+    if (!scored && req.audio?.mode === "cover-v3" && req.audio.influence < 100 && !ctx.engine.features().remakeListen) return badRequest("Audio Influence on Cover V3 needs a newer engine build, put it back to 100 for now");
+    if (!scored && req.audio?.mode === "remix") {
       if (!ctx.engine.features().lmRemix) return badRequest("Composer Remix needs a newer engine build than the one installed");
       if (!ctx.engine.customLm()) return badRequest("Composer Remix needs a composer trained for remixing, pick it as the custom composer in Settings");
     }
@@ -82,11 +85,11 @@ export function createRoutes(ctx: AppContext) {
     if (req.audio?.source.songId) {
       source = ctx.songs.get(req.audio.source.songId);
       if (!source || source.status !== "done") return badRequest("The source song is not ready");
-      if (yue2) {
+      if (scored) {
         if (!hasSongAudio(source.id)) return badRequest("The source song has no audio file to transcribe");
         if (req.audio.mode === "mashup") {
           const ids = [...new Set([source.id, ...req.audio.parts.map((p) => p.songId)])];
-          if (ids.length !== 2) return badRequest("A YuE2 mashup takes exactly two different songs");
+          if (ids.length !== 2) return badRequest("A mashup on this model takes exactly two different songs");
           for (const id of ids) {
             const song = ctx.songs.get(id);
             if (!song || song.status !== "done" || !hasSongAudio(id)) return badRequest("One of the mashup songs is not ready or has no audio, swap it for another one");
@@ -123,13 +126,13 @@ export function createRoutes(ctx: AppContext) {
         parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
       }
     }
-    if (req.voiceId && !yue2) {
+    if (req.voiceId && !scored) {
       const voice = ctx.voices.get(req.voiceId);
       const ref = voice ? await readVoiceRef(voice.id) : null;
       if (!voice || !ref) return badRequest("That voice no longer exists, pick another one");
       if (req.audio?.mode !== "remaster") parts = { ...(parts ?? {}), refLatents: ref };
     }
-    const referenceId = !yue2 && req.audio?.mode !== "remaster" ? req.referenceSongId : null;
+    const referenceId = !scored && req.audio?.mode !== "remaster" ? req.referenceSongId : null;
     if (referenceId) {
       const reference = ctx.songs.get(referenceId);
       const latent = reference?.status === "done" ? (reference.id === source?.id && parts?.srcLatents ? parts.srcLatents : await readLatent(reference.id)) : null;
@@ -137,7 +140,7 @@ export function createRoutes(ctx: AppContext) {
       parts = { ...(parts ?? {}), refLatents: buildTimbreReference(latent) };
     }
     let lora: LoraRef | null = null;
-    if (req.lora && !yue2) {
+    if (req.lora && !scored) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
       if (!ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");

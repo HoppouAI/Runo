@@ -199,7 +199,7 @@ export function AudioCard() {
   const seek = usePlayer((s) => s.seek);
   const [open, setOpen] = useState(true);
   if (!audio) return null;
-  const mode = flash ? "cover" : yue2 ? yue2AudioMode(audio.mode) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
+  const mode = flash ? (audio.mode === "mashup" ? "mashup" : "cover") : yue2 ? yue2AudioMode(audio.mode) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
   const duration = song?.duration || audio.duration;
   const rangeStart = Math.min(audio.rangeStart, duration);
   const rangeEnd = Math.min(audio.rangeEnd || duration, duration);
@@ -218,7 +218,7 @@ export function AudioCard() {
   const composed = !!song && !!songCodes(song.requestJson);
   const renderable = composed || !!song?.hasLatent;
   const options = flash
-    ? modeOptions.filter((m) => m.value === "cover").map((m) => ({ ...m, description: "Flash plays the source's melody and chords in your styles" }))
+    ? modeOptions.filter((m) => m.value === "cover" || m.value === "mashup").map((m) => ({ ...m, description: m.value === "cover" ? "Flash plays the source's melody and chords in your styles" : "Trade sections between two songs" }))
     : yue2
     ? modeOptions.filter((m) => yue2Modes.includes(m.value)).map((m) => (m.value === "mashup" ? { ...m, description: "Trade sections between two songs" } : m))
     : modeOptions.filter((m) => m.value !== "continue").map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
@@ -250,7 +250,7 @@ export function AudioCard() {
         </Button>
       </div>
       {mode === "mashup" ? (
-        <MashupSongs yue2={yue2} />
+        <MashupSongs yue2={yue2} flash={flash} />
       ) : (
         <div className="mx-2 flex flex-col gap-2 rounded-[20px] bg-background-glass-thin py-2">
           <div className="flex items-center gap-2 px-3">

@@ -38,7 +38,7 @@ function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void })
   );
 }
 
-export function MashupSongs({ yue2 = false }: { yue2?: boolean }) {
+export function MashupSongs({ yue2 = false, flash = false }: { yue2?: boolean; flash?: boolean }) {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const [browse, setBrowse] = useState(false);
@@ -68,7 +68,7 @@ export function MashupSongs({ yue2 = false }: { yue2?: boolean }) {
         </button>
       )}
       {yue2 && songs.length >= mashupLimits.songs ? (
-        <MashupScore />
+        <MashupScore flash={flash} />
       ) : (
         <p className="px-1 text-xs text-foreground-tertiary">
           {songs.length < mashupLimits.songs ? "Add one more song to create a mashup." : "The two songs trade whole sections, verse for chorus, and get sung again as one song in your styles. Edit the lyrics freely."}

@@ -195,14 +195,14 @@ export function MoreOptionsCard() {
   const sampleLoop = sampling && (s.audio?.placement ?? "loop") === "loop";
   const coverV3 = s.audio?.mode === "cover-v3";
   const composes = (!s.audio || s.audio.mode === "sample") && !yue2 && !flash;
-  const mashup = s.audio?.mode === "mashup" && !yue2;
+  const mashup = s.audio?.mode === "mashup" && !yue2 && !flash;
   const composerRemix = s.audio?.mode === "remix" && !yue2;
   const writerOn = yue2 && !!settings?.yue2.writer;
   const writing = writerOn && s.yue2Writer && (!s.yue2Abc.trim() || s.audio?.mode === "continue");
   const scoreSlider = writing && (s.audio?.mode === "cover" || s.audio?.mode === "mashup") && !s.yue2Abc.trim();
   const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe) && settings?.yue2.referenceClip !== false;
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
-  const flashCover = flash && s.audio?.mode === "cover";
+  const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
   const showDuration = ((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;

@@ -87,7 +87,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierFor(tier, req.customModel ?? settings.customModel);
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier, mashup);
-  if (info.engine === "flash") return planFlash(req, settings, source, tier);
+  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
