@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { useScoreEngine } from "@/features/setup/use-setup";
+import { useModelEngine, useScoreEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
 import { mashupSong, useCreateStore } from "./create-store";
@@ -87,6 +87,16 @@ const preparing: Partial<Record<Song["status"], string>> = {
   generating: "Encoding for the engine",
   finishing: "Listening for style and lyrics",
 };
+
+function flashOwnScore(song: Song) {
+  if (song.modelTier !== "flash") return "";
+  try {
+    const saved = JSON.parse(song.requestJson || "{}") as { abc?: unknown };
+    return typeof saved.abc === "string" && /^K:/m.test(saved.abc) ? saved.abc.trim() : "";
+  } catch {
+    return "";
+  }
+}
 
 export function sourceReady(song: Song | undefined, yue2 = false) {
   return !!song && song.status === "done" && (yue2 || song.hasLatent);
@@ -172,6 +182,7 @@ export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
   const yue2 = useScoreEngine();
+  const flash = useModelEngine() === "flash";
   const features = useEngineStatus().data?.features;
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;
@@ -188,7 +199,7 @@ export function AudioCard() {
   const seek = usePlayer((s) => s.seek);
   const [open, setOpen] = useState(true);
   if (!audio) return null;
-  const mode = yue2 ? yue2AudioMode(audio.mode) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
+  const mode = flash ? "cover" : yue2 ? yue2AudioMode(audio.mode) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
   const duration = song?.duration || audio.duration;
   const rangeStart = Math.min(audio.rangeStart, duration);
   const rangeEnd = Math.min(audio.rangeEnd || duration, duration);
@@ -206,12 +217,14 @@ export function AudioCard() {
   const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
   const composed = !!song && !!songCodes(song.requestJson);
   const renderable = composed || !!song?.hasLatent;
-  const options = yue2
+  const options = flash
+    ? modeOptions.filter((m) => m.value === "cover").map((m) => ({ ...m, description: "Flash plays the source's melody and chords in your styles" }))
+    : yue2
     ? modeOptions.filter((m) => yue2Modes.includes(m.value)).map((m) => (m.value === "mashup" ? { ...m, description: "Trade sections between two songs" } : m))
     : modeOptions.filter((m) => m.value !== "continue").map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
   const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake) || (mode === "remix" && !lmRemix);
-  const note = ready ? (yue2 ? "" : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 to cover it, or import the audio again." : "";
+  const note = ready ? (yue2 ? "" : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 or ACE Music Flash to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null, yue2Abc: "" });
 
   const onPlay = () => {
@@ -295,7 +308,7 @@ export function AudioCard() {
               )}
               {ready && (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") && !yue2 && <CoverGoalRow />}
               {mode === "join" && !yue2 && <JoinRow first={song} />}
-              {ready && yue2 && (mode === "cover" || mode === "continue") && <CoverScore songId={audio.songId} title={song?.title ?? audio.title} continuation={mode === "continue"} />}
+              {ready && yue2 && (mode === "cover" || mode === "continue") && <CoverScore songId={audio.songId} title={song?.title ?? audio.title} continuation={mode === "continue"} flash={flash} own={flash && song ? flashOwnScore(song) : ""} />}
               {note && <p className="px-1 text-xs text-foreground-tertiary">{note}</p>}
             </div>
           )}

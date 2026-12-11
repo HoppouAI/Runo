@@ -91,7 +91,7 @@ export class SettingsRepo {
 
   updateServer(patch: SettingsPatch): Settings {
     const current = this.server();
-    const merged = Settings.parse({ ...current, ...patch, advanced: { ...current.advanced, ...(patch.advanced ?? {}) }, yue2: { ...current.yue2, ...(patch.yue2 ?? {}) } });
+    const merged = Settings.parse({ ...current, ...patch, advanced: { ...current.advanced, ...(patch.advanced ?? {}) }, yue2: { ...current.yue2, ...(patch.yue2 ?? {}) }, flash: { ...current.flash, ...(patch.flash ?? {}) } });
     this.db
       .prepare("INSERT INTO settings (key, value) VALUES ($key, $value) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .run({ key, value: JSON.stringify(merged) });

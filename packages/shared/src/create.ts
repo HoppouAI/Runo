@@ -4,6 +4,7 @@ import { StemTrack } from "./ace";
 import { LoraPick } from "./loras";
 import { Yue2Arrangement, Yue2Cot, Yue2LyricFit, yue2AbcMax, yue2DualDefaults, yue2KeepMax } from "./yue2";
 import { CoverOptions } from "./cover";
+import { FlashQuick } from "./flash";
 
 export const CreateMode = z.enum(["simple", "advanced"]);
 export type CreateMode = z.infer<typeof CreateMode>;
@@ -246,6 +247,7 @@ export const CreateRequest = z.object({
   maxMode: z.boolean().default(false),
   guidance: z.number().min(1).max(5).nullable().default(null),
   yue2: Yue2Quick.prefault({}),
+  flash: FlashQuick.prefault({}),
   cover: CoverOptions.prefault({}),
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),

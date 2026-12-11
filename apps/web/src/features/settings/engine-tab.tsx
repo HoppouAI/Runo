@@ -1,10 +1,10 @@
-import { fastStudioSteps, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
+import { fastStudioSteps, flashLmPrecisions, flashLoopDepths, flashSamplerInfo, flashSamplers, type FlashLoopDepth, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { useEngineStatus } from "@/features/engine/use-engine";
+import { useEngineStatus, useFlashStatus } from "@/features/engine/use-engine";
 import { backendOptions } from "@/features/setup/choices";
 import { useEngineAction } from "@/features/setup/use-setup";
 import { EngineLog } from "./engine-log";
@@ -62,6 +62,7 @@ const toIdle = (v: string): IdleUnload => idleUnloads.find((t) => t === Number(v
 
 export function EngineTab({ settings, update, pending }: TabProps) {
   const engine = useEngineStatus();
+  const flashStatus = useFlashStatus();
   const remote = settings.engineMode === "remote";
   const vramBudget = engine.data?.features?.vramBudget ?? true;
   const idleUnload = engine.data?.features?.idleUnload ?? true;
@@ -183,6 +184,24 @@ export function EngineTab({ settings, update, pending }: TabProps) {
           <ToggleRow title="Compact memory" tag="Restarts YuE2" body="Halves the video memory the composing stage needs for long songs." label="Compact YuE2 memory" checked={settings.yue2.kvQ8} onChange={(kvQ8) => update({ yue2: { ...settings.yue2, kvQ8 } })} />
         </SettingsCard>
       </SettingsSection>
+
+      {flashStatus.data && flashStatus.data.state !== "missing" && (
+        <SettingsSection title="ACE Music Flash" body={`Its own engine, started by the first Flash song. ${flashStatus.data.state === "ready" ? `Running on ${flashStatus.data.device || "the GPU"} with ${flashStatus.data.loops} loops${flashStatus.data.drafter ? " and the drafter" : ""}.` : "Stopped right now."}`}>
+          <SettingsCard>
+            <SettingsRow title="Language model" tag="Restarts Flash" body="Precision of the model that writes the plan, score and music. 16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little.">
+              <Select ariaLabel="Flash language model" value={settings.flash.bits} onChange={(bits) => update({ flash: { ...settings.flash, bits } })} options={flashLmPrecisions.map((p) => ({ value: p, label: `${p} bit`, description: flashStatus.data?.installed.lm.includes(p) ? undefined : "Not installed" }))} />
+            </SettingsRow>
+            <SettingsRow title="Loops" tag="Restarts Flash" body="How many times the model runs its middle layers for every token. 2 is the default it ships with. 3 scored best on SongBench and is about a quarter slower to compose, 1 is fastest and scored best on production quality.">
+              <Select ariaLabel="Flash loops" value={String(settings.flash.loops)} onChange={(v) => update({ flash: { ...settings.flash, loops: Number(v) as FlashLoopDepth } })} options={flashLoopDepths.map((d) => ({ value: String(d), label: d === 2 ? "2, default" : String(d) }))} />
+            </SettingsRow>
+            <ToggleRow title="Drafter" tag="Restarts Flash" body="A small helper model that guesses the next few plan and score tokens, so those stages write about twice as fast. The music itself is the same with it off." label="Use the Flash drafter" checked={settings.flash.drafter} disabled={!flashStatus.data.installed.drafter} onChange={(drafter) => update({ flash: { ...settings.flash, drafter } })} />
+            <SettingsRow title="Sampler" body="The default render sampler for Flash songs, More Options can change it per song.">
+              <Select ariaLabel="Flash sampler" value={settings.flash.sampler} onChange={(sampler) => update({ flash: { ...settings.flash, sampler } })} options={flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label, description: flashSamplerInfo[v].hint }))} />
+            </SettingsRow>
+            <ToggleRow title="Write a score first" body="Flash writes a lead sheet before the music by default, the recipe it scored best with. Off goes straight to the music. More Options can change it per song." label="Flash writes a score first" checked={settings.flash.score} onChange={(score) => update({ flash: { ...settings.flash, score } })} />
+          </SettingsCard>
+        </SettingsSection>
+      )}
 
       <OffloadSection settings={settings} update={update} />
 

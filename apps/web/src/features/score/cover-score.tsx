@@ -90,8 +90,9 @@ export function MashupScore() {
   );
 }
 
-export function CoverScore({ songId, title, continuation = false }: { songId: string; title: string; continuation?: boolean }) {
-  const mode = useCreateStore((s) => s.yue2Cover);
+export function CoverScore({ songId, title, continuation = false, flash = false, own = "" }: { songId: string; title: string; continuation?: boolean; flash?: boolean; own?: string }) {
+  const picked = useCreateStore((s) => s.yue2Cover);
+  const mode = flash ? "full" : picked;
   const arrange = useCreateStore((s) => s.yue2Arrange);
   const fit = useCreateStore((s) => s.yue2Fit);
   const edited = useCreateStore((s) => s.yue2Abc);
@@ -111,10 +112,10 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
   useEffect(() => {
     if (pending && (pending.state === "queued" || pending.state === "running")) follow(pending);
   }, [pending?.id]);
-  const raw = source.data?.abc ?? "";
+  const raw = own || source.data?.abc || "";
   const evened = useMemo(() => evenBars(raw), [raw]);
   const odd = evened.dropped.length;
-  const abc = even ? evened.abc : raw;
+  const abc = even && !own ? evened.abc : raw;
   const busy = runner.running || transcribe.isPending;
   const score = edited || abc;
   const changed = !!edited && edited !== abc;
@@ -131,7 +132,9 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
       <div className="-my-1 flex items-center gap-1.5">
         <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
         <span className="text-sm">Score</span>
-        {continuation ? (
+        {flash ? (
+          <InfoTip label="How Flash covers work">Flash reads the source as a lead sheet, melody and chords with its sections, tempo and key, then writes new music over that score in your styles and lyrics. The cover runs as long as the original. Edit the score to change notes or chords before you create.</InfoTip>
+        ) : continuation ? (
           <InfoTip label="How Continue Melody works">YuE2 writes down the melody, keeps the opening sections you pick exactly as they are, then writes the rest of the score itself and sings the whole song in your style.</InfoTip>
         ) : (
           <InfoTip label="How YuE2 covers work">
@@ -139,15 +142,15 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
           </InfoTip>
         )}
       </div>
-      <OptionRow ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} info={yue2ScoreModeInfo} />
+      {!flash && <OptionRow ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} info={yue2ScoreModeInfo} />}
       {continuation ? (
         <KeepRow abc={score} />
       ) : changed ? (
-        <p className="px-1 text-xs text-foreground-tertiary">Your edited score is sung as written, its own sections, tempo and key included.</p>
-      ) : (
+        <p className="px-1 text-xs text-foreground-tertiary">Your edited score is {flash ? "played" : "sung"} as written, its own sections, tempo and key included.</p>
+      ) : flash ? null : (
         <OptionRow ariaLabel="How YuE2 arranges the cover" value={arrange} onChange={(next) => set({ yue2Arrange: next })} info={yue2ArrangementInfo} />
       )}
-      <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />
+      {!flash && <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />}
       {busy ? (
         <div className="flex items-center gap-2 rounded-lg bg-background-glass-thin px-3 py-2 text-xs text-foreground-secondary">
           <Loader2 size={14} className="animate-spin" />
@@ -170,7 +173,7 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5 px-1 text-left">
             <ChevronDown size={14} strokeWidth={2} className={cn("shrink-0 transition-transform", !open && "-rotate-90")} />
-            <span className="shrink-0 text-xs text-foreground-secondary">{changed ? "Your edit" : "Transcribed"}</span>
+            <span className="shrink-0 text-xs text-foreground-secondary">{changed ? "Your edit" : own ? "Its own score" : "Transcribed"}</span>
             <ScoreSummary abc={score} />
           </button>
           {changed && (
@@ -179,12 +182,14 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
               Revert
             </Button>
           )}
-          <Button variant="tertiary" size="xs" onClick={() => start(true)} disabled={!abc && !!edited}>
-            Redo transcription
-          </Button>
+          {!own && (
+            <Button variant="tertiary" size="xs" onClick={() => start(true)} disabled={!abc && !!edited}>
+              Redo transcription
+            </Button>
+          )}
         </div>
       )}
-      {!busy && !changed && odd > 0 && (
+      {!busy && !changed && !own && odd > 0 && (
         <div className="flex items-center gap-2 px-1">
           <Switch checked={even} onChange={(next) => set({ yue2EvenBars: next })} label="Drop odd bars" size="sm" />
           <span className="min-w-0 flex-1 truncate text-xs text-foreground-secondary">
@@ -192,7 +197,7 @@ export function CoverScore({ songId, title, continuation = false }: { songId: st
           </span>
           <InfoTip label="About odd bars">
             <p className="font-medium text-foreground-primary">Drop odd bars</p>
-            <p>The transcriber found {odd === 1 ? "a bar" : "bars"} only a beat or two long, where the source stretched a phrase. Those make YuE2 lose the beat and speed up. On keeps every bar the same length, and leaves out those few beats.</p>
+            <p>The transcriber found {odd === 1 ? "a bar" : "bars"} only a beat or two long, where the source stretched a phrase. Those make {flash ? "the model" : "YuE2"} lose the beat and speed up. On keeps every bar the same length, and leaves out those few beats.</p>
           </InfoTip>
         </div>
       )}

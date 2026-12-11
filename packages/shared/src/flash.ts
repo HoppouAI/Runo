@@ -14,6 +14,34 @@ export const flashFiles = {
   drafter: "drafter",
 } as const;
 
+export const flashSamplers = ["ab3", "euler16", "euler50"] as const;
+export const FlashSampler = z.enum(flashSamplers);
+export type FlashSampler = z.infer<typeof FlashSampler>;
+export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: number; hint: string }> = {
+  ab3: { label: "AB3, 15 steps", steps: 15, hint: "The recipe Flash was evaluated with, 16 model passes" },
+  euler16: { label: "Euler, 16 steps", steps: 16, hint: "Plain Euler at the same cost, a little softer" },
+  euler50: { label: "Euler, 50 steps", steps: 50, hint: "About three times the render time for small gains" },
+};
+
+export const flashLoopDepths = [1, 2, 3] as const;
+export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export type FlashLoopDepth = z.infer<typeof FlashLoopDepth>;
+
+export const FlashSettings = z.object({
+  bits: FlashLmPrecision.default("16"),
+  loops: FlashLoopDepth.default(2),
+  drafter: z.boolean().default(true),
+  sampler: FlashSampler.default("ab3"),
+  score: z.boolean().default(true),
+});
+export type FlashSettings = z.infer<typeof FlashSettings>;
+
+export const FlashQuick = z.object({
+  sampler: FlashSampler.nullable().default(null),
+  score: z.boolean().nullable().default(null),
+});
+export type FlashQuick = z.infer<typeof FlashQuick>;
+
 const FlashStageSampling = z.object({ temperature: z.number(), top_k: z.number().int(), top_p: z.number(), penalty: z.number(), window: z.number().int() }).partial();
 
 export const FlashRequestInput = z.object({
@@ -29,6 +57,7 @@ export const FlashRequestInput = z.object({
   steps: z.number().int().optional(),
   sampler: z.enum(["ab3", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),
+  master: z.boolean().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;
@@ -55,6 +84,7 @@ export const FlashProps = z.object({
   device: z.string().default(""),
   precision: z.string().default(""),
   drafter: z.boolean().default(false),
+  loops: z.number().int().default(2),
   max_batch: z.number().int().default(1),
 });
 export type FlashProps = z.infer<typeof FlashProps>;
@@ -65,6 +95,8 @@ export const FlashStatus = z.object({
   port: z.number().int(),
   device: z.string().default(""),
   precision: z.string().default(""),
+  loops: z.number().int().default(0),
+  drafter: z.boolean().default(false),
   installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean() }),
 });
 export type FlashStatus = z.infer<typeof FlashStatus>;

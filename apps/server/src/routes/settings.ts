@@ -39,6 +39,9 @@ export function settingsRoutes(ctx: AppContext) {
     if (before.maintenance !== after.maintenance || before.maintenanceMessage !== after.maintenanceMessage) ctx.events.emit({ type: "maintenance", on: after.maintenance, message: after.maintenanceMessage });
     const yue2Changed = engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8;
     if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();
+    const f0 = before.flash;
+    const f1 = after.flash;
+    if ((f0.bits !== f1.bits || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
     return c.json(view(ctx.settings.get()));
   });
 

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { useCreateStore } from "@/features/create/create-store";
 import { ResizableCard } from "@/features/create/resizable-card";
-import { useSettings } from "@/features/setup/use-setup";
+import { useModelEngine, useSettings } from "@/features/setup/use-setup";
 import { ScoreEditor, type ScoreView } from "./score-editor";
 import { readAbcFile } from "./score-files";
 import { hasChords, usePlanScore, useTaskRunner } from "./use-score";
@@ -18,6 +18,7 @@ export function ScoreCard() {
   const title = useCreateStore((s) => s.title);
   const cot = useCreateStore((s) => s.yue2Cot);
   const settings = useSettings();
+  const flash = useModelEngine() === "flash";
   const plan = usePlanScore();
   const file = useRef<HTMLInputElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -50,10 +51,12 @@ export function ScoreCard() {
 
   const actions = (
     <>
-      <Button variant="standard" size="sm" onClick={write} disabled={busy}>
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <PenLine size={14} strokeWidth={1.75} />}
-        {abc ? "Write again" : "Write score"}
-      </Button>
+      {!flash && (
+        <Button variant="standard" size="sm" onClick={write} disabled={busy}>
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <PenLine size={14} strokeWidth={1.75} />}
+          {abc ? "Write again" : "Write score"}
+        </Button>
+      )}
       <Button variant="tertiary" size="icon-sm" aria-label="Open an ABC file" onClick={() => file.current?.click()} disabled={busy}>
         <Upload size={16} strokeWidth={1.75} />
       </Button>
@@ -82,12 +85,16 @@ export function ScoreCard() {
         )}
         {abc ? (
           <>
-            <ScoreEditor abc={abc} onChange={(next) => set({ yue2Abc: next })} title={`${title.trim() || "YuE2"} score`} view={view} onViewChange={setView} bodyClassName="max-h-[28rem]" />
-            <p className="text-xs text-foreground-tertiary">Create sings this score {hasChords(abc) ? "with its chords" : "as a melody, YuE2 picks the chords"}. Planning under More Options is skipped while a score is attached.</p>
+            <ScoreEditor abc={abc} onChange={(next) => set({ yue2Abc: next })} title={`${title.trim() || (flash ? "Flash" : "YuE2")} score`} view={view} onViewChange={setView} bodyClassName="max-h-[28rem]" />
+            <p className="text-xs text-foreground-tertiary">
+              {flash
+                ? "Flash plays this score instead of writing its own, its tempo, key and time signature go into the plan."
+                : `Create sings this score ${hasChords(abc) ? "with its chords" : "as a melody, YuE2 picks the chords"}. Planning under More Options is skipped while a score is attached.`}
+            </p>
           </>
         ) : (
           <>
-            <p className="text-xs text-foreground-tertiary">YuE2 writes a lead sheet before it sings. Write it now to read and change the melody and chords first, or paste or open an ABC score of your own.</p>
+            <p className="text-xs text-foreground-tertiary">{flash ? "Flash writes its own lead sheet before the music. Paste or open an ABC score here to have it play yours instead." : "YuE2 writes a lead sheet before it sings. Write it now to read and change the melody and chords first, or paste or open an ABC score of your own."}</p>
             <textarea
               value=""
               onChange={(e) => {

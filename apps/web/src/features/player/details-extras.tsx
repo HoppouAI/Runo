@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashSampler, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -33,6 +33,7 @@ export function songKnobs(song: Song): Knob[] {
   }
   const num = (key: string) => (typeof request[key] === "number" ? (request[key] as number) : null);
   if (song.modelTier === "yue2") return yue2Knobs(song, request, num);
+  if (song.modelTier === "flash") return flashKnobs(song, request);
   const temp = num("lm_temperature");
   const cfg = num("lm_cfg_scale");
   const cover = num("audio_cover_strength");
@@ -100,6 +101,20 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   const steps = num("ode_steps");
   if (steps) knobs.push({ label: "Render steps", value: String(steps) });
   if (request.solver === "er_sde") knobs.push({ label: "Solver", value: "ER-SDE" });
+  if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
+  return knobs;
+}
+
+function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
+  const knobs: Knob[] = [];
+  const sampling = request.sampling as { music?: { temperature?: unknown } } | undefined;
+  const temp = typeof sampling?.music?.temperature === "number" ? sampling.music.temperature : null;
+  if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
+  const origin = request.score_origin;
+  const score = origin === "transcribed" ? "Transcribed from the source" : origin === "source" ? "The source's own score" : origin === "supplied" ? "Your score" : origin === "none" ? "None, straight to music" : "Written by Flash";
+  knobs.push({ label: "Score", value: score });
+  if (typeof request.sampler === "string" && request.sampler in flashSamplerInfo) knobs.push({ label: "Sampler", value: flashSamplerInfo[request.sampler as FlashSampler].label });
+  if (request.stream === false) knobs.push({ label: "Streaming", value: "off" });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
   return knobs;
 }

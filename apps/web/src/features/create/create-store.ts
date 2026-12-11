@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { coverOptionsDefault, loraScaleDefault, yue2DualDefaults, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Arrangement, type Yue2Cot, type Yue2LyricFit, type Yue2ScoreMode } from "@runo/shared";
+import { coverOptionsDefault, loraScaleDefault, yue2DualDefaults, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type FlashSampler, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Arrangement, type Yue2Cot, type Yue2LyricFit, type Yue2ScoreMode } from "@runo/shared";
 
 export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
 
@@ -52,6 +52,8 @@ type Fields = {
   yue2ScoreInfluence: number;
   yue2MusicGuidance: number;
   yue2LyricsGuidance: number;
+  flashSampler: FlashSampler | null;
+  flashScore: boolean | null;
   cover: CoverOptions;
 };
 
@@ -113,6 +115,8 @@ const blankFields: Fields = {
   yue2ScoreInfluence: 100,
   yue2MusicGuidance: yue2DualDefaults.music,
   yue2LyricsGuidance: yue2DualDefaults.lyrics,
+  flashSampler: null,
+  flashScore: null,
   cover: coverOptionsDefault,
 };
 
@@ -161,7 +165,7 @@ export const useCreateStore = create<CreateState>()(
               ...(keepText ? {} : { styles: song.caption, lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashSampler: null, flashScore: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -218,11 +222,13 @@ export function optionsDirty(s: Fields) {
     s.guidance !== null ||
     s.yue2Cot !== null ||
     s.yue2Steps !== null ||
+    s.flashSampler !== null ||
+    s.flashScore !== null ||
     coverDirty(s.cover)
   );
 }
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashSampler !== null || s.flashScore !== null || coverDirty(cover);
 }

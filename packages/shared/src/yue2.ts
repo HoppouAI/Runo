@@ -124,7 +124,7 @@ export const yue2WriterLabels: Record<Yue2WriterProvider, string> = { anthropic:
 export const Yue2WriterEffort = z.enum(["low", "medium", "high"]);
 export type Yue2WriterEffort = z.infer<typeof Yue2WriterEffort>;
 
-export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "written", "none"]);
+export const Yue2ScoreOrigin = z.enum(["planned", "supplied", "transcribed", "written", "none", "source"]);
 export type Yue2ScoreOrigin = z.infer<typeof Yue2ScoreOrigin>;
 
 export const Yue2PlanBody = z.object({

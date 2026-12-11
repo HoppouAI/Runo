@@ -47,5 +47,12 @@ export function engineRoutes(ctx: AppContext) {
 
   app.post("/yue2/restart", async (c) => c.json(await ctx.yue2.restart()));
 
+  app.get("/flash/status", (c) => c.json(ctx.flash.status()));
+
+  app.post("/flash/stop", async (c) => {
+    await ctx.flash.stop();
+    return c.json(ctx.flash.status());
+  });
+
   return app;
 }

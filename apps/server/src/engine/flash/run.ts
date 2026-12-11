@@ -32,7 +32,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const transcription = await transcribeSong(deps.yue2.client, source.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     request.score = plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
     if (!yue2Parallel(deps)) await deps.yue2.stop();
-  } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
+  } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
   await claimFlash(deps);
   const client = deps.flash.client;
   const bitrate = deps.settings.get().mp3Bitrate;
@@ -56,7 +56,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
     const tracks = await client.result(id);
     setSongStatus(songId, "finishing");
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, String(plan.extras?.score_origin ?? "")));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   await Promise.all(saves);
@@ -120,7 +120,7 @@ function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
   };
 }
 
-async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus) {
+async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus, origin: string) {
   try {
     const r = tracks.result;
     const abc = r.abc || request.score || "";
@@ -139,7 +139,7 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
       timesignature: r.metadata.timesignature || meta.timesignature,
       seed: r.seed,
       hasLatent: false,
-      requestJson: JSON.stringify({ ...request, abc, plan: r.plan, flash_caption: r.caption, language: r.language }),
+      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language }),
     });
     if (song) deps.events.emit({ type: "song", song });
     if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);

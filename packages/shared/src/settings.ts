@@ -6,6 +6,7 @@ import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, Transcrib
 import { CaptionProvider } from "./research";
 import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { OffloadTasks } from "./offload";
+import { FlashLmPrecision, FlashLoopDepth, FlashSampler, FlashSettings } from "./flash";
 
 export const Yue2Settings = z.object({
   cot: Yue2Cot.default("full"),
@@ -140,6 +141,7 @@ export const Settings = z.object({
   pickerModels: z.record(z.string().max(300), PickerModel).default({}),
   advanced: AdvancedOverrides.prefault({}),
   yue2: Yue2Settings.prefault({}),
+  flash: FlashSettings.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
 export type SettingsInput = z.input<typeof Settings>;
@@ -248,6 +250,7 @@ export const SettingsPatch = z.object({
       writerEffort: Yue2WriterEffort,
     })
     .partial(),
+  flash: z.object({ bits: FlashLmPrecision, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean() }).partial(),
 }).partial();
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 

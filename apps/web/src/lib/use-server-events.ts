@@ -82,6 +82,7 @@ export function useServerEvents() {
       if (event.type === "toast") toast[event.level](event.message, { title: event.title });
       if (event.type === "engine") client.setQueryData(engineKeys.status, event.status);
       if (event.type === "yue2") client.setQueryData(engineKeys.yue2, event.status);
+      if (event.type === "flash") client.setQueryData(engineKeys.flash, event.status);
       if (event.type === "songStream") useStreams.getState().set(event.stream);
       if (event.type === "songRemoved") useStreams.getState().remove(event.id);
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);

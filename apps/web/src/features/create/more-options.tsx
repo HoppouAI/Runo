@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, flashSamplerInfo, flashSamplers, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -36,6 +36,7 @@ const onOff = [
 ];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
+const flashSamplerOptions = flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label }));
 const renderOptions = [
   { value: yue2Steps.fast, label: "Fast" },
   { value: yue2Steps.quality, label: "Quality" },
@@ -214,11 +215,14 @@ export function MoreOptionsCard() {
   const simpleRetention = coverV2 && !yue2;
   const hiddenChanges = !advanced && advancedDirty(s, simpleRetention);
   const sourceRows = showAudio || coverV3 || sampling;
-  const songGuidance = !s.audio && !yue2 && !!turbo?.turbo;
+  const songGuidance = !s.audio && !yue2 && !flash && !!turbo?.turbo;
+  const flashSampler = s.flashSampler ?? settings?.flash.sampler ?? "ab3";
+  const flashScore = s.flashScore ?? settings?.flash.score ?? true;
+  const weirdHint = yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : flash ? "How freely Flash writes the music on top of its score. Middle is the model's own setting, higher takes more chances and can wander" : "How adventurous the composer gets with structure and lyrics";
 
   const feel = (
     <>
-      <SliderRow label="Weirdness" hint={yue2 ? "How freely YuE2 performs the score. Middle is the model's own setting" : "How adventurous the composer gets with structure and lyrics"} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
+      <SliderRow label="Weirdness" hint={weirdHint} value={s.weirdness} onChange={(v) => s.set({ weirdness: v })} thresholdLabel={weirdnessLabel} />
       {dual && (
         <SliderRow
           label="Music Guidance"
@@ -245,7 +249,7 @@ export function MoreOptionsCard() {
           format={guidanceFormat}
         />
       )}
-      {!dual && <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />}
+      {!dual && !flash && <SliderRow label="Style Influence" hint={yue2 ? "Above the middle turns on text guidance for YuE2, which follows the style prompt harder and takes about twice as long to compose" : coverV2 ? "How hard Cover V2 pushes the song toward your style. The top end can start dropping a few words" : "How strictly the sound follows your style prompt"} value={s.styleInfluence} onChange={(v) => s.set({ styleInfluence: v })} thresholdLabel={influenceLabel} />}
       {showAudio && !coverV2 && <SliderRow label="Audio Influence" hint="How much of the source recording survives the cover. Low keeps the song structure and reimagines everything else, high keeps the melody and arrangement and only changes the sound. Quality and Studio models follow the melody best" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
       {coverV3 && s.audio && <SliderRow label="Audio Influence" hint="How long the model keeps listening to the original while it writes. All the way up it hears it the whole time and follows its flow closest. Lower it lets go partway through, so it only borrows the start of the idea and makes more of its own song" value={s.audio.influence ?? 100} onChange={(v) => s.audio && s.set({ audio: { ...s.audio, influence: v } })} thresholdLabel={audioLabel} defaultValue={100} />}
       {sampleLoop && <SliderRow label="Audio Influence" hint="How much of the looped sample survives in the new song. Low only borrows its groove and structure, high keeps it close to the original sound" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={60} />}
@@ -255,8 +259,11 @@ export function MoreOptionsCard() {
     </>
   );
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
-  const max = !yue2 && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
-  const streaming = (yue2 || flash) && <ChoiceRow label="Streaming" hint="Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done" value={s.yue2Stream ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Stream: v === "on" })} />;
+  const max = !yue2 && !flash && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
+  const streamHint = flash
+    ? "Start listening while the rest is still being made, the first 20 seconds play once Flash has written about 30 seconds of music. New audio follows every 20 seconds of song and the finished song takes over when it is done. Off renders the whole song in one pass at the end"
+    : "Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done";
+  const streaming = (yue2 || flash) && <ChoiceRow label="Streaming" hint={streamHint} value={s.yue2Stream ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Stream: v === "on" })} />;
   const writerName = settings ? yue2WriterLabels[settings.yue2.writerProvider] : "";
   const writer = writerOn && <ChoiceRow label="Score Writer" hint={`${writerName} writes the score before YuE2 sings it. It reads your style and lyrics, and for covers, mashups and continuations it also reads the transcribed score of the source songs and reworks it. Off lets YuE2 plan the score itself. A score you edited by hand is kept as it is`} value={s.yue2Writer ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Writer: v === "on" })} />;
 
@@ -315,6 +322,8 @@ export function MoreOptionsCard() {
             {streaming}
             {writer}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
+            {flash && !s.audio && !s.yue2Abc.trim() && <ChoiceRow label="Score" hint="Flash writes a lead sheet (melody and chords in ABC) before the music, which is the recipe it scored best with. Off goes straight from the plan to the music, a little faster and looser. Covers always follow the source's score" value={flashScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashScore: v === "on" })} />}
+            {flash && <ChoiceRow label="Sampler" hint={`How the diffusion model turns Flash's music into audio. ${flashSamplerInfo[flashSampler].hint}`} value={flashSampler} options={flashSamplerOptions} onChange={(v) => s.set({ flashSampler: v })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />

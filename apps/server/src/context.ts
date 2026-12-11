@@ -77,7 +77,7 @@ export function createContext(): AppContext {
   const ring = new LogRing();
   const engine = new EngineSupervisor(events, ring, settings, progress);
   const yue2 = new Yue2Supervisor(events, ring, settings);
-  const flash = new FlashSupervisor(events, ring);
+  const flash = new FlashSupervisor(events, ring, settings);
   engine.offload = new Offload(settings, engine, () => pipeline.emitQueueNow());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);

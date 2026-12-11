@@ -1,4 +1,4 @@
-import { maxClips, tierInfo, type CreateRequest, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { flashSamplerInfo, maxClips, tierInfo, type CreateRequest, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type Plan } from "../plan";
 
 export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier): Plan {
@@ -13,13 +13,17 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const supplied = req.yue2.abc.trim();
-  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream };
+  const own = cover && source && !supplied ? ownScore(source) : "";
+  const sampler = req.flash.sampler ?? settings.flash.sampler;
+  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler, steps: flashSamplerInfo[sampler].steps, abc: cover || (req.flash.score ?? settings.flash.score) };
   if (req.duration > 0) flash.duration = req.duration;
   else if (cover && source) flash.duration = Math.min(600, Math.round(source.duration));
   if (req.bpm > 0) flash.bpm = req.bpm;
   if (req.keyscale) flash.keyscale = req.keyscale;
   if (req.timesignature) flash.timesignature = req.timesignature;
-  if (supplied && cover) flash.score = supplied;
+  if (supplied) flash.score = supplied;
+  else if (own) flash.score = own;
+  if (flash.score) flash.abc = true;
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
@@ -48,6 +52,16 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: cover ? { score_origin: supplied ? "supplied" : "transcribed", ...(req.yue2.evenBars && !supplied ? { even_bars: true } : {}) } : {},
+    extras: cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(req.yue2.evenBars && !supplied && !own ? { even_bars: true } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
+}
+
+function ownScore(source: Song) {
+  if (source.modelTier !== "flash") return "";
+  try {
+    const saved = JSON.parse(source.requestJson || "{}") as { abc?: unknown };
+    return typeof saved.abc === "string" && /^K:/m.test(saved.abc) ? saved.abc.trim() : "";
+  } catch {
+    return "";
+  }
 }
