@@ -133,8 +133,14 @@ export const Yue2PlanBody = z.object({
   instrumental: z.boolean().default(false),
   cot: z.enum(["full", "melody"]).default("full"),
   seed: z.number().int().optional(),
+  engine: z.enum(["yue2", "flash"]).default("yue2"),
+  duration: z.number().int().min(0).max(600).default(0),
+  bpm: z.number().int().min(0).max(300).default(0),
+  keyscale: z.string().max(32).default(""),
+  timesignature: z.string().max(8).default(""),
 });
 export type Yue2PlanBody = z.infer<typeof Yue2PlanBody>;
+export type Yue2PlanInput = z.input<typeof Yue2PlanBody>;
 
 export const Yue2TranscribeBody = z.object({ mode: Yue2ScoreMode.default("melody"), force: z.boolean().default(false) });
 export type Yue2TranscribeBody = z.infer<typeof Yue2TranscribeBody>;

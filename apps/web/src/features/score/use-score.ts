@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReviseBodyInput, ReviseSession, ScoreRevision, Yue2PlanBody, Yue2ScoreMode, Yue2SongScore, Yue2SourceScore, Yue2Task } from "@runo/shared";
+import type { ReviseBodyInput, ReviseSession, ScoreRevision, Yue2PlanInput, Yue2ScoreMode, Yue2SongScore, Yue2SourceScore, Yue2Task } from "@runo/shared";
 import { api } from "@/lib/api";
 
 export const scoreKeys = {
@@ -22,7 +22,7 @@ export function useScoreTask(id: string | null) {
 }
 
 export function usePlanScore() {
-  return useMutation({ mutationFn: (body: Yue2PlanBody) => api.post<Yue2Task>("/yue2/plan", body) });
+  return useMutation({ mutationFn: (body: Yue2PlanInput) => api.post<Yue2Task>("/yue2/plan", body) });
 }
 
 export function useCancelTask() {

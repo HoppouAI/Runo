@@ -59,6 +59,7 @@ export const FlashRequestInput = z.object({
   sampler: z.enum(["ab3", "midpoint", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),
   master: z.boolean().optional(),
+  music: z.boolean().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;

@@ -37,8 +37,10 @@ export function yue2Routes(ctx: AppContext) {
 
   app.post("/plan", async (c) => {
     checkMaintenance(ctx);
-    needsEngine();
     const body = await parseBody(c, Yue2PlanBody);
+    if (body.engine === "flash") {
+      if (ctx.flash.status().state === "missing") badRequest("ACE Music Flash is not installed on this server");
+    } else needsEngine();
     return c.json(ctx.scoreTasks.plan(body));
   });
 

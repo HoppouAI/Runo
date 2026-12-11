@@ -6,6 +6,7 @@ import type { Pipeline, PipelineDeps } from "../pipeline";
 import type { Yue2Progress } from "./client";
 import { transcribeSong } from "./abc";
 import { claimYue2, transcribeDetail } from "./run";
+import { claimFlash } from "../flash/run";
 
 type Entry = { task: Yue2Task; owner: string; abort: AbortController; finishedAt: number };
 type Work = (deps: PipelineDeps, signal: AbortSignal, detail: (text: string) => void) => Promise<string>;
@@ -40,6 +41,29 @@ export class ScoreTasks {
 
   plan(body: Yue2PlanBody) {
     const lyrics = body.instrumental || !body.lyrics.trim() ? "[Instrumental]" : body.lyrics;
+    if (body.engine === "flash") {
+      return this.start({ kind: "plan", songId: null, mode: null }, async (deps, signal, detail) => {
+        await claimFlash(deps);
+        const client = deps.flash.client;
+        const id = await client.submit({
+          caption: body.style,
+          lyrics,
+          abc: true,
+          music: false,
+          stream: false,
+          seed: body.seed ?? randomInt(1, 2 ** 31 - 1),
+          ...(body.duration > 0 ? { duration: body.duration } : {}),
+          ...(body.bpm > 0 ? { bpm: body.bpm } : {}),
+          ...(body.keyscale ? { keyscale: body.keyscale } : {}),
+          ...(body.timesignature ? { timesignature: body.timesignature } : {}),
+        });
+        const { status, error } = await client.wait(id, { signal, onProgress: (job) => detail(flashPlanDetail(job.progress)) });
+        if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not write the score, check its log");
+        const result = await client.result(id);
+        if (!result.result.abc.trim()) throw new Error("Flash finished without writing a score, try again");
+        return result.result.abc.trim();
+      });
+    }
     return this.start({ kind: "plan", songId: null, mode: null }, async (deps, signal, detail) => {
       await claimYue2(deps);
       const client = deps.yue2.client;
@@ -94,6 +118,11 @@ export class ScoreTasks {
     const cutoff = Date.now() - keepMs;
     for (const [id, entry] of this.tasks) if (entry.finishedAt && entry.finishedAt < cutoff) this.tasks.delete(id);
   }
+}
+
+function flashPlanDetail(p: { stage: string; done: number; rate: number }) {
+  if (p.stage === "abc") return `Writing the score, ${p.done} tokens${p.rate > 0 ? `, ${Math.round(p.rate)} tok/s` : ""}`;
+  return p.stage === "plan" ? "Planning the song" : "Loading Flash";
 }
 
 function planDetail(p: Yue2Progress) {

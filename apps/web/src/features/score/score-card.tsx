@@ -27,16 +27,21 @@ export function ScoreCard() {
     if (task.state === "done" && task.abc) {
       set({ yue2Abc: task.abc });
       setView("sheet");
-      toast.success("Score written, edit it or hit Create to sing it");
-    } else if (task.state === "failed") toast.error(task.error || "YuE2 could not write the score");
+      toast.success(`Score written, edit it or hit Create to ${flash ? "play" : "sing"} it`);
+    } else if (task.state === "failed") toast.error(task.error || "The score could not be written");
   });
   const busy = runner.running || plan.isPending;
   const planning = cot ?? settings.data?.yue2.cot ?? "full";
 
+  const who = flash ? "Flash" : "YuE2";
   const write = () => {
-    if (!styles.trim()) return toast.error("Add a style description first, YuE2 writes the score for it");
-    if (!instrumental && !lyrics.trim()) return toast.error("Write or paste lyrics first, YuE2 shapes the melody around them");
-    plan.mutate({ style: styles, lyrics, instrumental, cot: planning === "melody" ? "melody" : "full" }, { onSuccess: runner.follow, onError: (err) => toast.error(err.message) });
+    if (!styles.trim()) return toast.error(`Add a style description first, ${who} writes the score for it`);
+    if (!instrumental && !lyrics.trim()) return toast.error(`Write or paste lyrics first, ${who} shapes the melody around them`);
+    const song = useCreateStore.getState();
+    const body = flash
+      ? { style: styles, lyrics, instrumental, engine: "flash" as const, duration: song.duration, bpm: song.bpm, keyscale: song.keyscale, timesignature: song.timesignature }
+      : { style: styles, lyrics, instrumental, cot: planning === "melody" ? ("melody" as const) : ("full" as const) };
+    plan.mutate(body, { onSuccess: runner.follow, onError: (err) => toast.error(err.message) });
   };
 
   const upload = async (picked: File | undefined) => {
@@ -51,12 +56,10 @@ export function ScoreCard() {
 
   const actions = (
     <>
-      {!flash && (
-        <Button variant="standard" size="sm" onClick={write} disabled={busy}>
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <PenLine size={14} strokeWidth={1.75} />}
-          {abc ? "Write again" : "Write score"}
-        </Button>
-      )}
+      <Button variant="standard" size="sm" onClick={write} disabled={busy}>
+        {busy ? <Loader2 size={14} className="animate-spin" /> : <PenLine size={14} strokeWidth={1.75} />}
+        {abc ? "Write again" : "Write score"}
+      </Button>
       <Button variant="tertiary" size="icon-sm" aria-label="Open an ABC file" onClick={() => file.current?.click()} disabled={busy}>
         <Upload size={16} strokeWidth={1.75} />
       </Button>
@@ -94,7 +97,7 @@ export function ScoreCard() {
           </>
         ) : (
           <>
-            <p className="text-xs text-foreground-tertiary">{flash ? "Flash writes its own lead sheet before the music. Paste or open an ABC score here to have it play yours instead." : "YuE2 writes a lead sheet before it sings. Write it now to read and change the melody and chords first, or paste or open an ABC score of your own."}</p>
+            <p className="text-xs text-foreground-tertiary">{flash ? "Flash writes a lead sheet before the music. Write it now to read and change the melody and chords first, it follows your Duration, BPM and Key. Or paste or open an ABC score of your own." : "YuE2 writes a lead sheet before it sings. Write it now to read and change the melody and chords first, or paste or open an ABC score of your own."}</p>
             <textarea
               value=""
               onChange={(e) => {
