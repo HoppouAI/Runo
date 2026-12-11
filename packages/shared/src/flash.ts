@@ -14,11 +14,12 @@ export const flashFiles = {
   drafter: "drafter",
 } as const;
 
-export const flashSamplers = ["ab3", "euler16", "euler50"] as const;
+export const flashSamplers = ["ab3", "midpoint", "euler16", "euler50"] as const;
 export const FlashSampler = z.enum(flashSamplers);
 export type FlashSampler = z.infer<typeof FlashSampler>;
 export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: number; hint: string }> = {
   ab3: { label: "AB3, 15 steps", steps: 15, hint: "The recipe Flash was evaluated with, 16 model passes" },
+  midpoint: { label: "Midpoint, 15 steps", steps: 15, hint: "A second model pass in the middle of every step, like the YuE2 midpoint solver. 30 passes, the render takes about twice as long" },
   euler16: { label: "Euler, 16 steps", steps: 16, hint: "Plain Euler at the same cost, a little softer" },
   euler50: { label: "Euler, 50 steps", steps: 50, hint: "About three times the render time for small gains" },
 };
@@ -55,7 +56,7 @@ export const FlashRequestInput = z.object({
   abc: z.boolean().optional(),
   score: z.string().optional(),
   steps: z.number().int().optional(),
-  sampler: z.enum(["ab3", "euler", "euler16", "euler50"]).optional(),
+  sampler: z.enum(["ab3", "midpoint", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),
   master: z.boolean().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
