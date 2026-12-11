@@ -27,6 +27,7 @@ import {
 import { config, paths } from "../config";
 import { fileBytes } from "./availability";
 import { yue2InstalledQualities, yue2Ready } from "./yue2-manifest";
+import { flashReady } from "./flash-manifest";
 
 const onWindows = process.platform === "win32";
 const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
@@ -143,7 +144,7 @@ export function modelInstalled(name: string) {
 
 export function installedTiers(): ModelTier[] {
   const ace = aceTiers.filter((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
-  return yue2Ready() ? [...ace, "yue2"] : ace;
+  return [...ace, ...(yue2Ready() ? (["yue2"] as const) : []), ...(flashReady() ? (["flash"] as const) : [])];
 }
 
 export function installedLmSizes(): LmSize[] {

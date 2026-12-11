@@ -100,7 +100,7 @@ export function mediaRoutes(ctx: AppContext) {
   app.get("/stream/:id/:chunk", (c) => {
     const id = c.req.param("id");
     const index = Number(c.req.param("chunk").replace(/\.flac$/, ""));
-    const chunk = ctx.songs.get(id) && Number.isInteger(index) ? ctx.yue2.streams.chunk(id, index) : null;
+    const chunk = ctx.songs.get(id) && Number.isInteger(index) ? (ctx.yue2.streams.chunk(id, index) ?? ctx.flash.streams.chunk(id, index)) : null;
     if (!chunk) return notFound("stream");
     return new Response(new Uint8Array(chunk), {
       status: 200,

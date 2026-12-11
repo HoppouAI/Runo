@@ -8,7 +8,7 @@ export function jobRoutes(ctx: AppContext) {
 
   app.get("/", (c) => {
     const user = currentUser() ?? ctx.auth.localUser();
-    return c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20), progress: ctx.events.progressListFor(user, ctx.progress.snapshot()), queue: ctx.events.queueFor(user, ctx.pipeline.snapshot()), streams: ctx.yue2.streams.listFor(user.id) });
+    return c.json({ active: ctx.jobs.active(), recent: ctx.jobs.recent(20), progress: ctx.events.progressListFor(user, ctx.progress.snapshot()), queue: ctx.events.queueFor(user, ctx.pipeline.snapshot()), streams: [...ctx.yue2.streams.listFor(user.id), ...ctx.flash.streams.listFor(user.id)] });
   });
 
   app.get("/:id", (c) => {

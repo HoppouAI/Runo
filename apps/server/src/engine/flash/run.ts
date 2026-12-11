@@ -1,0 +1,167 @@
+import { randomInt } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import { clipSeed, evenBars, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
+import { currentUserId } from "../../auth/scope";
+import { songMasterPath, writeSongFiles } from "../../audio/files";
+import type { PipelineDeps, QueuedJob } from "../pipeline";
+import { transcribeSong } from "../yue2/abc";
+import { claimYue2, transcribeDetail, yue2Parallel } from "../yue2/run";
+import { abcMetadata } from "../yue2/mapping";
+import { titleFrom } from "../plan";
+import type { FlashTracks } from "./client";
+
+type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
+
+const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus) {
+  const { plan, songIds } = item;
+  const request = plan.flash;
+  if (!request) throw new Error("This job has no Flash request");
+  const jobId = item.job.id;
+  const source = item.request.audio?.source.songId ? deps.songs.get(item.request.audio.source.songId) : null;
+  const cover = plan.kind === "cover" && !!source;
+  const steps: ProgressPhase[] = cover ? ["analyze", "compose", "render", "save"] : ["compose", "render", "save"];
+  deps.progress.begin(item.job, steps, songIds.length, deps.flash.isReady() ? "" : "Starting ACE Music Flash");
+  if (plan.needsLyrics) await writeLyrics(deps, item, setSongStatus);
+  if (cover && source && !request.score) {
+    for (const songId of songIds) setSongStatus(songId, "planning");
+    deps.progress.phase(jobId, "analyze", "Transcribing the melody");
+    await claimYue2(deps);
+    const transcription = await transcribeSong(deps.yue2.client, source.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
+    request.score = plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
+    if (!yue2Parallel(deps)) await deps.yue2.stop();
+  } else if (cover) deps.progress.phase(jobId, "analyze", "Using your edited score");
+  await claimFlash(deps);
+  const client = deps.flash.client;
+  const bitrate = deps.settings.get().mp3Bitrate;
+  const fixed = typeof request.seed === "number" ? request.seed : null;
+  const saves: Promise<void>[] = [];
+  for (const [i, songId] of songIds.entries()) {
+    const seed = fixed !== null ? clipSeed(fixed, i) : randomInt(1, 2 ** 31 - 1);
+    const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
+    setSongStatus(songId, "generating");
+    deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
+    const id = await client.submit({ ...request, seed });
+    const feed = request.stream ? streamFeed(deps, songId, id) : null;
+    const { status, error } = await client.wait(id, {
+      signal,
+      onProgress: (job) => {
+        applyStage(deps, jobId, job, prefix);
+        feed?.pull(job.stream?.chunks ?? 0);
+      },
+    });
+    await feed?.close(status === "done");
+    if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
+    const tracks = await client.result(id);
+    setSongStatus(songId, "finishing");
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus));
+  }
+  deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
+  await Promise.all(saves);
+}
+
+export async function claimFlash(deps: PipelineDeps) {
+  if (!yue2Parallel(deps)) {
+    if (deps.settings.get().modelMemory !== "unload" && deps.engine.isRunning() && !deps.engine.isBusy()) await deps.engine.stop();
+    if (deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
+  }
+  if (!deps.flash.isReady()) {
+    await deps.flash.start();
+    if (!deps.flash.isReady()) throw new Error(deps.flash.status().message || "ACE Music Flash is not running");
+  }
+}
+
+function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefix: string) {
+  const p = job.progress;
+  const rate = p.rate > 0 ? `${Math.round(p.rate)} tok/s` : "";
+  const ready = job.stream && job.stream.seconds > 0 ? `, ${formatClock(job.stream.seconds)} ready to play` : "";
+  if (p.stage === "plan" || p.stage === "") deps.progress.stepTo(jobId, "compose", `${prefix}Planning the song${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Planning", rate, approx: true });
+  else if (p.stage === "abc") deps.progress.stepTo(jobId, "compose", `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Writing the score", rate, approx: true });
+  else if (p.stage === "music") deps.progress.stepTo(jobId, "render", `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, p.done, p.total, { activity: "Composing", rate, approx: true });
+  else deps.progress.stepTo(jobId, "render", `${prefix}Rendering the audio${ready}`, 0, 0, { activity: "Rendering", rate: "", approx: true });
+}
+
+function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
+  const { streams, client } = deps.flash;
+  streams.start(songId, currentUserId());
+  let fetched = 0;
+  let seconds = 0;
+  let chain = Promise.resolve();
+  const pull = (chunks: number) => {
+    chain = chain
+      .then(async () => {
+        while (fetched < chunks) {
+          const wav = await client.chunk(engineJob, fetched);
+          const flac = await toFlac(wav);
+          fetched += 1;
+          seconds += wavDuration(wav);
+          const stream = streams.add(songId, flac, Math.round(seconds * 100) / 100);
+          if (stream) deps.events.emit({ type: "songStream", stream });
+        }
+      })
+      .catch(() => undefined);
+  };
+  return {
+    pull,
+    async close(done: boolean) {
+      if (!done) {
+        await chain;
+        streams.drop(songId);
+        return;
+      }
+      const job = await client.status(engineJob).catch(() => null);
+      pull(job?.stream?.chunks ?? 0);
+      await chain;
+      const stream = streams.finish(songId);
+      if (stream) deps.events.emit({ type: "songStream", stream });
+    },
+  };
+}
+
+async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus) {
+  try {
+    const r = tracks.result;
+    const abc = r.abc || request.score || "";
+    const meta = abc ? abcMetadata(abc) : { bpm: 0, keyscale: "", timesignature: "" };
+    const bpm = Number(r.metadata.bpm) || meta.bpm;
+    const mp3 = await toMp3(tracks.audio, bitrate);
+    await writeSongFiles(songId, mp3, null);
+    await writeFlac(tracks.audio, songMasterPath(songId));
+    const duration = r.audio_seconds || wavDuration(tracks.audio);
+    const song = deps.songs.update(songId, {
+      status: "done",
+      error: "",
+      duration: Math.round(duration * 100) / 100,
+      bpm: Math.round(bpm) || 0,
+      keyscale: r.metadata.keyscale || meta.keyscale,
+      timesignature: r.metadata.timesignature || meta.timesignature,
+      seed: r.seed,
+      hasLatent: false,
+      requestJson: JSON.stringify({ ...request, abc, plan: r.plan, flash_caption: r.caption, language: r.language }),
+    });
+    if (song) deps.events.emit({ type: "song", song });
+    if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);
+  } catch (err) {
+    setSongStatus(songId, "failed", err instanceof Error ? err.message : "Could not save the song");
+  }
+}
+
+async function writeLyrics(deps: PipelineDeps, item: QueuedJob, setSongStatus: SetStatus) {
+  const jobId = item.job.id;
+  const request = item.plan.flash;
+  if (!request) return;
+  for (const songId of item.songIds) setSongStatus(songId, "planning");
+  deps.progress.phase(jobId, "compose", "Writing the lyrics");
+  const settings = deps.settings.get();
+  const result = await deps.assist.lyrics({ prompt: item.plan.caption, styles: request.caption, language: settings.vocalLanguage, current: "", target: "ace" });
+  request.lyrics = result.lyrics;
+  if (!request.caption.trim() && result.styles) request.caption = result.styles;
+  const title = item.plan.title || result.title || titleFrom(result.lyrics, request.caption, "");
+  for (const [i, songId] of item.songIds.entries()) {
+    const current = deps.songs.get(songId);
+    const song = deps.songs.update(songId, { lyrics: result.lyrics, caption: request.caption || current?.caption || "", title: title || current?.title || `Untitled ${i + 1}` });
+    if (song) deps.events.emit({ type: "song", song });
+  }
+}

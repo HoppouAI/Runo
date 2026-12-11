@@ -7,6 +7,8 @@ import type { SettingsRepo } from "../db/repos/settings";
 import type { Assist } from "../assist/assist";
 import type { EngineSupervisor } from "./supervisor";
 import type { Yue2Supervisor } from "./yue2/supervisor";
+import type { FlashSupervisor } from "./flash/supervisor";
+import { runFlash } from "./flash/run";
 import { EngineError, type AudioParts } from "./client";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
@@ -38,6 +40,7 @@ export type QueuedJob = {
 export type PipelineDeps = {
   engine: EngineSupervisor;
   yue2: Yue2Supervisor;
+  flash: FlashSupervisor;
   events: EventBus;
   songs: SongsRepo;
   jobs: JobsRepo;
@@ -242,6 +245,7 @@ export class Pipeline {
   private async ensureEngine() {
     if (this.engine.isReady()) return;
     if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
+    if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
     await this.engine.start();
     if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
   }
@@ -251,13 +255,15 @@ export class Pipeline {
     this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
     this.emitQueue();
     await this.deps.release();
-    const owner = item.plan.engine === "yue2" ? this.deps.yue2 : this.engine;
+    const owner = item.plan.engine === "yue2" ? this.deps.yue2 : item.plan.engine === "flash" ? this.deps.flash : this.engine;
     owner.setBusy(true);
     let tail: Promise<void> | undefined;
     try {
-      if (item.plan.engine === "yue2") {
+      if (item.plan.engine === "yue2" || item.plan.engine === "flash") {
         this.stage(item, "synth");
-        await runYue2(this.deps, item, abort.signal, (songId, status, error) => this.setSongStatus(songId, status, error));
+        const setStatus = (songId: string, status: Song["status"], error?: string) => this.setSongStatus(songId, status, error);
+        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus);
+        else await runYue2(this.deps, item, abort.signal, setStatus);
         const job = this.jobs.setStage(item.job.id, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
@@ -283,6 +289,7 @@ export class Pipeline {
     const jobId = item.job.id;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine", true);
     if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
+    if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
     if (!this.engine.isReady()) {
       await this.engine.start();
       if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");

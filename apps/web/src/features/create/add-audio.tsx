@@ -12,13 +12,13 @@ import { useAskAnalysis } from "@/features/uploads/upload-choice";
 import { YoutubePopover } from "@/features/uploads/youtube-popover";
 import { VoicePickerDialog } from "@/features/voices/voice-slot";
 import { guardedAttach } from "@/features/create/overwrite-guard";
-import { useModelEngine } from "@/features/setup/use-setup";
+import { useScoreEngine } from "@/features/setup/use-setup";
 
 const segment = "flex h-full w-full items-center justify-center gap-1 bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick disabled:text-foreground-inactive disabled:hover:bg-background-fog-thin";
 
 export function AddAudioRow() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
-  const yue2 = useModelEngine() === "yue2";
+  const yue2 = useScoreEngine();
   const upload = useUploadAudio();
   const fileInput = useRef<HTMLInputElement>(null);
   const [browse, setBrowse] = useState(false);

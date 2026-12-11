@@ -1,4 +1,4 @@
-import { modelTiers, tierInfo, type ModelTier } from "@runo/shared";
+import { flashAttribution, modelTiers, tierInfo, type ModelTier } from "@runo/shared";
 import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide-ui";
 
 const useFor: Record<ModelTier, string> = {
@@ -14,6 +14,7 @@ const useFor: Record<ModelTier, string> = {
   "xl-studio": "Same jobs as Studio with the 4B sound. The slowest model here.",
   "turbo-studio": "Add Stem, Add Instrumental and covers in 8 steps with cleaner instrumentals. It cannot pull stems out of a song, use XL Studio or the UVR models for that. Not a download, it only shows up if the merged file is in your models folder.",
   yue2: "A different model family. Lead sheet first, then the performance. Parodies and melody faithful covers, expressive singing.",
+  flash: "Its own engine. Plans the song, writes a score, then the music, and the songs start playing while they are still being made. Covers follow the source melody.",
 };
 
 export function ModelsSection() {
@@ -85,6 +86,24 @@ export function ModelsSection() {
             <>Q8_0 is the file for 12 GB cards. BF16 is twice the size and evicts the transcriber while composing, which costs a reload on every cover.</>,
           ]}
         />
+      </GuideSection>
+
+      <GuideSection title="ACE Music Flash" body="The open ACE Music v1 Flash model, running in its own engine next to ACE-Step and YuE2. A language model writes a plan (tempo, key, length), a score in ABC notation, then the music, and a diffusion model turns that into audio.">
+        <Terms
+          rows={[
+            { term: "What it needs", body: "Style and lyrics, like YuE2. Leave Duration at 0 and the model picks the length itself, anywhere from 30 seconds to 10 minutes. BPM, key and time signature are written into its plan when you set them." },
+            { term: "Covers", body: "A cover transcribes the source melody with the YuE2 transcriber (it needs the SheetSage2 file in the yue2 models folder), then Flash plays that score in your new style. An edited score in the Score card is used as it is." },
+            { term: "Streaming", body: "The Streaming row under More Options works here too, the first seconds play while the rest is still being composed." },
+            { term: "Files", body: "The engine (flash-server) goes in the flash folder inside bin, the converted lm, dit and decoder GGUF files in the flash folder inside models, plus drafter.gguf for faster planning." },
+          ]}
+        />
+        <P>
+          Based on ACE Music v1 Flash by{" "}
+          <a href={flashAttribution.url} target="_blank" rel="noreferrer">
+            {flashAttribution.label}
+          </a>
+          .
+        </P>
       </GuideSection>
 
       <GuideSection title="Composer sizes" body="Under Settings, Models, Composer. Bigger knows more music and keeps longer songs coherent, at the cost of memory and a few seconds per song.">

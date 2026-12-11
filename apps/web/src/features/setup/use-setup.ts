@@ -37,6 +37,11 @@ export function useModelEngine() {
   return tierInfo[settings.data?.modelTier ?? "fast"].engine;
 }
 
+export function useScoreEngine() {
+  const engine = useModelEngine();
+  return engine === "yue2" || engine === "flash";
+}
+
 export function useUpdateSettings() {
   const client = useQueryClient();
   return useMutation({

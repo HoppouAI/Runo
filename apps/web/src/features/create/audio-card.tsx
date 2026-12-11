@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { useModelEngine } from "@/features/setup/use-setup";
+import { useScoreEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
 import { mashupSong, useCreateStore } from "./create-store";
@@ -171,7 +171,7 @@ function ReplaceZone({ mode }: { mode: AudioMode }) {
 export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
-  const yue2 = useModelEngine() === "yue2";
+  const yue2 = useScoreEngine();
   const features = useEngineStatus().data?.features;
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;

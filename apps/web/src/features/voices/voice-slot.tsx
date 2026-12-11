@@ -3,7 +3,7 @@ import { Mic2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { useCreateStore } from "@/features/create/create-store";
-import { useModelEngine } from "@/features/setup/use-setup";
+import { useScoreEngine } from "@/features/setup/use-setup";
 import { useVoice } from "./use-voices";
 import { VoiceArt } from "./voice-art";
 import { VoiceBrowser } from "./voice-browser";
@@ -35,7 +35,7 @@ export function VoiceSlot() {
   const reference = useCreateStore((s) => s.reference);
   const hasAudio = useCreateStore((s) => !!s.audio);
   const set = useCreateStore((s) => s.set);
-  const yue2 = useModelEngine() === "yue2";
+  const yue2 = useScoreEngine();
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
   const picked = !!voiceId || !!reference;

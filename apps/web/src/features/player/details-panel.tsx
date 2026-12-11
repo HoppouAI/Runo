@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import type { Song } from "@runo/shared";
+import { flashAttribution, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { toast } from "@/components/ui/toaster";
@@ -115,6 +115,15 @@ export function Details({ song }: { song: Song }) {
         <SyncedLyrics song={song} className="pr-6 text-sm leading-normal wrap-anywhere" />
         {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
       </div>
+      {song.modelTier === "flash" && (
+        <div className="text-center text-xs text-foreground-tertiary">
+          Made with{" "}
+          <a href={flashAttribution.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground-secondary">
+            {flashAttribution.label}
+          </a>{" "}
+          v1 Flash
+        </div>
+      )}
       <div className="text-center text-xs text-foreground-tertiary">{formatRelative(song.createdAt)}</div>
     </div>
   );

@@ -18,7 +18,7 @@ export function hasSongWav(id: string) {
   return existsSync(songWavPath(id));
 }
 
-const reencoded = (song: Song) => song.kind === "upload" || song.kind === "edit" || song.modelTier === "yue2" || song.modelName === "BS-RoFormer";
+const reencoded = (song: Song) => song.kind === "upload" || song.kind === "edit" || song.modelTier === "yue2" || song.modelTier === "flash" || song.modelName === "BS-RoFormer";
 
 export function decodeSongWav(engine: EngineSupervisor, song: Song): Promise<string> {
   const target = songWavPath(song.id);

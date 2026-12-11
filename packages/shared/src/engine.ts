@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const modelTiers = ["fast", "quality", "xl-fast", "hoppouai-fast", "xl-blend", "hoppouai", "hoppouai-v2", "xl-quality", "studio", "xl-studio", "turbo-studio", "yue2"] as const;
+export const modelTiers = ["fast", "quality", "xl-fast", "hoppouai-fast", "xl-blend", "hoppouai", "hoppouai-v2", "xl-quality", "studio", "xl-studio", "turbo-studio", "yue2", "flash"] as const;
 export const ModelTier = z.enum(modelTiers);
 export type ModelTier = z.infer<typeof ModelTier>;
 
-export const modelEngines = ["ace", "yue2"] as const;
+export const modelEngines = ["ace", "yue2", "flash"] as const;
 export const ModelEngine = z.enum(modelEngines);
 export type ModelEngine = z.infer<typeof ModelEngine>;
 
@@ -183,6 +183,18 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     stems: false,
     sizeGb: 3.8,
   },
+  flash: {
+    tier: "flash",
+    label: "ACE Music Flash",
+    blurb: "Plans the song, writes a score, then the music, covers follow the source melody",
+    dit: "flash",
+    engine: "flash",
+    family: "none",
+    steps: 16,
+    turbo: false,
+    stems: false,
+    sizeGb: 12,
+  },
 };
 
 export const aceTiers = modelTiers.filter((tier) => tierInfo[tier].engine === "ace");
@@ -200,6 +212,7 @@ export const ditQualities: Record<ModelTier, ModelQuality[]> = {
   "xl-studio": [...modelQualities],
   "turbo-studio": ["Q8_0"],
   yue2: ["Q8_0", "BF16"],
+  flash: ["BF16"],
 };
 
 export const lmQualities: Record<LmSize, ModelQuality[]> = {

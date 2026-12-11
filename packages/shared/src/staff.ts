@@ -24,7 +24,7 @@ export type StaffJob = {
 
 export type StaffJobs = { active: StaffJob[]; recent: StaffJob[] };
 
-export type IncidentSource = "engine" | "yue2" | "server";
+export type IncidentSource = "engine" | "yue2" | "flash" | "server";
 
 export type Incident = {
   id: number;

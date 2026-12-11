@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { bakedLoraClash, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
+import { bakedLoraClash, flashAttribution, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -42,7 +42,8 @@ export function CreateForm() {
 
   const installed = engine.data?.installedTiers ?? [];
   const tier = settings.data?.modelTier ?? "fast";
-  const yue2 = tierInfo[tier].engine === "yue2";
+  const flash = tierInfo[tier].engine === "flash";
+  const yue2 = tierInfo[tier].engine === "yue2" || flash;
   const wsList = (workspaces.data ?? []).filter((w) => !w.archived);
   const workspaceOptions = wsList.map((w) => ({ value: w.id, label: w.name }));
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
@@ -52,7 +53,7 @@ export function CreateForm() {
   const mashupShort = audioMode === "mashup" && (s.audio?.mashup?.length ?? 0) < 2;
   const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (audioMode === "join" && !s.audio.joinSongId) || mashupShort);
   const canCreate = hasText && !audioBlocked;
-  const engineMissing = yue2 ? !installed.includes("yue2") : engine.data?.state === "missing";
+  const engineMissing = yue2 ? !installed.includes(tier) : engine.data?.state === "missing";
   const dirty = isDirty(s);
 
   const submit = () => {
@@ -169,6 +170,15 @@ export function CreateForm() {
             {engineMissing ? "Finish setup" : create.isPending ? "Sending..." : mashupShort ? "Add another song" : audioBlocked ? "Preparing audio..." : "Create"}
           </Button>
         </div>
+        {flash && (
+          <p className="text-center text-xs text-foreground-tertiary">
+            Made with{" "}
+            <a href={flashAttribution.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground-secondary">
+              {flashAttribution.label}
+            </a>{" "}
+            v1 Flash
+          </p>
+        )}
       </div>
     </div>
   );

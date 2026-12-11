@@ -1,0 +1,40 @@
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { flashFiles, flashLmPrecisions, type FlashLmPrecision } from "@runo/shared";
+import { paths } from "../config";
+
+const onWindows = process.platform === "win32";
+
+export function flashBinary() {
+  return resolve(paths.flashEngine, onWindows ? "flash-server.exe" : "flash-server");
+}
+
+export function flashEngineInstalled() {
+  if (!existsSync(flashBinary())) return false;
+  if (onWindows) return true;
+  return readdirSync(paths.flashEngine).length > 0;
+}
+
+export function flashModelInstalled(name: string) {
+  const file = resolve(paths.flashModels, `${name}.gguf`);
+  return existsSync(file) && statSync(file).size > 0;
+}
+
+export function flashInstalledLm(): FlashLmPrecision[] {
+  return flashLmPrecisions.filter((p) => flashModelInstalled(flashFiles.lm[p]));
+}
+
+export function flashInstalled() {
+  return {
+    engine: flashEngineInstalled(),
+    lm: flashInstalledLm(),
+    dit: flashModelInstalled(flashFiles.dit),
+    decoder: flashModelInstalled(flashFiles.decoder),
+    drafter: flashModelInstalled(flashFiles.drafter) || flashModelInstalled(`${flashFiles.drafter}-Q8_0`),
+  };
+}
+
+export function flashReady() {
+  const installed = flashInstalled();
+  return installed.engine && installed.lm.length > 0 && installed.dit && installed.decoder;
+}
