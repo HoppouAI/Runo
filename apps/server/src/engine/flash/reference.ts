@@ -61,7 +61,8 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
       await rm(file, { force: true });
     }
   }
-  deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
+  const preparing = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing cover" });
+  preparing(split ? "Preparing the cover, taking the vocals out of the reference" : "Preparing the cover, cutting the reference");
   const latest = Math.max(0, source.duration - clipSeconds);
   const start = clipSeconds ? Math.min(Math.max(0, await clipStart(part, source, clipSeconds, abc, measures)), latest) : 0;
   const mix = await toWav48k(songMp3Path(source.id), clipSeconds ? `atrim=start=${start.toFixed(2)}:duration=${clipSeconds},asetpts=PTS-STARTPTS` : undefined);
@@ -72,6 +73,7 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
         console.warn(`flash reference keeps its vocals: ${err instanceof Error ? err.message : String(err)}`);
         return null;
       });
+  preparing("Preparing the cover, listening to the reference");
   await claimYue2(deps);
   const client = deps.yue2.client;
   const id = await client.submitTokenize(await toMp3(band ?? mix), model);
