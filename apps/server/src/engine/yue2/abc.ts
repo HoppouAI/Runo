@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Yue2Transcription, yue2Files, type Yue2ScoreMode } from "@runo/shared";
+import { Yue2Transcription, yue2Files, yue2SpellingVersion, type Yue2ScoreMode } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
 import type { Yue2Client, Yue2Progress } from "./client";
@@ -19,7 +19,8 @@ export async function readCachedAbc(songId: string, mode: Yue2ScoreMode): Promis
   const path = existsSync(file) ? file : mode === "melody" && existsSync(legacyPath(songId)) ? legacyPath(songId) : null;
   if (!path) return null;
   try {
-    return Yue2Transcription.parse(JSON.parse(await readFile(path, "utf8")));
+    const saved = Yue2Transcription.parse(JSON.parse(await readFile(path, "utf8")));
+    return saved.spelling >= yue2SpellingVersion ? saved : null;
   } catch {
     return null;
   }
@@ -60,7 +61,7 @@ export async function transcribeSong(client: Yue2Client, songId: string, opts: T
   const id = await client.submitTranscribe(audio, opts.mode === "melody");
   const { status, error } = await client.wait(id, { signal: opts.signal, onProgress: opts.onProgress });
   if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The melody could not be transcribed, check the YuE2 log");
-  const result = await client.resultTranscription(id);
+  const result = { ...(await client.resultTranscription(id)), spelling: yue2SpellingVersion };
   if (!result.abc.trim()) throw new TranscribeError(result.abc_error || "No melody was found in the source, so there is nothing for YuE2 to sing");
   await mkdir(paths.abcCache, { recursive: true });
   await writeFile(abcCachePath(songId, opts.mode), JSON.stringify(result));
