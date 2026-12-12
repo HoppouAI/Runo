@@ -199,6 +199,7 @@ export function EngineTab({ settings, update, pending }: TabProps) {
               <Select ariaLabel="Flash sampler" value={settings.flash.sampler} onChange={(sampler) => update({ flash: { ...settings.flash, sampler } })} options={flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label, description: flashSamplerInfo[v].hint }))} />
             </SettingsRow>
             <ToggleRow title="Write a score first" body="Flash writes a lead sheet before the music by default, the recipe it scored best with. Off goes straight to the music. More Options can change it per song." label="Flash writes a score first" checked={settings.flash.score} onChange={(score) => update({ flash: { ...settings.flash, score } })} />
+            <ToggleRow title="Audio Influence on covers" body="Flash covers hear the source recording next to its score, and the Audio Influence slider under More Options, Advanced sets how hard they lean on it. Off hides the slider for everyone and covers only follow the score, which also starts them a few seconds sooner." label="Flash covers hear the source" checked={settings.flash.audioInfluence} onChange={(audioInfluence) => update({ flash: { ...settings.flash, audioInfluence } })} />
           </SettingsCard>
         </SettingsSection>
       )}

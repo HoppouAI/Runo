@@ -37,6 +37,7 @@ export const FlashSettings = z.object({
   drafter: z.boolean().default(false),
   sampler: FlashSampler.default("ab3"),
   score: z.boolean().default(true),
+  audioInfluence: z.boolean().default(true),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
 

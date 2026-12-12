@@ -250,7 +250,7 @@ export const SettingsPatch = z.object({
       writerEffort: Yue2WriterEffort,
     })
     .partial(),
-  flash: z.object({ bits: FlashLmPrecision, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean() }).partial(),
+  flash: z.object({ bits: FlashLmPrecision, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean() }).partial(),
 }).partial();
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 
