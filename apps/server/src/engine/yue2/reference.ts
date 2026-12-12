@@ -39,9 +39,9 @@ function sections(abc: string, measures: BarTime[]): { head: string; list: Secti
   return { head, list };
 }
 
-export function chorusStart(abc: string, measures: BarTime[] = []): number | null {
+export function sectionStart(abc: string, measures: BarTime[] = [], kind: "chorus" | "verse" = "chorus"): number | null {
   const list = sections(abc, measures)?.list ?? [];
-  const pick = list.find((s) => /^chorus/i.test(s.label)) ?? list.find((s) => !/^intro/i.test(s.label));
+  const pick = list.find((s) => s.label.toLowerCase().startsWith(kind)) ?? list.find((s) => !/^intro/i.test(s.label));
   return pick ? pick.start : null;
 }
 

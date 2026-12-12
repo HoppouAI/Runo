@@ -1,15 +1,15 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { sepModels, type Song } from "@runo/shared";
+import { sepModels, type FlashReferencePart, type Song } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
-import { toMp3, toWav48k } from "../../audio/ffmpeg";
+import { loudestStart, measureLoudness, toMp3, toWav48k } from "../../audio/ffmpeg";
 import type { AceClient } from "../client";
 import type { PipelineDeps } from "../pipeline";
 import { missingSepModels } from "../separate";
 import { TranscribeError } from "../yue2/abc";
-import { chorusStart, type BarTime } from "../yue2/reference";
+import { sectionStart, type BarTime } from "../yue2/reference";
 import { claimYue2, yue2Parallel } from "../yue2/run";
 
 export type SoundReference = { tokens: number[]; vocalFree: boolean; start: number };
@@ -38,12 +38,21 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
   });
 }
 
+async function clipStart(part: FlashReferencePart, source: Song, seconds: number, abc: string, measures: BarTime[]) {
+  if (part === "start") return 0;
+  if (part === "end") return source.duration - seconds;
+  if (part === "middle") return (source.duration - seconds) / 2;
+  if (part === "loudest") return loudestStart((await measureLoudness(songMp3Path(source.id))).shortTerm, seconds);
+  return sectionStart(abc, measures, part) ?? source.duration * 0.25;
+}
+
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], model: string, signal: AbortSignal): Promise<SoundReference> {
   const flash = deps.settings.get().flash;
   const split = flash.referenceVocals === false;
   const clipSeconds = flash.referenceSeconds ?? 40;
+  const part = flash.referencePart ?? "chorus";
   const length = clipSeconds === 40 ? "" : clipSeconds ? `${clipSeconds}s.` : "full.";
-  const file = cachePath(source.id, `${length}${split ? "" : "mix."}${model}`);
+  const file = cachePath(source.id, `${length}${clipSeconds && part !== "chorus" ? `${part}.` : ""}${split ? "" : "mix."}${model}`);
   if (existsSync(file)) {
     try {
       const saved = JSON.parse(await readFile(file, "utf8")) as SoundReference;
@@ -54,7 +63,7 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   }
   deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
   const latest = Math.max(0, source.duration - clipSeconds);
-  const start = clipSeconds ? Math.min(Math.max(0, chorusStart(abc, measures) ?? source.duration * 0.25), latest) : 0;
+  const start = clipSeconds ? Math.min(Math.max(0, await clipStart(part, source, clipSeconds, abc, measures)), latest) : 0;
   const mix = await toWav48k(songMp3Path(source.id), clipSeconds ? `atrim=start=${start.toFixed(2)}:duration=${clipSeconds},asetpts=PTS-STARTPTS` : undefined);
   const band = !split
     ? null
