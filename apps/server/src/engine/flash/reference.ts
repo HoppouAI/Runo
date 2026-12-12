@@ -41,7 +41,8 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
 }
 
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], model: string, signal: AbortSignal): Promise<SoundReference> {
-  const file = cachePath(source.id, model);
+  const split = deps.settings.get().flash.referenceVocals === false;
+  const file = cachePath(source.id, split ? model : `mix.${model}`);
   if (existsSync(file)) {
     try {
       const saved = JSON.parse(await readFile(file, "utf8")) as SoundReference;
@@ -54,11 +55,13 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   const latest = Math.max(0, source.duration - clipSeconds);
   const start = Math.min(Math.max(0, chorusStart(abc, measures) ?? source.duration * 0.25), latest);
   const mix = await toWav48k(songMp3Path(source.id), `atrim=start=${start.toFixed(2)}:duration=${clipSeconds},asetpts=PTS-STARTPTS`);
-  const band = await withoutVocals(deps, mix, signal).catch((err: unknown) => {
-    if (signal.aborted) throw err;
-    console.warn(`flash reference keeps its vocals: ${err instanceof Error ? err.message : String(err)}`);
-    return null;
-  });
+  const band = !split
+    ? null
+    : await withoutVocals(deps, mix, signal).catch((err: unknown) => {
+        if (signal.aborted) throw err;
+        console.warn(`flash reference keeps its vocals: ${err instanceof Error ? err.message : String(err)}`);
+        return null;
+      });
   await claimYue2(deps);
   const client = deps.yue2.client;
   const id = await client.submitTokenize(await toMp3(band ?? mix), model);
@@ -67,7 +70,7 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   const { codes } = await client.resultJson<{ codes: number[] }>(id);
   if (!codes?.length) throw new TranscribeError("The source came back with no audio tokens");
   const reference = { tokens: codes, vocalFree: !!band, start };
-  if (band) {
+  if (band || !split) {
     await mkdir(paths.abcCache, { recursive: true });
     await writeFile(file, JSON.stringify(reference));
   }
