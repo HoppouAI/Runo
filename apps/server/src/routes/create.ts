@@ -47,7 +47,7 @@ function placeholder(plan: Plan, req: CreateRequest, source: Song | null, index:
     artSeed: id,
     createdAt: nowIso(),
     deletedAt: null,
-    requestJson: JSON.stringify({ ...(plan.yue2 ?? plan.base), ...plan.extras }),
+    requestJson: JSON.stringify({ ...(plan.flash ?? plan.yue2 ?? plan.base), ...plan.extras }),
     jobId,
   };
 }
