@@ -4,12 +4,13 @@ import { ArrowUp, ChevronRight, Eraser, Loader2, Redo2, Undo2 } from "lucide-rea
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
+import { lyricsEditIdeas, lyricsPresets, type LyricsPreset, type LyricsRequestInput } from "@runo/shared";
 import { useCreateStore } from "./create-store";
 import { lyricsIdeas, writtenPatch } from "./lyrics-writer";
+import { LyricsField } from "./lyrics-field";
 import { useWriteLyrics } from "./use-assist";
 
 const maxChars = 5000;
-const editIdeas = ["Add a chorus", "Write a hook", "Make the verse build toward something", "Add a bridge", "Tighten up the rhymes", "Make it more emotional", "Add an outro"];
 
 function useHistory(value: string, apply: (v: string) => void) {
   const past = useRef<string[]>([]);
@@ -57,7 +58,9 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
   const [prompt, setPrompt] = useState("");
   const editor = useRef<HTMLTextAreaElement>(null);
   const chips = useRef<HTMLDivElement>(null);
-  const ideas = lyrics.trim() ? editIdeas : lyricsIdeas;
+  const editing = !!lyrics.trim() && provider !== "engine";
+  const ideas = lyrics.trim() ? lyricsEditIdeas : lyricsIdeas;
+  const presets = editing ? lyricsPresets.filter((p) => !p.needsStyles || styles.trim()) : [];
 
   useEffect(() => {
     if (!open) return;
@@ -85,9 +88,18 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
 
   const run = (text = prompt) => {
     const trimmed = text.trim();
-    if (!trimmed || write.isPending) return;
+    if (trimmed) send({ prompt: trimmed, styles, current: lyrics });
+  };
+
+  const preset = (id: LyricsPreset) => {
+    const target = lyricsPresets.find((p) => p.id === id)?.target;
+    send({ preset: id, styles, current: lyrics, ...(target ? { target } : {}) });
+  };
+
+  const send = (body: LyricsRequestInput) => {
+    if (write.isPending) return;
     write.mutate(
-      { prompt: trimmed, styles, current: lyrics },
+      body,
       {
         onSuccess: (r) => {
           const { patch, instrumental } = writtenPatch(r);
@@ -130,7 +142,7 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
           </div>
 
           <div className="flex min-h-0 flex-1 justify-center overflow-y-auto px-6">
-            <textarea
+            <LyricsField
               ref={editor}
               value={lyrics}
               onChange={(e) => history.change(e.target.value.slice(0, maxChars))}
@@ -138,7 +150,8 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
               placeholder="Start writing lyrics, or leave this empty for instrumental"
               spellCheck={false}
               aria-label="Lyrics"
-              className="h-full w-full max-w-180 resize-none bg-transparent px-5 pt-4 pb-8 text-sm leading-[1.45] text-foreground-primary outline-none placeholder:text-foreground-tertiary"
+              wrapperClassName="h-full w-full max-w-180"
+              className="w-full resize-none bg-transparent px-5 pt-4 pb-8 text-sm leading-[1.45] text-foreground-primary outline-none placeholder:text-foreground-tertiary"
             />
           </div>
 
@@ -150,6 +163,18 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
               <div className="flex flex-col gap-2 rounded-[1.25rem] bg-background-secondary p-3">
                 <div className="flex items-center gap-2">
                   <div ref={chips} className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
+                    {presets.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        title={p.body}
+                        disabled={write.isPending}
+                        onClick={() => preset(p.id)}
+                        className="shrink-0 rounded-full border border-accent-brand/40 px-3 py-1.5 text-xs whitespace-nowrap text-accent-brand transition-colors hover:bg-accent-brand/10 disabled:opacity-40"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
                     {ideas.map((idea) => (
                       <button
                         key={idea}

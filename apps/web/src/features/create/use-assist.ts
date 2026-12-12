@@ -4,8 +4,8 @@ import { api } from "@/lib/api";
 import { useSettings } from "@/features/setup/use-setup";
 
 function useAssistTarget(): AssistTarget {
-  const tier = useSettings().data?.modelTier ?? "fast";
-  return tierInfo[tier].engine === "yue2" ? "yue2" : "ace";
+  const engine = tierInfo[useSettings().data?.modelTier ?? "fast"].engine;
+  return engine === "yue2" ? "yue2" : engine === "flash" ? "flash" : "ace";
 }
 
 export function useEnhanceStyles() {

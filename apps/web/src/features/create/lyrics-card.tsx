@@ -9,6 +9,7 @@ import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { InstrumentalToggle } from "./text-cards";
 import { LyricsWriter, writtenPatch } from "./lyrics-writer";
 import { LyricsFullscreen } from "./lyrics-fullscreen";
+import { LyricsField } from "./lyrics-field";
 
 export function LyricsCard() {
   const lyrics = useCreateStore((s) => s.lyrics);
@@ -68,7 +69,7 @@ export function LyricsCard() {
         </div>
       }
     >
-      <textarea
+      <LyricsField
         value={lyrics}
         onChange={(e) => edit(e.target.value.slice(0, 5000))}
         onFocus={() => setFocused(true)}
@@ -76,7 +77,8 @@ export function LyricsCard() {
         placeholder={instrumental ? "Instrumental, no lyrics will be sung" : "Write some lyrics or leave blank and the composer writes them"}
         disabled={instrumental}
         spellCheck={false}
-        className={cn(cardTextarea, "pt-1 pb-12 disabled:opacity-60")}
+        aria-label="Lyrics"
+        className={cn(cardTextarea, "pt-1 pb-12")}
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background-secondary/90" />
       <div className="absolute right-3 bottom-2 z-10">
