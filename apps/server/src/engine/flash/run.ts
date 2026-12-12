@@ -201,7 +201,7 @@ async function writeLyrics(deps: PipelineDeps, item: QueuedJob, setSongStatus: S
   for (const songId of item.songIds) setSongStatus(songId, "planning");
   deps.progress.phase(jobId, "compose", "Writing the lyrics");
   const settings = deps.settings.get();
-  const result = await deps.assist.lyrics({ prompt: item.plan.caption, styles: request.caption, language: settings.vocalLanguage, current: "", target: "ace" });
+  const result = await deps.assist.lyrics({ prompt: item.plan.caption, styles: request.caption, language: settings.vocalLanguage, current: "", target: "flash", preset: null });
   request.lyrics = result.lyrics;
   if (!request.caption.trim() && result.styles) request.caption = result.styles;
   const title = item.plan.title || result.title || titleFrom(result.lyrics, request.caption, "");

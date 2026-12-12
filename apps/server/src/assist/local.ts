@@ -171,7 +171,7 @@ export async function localLyrics(
 ): Promise<LyricsResult> {
   const request = {
     ...lyricsSpec(input.target),
-    user: lyricsUser(input.prompt, input.styles, input.language || language, input.current),
+    user: lyricsUser(input.prompt, input.styles, input.language || language, input.current, input.preset),
     shape: LyricsAnswer,
     temperature: 1,
     maxTokens: 1200,

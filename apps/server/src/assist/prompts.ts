@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CoverGoal, EnhanceSource } from "@runo/shared";
+import type { CoverGoal, EnhanceSource, LyricsPreset } from "@runo/shared";
 
 export const enhanceSchema = {
   type: "object",
@@ -105,8 +105,16 @@ ${lyricsCraft}
 
 Also return a short title and a two to three sentence style description of how the finished song should sound (genre, mood, instruments, vocal type and delivery, production feel) so the app can fill an empty style box. The style description is plain prose with no numbers, no artist names and no line breaks.`;
 
-export function lyricsUser(prompt: string, styles: string, language: string, current = "") {
-  const lines = [`Request:\n${prompt.trim()}`];
+const keepLines = "Do not change, add, remove or reorder any sung line, and leave text in parentheses exactly as it is.";
+
+export const presetNotes: Record<LyricsPreset, string> = {
+  flash: `Rework only the section tags so they read the way ACE Music v1 Flash was trained, using the style context as the source of the sounds. Give every section tag a descriptor after a hyphen, two to four short phrases in Title Case naming the instruments, the arrangement and the vocal delivery that fit that moment of this style, for example [Verse 1 - Fingerpicked Acoustic Guitar, Soft Male Lead] or [Chorus - Full Band, Stacked Harmonies]. Let the descriptors change as the song moves: sparse early, fuller choruses, a stripped bridge, the biggest sound on the last chorus. If a tag already names who sings, like [Verse 1: Gabriel], keep that name and add the descriptor after it, [Verse 1: Gabriel - Fingerpicked Acoustic Guitar, Soft Lead]. If the lyrics have no intro, add a wordless one built from the style's lead instrument, such as [Intro - Guitar Riff]. You may add one wordless instrumental section where the song has room for it, such as [Guitar Solo - Overdriven Lead Over Driving Drums], and a closing tag on the last line that says how the song ends, such as [Music fades out] or [Song ends abruptly]. Only name sounds the style context mentions or clearly implies. ${keepLines}`,
+  sections: `These lyrics have few or no section tags. Sort the existing lines into sections and put a tag on its own line above each one, with a blank line between sections, in the tag format described above. Find the chorus by the lines that come back. ${keepLines}`,
+  adlibs: "Add a few backing vocals and ad-libs in parentheses: short echoes of the last words, answers, or sounds like (ooh) and (hey), at the end of a line or on a line of their own. Put them where a backing singer would really come in, mostly the chorus and the last verse, six to twelve in the whole song, in the language of the lyrics. Keep every existing word, line and tag exactly as it is, and keep the parentheses that are already there.",
+};
+
+export function lyricsUser(prompt: string, styles: string, language: string, current = "", preset: LyricsPreset | null = null) {
+  const lines = [`Request:\n${[preset ? presetNotes[preset] : "", prompt.trim()].filter(Boolean).join("\n\nThe user also asks: ")}`];
   if (current.trim()) lines.push(`The user already has these lyrics. Apply the request to them and return the full updated lyrics, keeping every part the request does not ask you to change word for word:\n${current.trim()}`);
   if (styles.trim()) lines.push(`Style context from the user's style box:\n${styles.trim().slice(0, 1000)}`);
   if (language && language !== "unknown") lines.push(`Language code requested for the lyrics: ${language}`);

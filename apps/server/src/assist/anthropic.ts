@@ -91,7 +91,7 @@ export async function anthropicEnhance(input: EnhanceRequest, settings: Settings
 
 export async function anthropicLyrics(input: LyricsRequest, settings: Settings, signal?: AbortSignal, language = settings.vocalLanguage): Promise<LyricsResult> {
   const { system } = lyricsSpec(input.target);
-  const user = lyricsUser(input.prompt, input.styles, input.language || language, input.current);
+  const user = lyricsUser(input.prompt, input.styles, input.language || language, input.current, input.preset);
   const answer = await askTwice(settings, { system, user, shape: LyricsShape, effort: "medium", maxTokens: 16000 }, (a) => weakLyrics(a.lyrics), signal);
   const lyrics = answer.lyrics.trim();
   if (!lyrics || weakLyrics(lyrics)) throw new AssistError("Claude stopped early, try again");

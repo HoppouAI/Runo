@@ -1,4 +1,4 @@
-import type { EnhanceRequest, EnhanceResult, LyricsRequest, LyricsResult } from "@runo/shared";
+import { keepsLyricWords, restoreLyricLines, type EnhanceRequest, type EnhanceResult, type LyricsRequest, type LyricsResult } from "@runo/shared";
 import type { EngineSupervisor } from "../engine/supervisor";
 import type { SettingsRepo } from "../db/repos/settings";
 import { engineEnhance, engineLyrics } from "./engine";
@@ -7,7 +7,9 @@ import { LocalLlama, localEnhance, localLyrics } from "./local";
 import { openaiEnhance, openaiLyrics } from "./openai";
 import { anthropicEnhance, anthropicLyrics } from "./anthropic";
 
-export { AssistError } from "./common";
+import { AssistError } from "./common";
+
+export { AssistError };
 
 export class Assist {
   constructor(
@@ -26,6 +28,18 @@ export class Assist {
   }
 
   async lyrics(input: LyricsRequest, signal?: AbortSignal): Promise<LyricsResult> {
+    if (!input.preset) return this.write(input, signal);
+    if (this.settings.get().lyricsProvider === "engine") throw new AssistError("The built in composer only writes new lyrics. Pick another writer under Settings, AI helpers to change these");
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const result = await this.write(input, signal);
+      if (!keepsLyricWords(input.current, result.lyrics)) continue;
+      const lyrics = input.preset === "adlibs" ? result.lyrics : restoreLyricLines(input.current, result.lyrics);
+      return { ...result, lyrics, title: "", styles: "" };
+    }
+    throw new AssistError("The writer changed some of the words, so nothing was applied. Try again");
+  }
+
+  private async write(input: LyricsRequest, signal?: AbortSignal): Promise<LyricsResult> {
     const settings = this.settings.get();
     const language = input.language || settings.vocalLanguage;
     if (settings.lyricsProvider === "gemini") return geminiLyrics(input, settings, signal, language);

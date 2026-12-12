@@ -5,8 +5,41 @@ import { CoverGoal } from "./create";
 export const AssistProvider = z.enum(["engine", "gemini", "local", "openai", "anthropic"]);
 export type AssistProvider = z.infer<typeof AssistProvider>;
 
-export const AssistTarget = z.enum(["ace", "yue2"]);
+export const AssistTarget = z.enum(["ace", "yue2", "flash"]);
 export type AssistTarget = z.infer<typeof AssistTarget>;
+
+export const LyricsPreset = z.enum(["flash", "sections", "adlibs"]);
+export type LyricsPreset = z.infer<typeof LyricsPreset>;
+
+export const lyricsPresets: { id: LyricsPreset; label: string; body: string; target?: AssistTarget; needsStyles?: boolean }[] = [
+  { id: "flash", label: "Enhance for v1 Flash", body: "Adds the instruments and vocal notes Flash likes to every section, taken from your styles", target: "flash", needsStyles: true },
+  { id: "sections", label: "Add section tags", body: "Sorts plain lyrics into verses, a chorus and a bridge" },
+  { id: "adlibs", label: "Add ad-libs", body: "A few backing vocals in (parentheses) where they fit" },
+];
+
+export const lyricsEditIdeas = ["Add a chorus", "Write a hook", "Make the verse build toward something", "Add a bridge", "Tighten up the rhymes", "Make it more emotional", "Add an outro"];
+
+const lyricWords = (line: string) => line.replace(/\([^()]*\)/g, " ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+export const isSectionTag = (line: string) => /^\s*\[[^\]\n]*\]\s*$/.test(line);
+
+export function sungLines(lyrics: string) {
+  return lyrics.split("\n").filter((line) => !isSectionTag(line) && lyricWords(line));
+}
+
+export function keepsLyricWords(before: string, after: string) {
+  const a = sungLines(before).map(lyricWords);
+  const b = sungLines(after).map(lyricWords);
+  return a.length === b.length && a.every((line, i) => line === b[i]);
+}
+
+export function restoreLyricLines(before: string, after: string) {
+  const original = sungLines(before);
+  let next = 0;
+  return after
+    .split("\n")
+    .map((line) => (!isSectionTag(line) && lyricWords(line) ? (original[next++] ?? line) : line))
+    .join("\n");
+}
 
 export const EnhanceSource = z.object({
   mode: z.string().max(32).default("cover"),
@@ -29,13 +62,17 @@ export type EnhanceRequestInput = z.input<typeof EnhanceRequest>;
 
 export type EnhanceResult = { styles: string; provider: AssistProvider; model: string };
 
-export const LyricsRequest = z.object({
-  prompt: z.string().trim().min(1).max(1000),
-  styles: z.string().max(1000).default(""),
-  language: z.string().max(8).default(""),
-  current: z.string().max(5000).default(""),
-  target: AssistTarget.default("ace"),
-});
+export const LyricsRequest = z
+  .object({
+    prompt: z.string().trim().max(1000).default(""),
+    preset: LyricsPreset.nullable().default(null),
+    styles: z.string().max(1000).default(""),
+    language: z.string().max(8).default(""),
+    current: z.string().max(5000).default(""),
+    target: AssistTarget.default("ace"),
+  })
+  .refine((r) => r.prompt || r.preset, { message: "Type a request first" })
+  .refine((r) => !r.preset || r.current.trim(), { message: "There are no lyrics to change yet" });
 export type LyricsRequest = z.infer<typeof LyricsRequest>;
 export type LyricsRequestInput = z.input<typeof LyricsRequest>;
 

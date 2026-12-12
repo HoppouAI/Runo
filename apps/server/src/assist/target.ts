@@ -1,6 +1,7 @@
 import type { AssistTarget } from "@runo/shared";
 import { weakEnhance } from "./common";
 import { enhanceSchema, enhanceSystem, lyricsSchema, lyricsSystem } from "./prompts";
+import { flashLyricsSystem } from "./prompts-flash";
 import { yue2EnhanceSchema, yue2EnhanceSystem, yue2LyricsSchema, yue2LyricsSystem } from "./prompts-yue2";
 
 export type PromptSpec = { system: string; schema: unknown };
@@ -10,6 +11,7 @@ export function enhanceSpec(target: AssistTarget): PromptSpec {
 }
 
 export function lyricsSpec(target: AssistTarget): PromptSpec {
+  if (target === "flash") return { system: flashLyricsSystem, schema: lyricsSchema };
   return target === "yue2" ? { system: yue2LyricsSystem, schema: yue2LyricsSchema } : { system: lyricsSystem, schema: lyricsSchema };
 }
 
