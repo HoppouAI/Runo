@@ -12,8 +12,6 @@ import { TranscribeError } from "../yue2/abc";
 import { chorusStart, type BarTime } from "../yue2/reference";
 import { claimYue2, yue2Parallel } from "../yue2/run";
 
-const clipSeconds = 40;
-
 export type SoundReference = { tokens: number[]; vocalFree: boolean; start: number };
 
 const cachePath = (songId: string, model: string) => resolve(paths.abcCache, `${songId}.sound.${model}.json`);
@@ -41,8 +39,11 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
 }
 
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], model: string, signal: AbortSignal): Promise<SoundReference> {
-  const split = deps.settings.get().flash.referenceVocals === false;
-  const file = cachePath(source.id, split ? model : `mix.${model}`);
+  const flash = deps.settings.get().flash;
+  const split = flash.referenceVocals === false;
+  const clipSeconds = flash.referenceSeconds ?? 40;
+  const length = clipSeconds === 40 ? "" : clipSeconds ? `${clipSeconds}s.` : "full.";
+  const file = cachePath(source.id, `${length}${split ? "" : "mix."}${model}`);
   if (existsSync(file)) {
     try {
       const saved = JSON.parse(await readFile(file, "utf8")) as SoundReference;
@@ -53,8 +54,8 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   }
   deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
   const latest = Math.max(0, source.duration - clipSeconds);
-  const start = Math.min(Math.max(0, chorusStart(abc, measures) ?? source.duration * 0.25), latest);
-  const mix = await toWav48k(songMp3Path(source.id), `atrim=start=${start.toFixed(2)}:duration=${clipSeconds},asetpts=PTS-STARTPTS`);
+  const start = clipSeconds ? Math.min(Math.max(0, chorusStart(abc, measures) ?? source.duration * 0.25), latest) : 0;
+  const mix = await toWav48k(songMp3Path(source.id), clipSeconds ? `atrim=start=${start.toFixed(2)}:duration=${clipSeconds},asetpts=PTS-STARTPTS` : undefined);
   const band = !split
     ? null
     : await withoutVocals(deps, mix, signal).catch((err: unknown) => {

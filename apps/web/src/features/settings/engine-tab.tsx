@@ -1,4 +1,4 @@
-import { fastStudioSteps, flashLmPrecisions, flashLoopDepths, flashSamplerInfo, flashSamplers, type FlashLoopDepth, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
+import { fastStudioSteps, flashLmPrecisions, flashLoopDepths, flashReferenceLengths, flashSamplerInfo, flashSamplers, type FlashLoopDepth, type FlashReferenceSeconds, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -200,7 +200,12 @@ export function EngineTab({ settings, update, pending }: TabProps) {
             </SettingsRow>
             <ToggleRow title="Write a score first" body="Flash writes a lead sheet before the music by default, the recipe it scored best with. Off goes straight to the music. More Options can change it per song." label="Flash writes a score first" checked={settings.flash.score} onChange={(score) => update({ flash: { ...settings.flash, score } })} />
             <ToggleRow title="Audio Influence on covers" body="Flash covers hear the source recording next to its score, and the Audio Influence slider under More Options, Advanced sets how hard they lean on it. Off hides the slider for everyone and covers only follow the score, which also starts them a few seconds sooner." label="Flash covers hear the source" checked={settings.flash.audioInfluence} onChange={(audioInfluence) => update({ flash: { ...settings.flash, audioInfluence } })} />
-            {settings.flash.audioInfluence && <ToggleRow title="Keep the vocals in the reference" body="Audio Influence plays Flash a 40 second clip of the source from its first chorus. Off takes the vocals out of the clip first, so Flash only picks up the instruments, groove and mix. On plays it the clip as it is, singer included, which carries more of the original performance into the cover and skips the vocal removal step." label="Flash reference keeps its vocals" checked={settings.flash.referenceVocals} onChange={(referenceVocals) => update({ flash: { ...settings.flash, referenceVocals } })} />}
+            {settings.flash.audioInfluence && (
+              <SettingsRow title="Reference length" body="How much of the source Audio Influence plays to Flash. Clips start at the first chorus. Short clips give the sound without a whole performance to copy, the full song follows the original closest and takes the longest to prepare and compose.">
+                <Select ariaLabel="Flash reference length" value={String(settings.flash.referenceSeconds)} onChange={(v) => update({ flash: { ...settings.flash, referenceSeconds: Number(v) as FlashReferenceSeconds } })} options={flashReferenceLengths.map((d) => ({ value: String(d), label: d === 0 ? "Full song" : d === 40 ? "40 seconds, default" : `${d} seconds` }))} />
+              </SettingsRow>
+            )}
+            {settings.flash.audioInfluence && <ToggleRow title="Keep the vocals in the reference" body="Audio Influence plays Flash a clip of the source. Off takes the vocals out of the clip first, so Flash only picks up the instruments, groove and mix. On plays it the clip as it is, singer included, which carries more of the original performance into the cover and skips the vocal removal step." label="Flash reference keeps its vocals" checked={settings.flash.referenceVocals} onChange={(referenceVocals) => update({ flash: { ...settings.flash, referenceVocals } })} />}
           </SettingsCard>
         </SettingsSection>
       )}

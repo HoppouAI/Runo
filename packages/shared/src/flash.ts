@@ -34,6 +34,10 @@ export const flashLoopDepths = [1, 2, 3] as const;
 export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type FlashLoopDepth = z.infer<typeof FlashLoopDepth>;
 
+export const flashReferenceLengths = [20, 40, 60, 90, 120, 0] as const;
+export const FlashReferenceSeconds = z.union([z.literal(20), z.literal(40), z.literal(60), z.literal(90), z.literal(120), z.literal(0)]);
+export type FlashReferenceSeconds = z.infer<typeof FlashReferenceSeconds>;
+
 export const FlashSettings = z.object({
   bits: FlashLmPrecision.default("16"),
   loops: FlashLoopDepth.default(2),
@@ -42,6 +46,7 @@ export const FlashSettings = z.object({
   score: z.boolean().default(true),
   audioInfluence: z.boolean().default(true),
   referenceVocals: z.boolean().default(false),
+  referenceSeconds: FlashReferenceSeconds.default(40),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
 
