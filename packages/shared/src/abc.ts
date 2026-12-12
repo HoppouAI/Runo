@@ -292,6 +292,13 @@ function silenceBar(bar: string): { text: string; units: number } | null {
   return { text, units };
 }
 
+export function melodyOnlyScore(abc: string): string {
+  const lines = abc.replace(/\r/g, "").split("\n");
+  const key = lines.findIndex((l) => /^K:/.test(l));
+  if (key < 0) return abc;
+  return lines.map((l, i) => (i <= key || /^[A-Za-z]:/.test(l) || l.startsWith("%") ? l : l.replace(/"[^"]*"/g, ""))).join("\n");
+}
+
 export function scoreOpening(abc: string): string {
   const lines = abc.replace(/\r/g, "").trim().split("\n");
   const key = lines.findIndex((l) => /^K:/.test(l));

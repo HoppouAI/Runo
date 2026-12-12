@@ -45,6 +45,7 @@ export const FlashQuick = z.object({
   sampler: FlashSampler.nullable().default(null),
   score: z.boolean().nullable().default(null),
   rewrite: z.boolean().default(false),
+  melodyOnly: z.boolean().default(false),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
 
