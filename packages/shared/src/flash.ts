@@ -24,11 +24,8 @@ export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: numb
   euler50: { label: "Euler, 50 steps", steps: 50, hint: "About three times the render time for small gains" },
 };
 
-export function flashReferenceWeight(influence: number) {
-  const at = Math.min(100, Math.max(0, influence));
-  return Math.round((at <= 50 ? 1 + at / 25 : 3 + (at - 50) / 50) * 1e4) / 1e4;
-}
-export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, weight <= 3 ? (weight - 1) / 4 : 0.5 + (weight - 3) / 2));
+export const flashReferenceWeight = (influence: number) => Math.round((1 + Math.min(100, Math.max(0, influence)) / 50) * 1e4) / 1e4;
+export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight - 1) / 2));
 
 export const flashLoopDepths = [1, 2, 3] as const;
 export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);
