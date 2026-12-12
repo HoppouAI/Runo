@@ -8,6 +8,7 @@ import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { transcribeSong } from "../yue2/abc";
 import type { BarTime } from "../yue2/reference";
 import { claimYue2, tokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
+import { encodeAceLatent } from "../yue2/latent";
 import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
@@ -94,7 +95,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const client = deps.flash.client;
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
-  const saves: Promise<void>[] = [];
+  const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
   for (const [i, songId] of songIds.entries()) {
     const seed = fixed !== null ? clipSeed(fixed, i) : randomInt(1, 2 ** 31 - 1);
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
@@ -116,7 +117,11 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? "")));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
-  await Promise.all(saves);
+  const saved = (await Promise.all(saves)).filter((s) => s !== null);
+  if (saved.length === 0) return;
+  deps.progress.phase(jobId, "save", "Preparing the songs for remixing");
+  if (!yue2Parallel(deps) && deps.flash.isRunning() && !deps.flash.isBusy()) await deps.flash.stop();
+  await encodeAceLatent(deps, saved, signal);
 }
 
 export async function claimFlash(deps: PipelineDeps) {
@@ -200,8 +205,10 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
     });
     if (song) deps.events.emit({ type: "song", song });
     if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);
+    return { songId, wav: tracks.audio };
   } catch (err) {
     setSongStatus(songId, "failed", err instanceof Error ? err.message : "Could not save the song");
+    return null;
   }
 }
 

@@ -220,7 +220,7 @@ export function songRoutes(ctx: AppContext) {
   app.post("/:id/reencode", (c) => {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
-    if (!canReencode(song)) badRequest("Only uploaded, edited and separated audio can be encoded again, generated songs already have their own latents");
+    if (!canReencode(song)) badRequest("Only uploaded, edited, separated, Flash and YuE2 audio can be encoded again, ACE-Step songs already have their own latents");
     if (song.status !== "done" || !hasSongAudio(song.id)) badRequest("The song is not ready yet");
     if (ctx.engine.status().state === "missing") badRequest("Finish setup first, the engine or models are not installed");
     checkQueueLimit(ctx);
