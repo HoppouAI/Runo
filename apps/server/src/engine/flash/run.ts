@@ -1,18 +1,19 @@
 import { randomInt } from "node:crypto";
-import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { clipSeed, evenBars, instrumentalScore, melodyOnlyScore, scoreOpening, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
-import { tokenCachePath, tokenizeSong, transcribeSong } from "../yue2/abc";
+import { transcribeSong } from "../yue2/abc";
+import type { BarTime } from "../yue2/reference";
 import { claimYue2, tokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
 import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { FlashTracks } from "./client";
+import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 
@@ -29,6 +30,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   deps.progress.begin(item.job, steps, songIds.length, deps.flash.isReady() ? "" : "Starting ACE Music Flash");
   if (plan.needsLyrics) await writeLyrics(deps, item, setSongStatus);
   const mashupIds = plan.extras?.mashup_song_ids ?? [];
+  let layout: { abc: string; measures: BarTime[] } = { abc: "", measures: [] };
   if (mashupIds.length && !request.score) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     await claimYue2(deps);
@@ -65,7 +67,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     await claimYue2(deps);
     const transcription = await transcribeSong(deps.yue2.client, source.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     request.score = plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
+    layout = { abc: transcription.abc, measures: transcription.playback?.measures ?? [] };
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
+  if (!layout.abc) layout = { abc: request.score ?? "", measures: [] };
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   if (cover && plan.extras?.melody_only && request.score) request.score = melodyOnlyScore(request.score);
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
@@ -80,11 +84,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (cover && source && request.reference_guidance) {
     const model = tokenizerModel(deps);
     if (model) {
-      if (!existsSync(tokenCachePath(source.id, model))) {
-        deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
-        await claimYue2(deps);
-      }
-      heard = await tokenizeSong(deps.yue2.client, source.id, { model, signal });
+      const sound = await soundReference(deps, jobId, source, layout.abc, layout.measures, model, signal);
+      heard = sound.tokens;
+      if (sound.vocalFree) delete request.reference_lyrics;
     }
     if (!heard.length) delete request.reference_guidance;
   }
