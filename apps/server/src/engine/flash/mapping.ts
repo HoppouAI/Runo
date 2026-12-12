@@ -27,7 +27,11 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
   const influence = req.styleInfluence / 100;
   if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
-  if (mode === "cover" && req.audioInfluence > 0) flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
+  if (mode === "cover" && req.audioInfluence > 0) {
+    flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
+    const sung = source?.instrumental ? "[Instrumental]" : (source?.lyrics.trim() ?? "");
+    if (sung && words(sung) !== words(lyrics)) flash.reference_lyrics = sung;
+  }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
   const [first, second] = mashup;
@@ -59,6 +63,8 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed" } : supplied ? { score_origin: "supplied" } : {},
   };
 }
+
+const words = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
 function ownScore(source: Song) {
   if (source.modelTier !== "flash") return "";
