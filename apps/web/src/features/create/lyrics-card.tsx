@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eraser, Maximize2, Undo2, WandSparkles } from "lucide-react";
-import type { LyricsResult } from "@runo/shared";
+import type { LyricsRequestInput, LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useCreateStore } from "./create-store";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { InstrumentalToggle } from "./text-cards";
-import { LyricsWriter, writtenPatch } from "./lyrics-writer";
+import { LyricsWriter, writtenPatch, type WriteKind } from "./lyrics-writer";
 import { LyricsFullscreen } from "./lyrics-fullscreen";
-import { LyricsField } from "./lyrics-field";
+import { LyricsField, type LyricsReveal } from "./lyrics-field";
+import { useWriteLyrics } from "./use-assist";
+import { WandStatus, type WandPhase } from "./wand-status";
 
 export function LyricsCard() {
   const lyrics = useCreateStore((s) => s.lyrics);
@@ -23,6 +25,14 @@ export function LyricsCard() {
   const [writerOpen, setWriterOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
   const [before, setBefore] = useState<string | null>(null);
+  const [running, setRunning] = useState<WriteKind | null>(null);
+  const [phase, setPhase] = useState<WandPhase>("idle");
+  const [reveal, setReveal] = useState<LyricsReveal | null>(null);
+  const timers = useRef<number[]>([]);
+  const write = useWriteLyrics();
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
 
   const edit = (value: string) => {
     setBefore(null);
@@ -30,11 +40,41 @@ export function LyricsCard() {
   };
 
   const onWritten = (r: LyricsResult) => {
-    setBefore(lyrics);
+    const old = useCreateStore.getState().lyrics;
+    setBefore(old);
     const { patch, instrumental } = writtenPatch(r);
     set(patch);
     if (instrumental) toast.success("That one is an instrumental, no lyrics needed");
+    else {
+      const key = Date.now();
+      setReveal({ key, before: old });
+      later(() => setReveal((cur) => (cur?.key === key ? null : cur)), 1800);
+    }
   };
+
+  const run = (body: LyricsRequestInput, kind: WriteKind) =>
+    new Promise<boolean>((resolve) => {
+      if (running) return resolve(false);
+      setRunning(kind);
+      setPhase("busy");
+      write.mutate(body, {
+        onSuccess: (r) => {
+          onWritten(r);
+          setWriterOpen(false);
+          setPhase("done");
+          later(() => setPhase((p) => (p === "done" ? "idle" : p)), 1400);
+          resolve(true);
+        },
+        onError: (err) => {
+          toast.error(err.message);
+          setPhase("idle");
+          resolve(false);
+        },
+        onSettled: () => setRunning(null),
+      });
+    });
+
+  const working = running !== null && !instrumental;
 
   return (
     <ResizableCard
@@ -46,15 +86,15 @@ export function LyricsCard() {
       onHeightChange={(h) => setHeight("lyrics", h)}
       actions={
         <>
-          {before !== null && (
+          {before !== null && !working && (
             <Button variant="tertiary" size="icon-sm" aria-label="Undo written lyrics" onClick={() => edit(before)}>
               <Undo2 size={18} strokeWidth={1.75} />
             </Button>
           )}
-          <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics} onClick={() => edit("")}>
+          <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics || working} onClick={() => edit("")}>
             <Eraser size={18} strokeWidth={1.75} />
           </Button>
-          <Button variant="tertiary" size="icon-sm" aria-label="Open full screen lyrics editor" disabled={instrumental} onClick={() => setFullOpen(true)}>
+          <Button variant="tertiary" size="icon-sm" aria-label="Open full screen lyrics editor" disabled={instrumental || working} onClick={() => setFullOpen(true)}>
             <Maximize2 size={18} strokeWidth={1.75} />
           </Button>
         </>
@@ -76,6 +116,8 @@ export function LyricsCard() {
         onBlur={() => setFocused(false)}
         placeholder={instrumental ? "Instrumental, no lyrics will be sung" : "Write some lyrics or leave blank and the composer writes them"}
         disabled={instrumental}
+        working={working}
+        reveal={reveal}
         spellCheck={false}
         aria-label="Lyrics"
         className={cn(cardTextarea, "pt-1 pb-12")}
@@ -85,10 +127,16 @@ export function LyricsCard() {
         <LyricsWriter
           open={writerOpen}
           onOpenChange={setWriterOpen}
-          onWritten={onWritten}
+          running={running}
+          onRun={run}
           trigger={
-            <Button variant="aura" size="icon-sm" aria-label="Write lyrics with a prompt" className="rounded-full shadow-lg">
-              <WandSparkles size={16} strokeWidth={2} />
+            <Button
+              variant="aura"
+              size="icon-sm"
+              aria-label={phase === "busy" ? "Writing lyrics, open to see" : phase === "done" ? "Lyrics written" : "Write lyrics with a prompt"}
+              className={cn("rounded-full shadow-lg transition-shadow", phase === "busy" && "shadow-[0_0_18px_#e9a93b80]")}
+            >
+              <WandStatus phase={phase} />
             </Button>
           }
         />

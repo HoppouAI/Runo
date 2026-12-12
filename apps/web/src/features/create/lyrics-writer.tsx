@@ -3,11 +3,9 @@ import { Popover } from "@base-ui/react/popover";
 import { Loader2, Sparkles, X } from "lucide-react";
 import { lyricsPresets, tierInfo, type AssistProvider, type LyricsPreset, type LyricsRequestInput, type LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/features/setup/use-setup";
 import { useCreateStore } from "./create-store";
-import { useWriteLyrics } from "./use-assist";
 
 export const lyricsIdeas = ["Write a blues song about love", "Write an emo song about leaving home", "Write a spoken word poem", "Write a jazz standard", "Write a punk anthem", "Write a lullaby for a robot"];
 
@@ -22,17 +20,18 @@ export function writtenPatch(r: LyricsResult) {
 
 const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", anthropic: "Written by Claude", local: "Written by your Local LLM" };
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; onWritten: (result: LyricsResult) => void };
+export type WriteKind = LyricsPreset | "prompt";
 
-export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) {
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; running: WriteKind | null; onRun: (body: LyricsRequestInput, kind: WriteKind) => Promise<boolean> };
+
+export function LyricsWriter({ open, onOpenChange, trigger, running, onRun }: Props) {
   const styles = useCreateStore((s) => s.styles);
   const lyrics = useCreateStore((s) => s.lyrics);
   const instrumental = useCreateStore((s) => s.instrumental);
   const settings = useSettings();
   const [prompt, setPrompt] = useState("");
   const [fresh, setFresh] = useState(false);
-  const [running, setRunning] = useState<LyricsPreset | "prompt" | null>(null);
-  const write = useWriteLyrics();
+  const busy = running !== null;
   const provider = settings.data?.lyricsProvider ?? "engine";
   const flashTier = tierInfo[settings.data?.modelTier ?? "fast"].engine === "flash";
   const has = !!lyrics.trim() && !instrumental;
@@ -40,18 +39,9 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
   const canEdit = provider !== "engine";
   const presets = [...lyricsPresets].sort((a, b) => Number(b.id === "flash" && flashTier) - Number(a.id === "flash" && flashTier));
 
-  const send = (body: LyricsRequestInput, kind: LyricsPreset | "prompt") => {
-    if (write.isPending) return;
-    setRunning(kind);
-    write.mutate(body, {
-      onSuccess: (r) => {
-        onWritten(r);
-        setPrompt("");
-        onOpenChange(false);
-      },
-      onError: (err) => toast.error(err.message),
-      onSettled: () => setRunning(null),
-    });
+  const send = async (body: LyricsRequestInput, kind: WriteKind) => {
+    if (busy) return;
+    if (await onRun(body, kind)) setPrompt("");
   };
 
   const run = (text = prompt) => {
@@ -118,7 +108,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
                       key={p.id}
                       type="button"
                       onClick={() => preset(p.id)}
-                      disabled={write.isPending || blocked}
+                      disabled={busy || blocked}
                       className="group flex items-center gap-3 rounded-xl bg-background-tertiary px-3 py-2.5 text-left transition-colors hover:bg-ink-200 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-background-tertiary"
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -139,7 +129,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
                   key={idea}
                   type="button"
                   onClick={() => setPrompt(idea)}
-                  disabled={write.isPending}
+                  disabled={busy}
                   className="rounded-full bg-background-tertiary px-3 py-1.5 text-xs text-foreground-primary transition-colors hover:bg-ink-200 disabled:opacity-40"
                 >
                   {idea}
@@ -159,13 +149,13 @@ export function LyricsWriter({ open, onOpenChange, trigger, onWritten }: Props) 
               }}
               placeholder={editing && canEdit ? "Ask for a change, like make the second verse angrier" : "Ask anything, like a country song about my truck breaking down in the rain"}
               aria-label="Lyrics prompt"
-              disabled={write.isPending}
+              disabled={busy}
               rows={3}
               className="w-full resize-none rounded-xl bg-background-tertiary px-3 py-2.5 text-sm leading-5 text-foreground-primary outline-none placeholder:text-foreground-tertiary focus-visible:ring-2 focus-visible:ring-border-focus/40 disabled:opacity-60"
             />
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs leading-4 text-foreground-tertiary">{note}</span>
-              <Button variant="aura" size="sm" disabled={!prompt.trim() || write.isPending} onClick={() => run()} className="h-9 shrink-0 gap-1.5 pr-4 pl-3">
+              <Button variant="aura" size="sm" disabled={!prompt.trim() || busy} onClick={() => run()} className="h-9 shrink-0 gap-1.5 pr-4 pl-3">
                 {running === "prompt" ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : <Sparkles size={14} strokeWidth={2} />}
                 {running === "prompt" ? "Writing" : editing && canEdit ? "Apply" : "Generate"}
               </Button>

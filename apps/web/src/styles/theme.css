@@ -268,6 +268,95 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 5C63 1 79 7 87 19c8 12 4 26 9 39s-3 27-15 34-27 4-40 1S15 88 8 76 3 50 8 38 20 15 31 10c7-3 12-2 19-5z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+@keyframes lyric-sweep {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+@keyframes lyric-glow {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lyric-new {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    color: #f6d38d;
+  }
+  45% {
+    opacity: 1;
+    filter: blur(0);
+    color: #f6d38d;
+  }
+}
+@keyframes lyric-settle {
+  from {
+    opacity: 0.35;
+  }
+}
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-90deg);
+  }
+}
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+@utility lyric-working {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -20% -60%;
+    background: linear-gradient(100deg, transparent 30%, #e9a93b1f 44%, #f6d38d38 50%, #e9a93b1f 56%, transparent 70%);
+    animation: lyric-sweep 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    mix-blend-mode: screen;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 36px #e9a93b33;
+    animation: lyric-glow 1.2s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      animation: none;
+      opacity: 0.5;
+    }
+  }
+}
+
+@utility lyric-new {
+  animation: lyric-new 900ms ease-out both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility lyric-settle {
+  animation: lyric-settle 500ms ease-out both;
+}
+
+@utility icon-in {
+  animation: icon-in 260ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+@utility check-draw {
+  stroke-dasharray: 24;
+  animation: check-draw 360ms 80ms ease-out both;
+}
+
 @utility popup {
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-primary);
