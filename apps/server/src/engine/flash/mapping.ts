@@ -60,7 +60,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed" } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

@@ -44,6 +44,7 @@ export type FlashSettings = z.infer<typeof FlashSettings>;
 export const FlashQuick = z.object({
   sampler: FlashSampler.nullable().default(null),
   score: z.boolean().nullable().default(null),
+  rewrite: z.boolean().default(false),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
 
@@ -59,6 +60,7 @@ export const FlashRequestInput = z.object({
   seed: z.number().int().optional(),
   abc: z.boolean().optional(),
   score: z.string().optional(),
+  score_start: z.string().optional(),
   steps: z.number().int().optional(),
   sampler: z.enum(["ab3", "midpoint", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),

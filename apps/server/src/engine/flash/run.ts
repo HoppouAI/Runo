@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, instrumentalScore, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, instrumentalScore, scoreOpening, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -67,6 +67,11 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     request.score = plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
+  const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
+  if (opening) {
+    request.score_start = opening;
+    delete request.score;
+  }
   let heard: number[] = [];
   if (cover && source && request.reference_guidance) {
     const model = tokenizerModel(deps);
@@ -102,7 +107,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
     const tracks = await client.result(id);
     setSongStatus(songId, "finishing");
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, String(plan.extras?.score_origin ?? "")));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? "")));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   await Promise.all(saves);

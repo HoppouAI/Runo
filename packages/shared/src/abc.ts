@@ -292,6 +292,18 @@ function silenceBar(bar: string): { text: string; units: number } | null {
   return { text, units };
 }
 
+export function scoreOpening(abc: string): string {
+  const lines = abc.replace(/\r/g, "").trim().split("\n");
+  const key = lines.findIndex((l) => /^K:/.test(l));
+  if (key < 0) return "";
+  const body = lines.slice(key + 1);
+  const sections = body.flatMap((l, i) => (/^%\s*\S/.test(l) ? [i] : []));
+  const voices = body.flatMap((l, i) => (/^V:/.test(l) ? [i] : []));
+  const end = sections.length >= 2 ? sections[1] : voices.length >= 3 ? voices[2] : -1;
+  if (end === undefined || end < 0) return "";
+  return [...lines.slice(0, key + 1), ...body.slice(0, end)].join("\n").trimEnd();
+}
+
 export function instrumentalScore(abc: string): string {
   const lines = abc.split("\n");
   const body = (i: number, voice: string) => lines[i]?.trim() === `V: ${voice}` && lines[i + 1] !== undefined && !/^[A-Za-z]:/.test(lines[i + 1] ?? "");
