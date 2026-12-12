@@ -264,6 +264,66 @@ export function abcSeconds(abc: string): number | null {
   return (measures * bar * 60) / (beat * bpm);
 }
 
+function restLength(units: number) {
+  if (Number.isInteger(units)) return units === 1 ? "z" : `z${units}`;
+  for (const d of [2, 4, 8, 16]) if (Number.isInteger(units * d)) return `z${units * d}/${d}`;
+  return `z${Math.max(1, Math.round(units))}`;
+}
+
+function silenceBar(bar: string): { text: string; units: number } | null {
+  if (/[([<>]/.test(bar.replace(/"[^"]*"/g, ""))) return null;
+  const token = /("[^"]*")|(?:[\^_=]*[A-Ga-g][,']*|[zx])(\d*)(\/\d*|\/+)?/g;
+  let text = "";
+  let pending = 0;
+  let units = 0;
+  let m: RegExpExecArray | null;
+  while ((m = token.exec(bar))) {
+    if (m[1]) {
+      if (pending > 0) text += restLength(pending);
+      pending = 0;
+      text += m[1];
+      continue;
+    }
+    const length = lengthOf(m[2] ?? "", m[3] ?? "");
+    pending += length;
+    units += length;
+  }
+  if (pending > 0) text += restLength(pending);
+  return { text, units };
+}
+
+export function instrumentalScore(abc: string): string {
+  const lines = abc.split("\n");
+  const body = (i: number, voice: string) => lines[i]?.trim() === `V: ${voice}` && lines[i + 1] !== undefined && !/^[A-Za-z]:/.test(lines[i + 1] ?? "");
+  for (let i = 0; i < lines.length; i++) {
+    if (!body(i, "Vocal")) continue;
+    const spread = (line: string) => {
+      const bars: (string | null)[] = [];
+      for (const bar of line.split("|").filter((b) => b.trim())) {
+        const rest = /^\s*Z(\d*)\s*$/.exec(bar);
+        if (rest) for (let n = 0; n < (rest[1] ? Number(rest[1]) : 1); n++) bars.push(null);
+        else bars.push(bar);
+      }
+      return bars;
+    };
+    const sung = spread(lines[i + 1] ?? "");
+    const quiet = sung.map((bar) => (bar === null ? { text: "Z", units: 0 } : silenceBar(bar)));
+    if (quiet.some((b) => !b)) continue;
+    lines[i + 1] = `${quiet.map((b) => b?.text ?? "Z").join("|")}|`;
+    if (!body(i + 2, "Ins")) continue;
+    const played = spread(lines[i + 3] ?? "");
+    if (played.length !== sung.length) continue;
+    const lead = sung.map((bar, n) => {
+      const notes = (bar ?? "").replace(/"[^"]*"/g, "");
+      if (/[A-Ga-g]/.test(notes)) return notes;
+      const units = quiet[n]?.units ?? 0;
+      return played[n] ?? (units > 0 ? restLength(units) : "Z");
+    });
+    lines[i + 3] = `${lead.join("|")}|`;
+  }
+  return lines.join("\n");
+}
+
 function round(n: number) {
   return Math.round(n * 100) / 100;
 }
