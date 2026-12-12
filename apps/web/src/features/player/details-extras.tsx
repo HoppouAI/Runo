@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashSampler, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashReferenceInfluence, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashSampler, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -112,6 +112,8 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   if (temp !== null) knobs.push({ label: "Weirdness", value: pct((temp - 0.85) / 0.3), dial: true });
   const guidance = typeof request.guidance === "number" ? request.guidance : null;
   if (guidance !== null) knobs.push({ label: "Style Influence", value: pct(guidance > 1 ? 0.5 + (guidance - 1) / 3 : guidance - 0.5), dial: true });
+  const heard = typeof request.reference_guidance === "number" ? request.reference_guidance : null;
+  if (heard !== null) knobs.push({ label: "Audio Influence", value: pct(flashReferenceInfluence(heard)), dial: true });
   const origin = request.score_origin;
   const score = origin === "transcribed" ? "Transcribed from the source" : origin === "source" ? "The source's own score" : origin === "supplied" ? "Your score" : origin === "none" ? "None, straight to music" : "Written by Flash";
   knobs.push({ label: "Score", value: score });

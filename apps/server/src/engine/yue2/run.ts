@@ -59,7 +59,7 @@ export const transcribeDetail: Record<string, string> = {
   window_complete: "Writing down the melody",
 };
 
-function tokenizerModel(deps: Pick<PipelineDeps, "settings">) {
+export function tokenizerModel(deps: Pick<PipelineDeps, "settings">) {
   return yue2TokenizerFile(deps.settings.get().yue2.tokenizer, { tokenizer: yue2ModelInstalled(yue2Files.tokenizer), tokenizerWannabe: yue2ModelInstalled(yue2Files.tokenizerWannabe) });
 }
 

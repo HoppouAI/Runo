@@ -1,12 +1,13 @@
 import { randomInt } from "node:crypto";
+import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { clipSeed, evenBars, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
-import { transcribeSong } from "../yue2/abc";
-import { claimYue2, transcribeDetail, yue2Parallel } from "../yue2/run";
+import { tokenCachePath, tokenizeSong, transcribeSong } from "../yue2/abc";
+import { claimYue2, tokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
 import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
@@ -64,8 +65,19 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     await claimYue2(deps);
     const transcription = await transcribeSong(deps.yue2.client, source.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     request.score = plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
-    if (!yue2Parallel(deps)) await deps.yue2.stop();
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
+  let heard: number[] = [];
+  if (cover && source && request.reference_guidance) {
+    const model = tokenizerModel(deps);
+    if (model) {
+      if (!existsSync(tokenCachePath(source.id, model))) {
+        deps.progress.phase(jobId, "analyze", "Listening to the source's sound");
+        await claimYue2(deps);
+      }
+      heard = await tokenizeSong(deps.yue2.client, source.id, { model, signal });
+    }
+    if (!heard.length) delete request.reference_guidance;
+  }
   await claimFlash(deps);
   const client = deps.flash.client;
   const bitrate = deps.settings.get().mp3Bitrate;
@@ -76,7 +88,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
-    const id = await client.submit({ ...request, seed });
+    const id = await client.submit(heard.length ? { ...request, seed, reference_tokens: heard } : { ...request, seed });
     const feed = request.stream ? streamFeed(deps, songId, id) : null;
     const { status, error } = await client.wait(id, {
       signal,
