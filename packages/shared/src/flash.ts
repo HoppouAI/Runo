@@ -68,6 +68,7 @@ export const FlashRequestInput = z.object({
   music: z.boolean().optional(),
   guidance: z.number().optional(),
   reference_guidance: z.number().optional(),
+  reference: z.string().optional(),
   reference_tokens: z.array(z.number()).optional(),
   reference_lyrics: z.string().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),

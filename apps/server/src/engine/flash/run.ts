@@ -68,9 +68,12 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
-  if (opening) {
+  if (opening && request.score) {
     request.score_start = opening;
+    request.reference = request.score.trim();
     delete request.score;
+    delete request.reference_guidance;
+    delete request.reference_lyrics;
   }
   let heard: number[] = [];
   if (cover && source && request.reference_guidance) {

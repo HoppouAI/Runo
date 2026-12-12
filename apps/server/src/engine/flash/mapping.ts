@@ -27,7 +27,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
   const influence = req.styleInfluence / 100;
   if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
-  if (mode === "cover" && req.audioInfluence > 0 && settings.flash.audioInfluence) {
+  if (mode === "cover" && req.audioInfluence > 0 && settings.flash.audioInfluence && !(req.flash.rewrite && !supplied)) {
     flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
     const sung = source?.instrumental ? "[Instrumental]" : (source?.lyrics.trim() ?? "");
     if (sung && words(sung) !== words(lyrics)) flash.reference_lyrics = sung;

@@ -203,7 +203,7 @@ export function MoreOptionsCard() {
   const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe) && settings?.yue2.referenceClip !== false;
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
-  const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe);
+  const flashHears = flash && s.audio?.mode === "cover" && !(s.flashRewrite && !s.yue2Abc.trim()) && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe);
   const showDuration = ((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
@@ -325,7 +325,7 @@ export function MoreOptionsCard() {
             {writer}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
             {flash && !s.audio && !s.yue2Abc.trim() && <ChoiceRow label="Score" hint="Flash writes a lead sheet (melody and chords in ABC) before the music, which is the recipe it scored best with. Off goes straight from the plan to the music, a little faster and looser. Covers always follow the source's score" value={flashScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashScore: v === "on" })} />}
-            {flash && s.audio?.mode === "cover" && !s.yue2Abc.trim() && <ChoiceRow label="Rewrite Score" hint="Off follows the source's score note for note. On keeps the source's intro, then Flash writes the rest of the score itself, so the chords and the song's shape stay and the melody gets reworked" value={s.flashRewrite ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashRewrite: v === "on" })} />}
+            {flash && s.audio?.mode === "cover" && !s.yue2Abc.trim() && <ChoiceRow label="Rewrite Score" hint="Off follows the source's score note for note. On keeps the source's intro and gives Flash the whole source score to read, then Flash writes the rest of the score itself, so the chords and the song's shape stay and the melody gets reworked. Audio Influence is off while this is on" value={s.flashRewrite ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashRewrite: v === "on" })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
