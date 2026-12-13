@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, instrumentalScore, melodyOnlyScore, scoreOpening, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, instrumentalScore, melodyOnlyScore, scoreOpening, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -14,7 +14,7 @@ import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { FlashTracks } from "./client";
-import { joinKept, keptAudio, type Kept } from "./keep";
+import { joinKept, keptAudio, keptLead, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -118,11 +118,11 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
     const caption = deps.flash.captionFor(request.caption);
     const id = await client.submit({ ...request, caption, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
-    const feed = request.stream ? streamFeed(deps, songId, id) : null;
+    const feed = request.stream ? streamFeed(deps, songId, id, kept) : null;
     const { status, error } = await client.wait(id, {
       signal,
       onProgress: (job) => {
-        applyStage(deps, jobId, job, prefix);
+        applyStage(deps, jobId, job, prefix, !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join);
         feed?.pull(job.stream?.chunks ?? 0);
       },
     });
@@ -156,32 +156,37 @@ export async function claimFlash(deps: PipelineDeps) {
   }
 }
 
-function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefix: string) {
+function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefix: string, lead = 0) {
   const p = job.progress;
   const rate = p.rate > 0 ? `${Math.round(p.rate)} tok/s` : "";
-  const ready = job.stream && job.stream.seconds > 0 ? `, ${formatClock(job.stream.seconds)} ready to play` : "";
+  const ready = job.stream && job.stream.seconds > 0 ? `, ${formatClock(Math.max(0, job.stream.seconds + lead))} ready to play` : "";
   if (p.stage === "plan" || p.stage === "") deps.progress.stepTo(jobId, "compose", `${prefix}Planning the song${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Planning", rate, approx: true });
   else if (p.stage === "abc") deps.progress.stepTo(jobId, "compose", `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Writing the score", rate, approx: true });
   else if (p.stage === "music") deps.progress.stepTo(jobId, "render", `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, p.done, p.total, { activity: "Composing", rate, approx: true });
   else deps.progress.stepTo(jobId, "render", `${prefix}Rendering the audio${ready}`, 0, 0, { activity: "Rendering", rate: "", approx: true });
 }
 
-function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
+function streamFeed(deps: PipelineDeps, songId: string, engineJob: string, kept: Kept | null = null) {
   const { streams, client } = deps.flash;
   streams.start(songId, currentUserId());
   let fetched = 0;
   let seconds = 0;
-  let chain = Promise.resolve();
+  const publish = async (wav: Buffer) => {
+    const flac = await toFlac(wav);
+    seconds += wavDuration(wav);
+    const stream = streams.add(songId, flac, Math.round(seconds * 100) / 100);
+    if (stream) deps.events.emit({ type: "songStream", stream });
+  };
+  const lead = keptLead(kept);
+  let chain: Promise<void> = lead ? lead.then(publish).catch(() => undefined) : Promise.resolve();
   const pull = (chunks: number) => {
     chain = chain
       .then(async () => {
         while (fetched < chunks) {
           const wav = await client.chunk(engineJob, fetched);
-          const flac = await toFlac(wav);
+          const first = fetched === 0 && kept && wavDuration(wav) > flashKeepLimits.join + 0.5;
           fetched += 1;
-          seconds += wavDuration(wav);
-          const stream = streams.add(songId, flac, Math.round(seconds * 100) / 100);
-          if (stream) deps.events.emit({ type: "songStream", stream });
+          await publish(first ? await joinKept(kept, wav, true).catch(() => wav) : wav);
         }
       })
       .catch(() => undefined);

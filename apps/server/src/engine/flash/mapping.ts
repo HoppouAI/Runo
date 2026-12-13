@@ -39,7 +39,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   const supplied = req.yue2.abc.trim();
   const own = mode === "cover" && source && !supplied ? ownScore(source) : "";
   const sampler = req.flash.sampler ?? settings.flash.sampler;
-  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream && !keep, sampler, steps: flashSamplerInfo[sampler].steps, abc: !keep && (cover || (req.flash.score ?? settings.flash.score)) };
+  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler, steps: flashSamplerInfo[sampler].steps, abc: !keep && (cover || (req.flash.score ?? settings.flash.score)) };
   if (req.duration > 0) flash.duration = req.duration;
   if (keep && keep.add > 0) flash.duration = round4(keep.end - keep.start + keep.add);
   if (req.bpm > 0) flash.bpm = req.bpm;

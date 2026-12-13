@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { flashKeepLimits, isTagLine, mashupLyrics, type FlashKeep, type Song } from "@runo/shared";
 import { paths } from "../../config";
 import { latentFrameBytes, latentHz, songMasterPath, songMp3Path, songSourcePath } from "../../audio/files";
-import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, toFlac48k } from "../../audio/ffmpeg";
+import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, toFlac48k, toWav48k } from "../../audio/ffmpeg";
 import { readLyricSync, syncSongLyrics } from "../../audio/lyric-sync";
 import { hasSungLyrics } from "../../audio/sections";
 import type { PipelineDeps } from "../pipeline";
@@ -131,7 +131,12 @@ async function keptWords(deps: PipelineDeps, song: Song, lines: { text: string; 
   return heard ?? "";
 }
 
-export function joinKept(kept: Kept, wav: Buffer) {
+export function joinKept(kept: Kept, wav: Buffer, tailOnly = false) {
   if (kept.mode === "voice") return dropWavStart(wav, flashKeepLimits.join);
-  return crossfadeOnto(songSourcePath(kept.songId), kept.start, kept.end, wav, flashKeepLimits.join);
+  return crossfadeOnto(songSourcePath(kept.songId), tailOnly ? kept.end - flashKeepLimits.join : kept.start, kept.end, wav, flashKeepLimits.join);
+}
+
+export function keptLead(kept: Kept | null) {
+  if (!kept || kept.mode === "voice" || kept.end - kept.start <= flashKeepLimits.join) return null;
+  return toWav48k(songSourcePath(kept.songId), `atrim=start=${kept.start.toFixed(3)}:end=${(kept.end - flashKeepLimits.join).toFixed(3)},asetpts=PTS-STARTPTS`);
 }
