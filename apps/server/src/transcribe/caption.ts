@@ -22,7 +22,7 @@ ${flashStyleRules}
 
 Rules
 - Describe this recording, not the genre in general. If the drums drop out for the verses, if a guitar solo takes the third chorus, if the outro is just voice and piano, say so in the order it happens.
-- Tempo and key: when the prompt gives a measured tempo and key, use exactly those. Otherwise give your own BPM and key only when you are confident, and describe the tempo in words and leave the key out when you are not.
+- Tempo and key come only from the measurements in the prompt, use exactly those. Never estimate a BPM or a key yourself, guesses by ear are often wrong. When the prompt gives no measured tempo, describe the tempo in words (slow, mid tempo, driving, fast) instead of a number, and when it gives no measured key, leave the key out of the first sentence.
 - When you recognize the song, still never name it, the artist or the album. Translate what you recognize into the sonic traits it implies.
 - Never quote, paraphrase or summarise the lyrics. The words are handled elsewhere. Use them only to judge mood, delivery and structure.
 - When the track has no sung, rapped or spoken words, say plainly that it is instrumental and never invent a singer. Wordless humming, oohs and chopped vocal samples are an instrumental texture, describe them as an instrument.

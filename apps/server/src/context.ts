@@ -86,7 +86,7 @@ export function createContext(): AppContext {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   } });
-  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow());
+  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow(), yue2);
   pipeline.imports = () => ingest.snapshot();
   const downloader = new Downloader(events, () => engine.modelsChanged());
   const loras = new LoraService(new LorasRepo(db), engine, downloader);

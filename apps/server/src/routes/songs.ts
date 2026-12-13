@@ -14,6 +14,7 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
+import { songFeel } from "../transcribe/feel";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { newId, nowIso } from "../db/database";
@@ -237,11 +238,11 @@ export function songRoutes(ctx: AppContext) {
     if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
     const settings = ctx.settings.get();
     if (captionWriter(settings) !== "gemini") badRequest("Add a Gemini API key in Settings under Connections first");
-    const audio = await toMonoMp3(songMp3Path(id));
+    const [audio, feel] = await Promise.all([toMonoMp3(songMp3Path(id)), songFeel(song, ctx.yue2, c.req.raw.signal)]);
     const result = await describeAudio({
       apiKey: settings.geminiApiKey.trim(),
       audio,
-      hints: { title: song.title, duration: song.duration, lyrics: song.instrumental ? "" : song.lyrics, bpm: song.bpm, keyscale: song.keyscale },
+      hints: { title: song.title, duration: song.duration, lyrics: song.instrumental ? "" : song.lyrics, ...feel },
       signal: c.req.raw.signal,
     });
     if (!result.caption) badRequest("Gemini did not describe the sound, try again");

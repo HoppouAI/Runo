@@ -20,6 +20,8 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
+import { songFeel } from "../transcribe/feel";
+import type { Yue2Supervisor } from "./yue2/supervisor";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
@@ -44,6 +46,7 @@ export class Ingest {
     private local: LocalLlama,
     private eta: QueueEta,
     private onQueue: () => void,
+    private yue2: Yue2Supervisor,
   ) {}
 
   private workload(item: IngestItem): Workload {
@@ -252,8 +255,8 @@ export class Ingest {
     const settings = this.settings.get();
     if (captionWriter(settings) !== "gemini") return null;
     const song = this.songs.get(item.songId);
-    const pending = this.mono(item).then((audio) =>
-      describeAudio({ apiKey: settings.geminiApiKey.trim(), audio, hints: { title: song?.title, duration, bpm: song?.bpm, keyscale: song?.keyscale } }),
+    const pending = Promise.all([this.mono(item), song ? songFeel(song, this.yue2) : null]).then(([audio, feel]) =>
+      describeAudio({ apiKey: settings.geminiApiKey.trim(), audio, hints: { title: song?.title, duration, ...(feel ?? {}) } }),
     );
     pending.catch(() => undefined);
     return pending;
