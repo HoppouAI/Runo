@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { flashFiles, flashLmPrecisions, type FlashLmPrecision } from "@runo/shared";
+import { flashFiles, flashLmFile, flashLmModels, flashLmPrecisions, type FlashLmModel, type FlashLmPrecision } from "@runo/shared";
 import { paths } from "../config";
 
 const onWindows = process.platform === "win32";
@@ -20,14 +20,15 @@ export function flashModelInstalled(name: string) {
   return existsSync(file) && statSync(file).size > 0;
 }
 
-export function flashInstalledLm(): FlashLmPrecision[] {
-  return flashLmPrecisions.filter((p) => flashModelInstalled(flashFiles.lm[p]));
+export function flashInstalledLm(model: FlashLmModel = "stock"): FlashLmPrecision[] {
+  return flashLmPrecisions.filter((p) => flashModelInstalled(flashLmFile(model, p)));
 }
 
 export function flashInstalled() {
   return {
     engine: flashEngineInstalled(),
     lm: flashInstalledLm(),
+    models: Object.fromEntries(flashLmModels.map((m) => [m, flashInstalledLm(m)])),
     dit: flashModelInstalled(flashFiles.dit),
     decoder: flashModelInstalled(flashFiles.decoder),
     drafter: flashModelInstalled(flashFiles.drafter) || flashModelInstalled(`${flashFiles.drafter}-Q8_0`),

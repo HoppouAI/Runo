@@ -41,7 +41,7 @@ export function settingsRoutes(ctx: AppContext) {
     if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();
     const f0 = before.flash;
     const f1 = after.flash;
-    if ((f0.bits !== f1.bits || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
+    if ((f0.bits !== f1.bits || f0.model !== f1.model || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
     return c.json(view(ctx.settings.get()));
   });
 

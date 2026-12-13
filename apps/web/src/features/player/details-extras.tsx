@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashReferenceInfluence, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashSampler, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashLmModelInfo, flashReferenceInfluence, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashLmModel, type FlashSampler, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -118,6 +118,7 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   const score = origin === "transcribed" ? "Transcribed from the source" : origin === "source" ? "The source's own score" : origin === "supplied" ? "Your score" : origin === "none" ? "None, straight to music" : "Written by Flash";
   knobs.push({ label: "Score", value: score });
   if (typeof request.sampler === "string" && request.sampler in flashSamplerInfo) knobs.push({ label: "Sampler", value: flashSamplerInfo[request.sampler as FlashSampler].label });
+  if (typeof request.lm_model === "string" && request.lm_model !== "stock" && request.lm_model in flashLmModelInfo) knobs.push({ label: "Language model", value: flashLmModelInfo[request.lm_model as FlashLmModel].label });
   if (request.stream === false) knobs.push({ label: "Streaming", value: "off" });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
   return knobs;

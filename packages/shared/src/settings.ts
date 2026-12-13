@@ -6,7 +6,7 @@ import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, Transcrib
 import { CaptionProvider } from "./research";
 import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { OffloadTasks } from "./offload";
-import { FlashLmPrecision, FlashLoopDepth, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
+import { FlashLmModel, FlashLmPrecision, FlashLoopDepth, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
 
 export const Yue2Settings = z.object({
   cot: Yue2Cot.default("full"),
@@ -250,7 +250,7 @@ export const SettingsPatch = z.object({
       writerEffort: Yue2WriterEffort,
     })
     .partial(),
-  flash: z.object({ bits: FlashLmPrecision, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart }).partial(),
+  flash: z.object({ bits: FlashLmPrecision, model: FlashLmModel, trigger: z.boolean(), loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart }).partial(),
 }).partial();
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 

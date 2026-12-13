@@ -1,4 +1,4 @@
-import type { FlashStatus } from "@runo/shared";
+import { FlashLmPrecision, flashLmFile, flashTriggered, type FlashLmModel, type FlashStatus } from "@runo/shared";
 import { config, paths } from "../../config";
 import type { SettingsRepo } from "../../db/repos/settings";
 import type { EventBus } from "../../events";
@@ -15,6 +15,7 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
 
   private loops = 0;
   private drafter = false;
+  private model: FlashLmModel = "stock";
 
   constructor(
     events: EventBus,
@@ -27,7 +28,15 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
   }
 
   status(): FlashStatus {
-    return { state: this.state, message: this.message, port: config.flashPort, device: this.device, precision: this.precision, loops: this.loops, drafter: this.drafter, installed: flashInstalled() };
+    return { state: this.state, message: this.message, port: config.flashPort, device: this.device, precision: this.precision, model: this.model, loops: this.loops, drafter: this.drafter, installed: flashInstalled() };
+  }
+
+  lmModel() {
+    return this.model;
+  }
+
+  captionFor(caption: string) {
+    return this.settings.server().flash.trigger ? flashTriggered(this.model, caption) : caption;
   }
 
   protected binary() {
@@ -41,9 +50,11 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
   protected args() {
     const args = ["--host", "127.0.0.1", "--port", String(config.flashPort), "--models", paths.flashModels];
     const flash = this.settings.server().flash;
-    const have = flashInstalledLm();
-    const bits = process.env.RUNO_FLASH_BITS || (have.includes(flash.bits) ? flash.bits : (have[0] ?? flash.bits));
+    this.model = flashInstalledLm(flash.model).length ? flash.model : "stock";
+    const have = flashInstalledLm(this.model);
+    const bits = FlashLmPrecision.safeParse(process.env.RUNO_FLASH_BITS).data ?? (have.includes(flash.bits) ? flash.bits : (have[0] ?? flash.bits));
     args.push("--bits", bits, "--loop-depth", String(flash.loops));
+    if (this.model !== "stock") args.push("--lm", `${flashLmFile(this.model, have.includes(bits) ? bits : (have[0] ?? bits))}.gguf`);
     if (!flash.drafter || process.env.RUNO_FLASH_DRAFTER === "0") args.push("--no-drafter");
     if (config.flashDecoderGpu) args.push("--device", "CUDA0", "--decoder-device", "CUDA1");
     return args;
@@ -86,5 +97,6 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
     this.precision = "";
     this.loops = 0;
     this.drafter = false;
+    this.model = "stock";
   }
 }

@@ -101,7 +101,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
-    const id = await client.submit(heard.length ? { ...request, seed, reference_tokens: heard } : { ...request, seed });
+    const caption = deps.flash.captionFor(request.caption);
+    const id = await client.submit(heard.length ? { ...request, caption, seed, reference_tokens: heard } : { ...request, caption, seed });
     const feed = request.stream ? streamFeed(deps, songId, id) : null;
     const { status, error } = await client.wait(id, {
       signal,
@@ -201,7 +202,7 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
       timesignature: r.metadata.timesignature || meta.timesignature,
       seed: r.seed,
       hasLatent: false,
-      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language }),
+      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, lm_model: deps.flash.lmModel() }),
     });
     if (song) deps.events.emit({ type: "song", song });
     if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);

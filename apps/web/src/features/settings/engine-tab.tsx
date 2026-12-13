@@ -1,4 +1,4 @@
-import { fastStudioSteps, flashLmPrecisions, flashLoopDepths, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts,flashSamplerInfo, flashSamplers, type FlashLoopDepth, type FlashReferenceSeconds, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
+import { fastStudioSteps, flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts,flashSamplerInfo, flashSamplers, type FlashLoopDepth, type FlashReferenceSeconds, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -186,11 +186,15 @@ export function EngineTab({ settings, update, pending }: TabProps) {
       </SettingsSection>
 
       {flashStatus.data && flashStatus.data.state !== "missing" && (
-        <SettingsSection title="ACE Music Flash" body={`Its own engine, started by the first Flash song. ${flashStatus.data.state === "ready" ? `Running on ${flashStatus.data.device || "the GPU"} with ${flashStatus.data.loops} loops${flashStatus.data.drafter ? " and the drafter" : ""}.` : "Stopped right now."}`}>
+        <SettingsSection title="ACE Music Flash" body={`Its own engine, started by the first Flash song. ${flashStatus.data.state === "ready" ? `Running ${flashStatus.data.model === "stock" ? "" : `the ${flashLmModelInfo[flashStatus.data.model].label} `}on ${flashStatus.data.device || "the GPU"} with ${flashStatus.data.loops} loops${flashStatus.data.drafter ? " and the drafter" : ""}.` : "Stopped right now."}`}>
           <SettingsCard>
             <SettingsRow title="Language model" tag="Restarts Flash" body="Precision of the model that writes the plan, score and music. 16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little.">
-              <Select ariaLabel="Flash language model" value={settings.flash.bits} onChange={(bits) => update({ flash: { ...settings.flash, bits } })} options={flashLmPrecisions.map((p) => ({ value: p, label: `${p} bit`, description: flashStatus.data?.installed.lm.includes(p) ? undefined : "Not installed" }))} />
+              <Select ariaLabel="Flash language model" value={settings.flash.bits} onChange={(bits) => update({ flash: { ...settings.flash, bits } })} options={flashLmPrecisions.map((p) => ({ value: p, label: `${p} bit`, description: (flashStatus.data?.installed.models[settings.flash.model] ?? flashStatus.data?.installed.lm ?? []).includes(p) ? undefined : "Not installed" }))} />
             </SettingsRow>
+            <SettingsRow title="Fine-tune" tag="Restarts Flash" body="Which version of the language model writes the songs. Stock is the release. A fine-tune only changes what gets written, the renderer stays the same. Flash songs made with one say so in their details.">
+              <Select ariaLabel="Flash fine-tune" value={settings.flash.model} onChange={(model) => update({ flash: { ...settings.flash, model } })} options={flashLmModels.map((m) => ({ value: m, label: flashLmModelInfo[m].label, description: (flashStatus.data?.installed.models[m] ?? []).length ? flashLmModelInfo[m].hint : "Not installed" }))} />
+            </SettingsRow>
+            {flashLmModelInfo[settings.flash.model].trigger && <ToggleRow title="Trigger word" body={`This fine-tune was trained with "${flashLmModelInfo[settings.flash.model].trigger.trim()}" at the start of every style prompt. On adds it for every Flash song without showing it in the prompt. Off sends prompts as written, which still works and sounds different.`} label="Add the fine-tune's trigger word" checked={settings.flash.trigger} onChange={(trigger) => update({ flash: { ...settings.flash, trigger } })} />}
             <SettingsRow title="Loops" tag="Restarts Flash" body="How many times the model runs its middle layers for every token. 2 is the default it ships with. 3 scored best on SongBench and is about a quarter slower to compose, 1 is fastest and scored best on production quality.">
               <Select ariaLabel="Flash loops" value={String(settings.flash.loops)} onChange={(v) => update({ flash: { ...settings.flash, loops: Number(v) as FlashLoopDepth } })} options={flashLoopDepths.map((d) => ({ value: String(d), label: d === 2 ? "2, default" : String(d) }))} />
             </SettingsRow>
