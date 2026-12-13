@@ -90,6 +90,7 @@ export const FlashQuick = z.object({
   score: z.boolean().nullable().default(null),
   rewrite: z.boolean().default(false),
   melodyOnly: z.boolean().default(false),
+  keepStyle: z.boolean().default(false),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
 
@@ -97,6 +98,7 @@ const FlashStageSampling = z.object({ temperature: z.number(), top_k: z.number()
 
 export const FlashRequestInput = z.object({
   caption: z.string(),
+  keep_caption: z.boolean().optional(),
   lyrics: z.string().default(""),
   duration: z.number().nullable().optional(),
   bpm: z.number().nullable().optional(),
