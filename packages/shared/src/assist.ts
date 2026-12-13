@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DownloadItem } from "./engine";
 import { CoverGoal } from "./create";
+import { inlineCues, withoutInlineCues } from "./lyric-cues";
 
 export const AssistProvider = z.enum(["engine", "gemini", "local", "openai", "anthropic"]);
 export type AssistProvider = z.infer<typeof AssistProvider>;
@@ -19,7 +20,7 @@ export const lyricsPresets: { id: LyricsPreset; label: string; body: string; tar
 
 export const lyricsEditIdeas = ["Add a chorus", "Write a hook", "Make the verse build toward something", "Add a bridge", "Tighten up the rhymes", "Make it more emotional", "Add an outro"];
 
-const lyricWords = (line: string) => line.replace(/\([^()]*\)/g, " ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const lyricWords = (line: string) => line.replace(/\([^()]*\)|\[[^\]\n]*\]/g, " ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 export const isSectionTag = (line: string) => /^\s*\[[^\]\n]*\]\s*$/.test(line);
 
 export function sungLines(lyrics: string) {
@@ -37,7 +38,13 @@ export function restoreLyricLines(before: string, after: string) {
   let next = 0;
   return after
     .split("\n")
-    .map((line) => (!isSectionTag(line) && lyricWords(line) ? (original[next++] ?? line) : line))
+    .map((line) => {
+      if (isSectionTag(line) || !lyricWords(line)) return line;
+      const kept = original[next++];
+      if (kept === undefined) return line;
+      const cue = inlineCues(line);
+      return cue ? `${withoutInlineCues(kept)} ${cue}` : kept;
+    })
     .join("\n");
 }
 

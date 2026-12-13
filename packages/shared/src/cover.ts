@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { coverRanges } from "./engine";
+import { stripLyricCues } from "./lyric-cues";
 
 export const coverPitchRange = { min: -12, max: 12 } as const;
 export const coverTempoRange = { min: 50, max: 200 } as const;
@@ -62,7 +63,7 @@ export function coverV3Influence(strength: number) {
 }
 
 function sungWords(lyrics: string) {
-  return lyrics
+  return stripLyricCues(lyrics)
     .split("\n")
     .filter((line) => line.trim() && !/^\s*\[.*\]\s*$/.test(line))
     .join(" ")

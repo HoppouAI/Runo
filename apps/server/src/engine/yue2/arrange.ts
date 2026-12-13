@@ -1,4 +1,4 @@
-import { bpmLimits } from "@runo/shared";
+import { bpmLimits, stripLyricCues } from "@runo/shared";
 
 const labelNames: Record<string, string> = { intro: "Intro", verse: "Verse", chorus: "Chorus", bridge: "Bridge", interlude: "Interlude", outro: "Outro", "pre-chorus": "Pre-Chorus" };
 
@@ -7,10 +7,11 @@ const titleCase = (s: string) => s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (
 type Block = { tag: string | null; lines: string[] };
 export type SectionLyrics = { label: string; lines: string[] };
 
-export function labeledBlocks(lyrics: string): Block[] {
+export function labeledBlocks(text: string): Block[] {
+  const lyrics = stripLyricCues(text.replace(/\r\n/g, "\n"));
   const blocks: Block[] = [];
   let cur: Block | null = null;
-  for (const line of lyrics.split(/\r?\n/)) {
+  for (const line of lyrics.split("\n")) {
     const s = line.trim();
     if (s.startsWith("[") && s.endsWith("]")) blocks.push((cur = { tag: s, lines: [] }));
     else if (s && cur) cur.lines.push(s);

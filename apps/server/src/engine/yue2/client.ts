@@ -1,8 +1,10 @@
-import { Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@runo/shared";
+import { withoutLyricCues, Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@runo/shared";
 import { EngineError } from "../client";
 import { boundaryFrom, parseMultipart, type MultipartPart } from "../multipart";
 
 export type Yue2Progress = Yue2JobStatus["progress"];
+
+const bare = (request: Yue2RequestInput) => withoutLyricCues(request, ["lyrics", "blend_lyrics"]);
 
 export type Yue2WaitOptions = {
   signal?: AbortSignal;
@@ -39,7 +41,7 @@ export class Yue2Client {
     const res = await fetch(`${this.baseUrl}/synth`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify(bare(request)),
     });
     return this.readJobId(res);
   }
@@ -48,7 +50,7 @@ export class Yue2Client {
     const res = await fetch(`${this.baseUrl}/synth`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...request, stream: false, seeds }),
+      body: JSON.stringify({ ...bare(request), stream: false, seeds }),
     });
     return this.readJobId(res);
   }
@@ -57,7 +59,7 @@ export class Yue2Client {
     const res = await fetch(`${this.baseUrl}/lm`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...request, stage: "plan" }),
+      body: JSON.stringify({ ...bare(request), stage: "plan" }),
     });
     return this.readJobId(res);
   }

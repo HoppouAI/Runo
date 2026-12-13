@@ -1,4 +1,4 @@
-import { flashReferenceWeight, flashSamplerInfo, maxClips, tierInfo, type CreateRequest, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { flashReferenceWeight, flashSamplerInfo, maxClips, stripLyricCues, tierInfo, type CreateRequest, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type Plan } from "../plan";
 
 export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = []): Plan {
@@ -64,7 +64,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   };
 }
 
-const words = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
+const words = (text: string) => stripLyricCues(text).toLowerCase().replace(/\s+/g, " ").trim();
 
 function ownScore(source: Song) {
   if (source.modelTier !== "flash") return "";

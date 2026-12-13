@@ -1,5 +1,7 @@
-import { AceProps, type AceJobStatus, type AceRequestInput } from "@runo/shared";
+import { AceProps, withoutLyricCues, type AceJobStatus, type AceRequestInput } from "@runo/shared";
 import { boundaryFrom, pairTracks, parseMultipart, type MultipartPart, type TrackResult } from "./multipart";
+
+const lyricFields = ["lyrics", "source_lyrics", "flow_edit_source_lyrics"] as const;
 
 export class EngineError extends Error {
   constructor(
@@ -81,7 +83,7 @@ export class AceClient {
 
   async submitAlign(latent: Buffer, request: unknown) {
     const form = new FormData();
-    form.append("request", JSON.stringify(request));
+    form.append("request", JSON.stringify(withoutLyricCues(request, lyricFields)));
     form.append("src_latents", new Blob([new Uint8Array(latent)]), "src.vae");
     const res = await this.call("/align", { method: "POST", body: form });
     return this.readJobId(res);
@@ -169,14 +171,14 @@ export class AceClient {
     const res = await this.call(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify(withoutLyricCues(request, lyricFields)),
     });
     return this.readJobId(res);
   }
 
   private async submitForm(path: string, request: AceRequestInput, parts: AudioParts) {
     const form = new FormData();
-    form.append("request", JSON.stringify(request));
+    form.append("request", JSON.stringify(withoutLyricCues(request, lyricFields)));
     if (parts.srcLatents) form.append("src_latents", new Blob([new Uint8Array(parts.srcLatents)]), "src.vae");
     else if (parts.audio) form.append("audio", new Blob([new Uint8Array(parts.audio)]), "src.wav");
     if (parts.refLatents) form.append("ref_latents", new Blob([new Uint8Array(parts.refLatents)]), "ref.vae");
