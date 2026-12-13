@@ -56,6 +56,14 @@ export function Yue2Models({ settings, update }: Props) {
           onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
+          title="Flash audio tokenizer"
+          blurb="Wannabe V3 retrained on Flash's own songs, so Audio Influence on Flash covers hears the source the way Flash writes it. Flash covers use it whenever it is installed, YuE2 covers keep the tokenizer picked below."
+          meta={gb(yue2Bytes[yue2Files.tokenizerFlash] ?? 0)}
+          selected={false}
+          installed={!!installed?.tokenizerFlash}
+          onClick={() => update({ modelTier: "flash" })}
+        />
+        <ModelCard
           title="YuE2 engine"
           blurb="The yue2-server build with its ggml libraries. Vulkan runs on any recent GPU."
           meta={status.data?.device ? `Running on ${status.data.device}` : status.data?.state === "missing" ? "Not found" : "Starts on the first YuE2 song"}
@@ -107,7 +115,7 @@ export function Yue2Models({ settings, update }: Props) {
 
       {!complete && (
         <SettingsNote>
-          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-wannabe-v3-f16.gguf (or the older yue2-audiotok-f16.gguf) too if you want Audio Influence on YuE2 covers. The Storage tab shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
+          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-wannabe-v3-f16.gguf (or the older yue2-audiotok-f16.gguf) too if you want Audio Influence on YuE2 covers, and flash-audiotok-v1-f16.gguf for Flash covers. The Storage tab shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
         </SettingsNote>
       )}
     </SettingsSection>

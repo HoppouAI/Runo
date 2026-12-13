@@ -7,7 +7,7 @@ import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { transcribeSong } from "../yue2/abc";
 import type { BarTime } from "../yue2/reference";
-import { claimYue2, tokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
+import { claimYue2, flashTokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
 import { encodeAceLatent } from "../yue2/latent";
 import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
@@ -83,7 +83,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   }
   let heard: number[] = [];
   if (cover && source && request.reference_guidance) {
-    const model = tokenizerModel(deps);
+    const model = flashTokenizerModel(deps);
     if (model) {
       const sound = await soundReference(deps, jobId, source, layout.abc, layout.measures, model, signal);
       heard = sound.tokens;

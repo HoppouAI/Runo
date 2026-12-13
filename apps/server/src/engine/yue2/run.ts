@@ -63,6 +63,10 @@ export function tokenizerModel(deps: Pick<PipelineDeps, "settings">) {
   return yue2TokenizerFile(deps.settings.get().yue2.tokenizer, { tokenizer: yue2ModelInstalled(yue2Files.tokenizer), tokenizerWannabe: yue2ModelInstalled(yue2Files.tokenizerWannabe) });
 }
 
+export function flashTokenizerModel(deps: Pick<PipelineDeps, "settings">) {
+  return yue2ModelInstalled(yue2Files.tokenizerFlash) ? yue2Files.tokenizerFlash : tokenizerModel(deps);
+}
+
 export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus) {
   const { plan, songIds } = item;
   const request = plan.yue2 as Yue2RequestInput;

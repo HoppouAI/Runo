@@ -203,7 +203,7 @@ export function MoreOptionsCard() {
   const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe) && settings?.yue2.referenceClip !== false;
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
-  const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe);
+  const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe || yue2Status.data?.installed.tokenizerFlash);
   const showDuration = ((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;
   const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
