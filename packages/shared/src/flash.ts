@@ -78,6 +78,7 @@ export const FlashSettings = z.object({
   sampler: FlashSampler.default("ab3"),
   score: z.boolean().default(true),
   audioInfluence: z.boolean().default(true),
+  voicePick: z.boolean().default(false),
   referenceVocals: z.boolean().default(false),
   referenceSeconds: FlashReferenceSeconds.default(40),
   referencePart: FlashReferencePart.default("chorus"),

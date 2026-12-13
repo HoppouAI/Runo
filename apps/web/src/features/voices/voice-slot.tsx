@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { useCreateStore } from "@/features/create/create-store";
 import { useFlashStatus } from "@/features/engine/use-engine";
-import { useModelEngine, useScoreEngine } from "@/features/setup/use-setup";
+import { useModelEngine, useScoreEngine, useSettings } from "@/features/setup/use-setup";
 import { useVoice } from "./use-voices";
 import { VoiceArt } from "./voice-art";
 import { VoiceBrowser } from "./voice-browser";
@@ -39,10 +39,11 @@ export function VoiceSlot() {
   const yue2 = useScoreEngine();
   const flash = useModelEngine() === "flash";
   const translator = useFlashStatus().data?.installed.translator ?? false;
+  const allowed = useSettings().data?.flash.voicePick ?? false;
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
   const picked = !!voiceId || !!reference;
-  if (flash) return hasAudio || !translator ? null : reference ? <SoundReferenceCard carry /> : <CarryOverPill />;
+  if (flash) return hasAudio || !translator || !allowed ? null : reference ? <SoundReferenceCard carry /> : <CarryOverPill />;
   if (yue2 || (!picked && !hasAudio)) return null;
 
   if (reference) return <SoundReferenceCard />;

@@ -140,7 +140,7 @@ export function createRoutes(ctx: AppContext) {
       parts = { ...(parts ?? {}), refLatents: buildTimbreReference(latent) };
     }
     let soundSource: Song | null = null;
-    if (engineName === "flash" && !req.audio && req.referenceSongId) {
+    if (engineName === "flash" && !req.audio && req.referenceSongId && settings.flash.voicePick) {
       soundSource = ctx.songs.get(req.referenceSongId);
       if (!soundSource || soundSource.status !== "done" || !hasSongAudio(soundSource.id)) return badRequest("The song to borrow the voice and sound from is not ready or has no audio, pick another one");
     }
