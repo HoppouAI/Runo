@@ -204,7 +204,8 @@ export function MoreOptionsCard() {
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
   const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe || yue2Status.data?.installed.tokenizerFlash);
-  const showDuration = ((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
+  const flashKeeps = flash && settings?.flash.audioInfluence !== false && (s.audio ? s.audio.mode === "extend" || s.audio.mode === "sample" : !!s.reference && !!settings?.flash.voicePick);
+  const showDuration =((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
@@ -213,7 +214,7 @@ export function MoreOptionsCard() {
   const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Generation is set to ${settings.advanced.steps}` : ""}`;
   const advanced = s.optionsView === "advanced";
   const simpleRetention = coverV2 && !yue2;
-  const hiddenChanges = !advanced && (advancedDirty(s, simpleRetention) || (flashHears && s.audioInfluence !== 25));
+  const hiddenChanges = !advanced && (advancedDirty(s, simpleRetention) || (flashHears && s.audioInfluence !== 25) || (flashKeeps && s.keepInfluence !== 0));
   const sourceRows = showAudio || coverV3 || sampling;
   const songGuidance = !s.audio && !yue2 && !flash && !!turbo?.turbo;
   const flashScore = s.flashScore ?? settings?.flash.score ?? true;
@@ -258,6 +259,7 @@ export function MoreOptionsCard() {
     </>
   );
   const flashAudio = flashHears && <SliderRow label="Audio Influence" hint="How hard Flash leans on the sound of the original while it plans and performs the cover. It hears a clip of the source, usually 40 seconds from the first chorus with the vocals taken out, so it picks up the instruments, groove and mix without the old words or a whole performance to copy. 0 only follows the score. The low end borrows a little of the source and leaves room for a restyle, around 40 Flash simply hears it, and above that it gets pushed toward it, gently, so the top of the slider is still a cover and not a copy. Pair it with Style Influence to push your new style against it. Above 0 composing is slower" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />;
+  const keepAudio = flashKeeps && <SliderRow label="Audio Influence" hint="How hard Flash leans on the sound of the part it keeps while it writes the new part. It hears a clip of it, the loudest stretch when the kept part is long. 0 leaves it off and Flash only goes by the audio it continues from. Around 40 it simply hears the clip, and above that it gets pushed toward it. Above 0 composing is slower" value={s.keepInfluence} onChange={(v) => s.set({ keepInfluence: v })} thresholdLabel={audioLabel} defaultValue={0} />;
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={flashCover ? "How long the cover runs. Auto lets Flash plan the length itself from the score and your lyrics, usually close to the original. A set length is followed, shorter ends early and longer lets it keep going past the end of the score" : flash && s.audio?.mode === "sample" ? "How long the whole new song runs, the slice at the start included. Auto picks a length from the size of the slice" : flash ? "How long the song should be. Auto lets Flash plan the length itself from your style and lyrics" : composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
   const max = !yue2 && !flash && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
   const streamHint = flash
@@ -300,6 +302,7 @@ export function MoreOptionsCard() {
           <Group title="Sound">
             {feel}
             {flashAudio}
+            {keepAudio}
             {songGuidance && <GuidanceRow value={s.guidance} onChange={(guidance) => s.set({ guidance })} />}
             {showAudio && <CoverSliderRows />}
           </Group>

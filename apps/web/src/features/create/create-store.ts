@@ -28,6 +28,7 @@ type Fields = {
   weirdness: number;
   styleInfluence: number;
   audioInfluence: number;
+  keepInfluence: number;
   duration: number;
   bpm: number;
   keyscale: string;
@@ -91,6 +92,7 @@ const blankFields: Fields = {
   weirdness: 50,
   styleInfluence: 50,
   audioInfluence: 25,
+  keepInfluence: 0,
   duration: 0,
   bpm: 0,
   keyscale: "",
@@ -165,7 +167,7 @@ export const useCreateStore = create<CreateState>()(
               ...(keepText ? {} : { styles: song.caption, lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -205,6 +207,7 @@ export function optionsDirty(s: Fields) {
     s.weirdness !== 50 ||
     s.styleInfluence !== 50 ||
     s.audioInfluence !== 25 ||
+    s.keepInfluence !== 0 ||
     s.duration !== 0 ||
     s.bpm !== 0 ||
     s.keyscale !== "" ||

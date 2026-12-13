@@ -97,6 +97,7 @@ function keepPlan(req: CreateRequest, settings: Settings, tier: ModelTier, keep:
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
   const influence = req.styleInfluence / 100;
   if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
+  if (req.audioInfluence > 0 && settings.flash.audioInfluence) flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
   const { caption, lyrics } = flash;

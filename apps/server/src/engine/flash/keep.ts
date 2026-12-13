@@ -11,7 +11,7 @@ import type { PipelineDeps } from "../pipeline";
 import { TranscribeError } from "../yue2/abc";
 import { claimYue2, flashTokenizerModel } from "../yue2/run";
 
-export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end: number; tokens: number[]; yue: number[]; lyrics: string; add: number };
+export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end: number; tokens: number[]; yue: number[]; lyrics: string; add: number; reference: number[] };
 
 type Heard = { size: number; model: string; tokens: number[] };
 
@@ -99,7 +99,16 @@ async function voiceClip(song: Song, lines: { text: string; start: number }[] | 
   return { start: Math.max(0, first.start - 0.2), end: Math.max(0, last.start - 0.2) };
 }
 
-export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal): Promise<Kept> {
+async function soundClip(deps: PipelineDeps, song: Song, tokens: number[], a: number, b: number) {
+  const want = Math.min(deps.settings.get().flash.referenceSeconds || 60, 60) * latentHz;
+  if (b - a <= want) return tokens.slice(a, b);
+  const { shortTerm } = await measureLoudness(songMp3Path(song.id));
+  const inside = shortTerm.filter((f) => f.t >= a / latentHz && f.t <= b / latentHz).map((f) => ({ t: f.t - a / latentHz, s: f.s }));
+  const from = Math.min(a + Math.round(loudestStart(inside, want / latentHz) * latentHz), b - want);
+  return tokens.slice(from, from + want);
+}
+
+export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal, hear = false): Promise<Kept> {
   const song = deps.songs.get(keep.songId);
   if (!song || song.status !== "done") throw new Error("The song to continue from is gone, pick it again");
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
@@ -116,7 +125,8 @@ export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKe
   const piece = Uint8Array.from(heard.latent.subarray(a * latentFrameBytes, b * latentFrameBytes));
   const yue = Array.from(new Float32Array(piece.buffer), (v) => Math.round(v * 1e5) / 1e5);
   const lyrics = keep.mode === "extend" ? "" : await keptWords(deps, song, lines, a / latentHz, b / latentHz, say, signal);
-  return { mode: keep.mode, songId: song.id, start: frame(a / latentHz), end: frame(b / latentHz), tokens: heard.tokens.slice(a, b), yue, lyrics, add: keep.add };
+  const reference = hear ? await soundClip(deps, song, heard.tokens, a, b) : [];
+  return { mode: keep.mode, songId: song.id, start: frame(a / latentHz), end: frame(b / latentHz), tokens: heard.tokens.slice(a, b), yue, lyrics, add: keep.add, reference };
 }
 
 async function keptWords(deps: PipelineDeps, song: Song, lines: { text: string; start: number }[] | null, start: number, end: number, say: (detail: string) => void, signal: AbortSignal) {
