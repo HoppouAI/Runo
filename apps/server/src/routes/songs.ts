@@ -241,7 +241,7 @@ export function songRoutes(ctx: AppContext) {
     const result = await describeAudio({
       apiKey: settings.geminiApiKey.trim(),
       audio,
-      hints: { title: song.title, duration: song.duration, lyrics: song.instrumental ? "" : song.lyrics },
+      hints: { title: song.title, duration: song.duration, lyrics: song.instrumental ? "" : song.lyrics, bpm: song.bpm, keyscale: song.keyscale },
       signal: c.req.raw.signal,
     });
     if (!result.caption) badRequest("Gemini did not describe the sound, try again");

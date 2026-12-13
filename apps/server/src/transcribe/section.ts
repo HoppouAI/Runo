@@ -41,11 +41,11 @@ const FlatTranscript = z.object({
 type FlatTranscript = z.infer<typeof FlatTranscript>;
 
 function regroup(flat: FlatTranscript): Transcript {
-  const sections: { tag: string; lines: string[] }[] = [];
+  const sections: Transcript["sections"] = [];
   for (const entry of flat.lines) {
     const current = sections[sections.length - 1];
     if (current && current.tag === entry.section) current.lines.push(entry.line);
-    else sections.push({ tag: entry.section, lines: [entry.line] });
+    else sections.push({ tag: entry.section, performer: "", description: "", lines: [entry.line] });
   }
   return { song: flat.song, instrumental: flat.instrumental, language: flat.language, confidence: flat.confidence, sections, lookup: { wanted: false, query: "" } };
 }

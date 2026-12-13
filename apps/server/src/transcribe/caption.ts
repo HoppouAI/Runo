@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { generateJson } from "../gemini/client";
+import { flashStyleRules } from "../assist/prompts-flash";
 
 export const CaptionAnswer = z.object({ caption: z.string() });
 
@@ -8,7 +9,7 @@ const captionSchema = {
   properties: {
     caption: {
       type: "string",
-      description: "The style description, two to four sentences of flowing prose, 50 to 110 words, no line breaks, no lists, no quotes.",
+      description: "The style description, one paragraph of four to six sentences, 70 to 140 words, that walks through the recording from start to finish. No line breaks, no lists.",
     },
   },
   required: ["caption"],
@@ -16,22 +17,15 @@ const captionSchema = {
 
 const captionSystem = `You listen to a recording and write the style description that a text to music model is trained on. Your answer becomes the only description of the sound that the generator ever sees, so every word has to describe something audible in the recording you were given.
 
-What the description contains, in roughly this order
-- Genre and sub genre, plus one or two mood words that fit what you hear (melancholic, triumphant, hazy, playful, menacing).
-- The instruments you can actually pick out and how they are played (fingerpicked nylon guitar, saturated 808 bass, brushed snare, arpeggiated analog synth, sustained cello, four on the floor kick).
-- The vocal: gender or type, timbre, accent when it is obvious, language when it is not English, and delivery (breathy female vocal, gravelly baritone, rapid double time rap, layered harmonies, auto tuned lead). Leave this out entirely when nothing is sung.
-- Production and era feel (lo-fi tape hiss, polished modern pop mix, 80s gated reverb, live room recording, wide stereo pads, warm analog saturation).
-- Energy and arc across the track (builds from a sparse intro into a wide anthemic chorus, stays minimal and intimate throughout, drops into a half time breakdown before the final chorus).
+What the description looks like
+${flashStyleRules}
 
 Rules
-- Describe this recording, not the genre in general. If the drums drop out for the bridge, if a guitar solo takes the third chorus, if the outro is just voice and piano, say so.
-- No artist names, band names, song titles, album names or "in the style of X", even when you recognize the song. Translate what you recognize into the sonic traits it implies.
-- No numeric BPM, no musical key, no duration, no time signature, no section tags in square brackets. Describe tempo with words (slow, mid tempo, driving, breakneck) if at all.
-- Never quote, paraphrase or summarise the lyrics. The words are handled elsewhere. Use them only to judge mood and delivery.
+- Describe this recording, not the genre in general. If the drums drop out for the verses, if a guitar solo takes the third chorus, if the outro is just voice and piano, say so in the order it happens.
+- Tempo and key: when the prompt gives a measured tempo and key, use exactly those. Otherwise give your own BPM and key only when you are confident, and describe the tempo in words and leave the key out when you are not.
+- When you recognize the song, still never name it, the artist or the album. Translate what you recognize into the sonic traits it implies.
+- Never quote, paraphrase or summarise the lyrics. The words are handled elsewhere. Use them only to judge mood, delivery and structure.
 - When the track has no sung, rapped or spoken words, say plainly that it is instrumental and never invent a singer. Wordless humming, oohs and chopped vocal samples are an instrumental texture, describe them as an instrument.
-- Write concrete, audible detail. Prefer "a warm upright bass walks under brushed drums" over "a beautiful soulful vibe". Avoid empty adjectives (amazing, epic, beautiful, perfect) and avoid marketing language.
-- Plain prose only. No bullet points, no headers, no hashtags, no line breaks, no quotation marks. Two to four sentences, 50 to 110 words total.
-- Write in English, and name the language the vocal is sung in when it is not English.
 
 Respond only with JSON that matches the provided schema. No markdown, no code fences, no explanation.`;
 
@@ -39,7 +33,7 @@ export type DescribeInput = {
   apiKey: string;
   audio: Buffer;
   mimeType?: string;
-  hints?: { title?: string; duration?: number; lyrics?: string };
+  hints?: { title?: string; duration?: number; lyrics?: string; bpm?: number; keyscale?: string };
   signal?: AbortSignal;
 };
 
@@ -47,6 +41,8 @@ function describeUser(hints: DescribeInput["hints"] = {}) {
   const lines = ["Listen to this recording and write its style description."];
   if (hints.title) lines.push(`The file is named "${hints.title}". Use it only as a hint about the genre, never name it in the description.`);
   if (hints.duration) lines.push(`The recording is about ${Math.round(hints.duration)} seconds long, so describe how it changes across that time.`);
+  if (hints.bpm && hints.bpm > 0) lines.push(`Measured tempo: ${hints.bpm} BPM.`);
+  if (hints.keyscale?.trim()) lines.push(`Measured key: ${hints.keyscale.trim()}. Write it in words, like C-sharp minor or B-flat major.`);
   if (hints.lyrics?.trim()) lines.push("The track has words, so describe the lead vocal that carries them.");
   return lines.join("\n");
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSectionHeader } from "@runo/shared";
 import { systemPrompt, transcriptSchema, userPrompt } from "./prompt";
 import { GeminiError, generateJson } from "../gemini/client";
 
@@ -17,6 +18,8 @@ export const TranscriptSchema = z.object({
     .array(
       z.object({
         tag: z.string(),
+        performer: z.string().default(""),
+        description: z.string().default(""),
         lines: z.array(z.string()).default([]),
       }),
     )
@@ -49,17 +52,31 @@ export function formatLyrics(t: Transcript) {
   if (t.instrumental) return "[Instrumental]";
   const blocks = t.sections
     .map((s) => {
-      const tag = s.tag.replace(/[[\]]/g, "").trim();
-      const lines = s.lines.map((l) => l.trim()).filter(Boolean);
+      const tag = bare(s.tag).replace(/\s+-\s+.*$/, "");
+      const who = bare(s.performer).toLowerCase();
+      const about = bare(s.description).replace(/[.\s]+$/, "");
+      const lines = s.lines.map(noteLine).filter(Boolean);
       if (!tag && lines.length === 0) return "";
-      return [`[${tag || "Verse"}]`, ...lines].join("\n");
+      const sung = lines.some((l) => !onlyNote(l));
+      const head = `[${tag || "Verse"}${who && sung ? `: ${who}` : ""}]`;
+      return [head, ...(about ? [`[${about.charAt(0).toLowerCase()}${about.slice(1)}]`] : []), ...lines].join("\n");
     })
     .filter(Boolean);
-  return blocks.join("\n\n").slice(0, 7500);
+  return blocks.join("\n").slice(0, 7500);
+}
+
+const bare = (text: string) => text.replace(/[[\]]/g, "").trim();
+
+const onlyNote = (line: string) => /^\[[^\]\n]*\]$/.test(line.trim());
+
+function noteLine(line: string) {
+  const text = line.trim();
+  if (!onlyNote(text) || isSectionHeader(text)) return text;
+  return `[${text.charAt(1).toLowerCase()}${text.slice(2)}`;
 }
 
 export function hasWords(t: Transcript) {
-  return !t.instrumental && t.sections.some((s) => s.lines.some((l) => l.trim()));
+  return !t.instrumental && t.sections.some((s) => s.lines.some((l) => l.trim() && !onlyNote(l)));
 }
 
 export function recognizedTitle(t: Transcript) {

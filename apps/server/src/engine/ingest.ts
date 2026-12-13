@@ -182,11 +182,13 @@ export class Ingest {
     this.onQueue();
     const provider = light ? null : transcriptionProvider(this.settings.get());
     const transcript = provider && provider !== "engine" ? this.startTranscription(item, duration, provider) : null;
-    const caption = light ? null : this.startCaption(item, duration);
+    const measures = !light && !geminiOnlyImports(this.settings.get());
+    const early = light || measures ? null : this.startCaption(item, duration);
+    const caption = () => early ?? (light ? null : this.startCaption(item, duration));
 
     const latent = await this.encodeAudio(item, wav);
     if (!latent) {
-      await this.applyCaption(item, caption);
+      await this.applyCaption(item, caption());
       await this.applyTranscript(item, transcript, provider);
       this.setSong(songId, { status: "done", error: "" });
       this.stage(item, "done");
@@ -195,11 +197,11 @@ export class Ingest {
     }
     await writeFile(songVaePath(songId), latent);
     this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
-    if (!light && !geminiOnlyImports(this.settings.get())) {
+    if (measures) {
       this.progress.phase(item.job.id, "analyze", this.engine.offload.usable("analyze") ? "Listening for lyrics, tempo and key on the offload server" : "Listening for lyrics, tempo and key");
       await this.understand(songId, latent, item.job.id);
     }
-    await this.applyCaption(item, caption);
+    await this.applyCaption(item, caption());
     await this.applyTranscript(item, transcript, provider);
     this.progress.phase(item.job.id, "save", "Saving the song");
     this.setSong(songId, { status: "done", error: "" });
@@ -251,7 +253,7 @@ export class Ingest {
     if (captionWriter(settings) !== "gemini") return null;
     const song = this.songs.get(item.songId);
     const pending = this.mono(item).then((audio) =>
-      describeAudio({ apiKey: settings.geminiApiKey.trim(), audio, hints: { title: song?.title, duration } }),
+      describeAudio({ apiKey: settings.geminiApiKey.trim(), audio, hints: { title: song?.title, duration, bpm: song?.bpm, keyscale: song?.keyscale } }),
     );
     pending.catch(() => undefined);
     return pending;

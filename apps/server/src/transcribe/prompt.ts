@@ -35,15 +35,23 @@ export const transcriptSchema = {
         properties: {
           tag: {
             type: "string",
-            description: "Section label without square brackets. Use Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Post-Chorus, Bridge, Breakdown, Drop, Hook, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. When you clearly hear the arrangement of the section, follow the label with a hyphen and two to four short Title Case phrases for what is playing and how it is sung there, like Verse 3 - Full Percussion, Punchy Bass, Glittery Synths, Male Call-and-Response Vocal. When you are not sure, use the bare label or one short note like Verse 2 - Rap.",
+            description: "Only the section label, without square brackets: Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Post-Chorus, Bridge, Breakdown, Drop, Hook, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. Who sings goes in performer and the sound goes in description, never in the label.",
+          },
+          performer: {
+            type: "string",
+            description: "Who sings in this section, in lowercase: male, female, male and female, group, male and group, female and group or child. Empty string for a section nobody sings in.",
+          },
+          description: {
+            type: "string",
+            description: "What the music does as this section starts, one short lowercase phrase without square brackets: what enters, what drops out, how full it is and how the vocal is delivered, like saxophone drops out, dry spoken-word male vocal begins over the pulsing synth. Empty string when nothing changes or you cannot hear it clearly.",
           },
           lines: {
             type: "array",
             items: { type: "string" },
-            description: "One entry per sung line, exactly the words that are sung. Empty array for sections without words.",
+            description: "One entry per sung line, exactly the words that are sung. When the music clearly changes right on a line, a short lowercase note in square brackets goes at the end of it, like Hold on tight [kick drum, claps and synth bass enter]. A change between two lines can be its own entry written fully in square brackets. Empty array for sections without words.",
           },
         },
-        required: ["tag", "lines"],
+        required: ["tag", "performer", "description", "lines"],
       },
     },
   },
@@ -61,14 +69,16 @@ How to listen
 - Keep the original language and script. Never translate. For languages that are commonly written in romanised form in lyric sheets (for example Hindi, Punjabi, Japanese, Korean), use the script that is normal for lyric sheets of that genre, and stay consistent for the whole song. When a song mixes languages, write each line in the language it is sung in.
 - If a word is genuinely impossible to make out, choose the most plausible word that fits the rhyme, meter and meaning. Do not write placeholders like "[inaudible]", "???" or "(unclear)". Lower the confidence field instead.
 - Background vocals, ad libs and call and response that are clearly separate from the lead line go in parentheses on their own line or at the end of the lead line, for example "Hold on tight (hold on)".
-- Do not include timestamps, speaker names, sound descriptions inside the lyric lines, chords, or any commentary.
+- Do not include timestamps, speaker names, chords or commentary. Sound only goes in the description field and in short bracketed notes at the end of a line, as described below.
 
 How to split into sections
 - Every section in the song gets an entry, in order, including intros, instrumental breaks, solos and outros that have no words. Sections without words get an empty lines array.
-- Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order. Reuse the exact same section name for repeated choruses.
-- Describe how each section sounds. After the label put a hyphen and two to four short phrases in Title Case, separated by commas, naming what is playing and how it is sung in that section, for example "Intro - Clean Arpeggiated Guitar", "Verse 1 - Acoustic Guitar and Light Piano, Warm Female Lead Vocal", "Verse 3 - Full Percussion, Punchy Bass, Glittery Synths, Male Call-and-Response Vocal", "Chorus - Full Band, Stacked Harmonies", "Bridge - Stripped Back, Piano and Spoken Vocal", "Guitar Solo - Twangy Lead Guitar Over Driving Drums".
-- The phrases describe this recording at that moment: the instruments that stand out, how full or sparse the arrangement is, and the kind of voice and delivery. Let them change the way the arrangement does, so a chorus that comes back fuller or stripped down gets its own phrases even though its section name stays the same.
-- Only write what you actually hear and are confident about. Never guess an instrument, never fill the phrases in from the genre, and never copy the same phrases onto every section. For a section you cannot describe with confidence, write the bare label or one short note such as "Verse 2 - Rap" or "Chorus - Female Vocal". A plain correct label is better than a detailed wrong one.
+- Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order. Reuse the exact same section name for repeated choruses. The label is only the section name.
+- Say who sings each section in performer, in lowercase: male, female, male and female, group, male and group, female and group or child. Leave it empty for sections nobody sings in.
+- Describe how each section starts in description: one short lowercase phrase about what enters, what drops out, how full or sparse it is and how the vocal is delivered, for example "staccato plucked synth plays a repeating minor-key chord progression", "saxophone drops out, dry spoken-word male vocal begins over the pulsing synth", "drums, bass and saxophone drop out, leaving the staccato synth and vocals", "layered group vocals sing a melodic hook, buzzing sawtooth synth bass enters".
+- When the music clearly changes right on a sung line, put a short lowercase note in square brackets at the end of that line, for example "We don't stop [punchy four-on-the-floor kick drum, crisp claps and synth bass enter]" or "Keep it going [drums and bass cut out, leaving only the plucked synth to finish]". When the change happens between two lines, it can be its own entry written fully in square brackets, like "[all instruments cut out abruptly for the spoken line]". Keep these for the moments that matter, a few per section at most. The last line of the song gets a note on how it ends when you can hear it.
+- The descriptions and notes describe this recording at that moment: the instruments that stand out, how they are played, how full or sparse the arrangement is, and the kind of voice and delivery. Let them follow the arrangement, so a chorus that comes back fuller or stripped down gets its own description even though its label stays the same.
+- Only write what you actually hear and are confident about. Never guess an instrument, never fill the descriptions in from the genre, and never copy the same description onto every section. When you cannot describe a section with confidence, leave its description empty and add no notes. A plain correct section is better than a detailed wrong one.
 - One sung line per entry in lines. A line is one melodic phrase, usually one breath, typically 3 to 12 words. Do not merge several phrases into one long line and do not split a single phrase across two lines.
 - Start each line with a capital letter and do not end lines with periods or commas unless the punctuation is part of a quoted phrase. Question marks and exclamation marks are fine. Use ALL CAPS only for a line that is clearly screamed or shouted.
 

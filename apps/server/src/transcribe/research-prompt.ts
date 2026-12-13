@@ -65,6 +65,7 @@ When a sheet matches, its words win
 - Use the audio for structure only: which sections this recording actually performs, in what order, and how many times. If the recording repeats a chorus more times than the sheet prints it, write it out every time it is sung. If the sheet has a verse, bridge or outro this recording skips, leave it out.
 - Depart from the sheet's words only where the recording is clearly a different version of that line: a cover or parody that changed the words, a live ad lib, a censored radio edit. That has to be an obvious difference you can hear plainly, not a hunch from your first pass.
 - Background vocals and ad libs printed in parentheses can come along when you hear them.
+- Sheets carry no sound. Keep the performer, the description and the bracketed notes at the ends of lines from your first pass, moved onto the matching sheet lines, and adjust them only where a fresh listen says otherwise.
 
 When no sheet matches
 - Keep your first pass, tidy it with a fresh listen, and leave used empty.
@@ -77,7 +78,7 @@ Judging the sheets
 - Set used to the host of the sheet you actually took words from, and leave it empty when you took nothing.
 - Only fill followUpQuery when the sheets were clearly the wrong song and a different search would plausibly find the right one. Leave it empty when the sheets were right, when they were right but useless, or when you no longer think a sheet exists.
 
-Everything else about the output stays exactly as it was in your first pass: the same section rules, the same one line per sung phrase, the same tags, the same language and script, no placeholders, no timestamps, no commentary. Set confidence to how sure you are after using the sheets, which is usually higher than your first pass when a sheet matched.
+Everything else about the output stays exactly as it was in your first pass: the same section rules, the same one line per sung phrase, the same labels, performers, descriptions and bracketed notes, the same language and script, no placeholders, no timestamps, no commentary. Set confidence to how sure you are after using the sheets, which is usually higher than your first pass when a sheet matched.
 
 Respond only with JSON that matches the provided schema. No markdown, no code fences, no explanation.`;
 
