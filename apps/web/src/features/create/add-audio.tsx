@@ -82,7 +82,7 @@ export function AddAudioRow() {
         )}
       </div>
       <input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" className="hidden" onChange={(e) => onFile(e.target.files)} />
-      <LibraryPicker open={browse} onOpenChange={setBrowse} onPick={pick} />
+      <LibraryPicker audioOnly={yue2} open={browse} onOpenChange={setBrowse} onPick={pick} />
       <RecordDialog open={record} onOpenChange={setRecord} onDone={(file, name) => void send(file, name)} />
       <VoicePickerDialog open={voice} onOpenChange={setVoice} />
       <YoutubePopover open={youtube} onOpenChange={setYoutube} anchor={audioButton} workspaceId={workspaceId} onAccepted={(song) => guardedAttach(song, "cover")} />

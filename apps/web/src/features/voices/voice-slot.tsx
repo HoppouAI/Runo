@@ -3,11 +3,12 @@ import { Mic2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { useCreateStore } from "@/features/create/create-store";
-import { useScoreEngine } from "@/features/setup/use-setup";
+import { useFlashStatus } from "@/features/engine/use-engine";
+import { useModelEngine, useScoreEngine } from "@/features/setup/use-setup";
 import { useVoice } from "./use-voices";
 import { VoiceArt } from "./voice-art";
 import { VoiceBrowser } from "./voice-browser";
-import { pillClass, SoundReferenceCard, SoundReferencePill } from "./sound-reference";
+import { CarryOverPill, pillClass, SoundReferenceCard, SoundReferencePill } from "./sound-reference";
 
 export function VoicePickerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const voiceId = useCreateStore((s) => s.voiceId);
@@ -36,9 +37,12 @@ export function VoiceSlot() {
   const hasAudio = useCreateStore((s) => !!s.audio);
   const set = useCreateStore((s) => s.set);
   const yue2 = useScoreEngine();
+  const flash = useModelEngine() === "flash";
+  const translator = useFlashStatus().data?.installed.translator ?? false;
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
   const picked = !!voiceId || !!reference;
+  if (flash) return hasAudio || !translator ? null : reference ? <SoundReferenceCard carry /> : <CarryOverPill />;
   if (yue2 || (!picked && !hasAudio)) return null;
 
   if (reference) return <SoundReferenceCard />;

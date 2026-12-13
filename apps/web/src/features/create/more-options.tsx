@@ -191,7 +191,7 @@ export function MoreOptionsCard() {
   const dirty = optionsDirty(s);
   const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2 && !flash;
   const coverV2 = s.audio?.mode === "cover-v2";
-  const sampling = s.audio?.mode === "sample" && !yue2;
+  const sampling = s.audio?.mode === "sample" && !yue2 && !flash;
   const sampleLoop = sampling && (s.audio?.placement ?? "loop") === "loop";
   const coverV3 = s.audio?.mode === "cover-v3";
   const composes = (!s.audio || s.audio.mode === "sample") && !yue2 && !flash;
@@ -204,8 +204,7 @@ export function MoreOptionsCard() {
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
   const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe || yue2Status.data?.installed.tokenizerFlash);
-  const showDuration = ((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;
-  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
+  const showDuration = ((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
@@ -259,7 +258,7 @@ export function MoreOptionsCard() {
     </>
   );
   const flashAudio = flashHears && <SliderRow label="Audio Influence" hint="How hard Flash leans on the sound of the original while it plans and performs the cover. It hears a clip of the source, usually 40 seconds from the first chorus with the vocals taken out, so it picks up the instruments, groove and mix without the old words or a whole performance to copy. 0 only follows the score. The low end borrows a little of the source and leaves room for a restyle, around 40 Flash simply hears it, and above that it gets pushed toward it, gently, so the top of the slider is still a cover and not a copy. Pair it with Style Influence to push your new style against it. Above 0 composing is slower" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />;
-  const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={flashCover ? "How long the cover runs. Auto lets Flash plan the length itself from the score and your lyrics, usually close to the original. A set length is followed, shorter ends early and longer lets it keep going past the end of the score" : flash ? "How long the song should be. Auto lets Flash plan the length itself from your style and lyrics" : composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
+  const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={flashCover ? "How long the cover runs. Auto lets Flash plan the length itself from the score and your lyrics, usually close to the original. A set length is followed, shorter ends early and longer lets it keep going past the end of the score" : flash && s.audio?.mode === "sample" ? "How long the whole new song runs, the slice at the start included. Auto picks a length from the size of the slice" : flash ? "How long the song should be. Auto lets Flash plan the length itself from your style and lyrics" : composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
   const max = !yue2 && !flash && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
   const streamHint = flash
     ? "Start listening while the rest is still being made, the first 20 seconds play once Flash has written about 30 seconds of music. New audio follows every 20 seconds of song and the finished song takes over when it is done. Off renders the whole song in one pass at the end"
