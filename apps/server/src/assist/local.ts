@@ -152,7 +152,7 @@ export async function localEnhance(input: EnhanceRequest, settings: Settings, lo
     user: enhanceUser(input.styles, input.lyrics, input.instrumental, input.source),
     shape: EnhanceAnswer,
     temperature: 0.8,
-    maxTokens: 300,
+    maxTokens: 450,
     signal,
   };
   const first = await localJson(settings, local, request);
@@ -174,7 +174,7 @@ export async function localLyrics(
     user: lyricsUser(input.prompt, input.styles, input.language || language, input.current, input.preset),
     shape: LyricsAnswer,
     temperature: 1,
-    maxTokens: 1200,
+    maxTokens: 2000,
     signal,
   };
   const first = await localJson(settings, local, request);
