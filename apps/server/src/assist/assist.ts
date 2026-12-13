@@ -6,6 +6,7 @@ import { geminiEnhance, geminiLyrics } from "./gemini";
 import { LocalLlama, localEnhance, localLyrics } from "./local";
 import { openaiEnhance, openaiLyrics } from "./openai";
 import { anthropicEnhance, anthropicLyrics } from "./anthropic";
+import { sliceWords } from "../transcribe/slice";
 
 import { AssistError } from "./common";
 
@@ -17,6 +18,10 @@ export class Assist {
     private settings: SettingsRepo,
     private local: LocalLlama,
   ) {}
+
+  sliceWords(input: { source: string; start: number; end: number; title: string; caption: string; signal?: AbortSignal }) {
+    return sliceWords({ ...input, settings: this.settings.get(), local: this.local });
+  }
 
   async enhance(input: EnhanceRequest, signal?: AbortSignal): Promise<EnhanceResult> {
     const settings = this.settings.get();
