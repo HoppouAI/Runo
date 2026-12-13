@@ -139,6 +139,11 @@ export function createRoutes(ctx: AppContext) {
       if (!latent) return badRequest("The sound reference song is not ready or has no saved latent, pick another one");
       parts = { ...(parts ?? {}), refLatents: buildTimbreReference(latent) };
     }
+    let soundSource: Song | null = null;
+    if (engineName === "flash" && !req.audio && req.referenceSongId) {
+      soundSource = ctx.songs.get(req.referenceSongId);
+      if (!soundSource || soundSource.status !== "done" || !hasSongAudio(soundSource.id)) return badRequest("The song to borrow the voice and sound from is not ready or has no audio, pick another one");
+    }
     let lora: LoraRef | null = null;
     if (req.lora && !scored) {
       const found = ctx.loras.find(req.lora.id);
@@ -149,10 +154,14 @@ export function createRoutes(ctx: AppContext) {
     }
     let plan: Plan;
     try {
-      plan = planCreate(req, settings, source, lora, partner, mashup);
+      plan = planCreate(req, settings, source, lora, partner, mashup, soundSource);
     } catch (err) {
       if (err instanceof PlanError) return badRequest(err.message);
       throw err;
+    }
+    if (plan.flashKeep) {
+      if (!ctx.flash.status().installed.translator) return badRequest("Continuing from a song on Flash needs the latent translator, put translator.gguf in the models/flash folder");
+      if (ctx.yue2.status().state === "missing") return badRequest("Continuing from a song on Flash needs the YuE2 engine to listen to it, and it is not installed");
     }
     if (plan.vocalsOnly && ctx.engine.missingSep(["vocals"]).length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the vocal separation model" : "The vocal separation model is not installed, put it in the models folder first");
     if (!String(plan.base.caption ?? "").trim()) {
@@ -162,6 +171,7 @@ export function createRoutes(ctx: AppContext) {
     if (plan.engine === "ace") plan = resolvePlanModels(ctx, plan, req.customModel);
     if (plan.remix && source && !parts?.srcLatents) plan = { ...plan, base: { ...plan.base, lm_source_codes: songCodes(source.requestJson) } };
     if (referenceId) plan = { ...plan, extras: { ...plan.extras, reference_song_id: referenceId } };
+    if (soundSource && plan.flashKeep) plan = { ...plan, extras: { ...plan.extras, reference_song_id: soundSource.id } };
     const revisionId = plan.engine === "yue2" && req.yue2.revisionId ? linkRevision(ctx, req.yue2.revisionId) : null;
     if (revisionId) plan = { ...plan, extras: { ...plan.extras, revision_id: revisionId } };
     const label = plan.tracks ? (plan.kind === "layer" && plan.tracks[0] ? stemTitle(plan.title, plan.tracks[0], true) : `${plan.title} stems`) : plan.title || String(plan.base.caption).slice(0, 60);

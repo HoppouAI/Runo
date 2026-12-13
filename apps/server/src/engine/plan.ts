@@ -1,4 +1,4 @@
-import type { AceRequestInput, CreateRequest, FlashRequestInput, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2Arrangement, Yue2LyricFit, Yue2RequestInput, Yue2ScoreOrigin } from "@runo/shared";
+import type { AceRequestInput, CreateRequest, FlashKeep, FlashRequestInput, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2Arrangement, Yue2LyricFit, Yue2RequestInput, Yue2ScoreOrigin } from "@runo/shared";
 
 export type LoraRef = { id: string; family: LoraFamily };
 
@@ -20,6 +20,7 @@ export type Plan = {
   base: AceRequestInput;
   yue2: Yue2RequestInput | null;
   flash?: FlashRequestInput | null;
+  flashKeep?: FlashKeep;
   needsLyrics: boolean;
   title: string;
   caption: string;

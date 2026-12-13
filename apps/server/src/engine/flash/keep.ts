@@ -1,0 +1,137 @@
+import { existsSync, statSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { flashKeepLimits, isTagLine, mashupLyrics, type FlashKeep, type Song } from "@runo/shared";
+import { paths } from "../../config";
+import { latentFrameBytes, latentHz, songMasterPath, songMp3Path, songSourcePath } from "../../audio/files";
+import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, toFlac48k } from "../../audio/ffmpeg";
+import { readLyricSync, syncSongLyrics } from "../../audio/lyric-sync";
+import { hasSungLyrics } from "../../audio/sections";
+import type { PipelineDeps } from "../pipeline";
+import { TranscribeError } from "../yue2/abc";
+import { claimYue2, flashTokenizerModel } from "../yue2/run";
+
+export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end: number; tokens: number[]; yue: number[]; lyrics: string; add: number };
+
+type Heard = { size: number; model: string; tokens: number[] };
+
+const heardPath = (songId: string) => resolve(paths.abcCache, `${songId}.keep.json`);
+const latentPath = (songId: string) => resolve(paths.abcCache, `${songId}.keep.yue2.bin`);
+const frame = (seconds: number) => Math.round(seconds * latentHz) / latentHz;
+
+async function ownCodes(song: Song) {
+  if (song.modelTier !== "flash") return null;
+  try {
+    const codes = JSON.parse(await readFile(`${songMasterPath(song.id)}.codes.json`, "utf8")) as number[];
+    return Array.isArray(codes) && Math.abs(codes.length / latentHz - song.duration) < 1 ? codes : null;
+  } catch {
+    return null;
+  }
+}
+
+async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal) {
+  const file = songSourcePath(song.id);
+  const size = statSync(file).size;
+  const model = flashTokenizerModel(deps);
+  if (existsSync(heardPath(song.id)) && existsSync(latentPath(song.id))) {
+    try {
+      const saved = JSON.parse(await readFile(heardPath(song.id), "utf8")) as Heard;
+      if (saved.size === size && saved.model === model && saved.tokens.length > 0) return { tokens: saved.tokens, latent: await readFile(latentPath(song.id)) };
+    } catch {
+      await rm(heardPath(song.id), { force: true });
+    }
+  }
+  say("Listening to the song");
+  await claimYue2(deps);
+  const client = deps.yue2.client;
+  const flac = await toFlac48k(file);
+  let tokens = await ownCodes(song);
+  if (!tokens) {
+    if (!model) throw new TranscribeError("The audio tokenizer is not installed, so Flash cannot continue from a song yet");
+    const id = await client.submitTokenize(flac, model);
+    const { status, error } = await client.wait(id, { signal });
+    if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The song could not be tokenized, check the YuE2 log");
+    tokens = (await client.resultJson<{ codes: number[] }>(id)).codes ?? [];
+    if (!tokens.length) throw new TranscribeError("The song came back with no audio tokens");
+  }
+  say("Encoding the song");
+  const id = await client.submitVaeEncode(flac);
+  const { status, error } = await client.wait(id, { signal });
+  if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The song could not be encoded, check the YuE2 log");
+  const latent = (await client.resultRaw(id)).body;
+  if (latent.length < latentFrameBytes) throw new TranscribeError("The song came back with an empty latent");
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(latentPath(song.id), latent);
+  await writeFile(heardPath(song.id), JSON.stringify({ size, model, tokens } satisfies Heard));
+  return { tokens, latent };
+}
+
+async function timedLines(deps: PipelineDeps, song: Song) {
+  if (!hasSungLyrics(song)) return null;
+  const saved = await readLyricSync(song.id);
+  if (saved) return saved.lines;
+  if (!song.hasLatent || !(deps.engine.status().state === "ready" || deps.engine.offload.usable("lyrics"))) return null;
+  return syncSongLyrics(deps.engine, song).then(
+    (sync) => sync.lines,
+    () => null,
+  );
+}
+
+async function fadeStart(song: Song) {
+  const { shortTerm } = await measureLoudness(songMp3Path(song.id));
+  if (shortTerm.length < 8) return song.duration;
+  const sorted = shortTerm.map((f) => f.s).sort((a, b) => a - b);
+  const usual = sorted[Math.floor(sorted.length / 2)] as number;
+  const loud = shortTerm.filter((f) => f.s >= usual - 3).at(-1);
+  if (!loud || loud.t >= song.duration - 2.5) return song.duration;
+  return Math.max(Math.min(song.duration, 10), loud.t - 1);
+}
+
+async function voiceClip(song: Song, lines: { text: string; start: number }[] | null) {
+  const want = Math.min(flashKeepLimits.voice, song.duration);
+  const from = loudestStart((await measureLoudness(songMp3Path(song.id))).shortTerm, want);
+  const sung = (lines ?? []).filter((l) => !isTagLine(l.text));
+  const near = (t: number) => sung.reduce((best, l) => (Math.abs(l.start - t) < Math.abs(best.start - t) ? l : best), sung[0] as { text: string; start: number });
+  if (sung.length < 3) return { start: from, end: Math.min(song.duration, from + want) };
+  const first = near(from);
+  const last = near(first.start + want);
+  if (last.start - first.start < want / 2) return { start: from, end: Math.min(song.duration, from + want) };
+  return { start: Math.max(0, first.start - 0.2), end: Math.max(0, last.start - 0.2) };
+}
+
+export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal): Promise<Kept> {
+  const song = deps.songs.get(keep.songId);
+  if (!song || song.status !== "done") throw new Error("The song to continue from is gone, pick it again");
+  const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
+  say("Finding the part to keep");
+  const lines = keep.mode === "extend" ? null : await timedLines(deps, song);
+  let { start, end } = keep;
+  if (keep.mode === "extend" && keep.auto) end = await fadeStart(song);
+  if (keep.mode === "voice" && keep.auto) ({ start, end } = await voiceClip(song, lines));
+  const heard = await listen(deps, song, say, signal);
+  const frames = Math.min(heard.tokens.length, Math.floor(heard.latent.length / latentFrameBytes));
+  const a = Math.max(0, Math.min(frames - 1, Math.round(start * latentHz)));
+  const b = Math.max(a + 1, Math.min(frames, Math.round(end * latentHz)));
+  if ((b - a) / latentHz < flashKeepLimits.min) throw new Error(`Keep at least ${flashKeepLimits.min} seconds of the song`);
+  const piece = Uint8Array.from(heard.latent.subarray(a * latentFrameBytes, b * latentFrameBytes));
+  const yue = Array.from(new Float32Array(piece.buffer), (v) => Math.round(v * 1e5) / 1e5);
+  const lyrics = keep.mode === "extend" ? "" : await keptWords(deps, song, lines, a / latentHz, b / latentHz, say, signal);
+  return { mode: keep.mode, songId: song.id, start: frame(a / latentHz), end: frame(b / latentHz), tokens: heard.tokens.slice(a, b), yue, lyrics, add: keep.add };
+}
+
+async function keptWords(deps: PipelineDeps, song: Song, lines: { text: string; start: number }[] | null, start: number, end: number, say: (detail: string) => void, signal: AbortSignal) {
+  if (song.instrumental) return "";
+  if (lines?.length) {
+    const sung = mashupLyrics([{ lyrics: song.lyrics, instrumental: false, duration: song.duration, start, end, timed: lines }]);
+    return sung === "[Instrumental]" ? "" : sung;
+  }
+  say("Listening for the words in the part to keep");
+  const heard = await deps.assist.sliceWords({ source: songSourcePath(song.id), start, end, title: song.title, caption: song.caption, signal }).catch(() => null);
+  if (signal.aborted) throw new Error("Cancelled");
+  return heard ?? "";
+}
+
+export function joinKept(kept: Kept, wav: Buffer) {
+  if (kept.mode === "voice") return dropWavStart(wav, flashKeepLimits.join);
+  return crossfadeOnto(songSourcePath(kept.songId), kept.start, kept.end, wav, flashKeepLimits.join);
+}

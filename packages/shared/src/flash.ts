@@ -12,7 +12,13 @@ export const flashFiles = {
   dit: "dit",
   decoder: "decoder",
   drafter: "drafter",
+  translator: "translator",
 } as const;
+
+export const flashKeepModes = ["extend", "sample", "voice"] as const;
+export type FlashKeepMode = (typeof flashKeepModes)[number];
+export type FlashKeep = { mode: FlashKeepMode; songId: string; start: number; end: number; auto: boolean; add: number };
+export const flashKeepLimits = { min: 4, voice: 30, extend: 60, join: 1 } as const;
 
 export const flashLmModels = ["stock", "hoppouai"] as const;
 export const FlashLmModel = z.enum(flashLmModels);
@@ -109,6 +115,8 @@ export const FlashRequestInput = z.object({
   reference: z.string().optional(),
   reference_tokens: z.array(z.number()).optional(),
   reference_lyrics: z.string().optional(),
+  prefix_tokens: z.array(z.number()).optional(),
+  prefix_yue: z.array(z.number()).optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;
@@ -149,6 +157,6 @@ export const FlashStatus = z.object({
   model: FlashLmModel.default("stock"),
   loops: z.number().int().default(0),
   drafter: z.boolean().default(false),
-  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean() }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false) }),
 });
 export type FlashStatus = z.infer<typeof FlashStatus>;

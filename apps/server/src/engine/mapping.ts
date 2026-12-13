@@ -83,11 +83,11 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
   if (a.latentRescale !== 1) base.latent_rescale = a.latentRescale;
 }
 
-export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = []): Plan {
+export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = [], reference: Song | null = null): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierFor(tier, req.customModel ?? settings.customModel);
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier, mashup);
-  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup);
+  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup, reference);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;

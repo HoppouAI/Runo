@@ -57,6 +57,7 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
     if (this.model !== "stock") args.push("--lm", `${flashLmFile(this.model, have.includes(bits) ? bits : (have[0] ?? bits))}.gguf`);
     if (!flash.drafter || process.env.RUNO_FLASH_DRAFTER === "0") args.push("--no-drafter");
     if (config.flashDecoderGpu) args.push("--device", "CUDA0", "--decoder-device", "CUDA1");
+    args.push(...(process.env.RUNO_FLASH_ARGS ?? "").split(/\s+/).filter(Boolean));
     return args;
   }
 

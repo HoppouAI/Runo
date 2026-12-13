@@ -1,14 +1,37 @@
-import { flashReferenceWeight, flashSamplerInfo, maxClips, stripLyricCues, tierInfo, type CreateRequest, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { flashKeepLimits, flashReferenceWeight, flashSamplerInfo, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type Plan } from "../plan";
 
-export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = []): Plan {
-  const cover = !!req.audio && !!source;
+function keepFor(req: CreateRequest, settings: Settings, source: Song | null, reference: Song | null): FlashKeep | null {
+  const audio = req.audio;
+  if (audio && source && audio.mode === "extend") {
+    const picked = audio.rangeEnd > 0 && audio.rangeEnd < source.duration - 0.5;
+    const end = picked ? audio.rangeEnd : source.duration;
+    if (end < flashKeepLimits.min) throw new PlanError(`Keep at least ${flashKeepLimits.min} seconds of the song to continue from`);
+    return { mode: "extend", songId: source.id, start: 0, end: round4(end), auto: !picked, add: audio.extendBy || settings.extendSeconds };
+  }
+  if (audio && source && audio.mode === "sample") {
+    const start = Math.max(0, Math.min(audio.rangeStart, source.duration));
+    const end = Math.min(audio.rangeEnd || source.duration, source.duration);
+    const slice = end - start;
+    if (slice < flashKeepLimits.min) throw new PlanError(`Pick at least ${flashKeepLimits.min} seconds of the song to start from`);
+    const length = req.duration > 0 ? req.duration : sampleSongLength(slice);
+    if (length < slice + 5) throw new PlanError("Make the song at least a few seconds longer than the sample");
+    return { mode: "sample", songId: source.id, start: round4(start), end: round4(end), auto: false, add: round4(length - slice) };
+  }
+  if (!audio && reference) return { mode: "voice", songId: reference.id, start: 0, end: 0, auto: true, add: req.duration > 0 ? req.duration : 0 };
+  return null;
+}
+
+export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = [], reference: Song | null = null): Plan {
+  const keep = keepFor(req, settings, source, reference);
+  const cover = !!req.audio && !!source && !keep;
   const mode = cover ? (req.audio?.mode ?? "cover") : null;
-  if (mode && mode !== "cover" && mode !== "mashup") throw new PlanError(`${tierInfo[tier].label} only creates songs, covers and mashups right now, pick another model for that edit`);
+  if (mode && mode !== "cover" && mode !== "mashup") throw new PlanError(`${tierInfo[tier].label} only creates songs, covers, mashups, extends and samples right now, pick another model for that edit`);
   if (mode === "mashup" && mashup.length !== 2) throw new PlanError("A Flash mashup needs two different finished songs");
-  const caption = captionFor(req);
+  const from = keep?.mode === "voice" ? reference : keep ? source : null;
+  const caption = captionFor(req) || (keep?.mode === "extend" ? (source?.caption.trim() ?? "") : "");
   let lyrics = lyricsFor(req);
-  if (mode === "cover" && !lyrics && source) lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim();
+  if ((mode === "cover" || keep?.mode === "extend") && !lyrics && source) lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim();
   const needsLyrics = !lyrics && !req.instrumental && mode !== "mashup";
   if (!caption && !needsLyrics) throw new PlanError("Describe the style first, Flash needs a caption");
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
@@ -16,11 +39,16 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   const supplied = req.yue2.abc.trim();
   const own = mode === "cover" && source && !supplied ? ownScore(source) : "";
   const sampler = req.flash.sampler ?? settings.flash.sampler;
-  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler, steps: flashSamplerInfo[sampler].steps, abc: cover || (req.flash.score ?? settings.flash.score) };
+  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream && !keep, sampler, steps: flashSamplerInfo[sampler].steps, abc: !keep && (cover || (req.flash.score ?? settings.flash.score)) };
   if (req.duration > 0) flash.duration = req.duration;
+  if (keep && keep.add > 0) flash.duration = round4(keep.end - keep.start + keep.add);
   if (req.bpm > 0) flash.bpm = req.bpm;
+  else if (from && from.bpm > 0) flash.bpm = from.bpm;
   if (req.keyscale) flash.keyscale = req.keyscale;
+  else if (from?.keyscale) flash.keyscale = from.keyscale;
   if (req.timesignature) flash.timesignature = req.timesignature;
+  else if (from?.timesignature) flash.timesignature = from.timesignature;
+  if (keep) return keepPlan(req, settings, tier, keep, flash, source, clips, needsLyrics);
   if (supplied) flash.score = supplied;
   else if (own) flash.score = own;
   if (flash.score) flash.abc = true;
@@ -61,6 +89,36 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
     extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}) } : supplied ? { score_origin: "supplied" } : {},
+  };
+}
+
+function keepPlan(req: CreateRequest, settings: Settings, tier: ModelTier, keep: FlashKeep, flash: FlashRequestInput, source: Song | null, clips: number, needsLyrics: boolean): Plan {
+  const weird = req.weirdness / 100;
+  if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
+  const influence = req.styleInfluence / 100;
+  if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
+  if (req.seed >= 0) flash.seed = req.seed;
+  else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
+  const { caption, lyrics } = flash;
+  const derived = keep.mode === "extend" && source ? `${source.title} (Extended)` : keep.mode === "sample" && source ? `${source.title} (Sample)` : "";
+  const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, caption, "") : "");
+  return {
+    tier,
+    engine: "flash",
+    kind: keep.mode === "voice" ? "song" : keep.mode,
+    taskType: "text2music",
+    needsLm: false,
+    clips,
+    base: { caption, lyrics, synth_model: "ace-music-v1-flash", task_type: "text2music", duration: flash.duration ?? 0, vocal_language: settings.vocalLanguage, seed: flash.seed ?? -1 },
+    yue2: null,
+    flash,
+    flashKeep: keep,
+    needsLyrics,
+    title,
+    caption,
+    lyrics,
+    instrumental: req.instrumental || lyrics === "[Instrumental]",
+    extras: { score_origin: "none" },
   };
 }
 

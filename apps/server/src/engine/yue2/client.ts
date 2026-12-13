@@ -84,6 +84,14 @@ export class Yue2Client {
     return this.readJobId(res);
   }
 
+  async submitVaeEncode(audio: Buffer) {
+    const form = new FormData();
+    form.append("request", "{}");
+    form.append("audio", new Blob([new Uint8Array(audio)]), "source.flac");
+    const res = await fetch(`${this.baseUrl}/vae`, { method: "POST", body: form });
+    return this.readJobId(res);
+  }
+
   async submitVaeDecode(latents: Buffer, request: { output_format?: string; mp3_bitrate?: number } = {}) {
     const form = new FormData();
     form.append("request", JSON.stringify(request));

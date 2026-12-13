@@ -32,6 +32,7 @@ export function flashInstalled() {
     dit: flashModelInstalled(flashFiles.dit),
     decoder: flashModelInstalled(flashFiles.decoder),
     drafter: flashModelInstalled(flashFiles.drafter) || flashModelInstalled(`${flashFiles.drafter}-Q8_0`),
+    translator: flashModelInstalled(flashFiles.translator),
   };
 }
 

@@ -98,6 +98,20 @@ export function toWav48k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
+export function toFlac48k(input: string, filter?: string) {
+  return runToPath(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-c:a", "flac", "-f", "flac"]);
+}
+
+export function crossfadeOnto(base: string, start: number, end: number, tail: Buffer, overlap: number) {
+  const norm = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo";
+  const graph = `[0:a]atrim=start=${start.toFixed(3)}:end=${end.toFixed(3)},asetpts=PTS-STARTPTS,${norm}[a];[1:a]${norm}[b];[a][b]acrossfade=d=${overlap}:c1=qsin:c2=qsin[out]`;
+  return run(["-i", base, "-f", "wav", "-i", "pipe:0", "-filter_complex", graph, "-map", "[out]", "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"], tail);
+}
+
+export function dropWavStart(wav: Buffer, seconds: number) {
+  return run(["-f", "wav", "-i", "pipe:0", "-af", `atrim=start=${seconds.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.12`, "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"], wav);
+}
+
 export function joinToWav48k(first: string, second: string, gap: number) {
   const norm = "aresample=48000,aformat=sample_fmts=s16:channel_layouts=stereo";
   const graph = `[0:a]${norm},apad=pad_dur=${gap.toFixed(3)}[a];[1:a]${norm}[b];[a][b]concat=n=2:v=0:a=1[out]`;

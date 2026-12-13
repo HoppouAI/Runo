@@ -14,6 +14,7 @@ import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { FlashTracks } from "./client";
+import { joinKept, keptAudio, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -27,7 +28,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const jobId = item.job.id;
   const source = item.request.audio?.source.songId ? deps.songs.get(item.request.audio.source.songId) : null;
   const cover = plan.kind === "cover" && !!source;
-  const steps: ProgressPhase[] = cover ? ["analyze", "compose", "render", "save"] : ["compose", "render", "save"];
+  const steps: ProgressPhase[] = cover || plan.flashKeep ? ["analyze", "compose", "render", "save"] : ["compose", "render", "save"];
   deps.progress.begin(item.job, steps, songIds.length, deps.flash.isReady() ? "" : "Starting ACE Music Flash");
   if (plan.needsLyrics) await writeLyrics(deps, item, setSongStatus);
   const mashupIds = plan.extras?.mashup_song_ids ?? [];
@@ -91,6 +92,20 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     }
     if (!heard.length) delete request.reference_guidance;
   }
+  let kept: Kept | null = null;
+  if (plan.flashKeep) {
+    for (const songId of songIds) setSongStatus(songId, "planning");
+    kept = await keptAudio(deps, jobId, plan.flashKeep, signal);
+    if (kept.add > 0) request.duration = Math.round((kept.end - kept.start + kept.add) * 100) / 100;
+    if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
+    if (kept.mode === "sample" && kept.lyrics) {
+      for (const songId of songIds) {
+        const song = deps.songs.update(songId, { lyrics: request.lyrics });
+        if (song) deps.events.emit({ type: "song", song });
+      }
+    }
+    if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
+  }
   await claimFlash(deps);
   const client = deps.flash.client;
   const bitrate = deps.settings.get().mp3Bitrate;
@@ -102,7 +117,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
     const caption = deps.flash.captionFor(request.caption);
-    const id = await client.submit(heard.length ? { ...request, caption, seed, reference_tokens: heard } : { ...request, caption, seed });
+    const id = await client.submit({ ...request, caption, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
     const feed = request.stream ? streamFeed(deps, songId, id) : null;
     const { status, error } = await client.wait(id, {
       signal,
@@ -115,6 +130,11 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
     const tracks = await client.result(id);
     setSongStatus(songId, "finishing");
+    if (kept) {
+      tracks.audio = await joinKept(kept, tracks.audio);
+      tracks.result.audio_seconds = wavDuration(tracks.audio);
+      if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
+    }
     saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? "")));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
