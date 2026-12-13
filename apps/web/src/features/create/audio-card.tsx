@@ -38,7 +38,7 @@ const flashDescriptions: Partial<Record<Mode, string>> = {
 };
 
 const flashHint: Partial<Record<Mode, string>> = {
-  extend: "Flash keeps the song up to the point you pick and writes on from there. Left at the end, it starts before a fade out or quiet outro on its own. Drag the marker for how much to add, and put the words for the new part at the end of the lyrics.",
+  extend: "Drag the white marker to the spot Flash picks the song up from, anything after it is dropped. Left at the end, it starts before a fade out on its own. The gold marker sets how much to add, and the words for the new part go at the end of the lyrics.",
   sample: "The new song opens with this slice untouched and Flash keeps writing from it. Your lyrics start right after it, so try to end the slice between two sung lines.",
 };
 
@@ -241,6 +241,7 @@ export function AudioCard() {
     : modeOptions.filter((m) => m.value !== "continue").map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
   const continueFrom = audio.rangeEnd > 0 && audio.rangeEnd < duration - 0.5 ? audio.rangeEnd : duration;
+  const setContinueFrom = (v: number) => update({ rangeStart: 0, rangeEnd: v >= duration - 0.5 ? 0 : Math.max(flashKeepLimits.min, v) });
   const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake) || (mode === "remix" && !lmRemix);
   const note = ready ? (flash ? (keeps && !translator ? "This server does not have the Flash latent translator yet, so Flash cannot continue from a song. Use Cover, or ask staff to add it." : (flashHint[mode] ?? "")) : yue2 ? "" : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 or ACE Music Flash to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null, yue2Abc: "" });
@@ -311,6 +312,8 @@ export function AudioCard() {
                   rangeEnd={rangeEnd}
                   extendBy={audio.extendBy}
                   onExtend={(extendBy) => update({ extendBy })}
+                  cut={flash && mode === "extend" ? continueFrom : undefined}
+                  onCut={setContinueFrom}
                   position={position}
                   playing={current && playing}
                   onSeek={song?.status === "done" ? onSeek : undefined}
@@ -327,7 +330,7 @@ export function AudioCard() {
               {flash && mode === "extend" && (
                 <div className="flex items-center gap-2 rounded-xl bg-background-glass-thin px-4 py-2">
                   <span className="flex-1 text-foreground-tertiary">Continue from</span>
-                  <TimePill label="Continue from" value={continueFrom} onCommit={(v) => update({ rangeStart: 0, rangeEnd: v >= duration - 0.5 ? 0 : Math.max(flashKeepLimits.min, v) })} />
+                  <TimePill label="Continue from" value={continueFrom} onCommit={setContinueFrom} />
                   {continueFrom < duration && (
                     <Button variant="tertiary" size="sm" onClick={() => update({ rangeEnd: 0 })}>
                       End

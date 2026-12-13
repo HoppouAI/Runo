@@ -13,6 +13,8 @@ type Props = {
   extendBy: number;
   onRange?: (start: number, end: number) => void;
   onExtend?: (seconds: number) => void;
+  cut?: number;
+  onCut?: (seconds: number) => void;
   position?: number | null;
   playing?: boolean;
   onSeek?: (seconds: number) => void;
@@ -27,7 +29,7 @@ function readColor(el: HTMLElement, name: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || "#a3a3a3";
 }
 
-export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy, onRange, onExtend, position = null, playing = false, onSeek, compact = false, className }: Props) {
+export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy, onRange, onExtend, cut, onCut, position = null, playing = false, onSeek, compact = false, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const played = useRef<HTMLCanvasElement>(null);
@@ -37,13 +39,15 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
   const clock = useRef({ at: 0, pos: 0 });
   const [hover, setHover] = useState<number | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
-  const drag = useRef<"start" | "end" | "extend" | null>(null);
+  const drag = useRef<"start" | "end" | "extend" | "cut" | null>(null);
   const growing = mode === "extend" || mode === "prepend";
+  const cutting = mode === "extend" && cut !== undefined;
+  const base = cutting ? Math.min(duration, Math.max(0, cut)) : duration;
   const lead = mode === "prepend" ? maxExtend : 0;
   const total = growing ? duration + maxExtend : duration;
   const sourceFrac = total > 0 ? duration / total : 1;
   const leadFrac = total > 0 ? lead / total : 0;
-  const extendFrac = total > 0 ? (duration + extendBy) / total : 1;
+  const extendFrac = total > 0 ? (base + extendBy) / total : 1;
 
   const draw = useCallback(() => {
     const el = canvas.current;
@@ -83,10 +87,14 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
       const x = sourceX + i * (barW + gap);
       const t = (i / bars) * duration;
       const inRange = mode === "range" ? t >= rangeStart && t <= rangeEnd : true;
-      ctx.fillStyle = mode === "range" ? (inRange ? brand : dim) : lit;
+      const dropped = cutting && t >= base;
+      if (dropped && x < width * extendFrac) continue;
+      ctx.fillStyle = mode === "range" ? (inRange ? brand : dim) : dropped ? dim : lit;
+      ctx.globalAlpha = dropped ? 0.45 : 1;
       ctx.beginPath();
       ctx.roundRect(x, mid - h / 2, barW, h, 1);
       ctx.fill();
+      ctx.globalAlpha = 1;
       if (over) {
         over.fillStyle = brand;
         over.beginPath();
@@ -96,10 +104,12 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
     }
     if (growing) {
       ctx.fillStyle = brand;
-      const from = mode === "prepend" ? 0 : sourceWidth;
+      const step = barW + gap;
+      const from = mode === "prepend" ? 0 : cutting ? Math.ceil((width * (base / total)) / step) * step : sourceWidth;
       const to = mode === "prepend" ? sourceX : width;
       const lit = mode === "prepend" ? (x: number) => x >= width * ((maxExtend - extendBy) / total) : (x: number) => x < width * extendFrac;
-      for (let x = from; x < to; x += barW + gap) {
+      for (let x = from; x < to; x += step) {
+        if (cutting && !lit(x) && x < sourceWidth) continue;
         const wob = 0.25 + 0.35 * Math.abs(Math.sin(x * 0.11)) + 0.15 * Math.abs(Math.sin(x * 0.037));
         const h = wob * (height - 6);
         ctx.globalAlpha = lit(x) ? 0.35 : 0.08;
@@ -109,7 +119,7 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
       }
       ctx.globalAlpha = 1;
     }
-  }, [peaks, duration, mode, rangeStart, rangeEnd, sourceFrac, extendFrac, growing, leadFrac, extendBy, total]);
+  }, [peaks, duration, mode, rangeStart, rangeEnd, sourceFrac, extendFrac, growing, leadFrac, extendBy, total, cutting, base]);
 
   useEffect(() => {
     draw();
@@ -133,12 +143,13 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
       const which = drag.current;
       if (!which) return;
       const t = Math.round(timeAt(e.clientX) * 2) / 2;
-      const by = mode === "prepend" ? maxExtend - t : t - duration;
-      if (which === "extend") onExtend?.(Math.min(maxExtend, Math.max(minExtend, Math.round(by))));
+      const by = mode === "prepend" ? maxExtend - t : t - base;
+      if (which === "cut") onCut?.(Math.min(duration, Math.max(0, Math.round(timeAt(e.clientX) * 10) / 10)));
+      else if (which === "extend") onExtend?.(Math.min(maxExtend, Math.max(minExtend, Math.round(by))));
       else if (which === "start") onRange?.(Math.min(t, rangeEnd - 1), rangeEnd);
       else onRange?.(rangeStart, Math.max(t, rangeStart + 1));
     },
-    [duration, mode, onExtend, onRange, rangeEnd, rangeStart, total],
+    [base, duration, mode, onCut, onExtend, onRange, rangeEnd, rangeStart, total],
   );
 
   useEffect(() => {
@@ -153,7 +164,7 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
     };
   }, [onMove]);
 
-  const grab = (which: "start" | "end" | "extend") => (e: ReactPointerEvent) => {
+  const grab = (which: "start" | "end" | "extend" | "cut") => (e: ReactPointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
     drag.current = which;
@@ -243,8 +254,15 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
         )}
         {growing && (
           <>
-            <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground-inactive/60" style={{ left: pct(mode === "prepend" ? lead : duration) }} />
-            <div role="slider" aria-label={mode === "prepend" ? "Intro length" : "Extend length"} aria-valuenow={extendBy} aria-valuemin={minExtend} aria-valuemax={maxExtend} tabIndex={0} onPointerDown={grab("extend")} className={cn(handle, "-translate-x-1/2")} style={{ left: pct(mode === "prepend" ? lead - extendBy : duration + extendBy) }}>
+            {cutting ? (
+              <div role="slider" aria-label="Continue from" aria-valuenow={base} aria-valuemin={0} aria-valuemax={duration} tabIndex={0} onPointerDown={grab("cut")} className={cn(handle, "-translate-x-1/2")} style={{ left: pct(base) }}>
+                <span className="h-full w-0.5 rounded-full bg-foreground-primary" />
+                <span className="absolute top-1/2 h-6 w-1.5 -translate-y-1/2 rounded-full bg-foreground-primary" />
+              </div>
+            ) : (
+              <div className="pointer-events-none absolute inset-y-0 w-px bg-foreground-inactive/60" style={{ left: pct(mode === "prepend" ? lead : duration) }} />
+            )}
+            <div role="slider" aria-label={mode === "prepend" ? "Intro length" : "Extend length"} aria-valuenow={extendBy} aria-valuemin={minExtend} aria-valuemax={maxExtend} tabIndex={0} onPointerDown={grab("extend")} className={cn(handle, "-translate-x-1/2")} style={{ left: pct(mode === "prepend" ? lead - extendBy : base + extendBy) }}>
               <span className="h-full w-0.5 rounded-full bg-accent-brand" />
               <span className="absolute top-1/2 h-6 w-1.5 -translate-y-1/2 rounded-full bg-accent-brand" />
             </div>
@@ -259,8 +277,12 @@ export function Waveform({ peaks, duration, mode, rangeStart, rangeEnd, extendBy
               {formatDuration(rangeStart)} to {formatDuration(rangeEnd)}
             </span>
           )}
-          {growing && <span className="text-accent-brand">+{formatDuration(extendBy)}</span>}
-          <span>{formatDuration(growing ? duration + extendBy : total)}</span>
+          {growing && (
+            <span className="text-accent-brand">
+              {cutting && base < duration ? `from ${formatDuration(base)}, ` : ""}+{formatDuration(extendBy)}
+            </span>
+          )}
+          <span>{formatDuration(growing ? base + extendBy : total)}</span>
         </div>
       )}
     </div>
