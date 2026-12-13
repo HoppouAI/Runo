@@ -35,7 +35,7 @@ export const transcriptSchema = {
         properties: {
           tag: {
             type: "string",
-            description: "Section label without square brackets. Use Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Post-Chorus, Bridge, Breakdown, Drop, Hook, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. Optionally add a short performance note after a hyphen, like Chorus - Female Vocal or Verse 2 - Rap.",
+            description: "Section label without square brackets. Use Intro, Verse 1, Verse 2, Pre-Chorus, Chorus, Post-Chorus, Bridge, Breakdown, Drop, Hook, Interlude, Instrumental Break, Guitar Solo, Outro or a similar short label. When you clearly hear the arrangement of the section, follow the label with a hyphen and two to four short Title Case phrases for what is playing and how it is sung there, like Verse 3 - Full Percussion, Punchy Bass, Glittery Synths, Male Call-and-Response Vocal. When you are not sure, use the bare label or one short note like Verse 2 - Rap.",
           },
           lines: {
             type: "array",
@@ -65,8 +65,10 @@ How to listen
 
 How to split into sections
 - Every section in the song gets an entry, in order, including intros, instrumental breaks, solos and outros that have no words. Sections without words get an empty lines array.
-- Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order. Reuse the exact same label for repeated choruses.
-- A short optional performance note may follow the label after a hyphen when it helps the generator, for example "Verse 1 - Male Vocal", "Chorus - Female Vocal, Harmonies", "Bridge - Spoken", "Verse 2 - Rap". Only add notes you are confident about.
+- Use standard labels: Intro, Verse 1, Verse 2, Verse 3, Pre-Chorus, Chorus, Post-Chorus, Hook, Bridge, Breakdown, Drop, Interlude, Instrumental Break, Guitar Solo, Piano Solo, Outro. Number verses in order. Reuse the exact same section name for repeated choruses.
+- Describe how each section sounds. After the label put a hyphen and two to four short phrases in Title Case, separated by commas, naming what is playing and how it is sung in that section, for example "Intro - Clean Arpeggiated Guitar", "Verse 1 - Acoustic Guitar and Light Piano, Warm Female Lead Vocal", "Verse 3 - Full Percussion, Punchy Bass, Glittery Synths, Male Call-and-Response Vocal", "Chorus - Full Band, Stacked Harmonies", "Bridge - Stripped Back, Piano and Spoken Vocal", "Guitar Solo - Twangy Lead Guitar Over Driving Drums".
+- The phrases describe this recording at that moment: the instruments that stand out, how full or sparse the arrangement is, and the kind of voice and delivery. Let them change the way the arrangement does, so a chorus that comes back fuller or stripped down gets its own phrases even though its section name stays the same.
+- Only write what you actually hear and are confident about. Never guess an instrument, never fill the phrases in from the genre, and never copy the same phrases onto every section. For a section you cannot describe with confidence, write the bare label or one short note such as "Verse 2 - Rap" or "Chorus - Female Vocal". A plain correct label is better than a detailed wrong one.
 - One sung line per entry in lines. A line is one melodic phrase, usually one breath, typically 3 to 12 words. Do not merge several phrases into one long line and do not split a single phrase across two lines.
 - Start each line with a capital letter and do not end lines with periods or commas unless the punctuation is part of a quoted phrase. Question marks and exclamation marks are fine. Use ALL CAPS only for a line that is clearly screamed or shouted.
 
