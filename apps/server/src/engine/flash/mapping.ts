@@ -1,4 +1,4 @@
-import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashSamplerInfo, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashSoundSeconds, flashSamplerInfo, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type Plan } from "../plan";
 
 function keepFor(req: CreateRequest, settings: Settings, source: Song | null, reference: Song | null): FlashKeep | null {
@@ -101,7 +101,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && flashSoundSeconds[req.flash.sound] ? { flash_sound: flashSoundSeconds[req.flash.sound] } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

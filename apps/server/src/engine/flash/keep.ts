@@ -162,7 +162,15 @@ export async function songLatent(songId: string, client: FlashClient, say: (deta
   return latent;
 }
 
-export const latentRows = (latent: Buffer, from: number, to: number) => rounded(latent.subarray(from * flashFrameBytes, to * flashFrameBytes));
+export async function leadTokens(deps: PipelineDeps, song: Song, seconds: number, say: (detail: string) => void, signal: AbortSignal) {
+  const heard = await listen(deps, song, say, signal, true);
+  const want = Math.min(heard.tokens.length, Math.round(seconds * latentHz));
+  const from = loudestStart((await measureLoudness(songMp3Path(song.id))).shortTerm, want / latentHz);
+  const a = Math.max(0, Math.min(heard.tokens.length - want, Math.round(from * latentHz)));
+  return { a, tokens: heard.tokens.slice(a, a + want) };
+}
+
+export const latentRows =(latent: Buffer, from: number, to: number) => rounded(latent.subarray(from * flashFrameBytes, to * flashFrameBytes));
 
 export async function keptPrefix(kept: Kept, client: FlashClient, say: (detail: string) => void, signal: AbortSignal) {
   if (kept.yue.length) return { prefix_tokens: kept.tokens, prefix_yue: kept.yue };

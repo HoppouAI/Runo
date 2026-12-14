@@ -16,7 +16,7 @@ import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { flashInstalled } from "../../setup/flash-manifest";
-import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, spliceReplaced, type Kept } from "./keep";
+import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, spliceReplaced, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -99,11 +99,17 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const { referenceSeconds, referenceHide } = deps.settings.get().flash;
     if (heard.length && referenceSeconds === 0 && referenceHide) request.reference_hide = referenceHide;
   }
+  const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
+  const hasEncoder = () => (server ? server.flash.props().then((p) => p.encoder, () => false) : Promise.resolve(flashInstalled().encoder));
+  let lead: { a: number; tokens: number[] } | null = null;
+  if (cover && source && plan.extras?.flash_sound && (await hasEncoder())) {
+    lead = await leadTokens(deps, source, plan.extras.flash_sound, say, signal);
+    if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
+  }
   let kept: Kept | null = null;
   if (plan.flashKeep) {
     for (const songId of songIds) setSongStatus(songId, "planning");
-    const encoder = server ? await server.flash.props().then((p) => p.encoder, () => false) : flashInstalled().encoder;
-    kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance, encoder);
+    kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance, await hasEncoder());
     heard = kept.reference;
     delete request.reference_hide;
     if (!heard.length) delete request.reference_guidance;
@@ -124,11 +130,17 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (!server) await claimFlash(deps);
   const client = server ? server.flash : deps.flash.client;
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
-  const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
   const keptPart = kept ? await keptPrefix(kept, client, say, signal) : {};
+  if (lead && source) {
+    const latent = await songLatent(source.id, client, say, signal);
+    const rows = Math.max(0, Math.min(lead.tokens.length, Math.floor(latent.length / 512) - lead.a));
+    if (rows > 0) {
+      request.lead_tokens = lead.tokens.slice(0, rows);
+      request.lead_latent = latentRows(latent, lead.a, lead.a + rows);
+    }
+  }
   if (cover && source && request.init_noise !== undefined) {
-    const encoder = server ? await server.flash.props().then((p) => p.encoder, () => false) : flashInstalled().encoder;
-    if (encoder) {
+    if (await hasEncoder()) {
       const latent = await songLatent(source.id, client, say, signal);
       request.init_latent = latentRows(latent, 0, Math.min(Math.floor(latent.length / 512), Math.round((request.duration ?? source.duration) * 25)));
     } else delete request.init_noise;
