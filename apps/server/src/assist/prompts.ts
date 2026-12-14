@@ -41,7 +41,7 @@ Covers
 Sometimes the user is remaking an existing recording and you get its original description plus a note saying what changes and what stays. Whatever stays must be lifted from the original description word for word where possible, whatever changes comes from the style prompt. Do not add a second vocal type, a choir or wordless vocals. Write the caption as if describing a brand new recording that has always sounded this way: never mention the original, the genre it used to be, or that anything was transformed, reimagined or remade, and never use the words remix, cover, version, reimagining, transforms or original. If the original was instrumental and the user did not ask for a singer, keep it instrumental.`;
 
 const goalNotes: Record<CoverGoal, string> = {
-  restyle: "Everything except the melody and the words can change. Describe the new sound from the style prompt. If the style prompt describes a vocal (gender, type, accent, language, delivery), that vocal replaces the original singer. If it says nothing about the vocal, keep the singer from the original description.",
+  restyle: "Describe the sound only from the style prompt. Do not bring in anything from the original recording: no genre, instruments, singer or mood the style prompt does not ask for.",
   instruments: "Keep the singer from the original description word for word: gender, type, timbre, accent, delivery. Everything else (instruments, arrangement, production, mood, era) comes from the style prompt.",
   vocals: "Keep the genre, instruments, arrangement, production and mood from the original description word for word. Replace only the vocal with the one the style prompt describes: gender, type, timbre, accent, language, delivery. If the style prompt only names a voice, that is enough, build the rest from the original.",
   lyrics: "The sound stays the same. Keep the original description's genre, instruments, arrangement, production, mood and singer, only fold in anything the style prompt adds on top and tidy it into the required length.",
@@ -51,9 +51,12 @@ export function enhanceUser(styles: string, lyrics: string, instrumental: boolea
   const lines = [`Style prompt to expand:\n${styles.trim()}`];
   const sung = lyrics.trim() || source?.lyrics.trim() || "";
   const noVocals = instrumental || lyrics.trim() === "[Instrumental]" || (!lyrics.trim() && !!source?.instrumental);
-  if (source) {
+  const goal = source?.goal ?? "restyle";
+  if (source && goal === "restyle") {
+    lines.push(noVocals ? "The track is instrumental. Do not describe any vocals." : goalNotes.restyle);
+  } else if (source) {
     lines.push(`The user is remaking an existing recording (${source.mode}). The original recording is described as:\n${source.caption.trim() || "(no description saved)"}`);
-    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : goalNotes[source.goal ?? "restyle"]);
+    lines.push(noVocals ? "The original is instrumental and the remake stays instrumental. Do not describe any vocals." : goalNotes[goal]);
   }
   if (noVocals) lines.push("This track is instrumental. Do not describe any vocals.");
   else if (sung && sung !== "[Instrumental]") lines.push(`Lyrics the vocal sings (for mood and delivery only, do not quote them):\n${sung.slice(0, 4000)}`);
