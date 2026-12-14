@@ -9,7 +9,7 @@ import type { EngineSupervisor } from "./supervisor";
 import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { FlashSupervisor } from "./flash/supervisor";
 import { runFlash } from "./flash/run";
-import { UnreachableError, type AudioParts } from "./client";
+import { serverDown, type AudioParts } from "./client";
 import { synthBatch, synthOne } from "./synth";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
@@ -300,8 +300,8 @@ export class Pipeline {
     try {
       return await this.run(item, signal, true);
     } catch (err) {
-      if (signal.aborted || !(err instanceof UnreachableError)) throw err;
-      console.warn("the offload server went away mid song, making it here instead");
+      if (signal.aborted || !serverDown(err)) throw err;
+      console.warn("the offload server could not make this song, making it here instead");
       void this.engine.offload.check();
       this.engine.setBusy(true);
       try {

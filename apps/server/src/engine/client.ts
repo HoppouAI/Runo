@@ -14,6 +14,8 @@ export class EngineError extends Error {
 
 export class UnreachableError extends EngineError {}
 
+export const serverDown = (err: unknown) => err instanceof UnreachableError || (err instanceof EngineError && (err.status === 502 || err.status === 503));
+
 export const pollRetries = 6;
 
 export type AudioParts = {

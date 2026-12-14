@@ -13,7 +13,7 @@ import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
-import { UnreachableError } from "../client";
+import { serverDown } from "../client";
 import type { FlashClient, FlashTracks } from "./client";
 import { joinKept, keptAudio, keptLead, type Kept } from "./keep";
 import { soundReference } from "./reference";
@@ -131,7 +131,7 @@ async function flashJob(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
     const send = () => client.submit({ ...request, caption: deps.flash.captionFor(request.caption, away ? deps.engine.offload.flashModel() : undefined), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
     const id = await send().catch(async (err: unknown) => {
-      if (!away || signal.aborted || !(err instanceof UnreachableError)) throw err;
+      if (!away || signal.aborted || !serverDown(err)) throw err;
       console.warn("could not reach the offload server, making this Flash song here instead");
       void deps.engine.offload.check();
       away = false;
