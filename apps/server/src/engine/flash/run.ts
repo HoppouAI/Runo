@@ -13,7 +13,7 @@ import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
-import { serverDown } from "../client";
+import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { joinKept, keptAudio, keptLead, type Kept } from "./keep";
 import { soundReference } from "./reference";
@@ -22,26 +22,19 @@ type SetStatus = (songId: string, status: Song["status"], error?: string) => voi
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus, offloaded = false) {
-  const hold = { local: false };
-  try {
-    await flashJob(deps, item, signal, setSongStatus, offloaded, hold);
-  } finally {
-    if (hold.local) deps.flash.setBusy(false);
-  }
-}
-
-async function flashJob(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus, offloaded: boolean, hold: { local: boolean }) {
-  let away = offloaded;
+export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus, server: RemoteServer | null = null) {
   const { plan, songIds } = item;
-  const request = plan.flash;
-  if (!request) throw new Error("This job has no Flash request");
+  if (!plan.flash) throw new Error("This job has no Flash request");
   const jobId = item.job.id;
   const source = item.request.audio?.source.songId ? deps.songs.get(item.request.audio.source.songId) : null;
   const cover = plan.kind === "cover" && !!source;
   const steps: ProgressPhase[] = cover || plan.flashKeep ? ["analyze", "compose", "render", "save"] : ["compose", "render", "save"];
-  deps.progress.begin(item.job, steps, songIds.length, away ? "Sending it to the offload server" : deps.flash.isReady() ? "" : "Starting ACE Music Flash");
-  if (plan.needsLyrics) await writeLyrics(deps, item, setSongStatus);
+  deps.progress.begin(item.job, steps, songIds.length, server ? `Sending it to ${server.name()}` : deps.flash.isReady() ? "" : "Starting ACE Music Flash");
+  if (plan.needsLyrics) {
+    await writeLyrics(deps, item, setSongStatus);
+    plan.needsLyrics = false;
+  }
+  const request = { ...plan.flash };
   const mashupIds = plan.extras?.mashup_song_ids ?? [];
   let layout: { abc: string; measures: BarTime[] } = { abc: "", measures: [] };
   if (mashupIds.length && !request.score) {
@@ -119,8 +112,9 @@ async function flashJob(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal
     }
     if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
-  if (!away) await claimFlash(deps);
-  let client = away ? deps.engine.offload.flash : deps.flash.client;
+  if (!server) await claimFlash(deps);
+  const client = server ? server.flash : deps.flash.client;
+  const lmModel = server ? server.flashModel() : deps.flash.lmModel();
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
@@ -129,27 +123,20 @@ async function flashJob(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
-    const send = () => client.submit({ ...request, caption: deps.flash.captionFor(request.caption, away ? deps.engine.offload.flashModel() : undefined), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
-    const id = await send().catch(async (err: unknown) => {
-      if (!away || signal.aborted || !serverDown(err)) throw err;
-      console.warn("could not reach the offload server, making this Flash song here instead");
-      void deps.engine.offload.check();
-      away = false;
-      hold.local = true;
-      deps.flash.setBusy(true);
-      deps.progress.clip(jobId, i + 1, `${prefix}Starting ACE Music Flash`, songId);
-      await claimFlash(deps);
-      client = deps.flash.client;
-      return send();
-    });
+    const id = await client.submit({ ...request, caption: deps.flash.captionFor(request.caption, lmModel), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
     const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
-    const { status, error } = await client.wait(id, {
-      signal,
-      onProgress: (job) => {
-        applyStage(deps, jobId, job, prefix, !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join);
-        feed?.pull(job.stream?.chunks ?? 0);
-      },
-    });
+    const { status, error } = await client
+      .wait(id, {
+        signal,
+        onProgress: (job) => {
+          applyStage(deps, jobId, job, prefix, !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join);
+          feed?.pull(job.stream?.chunks ?? 0);
+        },
+      })
+      .catch(async (err: unknown) => {
+        await feed?.close(false);
+        throw err;
+      });
     await feed?.close(status === "done");
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
     const tracks = await client.result(id);
@@ -159,7 +146,7 @@ async function flashJob(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? ""), away ? deps.engine.offload.flashModel() : deps.flash.lmModel()));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? ""), lmModel));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s) => s !== null);

@@ -3,13 +3,14 @@ import { jobEta, useNow, useProgress, type Tracked } from "./progress-store";
 
 export type MyQueue = { jobs: number; running: boolean; fraction: number; position: number; queued: number; doneIn: number };
 
-const lanesOf = (q: QueueSnapshot): QueueLane[] => [q, q.imports, q.offload, q.yue2];
+const lanesOf = (q: QueueSnapshot): QueueLane[] => [q, q.imports, q.side, q.yue2];
 
 function mineIn(queue: QueueSnapshot | null) {
   const ids = new Set<string>();
   if (!queue) return ids;
   for (const lane of lanesOf(queue)) {
     if (lane.running?.jobId) ids.add(lane.running.jobId);
+    for (const r of lane.also ?? []) if (r.jobId) ids.add(r.jobId);
     for (const w of lane.waiting) if (w.jobId) ids.add(w.jobId);
   }
   return ids;

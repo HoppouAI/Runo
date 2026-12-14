@@ -5,7 +5,7 @@ import type { PipelineDeps } from "../pipeline";
 
 export async function encodeAceLatent(deps: PipelineDeps, items: { songId: string; wav: Buffer }[], signal: AbortSignal) {
   const ace = deps.engine;
-  if (items.length === 0 || (ace.status().state === "missing" && !ace.offload.usable("encode"))) return;
+  if (items.length === 0 || (ace.status().state === "missing" && !ace.servers.usable("encode"))) return;
   const encode = async (client: AceClient, wav: Buffer) => {
     const id = await client.submitVae({ audio: wav });
     const status = await client.wait(id, { signal });
@@ -26,7 +26,7 @@ export async function encodeAceLatent(deps: PipelineDeps, items: { songId: strin
   for (const item of items) {
     if (signal.aborted) return;
     try {
-      const body = await ace.offload.use("encode", {}, (client) => encode(client, item.wav), () => here(item.wav));
+      const body = await ace.servers.use("encode", {}, (client) => encode(client, item.wav), () => here(item.wav));
       await writeFile(songVaePath(item.songId), body);
       const song = deps.songs.update(item.songId, { hasLatent: true, duration: latentDuration(body.length) });
       if (song) deps.events.emit({ type: "song", song });

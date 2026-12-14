@@ -62,7 +62,8 @@ export class Ingest {
     const r = this.current;
     const phases = r ? this.eta.phases(this.workload(r.item)) : [];
     return {
-      running: r ? { jobId: r.item.job.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases } : null,
+      running: r ? { jobId: r.item.job.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases, where: "" } : null,
+      also: [],
       waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.eta.estimate(this.workload(q)) })),
     };
   }
@@ -133,15 +134,15 @@ export class Ingest {
   }
 
   private encodeAudio(item: IngestItem, wav: Buffer) {
-    const offload = this.engine.offload;
+    const servers = this.engine.servers;
     const encode = async (client: AceClient) => {
       const id = await client.submitVae({ audio: wav });
       const status = await client.wait(id, { onProgress: (s) => this.progress.engine(item.job.id, s) });
       if (status !== "done") throw new Error("The engine could not encode the audio");
       return (await client.resultRaw(id)).body;
     };
-    this.progress.phase(item.job.id, "encode", offload.usable("encode") ? "Encoding the audio on the offload server" : "Encoding the audio for the engine");
-    return offload.use<Buffer | null>("encode", {}, encode, () => this.onMain(encode));
+    this.progress.phase(item.job.id, "encode", servers.usable("encode") ? `Encoding the audio${servers.on("encode")}` : "Encoding the audio for the engine");
+    return servers.use<Buffer | null>("encode", {}, encode, () => this.onMain(encode));
   }
 
   private async run(item: IngestItem) {
@@ -201,7 +202,7 @@ export class Ingest {
     await writeFile(songVaePath(songId), latent);
     this.setSong(songId, { hasLatent: true, duration: latentDuration(latent.length), status: "finishing" });
     if (measures) {
-      this.progress.phase(item.job.id, "analyze", this.engine.offload.usable("analyze") ? "Listening for lyrics, tempo and key on the offload server" : "Listening for lyrics, tempo and key");
+      this.progress.phase(item.job.id, "analyze", `Listening for lyrics, tempo and key${this.engine.servers.on("analyze")}`);
       await this.understand(songId, latent, item.job.id);
     }
     await this.applyCaption(item, caption());
@@ -324,7 +325,7 @@ export class Ingest {
       return AceRequest.parse(raw);
     };
     try {
-      const filled = await this.engine.offload.use("analyze", {}, listen, () => this.onMain(listen));
+      const filled = await this.engine.servers.use("analyze", {}, listen, () => this.onMain(listen));
       if (!filled) return;
       const current = this.songs.get(songId);
       this.setSong(songId, {

@@ -46,12 +46,13 @@ export class AceClient {
     private base: () => string,
     private vae: () => string = () => "",
     private key: () => string = () => "",
+    private extra: () => Record<string, string> = () => ({}),
   ) {}
 
   private async call(path: string, init?: RequestInit) {
     try {
       const key = this.key();
-      return await fetch(`${this.base()}${path}`, key ? { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), authorization: `Bearer ${key}` } } : init);
+      return await fetch(`${this.base()}${path}`, key ? { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), ...this.extra(), authorization: `Bearer ${key}` } } : init);
     } catch (err) {
       if (init?.signal?.aborted) throw err;
       throw new UnreachableError("Could not reach the engine, check that it is still running");

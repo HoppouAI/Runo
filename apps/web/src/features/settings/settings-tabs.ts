@@ -1,4 +1,4 @@
-import { Boxes, Cpu, Disc3, Globe, HardDrive, KeyRound, ListChecks, SlidersHorizontal, Sparkles, Users, Wand2, type LucideIcon } from "lucide-react";
+import { Boxes, Cpu, Disc3, Globe, HardDrive, KeyRound, ListChecks, Server, SlidersHorizontal, Sparkles, Users, Wand2, type LucideIcon } from "lucide-react";
 import type { Settings } from "@runo/shared";
 
 export type SettingsScope = "you" | "server";
@@ -14,6 +14,7 @@ export const settingsTabs = [
   { id: "generation", label: "Generation", icon: SlidersHorizontal, scope: "server", blurb: "Fixed values for the sampler and the composer on every song anyone makes on this server." },
   { id: "picker", label: "Model picker", icon: ListChecks, scope: "server", blurb: "Choose which models people can pick on Create and what the picker says about each one." },
   { id: "engine", label: "Engine", icon: Cpu, scope: "server", blurb: "Start, stop and tune the engines that render songs." },
+  { id: "servers", label: "Servers", icon: Server, scope: "server", blurb: "Other computers that make songs for this one, and how the queue is shared between them." },
   { id: "helpers", label: "AI helpers", icon: Wand2, scope: "server", blurb: "Who listens to imported songs, and who writes styles and lyrics when someone asks." },
   { id: "connections", label: "Connections", icon: KeyRound, scope: "server", blurb: "API keys, servers and local models the AI helpers can use." },
   { id: "storage", label: "Storage", icon: HardDrive, scope: "server", blurb: "What takes up space on this computer, and where models and LoRAs live." },
@@ -23,6 +24,6 @@ export const settingsTabs = [
 
 export type SettingsTabId = (typeof settingsTabs)[number]["id"];
 
-export const tabAliases: Record<string, SettingsTabId> = { advanced: "generation", integrations: "helpers", accounts: "people" };
+export const tabAliases: Record<string, SettingsTabId> = { advanced: "generation", integrations: "helpers", accounts: "people", offload: "servers" };
 
 export const tabPath = (id: SettingsTabId) => (id === "general" ? "/settings" : `/settings/${id}`);

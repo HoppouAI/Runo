@@ -16,6 +16,7 @@ export type StaffJob = {
   position: number;
   estimate: number;
   elapsed: number;
+  where: string;
   progress: Progress | null;
   createdAt: string;
   startedAt: string | null;

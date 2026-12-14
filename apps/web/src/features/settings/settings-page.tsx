@@ -20,6 +20,7 @@ import { HelpersTab } from "./helpers-tab";
 import { ModelsTab } from "./models-tab";
 import { PeopleTab } from "./people-tab";
 import { PickerSection } from "./picker-section";
+import { ServersTab } from "./servers-section";
 import { restartNotice, type RestartNotice } from "./restart-notice";
 import { SettingsNav } from "./settings-nav";
 import { settingsTabs, tabAliases, tabPath, type SettingsScope, type SettingsTabId, type TabProps } from "./settings-tabs";
@@ -33,6 +34,7 @@ const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   models: ModelsTab,
   picker: PickerSection,
   engine: EngineTab,
+  servers: ServersTab,
   helpers: HelpersTab,
   connections: ConnectionsTab,
   storage: StorageTab,

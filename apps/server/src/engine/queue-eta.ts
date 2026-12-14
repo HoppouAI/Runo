@@ -81,6 +81,10 @@ export class QueueEta {
     return this.phases(w).reduce((t, p) => t + p.estimate, 0);
   }
 
+  knows(w: Workload) {
+    return !!this.store.rates[`render|${w.model}`];
+  }
+
   record(w: Workload, durations: Partial<Record<ProgressPhase, number>>, actualSeconds: number) {
     if (actualSeconds > 0) this.bump(this.store.lengths, `${w.model}|${w.kind}`, actualSeconds, false);
     const work = { ...w, seconds: actualSeconds || w.seconds || this.typicalLength(w) };

@@ -139,14 +139,18 @@ function steady(jobId: string | null, raw: { remaining: number; elapsed: number 
 }
 
 function laneEta(jobId: string, lane: QueueLane, queueAt: number, jobs: Record<string, Tracked>, now: number): JobEta | null {
-  const run = lane.running;
-  const runTracked = run?.jobId ? (jobs[run.jobId] ?? null) : null;
-  const raw = run ? runningEta(run, queueAt, runTracked, now) : null;
-  const current = run && raw ? steady(run.jobId, raw, now) : null;
-  if (run && current && run.jobId === jobId) return { state: "running", fraction: current.fraction, remaining: current.remaining, progress: runTracked?.progress ?? null, clip: raw?.clip ?? null };
-  let startsIn = current?.remaining ?? 0;
+  let startsIn = 0;
+  for (const run of [lane.running, ...(lane.also ?? [])]) {
+    if (!run) continue;
+    const runTracked = run.jobId ? (jobs[run.jobId] ?? null) : null;
+    const raw = runningEta(run, queueAt, runTracked, now);
+    const current = steady(run.jobId, raw, now);
+    if (run.jobId === jobId) return { state: "running", fraction: current.fraction, remaining: current.remaining, progress: runTracked?.progress ?? null, clip: raw.clip ?? null };
+    if (run === lane.running) startsIn = current.remaining;
+  }
+  const since = (now - queueAt) / 1000;
   for (const [i, entry] of lane.waiting.entries()) {
-    if (entry.jobId === jobId) return { state: "queued", position: i + 1, startsIn };
+    if (entry.jobId === jobId) return { state: "queued", position: i + 1, startsIn: entry.wait === undefined ? startsIn : Math.max(0, entry.wait - since) };
     startsIn += entry.estimate;
   }
   return null;
@@ -154,7 +158,7 @@ function laneEta(jobId: string, lane: QueueLane, queueAt: number, jobs: Record<s
 
 export function jobEta(jobId: string, queue: QueueSnapshot | null, queueAt: number, jobs: Record<string, Tracked>, now: number): JobEta | null {
   if (!queue) return null;
-  const lane = laneEta(jobId, queue, queueAt, jobs, now) ?? laneEta(jobId, queue.imports, queueAt, jobs, now) ?? laneEta(jobId, queue.offload, queueAt, jobs, now) ?? laneEta(jobId, queue.yue2, queueAt, jobs, now);
+  const lane = laneEta(jobId, queue, queueAt, jobs, now) ?? laneEta(jobId, queue.imports, queueAt, jobs, now) ?? laneEta(jobId, queue.side, queueAt, jobs, now) ?? laneEta(jobId, queue.yue2, queueAt, jobs, now);
   const tracked = jobs[jobId]?.progress;
   if (lane || !tracked || !Object.keys(tracked.side ?? {}).length) return lane;
   return { state: "running", fraction: progressFraction(tracked), remaining: 0, progress: tracked, clip: null };

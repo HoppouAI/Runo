@@ -29,8 +29,8 @@ export class SideLane {
   snapshot(): QueueLane {
     const r = this.running;
     const phases = r ? this.deps.eta.phases(this.deps.workload(r.item)) : [];
-    const running = r ? { jobId: r.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases } : null;
-    return { running, waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.deps.workload(q)) })) };
+    const running = r ? { jobId: r.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases, where: "" } : null;
+    return { running, also: [], waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.deps.workload(q)) })) };
   }
 
   active() {

@@ -38,13 +38,18 @@ export function progressFraction(p: Progress) {
 export const PhaseEstimate = z.object({ phase: ProgressPhase, estimate: z.number() });
 export type PhaseEstimate = z.infer<typeof PhaseEstimate>;
 
+export const QueueRunning = z.object({ jobId: z.string().nullable(), estimate: z.number(), elapsed: z.number(), phases: z.array(PhaseEstimate).default([]), where: z.string().default("") });
+export type QueueRunning = z.infer<typeof QueueRunning>;
+
 export const QueueLane = z.object({
-  running: z.object({ jobId: z.string().nullable(), estimate: z.number(), elapsed: z.number(), phases: z.array(PhaseEstimate).default([]) }).nullable(),
-  waiting: z.array(z.object({ jobId: z.string().nullable(), estimate: z.number() })),
+  running: QueueRunning.nullable(),
+  also: z.array(QueueRunning).default([]),
+  waiting: z.array(z.object({ jobId: z.string().nullable(), estimate: z.number(), wait: z.number().optional() })),
 });
 export type QueueLane = z.infer<typeof QueueLane>;
 
-export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default({ running: null, waiting: [] }), offload: QueueLane.default({ running: null, waiting: [] }), yue2: QueueLane.default({ running: null, waiting: [] }) });
+export const emptyLane = (): QueueLane => ({ running: null, also: [], waiting: [] });
+export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default(emptyLane), side: QueueLane.default(emptyLane), yue2: QueueLane.default(emptyLane) });
 export type QueueSnapshot = z.infer<typeof QueueSnapshot>;
 
 export const SongStream = z.object({ songId: z.string(), chunks: z.number(), seconds: z.number(), final: z.boolean() });

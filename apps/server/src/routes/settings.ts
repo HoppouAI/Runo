@@ -11,6 +11,7 @@ function view(settings: Settings): Settings {
   if (isStaff()) return settings;
   const out: Record<string, unknown> = { ...settings };
   for (const k of secretSettingKeys) out[k] = settings[k].trim() ? maskedSecret : "";
+  out.servers = [];
   return out as Settings;
 }
 
@@ -26,8 +27,11 @@ export function settingsRoutes(ctx: AppContext) {
     if (!staff && ctx.settings.changesServer(patch)) throw new HTTPException(403, { message: "Only staff can change server settings" });
     if (patch.engineUrl?.trim() && !cleanEngineUrl(patch.engineUrl)) throw new HTTPException(400, { message: "The engine server address has to start with http:// or https://" });
     if (patch.engineUrl !== undefined) patch.engineUrl = cleanEngineUrl(patch.engineUrl);
-    if (patch.offloadUrl?.trim() && !cleanEngineUrl(patch.offloadUrl)) throw new HTTPException(400, { message: "The offload server address has to start with http:// or https://" });
-    if (patch.offloadUrl !== undefined) patch.offloadUrl = cleanEngineUrl(patch.offloadUrl);
+    if (patch.servers) {
+      if (patch.servers.some((s) => s.url.trim() && !cleanEngineUrl(s.url))) throw new HTTPException(400, { message: "A server address has to start with http:// or https://" });
+      if (new Set(patch.servers.map((s) => s.id)).size !== patch.servers.length) throw new HTTPException(400, { message: "Two servers share an id, reload the page and try again" });
+      patch.servers = patch.servers.map((s) => ({ ...s, url: cleanEngineUrl(s.url), key: s.key.trim(), name: s.name.trim() }));
+    }
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);
     const after = ctx.settings.server();
@@ -35,7 +39,7 @@ export function settingsRoutes(ctx: AppContext) {
     const moved = before.engineMode !== after.engineMode || (after.engineMode === "remote" && before.engineUrl !== after.engineUrl);
     if (moved) void ctx.engine.retarget();
     else if (engineChanged && !ctx.engine.isRemote() && ctx.engine.isReady()) void ctx.engine.restart();
-    if (before.offloadUrl !== after.offloadUrl || before.offloadKey !== after.offloadKey || JSON.stringify(before.offloadTasks) !== JSON.stringify(after.offloadTasks)) void ctx.engine.offload.check();
+    if (JSON.stringify(before.servers) !== JSON.stringify(after.servers) || before.localSongs !== after.localSongs) void ctx.engine.servers.check().then(() => ctx.pipeline.serversChanged());
     if (before.maintenance !== after.maintenance || before.maintenanceMessage !== after.maintenanceMessage) ctx.events.emit({ type: "maintenance", on: after.maintenance, message: after.maintenanceMessage });
     const yue2Changed = engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8;
     if (yue2Changed && ctx.yue2.isReady()) void ctx.yue2.restart();

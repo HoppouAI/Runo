@@ -8,7 +8,6 @@ import { useEngineStatus, useFlashStatus } from "@/features/engine/use-engine";
 import { backendOptions } from "@/features/setup/choices";
 import { useEngineAction } from "@/features/setup/use-setup";
 import { EngineLog } from "./engine-log";
-import { OffloadSection } from "./offload-section";
 import { ResetButton } from "./reset-button";
 import { TextSetting } from "./setting-input";
 import { Chip, SettingsCard, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
@@ -219,8 +218,6 @@ export function EngineTab({ settings, update, pending }: TabProps) {
           </SettingsCard>
         </SettingsSection>
       )}
-
-      <OffloadSection settings={settings} update={update} />
 
       <EngineLog />
 

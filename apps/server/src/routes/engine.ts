@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppContext } from "../context";
 import { config } from "../config";
-import { newOffloadKey, offloadServing } from "../offload/serve";
+import { newServerKey, serverServing } from "../offload/serve";
 
 export function engineRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -11,18 +11,18 @@ export function engineRoutes(ctx: AppContext) {
     return c.json(ctx.engine.status());
   });
 
-  const offloadView = () => ({ status: ctx.engine.offload.status(), serving: offloadServing() });
+  const serversView = () => ({ servers: ctx.engine.servers.status(), local: ctx.pipeline.localMaking(), serving: serverServing() });
 
-  app.get("/offload", (c) => c.json(offloadView()));
+  app.get("/servers", (c) => c.json(serversView()));
 
-  app.post("/offload/check", async (c) => {
-    await ctx.engine.offload.check();
-    return c.json(offloadView());
+  app.post("/servers/check", async (c) => {
+    await ctx.engine.servers.check();
+    return c.json(serversView());
   });
 
-  app.post("/offload/key", (c) => {
-    if (!config.offload) return c.json({ error: "This server is not running as an offload server" }, 400);
-    return c.json({ key: newOffloadKey(ctx) });
+  app.post("/servers/key", (c) => {
+    if (!config.offload) return c.json({ error: "This computer was not started in server mode" }, 400);
+    return c.json({ key: newServerKey(ctx) });
   });
 
   app.get("/logs", (c) => c.json({ lines: ctx.engine.recentLogs() }));

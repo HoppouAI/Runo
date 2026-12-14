@@ -19,7 +19,7 @@ import { ScoreTasks } from "./engine/yue2/tasks";
 import { RevisionsRepo } from "./db/repos/revisions";
 import { Pipeline } from "./engine/pipeline";
 import { Ingest } from "./engine/ingest";
-import { Offload } from "./engine/offload";
+import { Servers } from "./engine/servers";
 import { ProgressTracker } from "./engine/progress";
 import { QueueEta } from "./engine/queue-eta";
 import { Downloader } from "./setup/downloads";
@@ -78,7 +78,7 @@ export function createContext(): AppContext {
   const engine = new EngineSupervisor(events, ring, settings, progress);
   const yue2 = new Yue2Supervisor(events, ring, settings);
   const flash = new FlashSupervisor(events, ring, settings);
-  engine.offload = new Offload(settings, engine, () => pipeline.emitQueueNow());
+  engine.servers = new Servers(settings, engine, () => pipeline.serversChanged());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
   const eta = new QueueEta(db);

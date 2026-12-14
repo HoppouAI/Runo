@@ -51,7 +51,7 @@ async function runDecode(engine: EngineSupervisor, song: Song, target: string) {
     if (!body) throw new Error("The engine could not decode this song");
     return body;
   };
-  const body = await engine.offload.use("encode", { vae: vae || undefined }, decode, async () => {
+  const body = await engine.servers.use("encode", { vae: vae || undefined }, decode, async () => {
     if (!engine.isReady()) {
       await engine.start();
       if (!engine.isReady()) throw new Error(engine.status().message || "The engine is not running");

@@ -31,7 +31,7 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
     if (!part) throw new Error("The engine did not return the instrumental");
     return Buffer.from(part.body);
   };
-  return deps.engine.offload.use("stems", { sep: ["vocals"] }, split, async () => {
+  return deps.engine.servers.use("stems", { sep: ["vocals"] }, split, async () => {
     if (missingSepModels(["vocals"]).length) throw new Error("The vocal separation model is not installed");
     await claimAce(deps);
     return split(deps.engine.client);

@@ -31,9 +31,9 @@ export class SeparationJob {
 
   async run(item: QueuedJob, signal: AbortSignal) {
     const { plan } = item.separation as NonNullable<QueuedJob["separation"]>;
-    const remote = this.h.engine.offload.usable("stems", { sep: plan.models });
-    this.h.progress.begin(item.job, ["render", "encode", "save"], item.songIds.length, remote ? "Sending it to the offload server" : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
-    await this.h.engine.offload.use("stems", { sep: plan.models }, (client) => this.separateOn(item, client, signal), async () => {
+    const remote = this.h.engine.servers.pick("stems", { sep: plan.models });
+    this.h.progress.begin(item.job, ["render", "encode", "save"], item.songIds.length, remote ? `Sending it to ${remote.name()}` : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
+    await this.h.engine.servers.use("stems", { sep: plan.models }, (client) => this.separateOn(item, client, signal), async () => {
       await this.h.ensureEngine();
       return this.separateOn(item, this.h.engine.client, signal);
     });
@@ -45,7 +45,7 @@ export class SeparationJob {
       if ((await client.wait(id, { signal })) !== "done") throw new Error("The engine could not encode the stem");
       return (await client.resultRaw(id)).body;
     };
-    return this.h.engine.offload
+    return this.h.engine.servers
       .use("encode", {}, encode, async () => {
         await this.h.ensureEngine();
         return encode(this.h.engine.client);

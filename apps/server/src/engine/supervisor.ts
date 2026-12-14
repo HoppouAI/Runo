@@ -12,7 +12,7 @@ import { AceClient } from "./client";
 import { missingSepModels } from "./separate";
 import { EngineProcess, type LogRing } from "./process";
 import type { ProgressTracker } from "./progress";
-import type { Offload } from "./offload";
+import type { Servers } from "./servers";
 import { cleanEngineUrl, missingRemoteSep, remoteFeatures, remoteLmSizes, remoteTiers } from "./remote";
 
 const backendEnv: Record<GpuBackend, string | undefined> = {
@@ -59,7 +59,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     return this.settings.server().engineMode === "remote";
   }
 
-  offload!: Offload;
+  servers!: Servers;
 
   baseUrl() {
     return this.isRemote() ? cleanEngineUrl(this.settings.server().engineUrl) : `http://127.0.0.1:${config.enginePort}`;

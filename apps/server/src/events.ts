@@ -44,11 +44,13 @@ export class EventBus {
 
   queueFor(user: User, queue: QueueSnapshot): QueueSnapshot {
     const mine = (jobId: string | null) => (jobId && this.jobOwners.get(jobId) === user.id ? jobId : null);
+    const staff = user.role === "staff";
     const lane = (l: QueueLane): QueueLane => ({
-      running: l.running ? { ...l.running, jobId: mine(l.running.jobId) } : null,
+      running: l.running ? { ...l.running, jobId: mine(l.running.jobId), where: staff ? l.running.where : "" } : null,
+      also: l.also.map((r) => ({ ...r, jobId: mine(r.jobId), where: staff ? r.where : "" })),
       waiting: l.waiting.map((w) => ({ ...w, jobId: mine(w.jobId) })),
     });
-    return { ...lane(queue), imports: lane(queue.imports), offload: lane(queue.offload), yue2: lane(queue.yue2) };
+    return { ...lane(queue), imports: lane(queue.imports), side: lane(queue.side), yue2: lane(queue.yue2) };
   }
 
   progressFor(user: User, progress: Progress | null) {

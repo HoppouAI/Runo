@@ -1,4 +1,4 @@
-import { AceRequest, clipSeed, coverV3TakeLength, stemLabels, type AceRequestInput, type ProgressPhase, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@runo/shared";
+import { AceRequest, clipSeed, coverV3TakeLength, emptyLane, stemLabels, type AceRequestInput, type ProgressPhase, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
@@ -25,6 +25,8 @@ import { SideLane } from "./side-lane";
 import { decodeElsewhere, decodeTrack } from "./remote-decode";
 import { layerOverSource, sourcePrep } from "./transform";
 import { ComposerResult, sourceCodes } from "./remix";
+import { Dispatch, fairOrder } from "./dispatch";
+import type { RemoteServer } from "./servers";
 
 export type QueuedJob = {
   job: Job;
@@ -36,6 +38,7 @@ export type QueuedJob = {
   sourceSeconds?: number;
   seconds?: number;
   separation?: { plan: SeparationPlan; sourceId: string };
+  avoid?: Set<string>;
 };
 
 export type PipelineDeps = {
@@ -57,8 +60,8 @@ export class Pipeline {
   private queue: QueuedJob[] = [];
   private turn = 0;
   private lastServed = new Map<string, number>();
-  imports: () => QueueLane = () => ({ running: null, waiting: [] });
-  private running: { id: string; abort: AbortController; item: QueuedJob; startedAt: number } | null = null;
+  imports: () => QueueLane = emptyLane;
+  private dispatch: Dispatch;
   private side: SideLane;
   private yue2Lane: SideLane;
   private yue2Tasks: Promise<void> = Promise.resolve();
@@ -76,6 +79,8 @@ export class Pipeline {
     this.songs = deps.songs;
     this.jobs = deps.jobs;
     this.progress = deps.progress;
+    this.dispatch = new Dispatch(deps, (item) => this.workload(item));
+    this.engine.servers.making = (id) => this.dispatch.making(id);
     this.side = new SideLane({
       run: (item, signal) => new SeparationJob(this.helpers()).run(item, signal).then(() => this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0)),
       done: (item) => this.progress.end(item.job.id),
@@ -113,7 +118,7 @@ export class Pipeline {
   enqueue(item: QueuedJob) {
     item.owner ??= currentUser() ?? undefined;
     if (item.owner) this.events.own(item.job.id, item.owner.id);
-    if (item.separation && this.engine.offload.usable("stems", { sep: item.separation.plan.models })) {
+    if (item.separation && this.engine.servers.usable("stems", { sep: item.separation.plan.models })) {
       this.side.push(item);
       return;
     }
@@ -123,7 +128,16 @@ export class Pipeline {
     }
     this.queue.push(item);
     this.emitQueue();
-    void this.pump();
+    this.pump();
+  }
+
+  serversChanged() {
+    this.emitQueue();
+    this.pump();
+  }
+
+  localMaking() {
+    return this.dispatch.localRun() ? 1 : 0;
   }
 
   private workload(item: QueuedJob) {
@@ -133,13 +147,15 @@ export class Pipeline {
   }
 
   snapshot(): QueueSnapshot {
-    const r = this.running;
-    const phases = r ? this.deps.eta.phases(this.workload(r.item)) : [];
+    const [running = null, ...also] = this.dispatch.running();
+    const order = this.order();
+    const waits = this.dispatch.waits(order);
     return {
-      running: r ? { jobId: r.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases } : null,
-      waiting: this.order().map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.workload(q)) })),
+      running,
+      also,
+      waiting: order.map((q, i) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.workload(q)), wait: waits[i] ?? 0 })),
       imports: this.imports(),
-      offload: this.side.snapshot(),
+      side: this.side.snapshot(),
       yue2: this.yue2Lane.snapshot(),
     };
   }
@@ -149,20 +165,7 @@ export class Pipeline {
   }
 
   private order() {
-    const served = new Map(this.lastServed);
-    const left = [...this.queue];
-    const out: QueuedJob[] = [];
-    let turn = this.turn;
-    while (left.length) {
-      let best = 0;
-      for (let i = 1; i < left.length; i++) {
-        if ((served.get(left[i]?.owner?.id ?? "") ?? -1) < (served.get(left[best]?.owner?.id ?? "") ?? -1)) best = i;
-      }
-      const [next] = left.splice(best, 1) as [QueuedJob];
-      served.set(next.owner?.id ?? "", turn++);
-      out.push(next);
-    }
-    return out;
+    return fairOrder(this.queue, this.lastServed, this.turn);
   }
 
   private emitQueue() {
@@ -177,15 +180,16 @@ export class Pipeline {
       this.emitQueue();
       return true;
     }
-    if (this.running?.id === jobId) {
-      this.running.abort.abort();
+    const run = this.dispatch.runs.get(jobId);
+    if (run) {
+      run.abort.abort();
       return true;
     }
     return this.side.cancel(jobId) || this.yue2Lane.cancel(jobId);
   }
 
   isBusy() {
-    return this.running !== null || this.queue.length > 0 || this.taskBusy || this.yue2Lane.active();
+    return this.dispatch.runs.size > 0 || this.queue.length > 0 || this.taskBusy || this.yue2Lane.active();
   }
 
   exclusive<T>(fn: (deps: PipelineDeps) => Promise<T>): Promise<T> {
@@ -208,7 +212,7 @@ export class Pipeline {
     }
     return new Promise<T>((resolve, reject) => {
       this.tasks.push(() => fn(this.deps).then(resolve, reject));
-      void this.pump();
+      this.pump();
     });
   }
 
@@ -216,27 +220,35 @@ export class Pipeline {
     return item.owner ? runAs(item.owner, fn) : fn();
   }
 
-  private async pump() {
-    if (this.running || this.taskBusy) return;
-    const task = this.tasks.shift();
-    if (task) {
-      this.taskBusy = true;
-      this.deps.yue2.setBusy(true);
-      try {
-        await this.deps.release().catch(() => undefined);
-        await task();
-      } finally {
-        this.deps.yue2.setBusy(false);
-        this.taskBusy = false;
-        void this.pump();
-      }
-      return;
+  private localFree() {
+    return !this.taskBusy && !this.dispatch.localRun();
+  }
+
+  private pump() {
+    if (this.localFree()) {
+      const task = this.tasks.shift();
+      if (task) void this.runTask(task);
     }
-    const item = this.order()[0];
-    if (!item) return;
-    this.queue.splice(this.queue.indexOf(item), 1);
-    this.lastServed.set(item.owner?.id ?? "", this.turn++);
-    await this.as(item, () => this.process(item));
+    for (const item of this.order()) {
+      const spot = this.dispatch.place(item, this.localFree());
+      if (!spot) continue;
+      this.queue.splice(this.queue.indexOf(item), 1);
+      this.lastServed.set(item.owner?.id ?? "", this.turn++);
+      void this.as(item, () => this.process(item, spot.server, spot.local));
+    }
+  }
+
+  private async runTask(task: () => Promise<void>) {
+    this.taskBusy = true;
+    this.deps.yue2.setBusy(true);
+    try {
+      await this.deps.release().catch(() => undefined);
+      await task();
+    } finally {
+      this.deps.yue2.setBusy(false);
+      this.taskBusy = false;
+      this.pump();
+    }
   }
 
   private helpers(): SeparationHelpers {
@@ -251,71 +263,63 @@ export class Pipeline {
     if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
   }
 
-  private async process(item: QueuedJob) {
+  private async process(item: QueuedJob, server: RemoteServer | null, local: boolean) {
     const abort = new AbortController();
-    this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
-    this.emitQueue();
-    await this.deps.release();
-    const away = this.away(item);
-    const owner = away ? null : item.plan.engine === "yue2" ? this.deps.yue2 : item.plan.engine === "flash" ? this.deps.flash : this.engine;
+    const jobId = item.job.id;
+    this.dispatch.runs.set(jobId, { id: jobId, abort, item, startedAt: Date.now(), server, local });
+    const owner = server ? null : item.plan.engine === "yue2" ? this.deps.yue2 : item.plan.engine === "flash" ? this.deps.flash : this.engine;
     owner?.setBusy(true);
+    if (server || item.plan.engine === "flash") this.progress.isolate(jobId);
+    this.emitQueue();
     let tail: Promise<void> | undefined;
+    let moved = false;
     try {
+      if (local) await this.deps.release();
       if (item.plan.engine === "yue2" || item.plan.engine === "flash") {
         this.stage(item, "synth");
         const setStatus = (songId: string, status: Song["status"], error?: string) => this.setSongStatus(songId, status, error);
-        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus, away);
+        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus, server);
         else await runYue2(this.deps, item, abort.signal, setStatus);
-        const job = this.jobs.setStage(item.job.id, "done");
+        const job = this.jobs.setStage(jobId, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
-      else tail = (await this.runAce(item, abort.signal, away)).tail;
-      const record = () => this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0);
+      else tail = (await this.run(item, abort.signal, server)).tail;
+      const work = this.dispatch.workloadOn(item, server);
+      const record = () => this.deps.eta.record(work, this.progress.durations(jobId), item.seconds ?? 0);
       if (tail) tail = tail.then(record);
       else record();
     } catch (err) {
+      moved = !!server && !abort.signal.aborted && serverDown(err);
       const message = err instanceof Error ? err.message : String(err);
-      this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
+      if (!moved) this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
       owner?.setBusy(false);
-      if (tail) void tail.finally(() => this.progress.end(item.job.id));
-      else this.progress.end(item.job.id);
-      this.running = null;
+      if (tail) void tail.finally(() => this.progress.end(jobId));
+      else this.progress.end(jobId);
+      this.dispatch.runs.delete(jobId);
+      if (moved && server) this.requeue(item, server);
       this.emitQueue();
-      void this.pump();
+      this.pump();
     }
   }
 
-  private away(item: QueuedJob) {
-    const { plan } = item;
-    if (item.separation || plan.engine === "yue2") return false;
-    if (plan.engine === "flash") return this.engine.offload.usable("generate", { flash: true });
-    const base = plan.base;
-    const need = { dit: String(base.synth_model ?? ""), lm: plan.needsLm || plan.remix ? String(base.lm_model ?? "") : undefined, vae: base.vae_model || undefined, adapter: base.adapter || undefined };
-    return !!need.dit && this.engine.offload.usable("generate", need);
-  }
-
-  private async runAce(item: QueuedJob, signal: AbortSignal, away: boolean) {
-    if (!away) return this.run(item, signal, false);
-    try {
-      return await this.run(item, signal, true);
-    } catch (err) {
-      if (signal.aborted || !serverDown(err)) throw err;
-      console.warn("the offload server could not make this song, making it here instead");
-      void this.engine.offload.check();
-      this.engine.setBusy(true);
-      try {
-        return await this.run(item, signal, false);
-      } finally {
-        this.engine.setBusy(false);
-      }
+  private requeue(item: QueuedJob, server: RemoteServer) {
+    console.warn(`${server.name()} could not make "${item.job.label}", sending it somewhere else`);
+    (item.avoid ??= new Set()).add(server.id);
+    void server.check();
+    for (const songId of item.songIds) {
+      const song = this.songs.get(songId);
+      if (song && song.status !== "done") this.setSongStatus(songId, "queued");
     }
+    this.stage(item, "queued");
+    this.queue.unshift(item);
   }
 
-  private async run(item: QueuedJob, signal: AbortSignal, away: boolean) {
+  private async run(item: QueuedJob, signal: AbortSignal, server: RemoteServer | null) {
     const { plan, songIds } = item;
     const jobId = item.job.id;
-    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, away ? "Sending it to the offload server" : this.engine.isReady() ? "" : "Starting the engine", true);
+    const away = !!server;
+    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, server ? `Sending it to ${server.name()}` : this.engine.isReady() ? "" : "Starting the engine", true);
     if (!away) {
       if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
       if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
@@ -324,7 +328,7 @@ export class Pipeline {
         if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
       }
     }
-    const client = away ? this.engine.offload.client : this.engine.client;
+    const client = server ? server.client : this.engine.client;
     let requests: AceRequestInput[] = [];
     let lmBase = plan.base;
     if (plan.remix && !lmBase.lm_source_codes) {

@@ -66,7 +66,7 @@ async function runAlign(engine: EngineSupervisor, song: Song, fresh: boolean): P
   };
   const model = (request as Record<string, unknown>).synth_model;
   const dit = typeof model === "string" && model ? model : undefined;
-  const res = await engine.offload.use("lyrics", { dit }, align, async () => {
+  const res = await engine.servers.use("lyrics", { dit }, align, async () => {
     if (!engine.isReady()) {
       await engine.start();
       if (!engine.isReady()) throw new LyricSyncError(engine.status().message || "The engine is not running");

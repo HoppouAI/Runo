@@ -19,6 +19,9 @@ function migrate(raw: unknown): unknown {
     if (s.enhanceProvider === "local") s.enhanceProvider = "openai";
     if (s.lyricsProvider === "local") s.lyricsProvider = "openai";
   }
+  if (!Array.isArray(s.servers) && typeof s.offloadUrl === "string" && s.offloadUrl.trim()) {
+    s.servers = [{ id: "server-1", url: s.offloadUrl, key: typeof s.offloadKey === "string" ? s.offloadKey : "", tasks: { generate: false, ...obj(s.offloadTasks) } }];
+  }
   return s;
 }
 

@@ -14,7 +14,7 @@ import { mediaRoutes } from "./routes/media";
 import { authMiddleware, isRemote, sessionCookie, staffGuard } from "./auth/middleware";
 import { embedRoutes } from "./routes/embed";
 import { withInviteMeta, withShareMeta } from "./embed/meta";
-import { startOffloadServer } from "./offload/serve";
+import { startServerMode } from "./offload/serve";
 import { siteIconFile } from "./site-icon";
 
 const ctx = createContext();
@@ -78,7 +78,7 @@ serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => 
   if ((ctx.settings.server().autoStartEngine || ctx.engine.isRemote() || config.offload) && ctx.engine.status().state === "stopped") void ctx.engine.start();
 });
 
-if (config.offload) startOffloadServer(ctx);
+if (config.offload) startServerMode(ctx);
 
 if (config.host === "127.0.0.1") serve({ fetch: app.fetch, port: config.port, hostname: "::1" }).on("error", () => undefined);
 

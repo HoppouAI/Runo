@@ -43,7 +43,7 @@ function ActiveCard({ job }: { job: StaffJob }) {
   const fraction = running && p ? progressFraction(p) : 0;
   const left = Math.max(0, job.estimate - job.elapsed);
   const status = running
-    ? [p ? p.detail || phaseWord[p.phase] : "Starting", job.estimate > 0 ? etaText(left) : ""].filter(Boolean).join(", ")
+    ? [job.where ? `On ${job.where}` : "", p ? p.detail || phaseWord[p.phase] : "Starting", job.estimate > 0 ? etaText(left) : ""].filter(Boolean).join(", ")
     : job.position > 0
       ? `#${job.position} in the ${job.lane === "import" ? "import" : "create"} queue`
       : "Waiting";

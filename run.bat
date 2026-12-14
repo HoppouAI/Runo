@@ -25,9 +25,13 @@ if errorlevel 1 (
 
 set "URL=http://localhost:8787"
 set "RUN=npm start"
+if /i "%~1"=="server" (
+  set "RUNO_SERVER=1"
+  title Runo server mode
+)
 if /i "%~1"=="offload" (
-  set "RUNO_OFFLOAD=1"
-  title Runo offload server
+  set "RUNO_SERVER=1"
+  title Runo server mode
 )
 if /i "%~1"=="dev" (
   set "URL=http://localhost:5173"

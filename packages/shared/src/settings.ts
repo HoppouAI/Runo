@@ -5,7 +5,7 @@ import { AssistProvider } from "./assist";
 import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
 import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
-import { OffloadTasks } from "./offload";
+import { maxServers, ServerLink } from "./servers";
 import { FlashLmModel, FlashLmPrecision, FlashLoopDepth, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
 
 export const Yue2Settings = z.object({
@@ -102,10 +102,9 @@ export const Settings = z.object({
   autoStartEngine: z.boolean().default(true),
   engineMode: EngineMode.default("local"),
   engineUrl: z.string().max(300).default(""),
-  offloadUrl: z.string().max(300).default(""),
   ditBatch: z.boolean().default(true),
-  offloadKey: z.string().max(200).default(""),
-  offloadTasks: OffloadTasks.prefault({}),
+  servers: z.array(ServerLink).max(maxServers).default([]),
+  localSongs: z.boolean().default(true),
   offloadServeKey: z.string().max(200).default(""),
   maintenance: z.boolean().default(false),
   maintenanceMessage: z.string().max(300).default(""),
@@ -175,10 +174,9 @@ export const SettingsPatch = z.object({
   autoStartEngine: z.boolean(),
   engineMode: EngineMode,
   engineUrl: z.string().max(300),
-  offloadUrl: z.string().max(300),
   ditBatch: z.boolean(),
-  offloadKey: z.string().max(200),
-  offloadTasks: z.object({ generate: z.boolean(), decode: z.boolean(), encode: z.boolean(), analyze: z.boolean(), lyrics: z.boolean(), stems: z.boolean() }),
+  servers: z.array(ServerLink).max(maxServers),
+  localSongs: z.boolean(),
   offloadServeKey: z.string().max(200),
   maintenance: z.boolean(),
   maintenanceMessage: z.string().max(300),
@@ -259,7 +257,7 @@ export const defaultSettings: Settings = Settings.parse({});
 export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads"] as const;
 export const userAdvancedKeys = ["seed", "useCotCaption", "coverKey", "coverTempo"] as const;
 export const userYue2Keys = ["cot"] as const;
-export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadKey", "offloadServeKey"] as const;
+export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadServeKey"] as const;
 export const maskedSecret = "********";
 
 export function isUserPrefKey(key: string) {

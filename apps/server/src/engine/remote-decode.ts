@@ -7,7 +7,7 @@ import type { EngineSupervisor } from "./supervisor";
 const splicing = new Set(["repaint", "lego"]);
 
 export function decodeElsewhere(engine: EngineSupervisor, plan: Plan, request: AceRequestInput) {
-  return !splicing.has(plan.taskType) && engine.offload.usable("decode", { vae: request.vae_model || undefined });
+  return !splicing.has(plan.taskType) && engine.servers.usable("decode", { vae: request.vae_model || undefined });
 }
 
 type Report = (label: string, state: EngineJobState | null) => void;
@@ -26,7 +26,7 @@ export async function decodeTrack(engine: EngineSupervisor, ensureEngine: () => 
       report(label, null);
     }
   };
-  const audio = await engine.offload.use("decode", { vae }, (client) => decode(client, "Decoding on the offload server"), async () => {
+  const audio = await engine.servers.use("decode", { vae }, (client, server) => decode(client, `Decoding on ${server.name()}`), async () => {
     await ensureEngine();
     return decode(engine.client, "Decoding");
   });

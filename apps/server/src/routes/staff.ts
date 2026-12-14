@@ -20,16 +20,17 @@ export function staffRoutes(ctx: AppContext) {
     const progress = new Map(ctx.progress.snapshot().map((p) => [p.jobId, p]));
     const songInfo = ctx.db.prepare("SELECT kind, model_tier, COUNT(*) AS n FROM songs WHERE job_id = $id GROUP BY job_id");
     const place = (lane: QueueLane, id: string) => {
-      if (lane.running?.jobId === id) return { position: 0, estimate: lane.running.estimate, elapsed: lane.running.elapsed };
+      const run = [lane.running, ...lane.also].find((r) => r?.jobId === id);
+      if (run) return { position: 0, estimate: run.estimate, elapsed: run.elapsed, where: run.where };
       const i = lane.waiting.findIndex((w) => w.jobId === id);
-      return i >= 0 ? { position: i + 1, estimate: lane.waiting[i]?.estimate ?? 0, elapsed: 0 } : null;
+      return i >= 0 ? { position: i + 1, estimate: lane.waiting[i]?.estimate ?? 0, elapsed: 0, where: "" } : null;
     };
     return rows.map((r) => {
       const id = str(r.id);
       const info = songInfo.get({ id }) as Row | undefined;
       const kind = info ? (str(info.kind) as SongKind) : null;
       const imported = place(queue.imports, id);
-      const spot = place(queue, id) ?? imported ?? place(queue.offload, id) ?? { position: -1, estimate: 0, elapsed: 0 };
+      const spot = place(queue, id) ?? imported ?? place(queue.side, id) ?? place(queue.yue2, id) ?? { position: -1, estimate: 0, elapsed: 0, where: "" };
       return {
         id,
         label: str(r.label),

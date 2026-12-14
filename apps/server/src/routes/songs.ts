@@ -141,7 +141,7 @@ export function songRoutes(ctx: AppContext) {
   app.get("/:id/sections", async (c) => {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
-    if (hasSungLyrics(song) && (ctx.engine.status().state === "ready" || ctx.engine.offload.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx.engine, song).catch(() => null);
+    if (hasSungLyrics(song) && (ctx.engine.status().state === "ready" || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx.engine, song).catch(() => null);
     return c.json(await songSections(song));
   });
 
