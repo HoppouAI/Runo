@@ -100,10 +100,11 @@ export const FlashQuick = z.object({
   melodyOnly: z.boolean().default(false),
   keepStyle: z.boolean().default(false),
   recording: z.number().int().min(0).max(100).default(0),
-  sound: z.enum(["off", "light", "strong"]).default("off"),
+  sound: z.number().min(0).max(100).default(0),
   skipScore: z.boolean().default(false),
 });
-export const flashSoundSeconds = { off: 0, light: 15, strong: 30 } as const;
+export const flashSoundSeconds = 30;
+export const flashSoundMemory = (sound: number) => Math.round((Math.min(100, Math.max(0, sound)) / 50) * 100) / 100;
 export type FlashQuick = z.infer<typeof FlashQuick>;
 
 const FlashStageSampling = z.object({ temperature: z.number(), top_k: z.number().int(), top_p: z.number(), penalty: z.number(), window: z.number().int() }).partial();
@@ -139,6 +140,8 @@ export const FlashRequestInput = z.object({
   init_latent: z.array(z.number()).optional(),
   lead_tokens: z.array(z.number()).optional(),
   lead_latent: z.array(z.number()).optional(),
+  lead_mode: z.enum(["context", "attention", "memory", "both"]).optional(),
+  lead_memory: z.number().optional(),
   init_noise: z.number().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });

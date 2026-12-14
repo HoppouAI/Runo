@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashSoundSeconds, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -108,7 +108,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const hasEncoder = () => (server ? server.flash.props().then((p) => p.encoder, () => false) : Promise.resolve(flashInstalled().encoder));
   let lead: { a: number; tokens: number[] } | null = null;
   if (cover && source && plan.extras?.flash_sound && (await hasEncoder())) {
-    lead = await leadTokens(deps, source, plan.extras.flash_sound, say, signal);
+    lead = await leadTokens(deps, source, flashSoundSeconds, say, signal);
     if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
   let kept: Kept | null = null;
@@ -142,12 +142,14 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (rows > 0) {
       keptPart.lead_tokens = lead.tokens.slice(0, rows);
       keptPart.lead_latent = latentRows(latent, lead.a, lead.a + rows);
+      keptPart.lead_mode = "memory";
+      keptPart.lead_memory = plan.extras?.flash_sound ?? 1;
     }
   }
   const coverNotes = cover
     ? {
         use_score: !plan.extras?.reference_cover,
-        sound_seconds: keptPart.lead_tokens ? Math.round(keptPart.lead_tokens.length / 25) : 0,
+        sound_memory: keptPart.lead_tokens ? (keptPart.lead_memory ?? 0) : 0,
         ...(plan.extras?.melody_only ? { melody_only: true } : {}),
         ...(plan.extras?.score_rewrite ? { score_rewrite: true } : {}),
       }

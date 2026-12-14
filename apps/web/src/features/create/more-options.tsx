@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
-import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type FlashQuick, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -33,11 +33,6 @@ const coverOrders: { value: CoverV3Order; label: string }[] = [
 const onOff = [
   { value: "off", label: "Off" },
   { value: "on", label: "On" },
-];
-const soundOptions: { value: FlashQuick["sound"]; label: string }[] = [
-  { value: "off", label: "Off" },
-  { value: "light", label: "Light" },
-  { value: "strong", label: "Strong" },
 ];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
@@ -80,6 +75,14 @@ function audioLabel(v: number) {
   if (v < 60) return "Balanced";
   if (v < 80) return "Faithful";
   return "Close to the original";
+}
+
+function soundLabel(v: number) {
+  if (v === 0) return "Off";
+  if (v < 35) return "A little";
+  if (v < 65) return "Light";
+  if (v < 85) return "Strong";
+  return "Very strong";
 }
 
 function scoreLabel(v: number) {
@@ -269,7 +272,7 @@ export function MoreOptionsCard() {
     ? "How hard Flash follows the original while it writes the cover. With the score off it hears the whole song, and this slider is what keeps the tune, tempo and key. Around 40 it simply hears it and writes something inspired by it, above the middle it gets pushed toward it, and the top end follows the original closely without copying it. Pair it with Style Influence to push your new style against it. Above 0 composing is slower"
     : "How hard Flash leans on the sound of the original while it plans and performs the cover. It hears a clip of the source, usually 40 seconds from the first chorus with the vocals taken out, so it picks up the instruments, groove and mix without the old words or a whole performance to copy. 0 only follows the score. The low end borrows a little of the source and leaves room for a restyle, around 40 Flash simply hears it, and above the middle it gets pushed toward it, harder the higher you go. Pair it with Style Influence to push your new style against it. Above 0 composing is slower";
   const flashAudio = flashHears && <SliderRow label="Audio Influence" hint={flashAudioHint} value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />;
-  const soundFrom = flash && s.audio?.mode === "cover" && !!flashStatus.data?.installed.encoder && <ChoiceRow label="Sound From Original" hint="Flash hears a stretch of the original recording, its loudest part, right before every piece of the cover it renders, so the drums, instruments and mix carry over into your new style. Light hears 15 seconds, Strong hears 30 and pulls harder. It does not change the music Flash writes, Audio Influence does that. Adds a few seconds to the render" value={s.flashSound} options={soundOptions} onChange={(v) => s.set({ flashSound: v })} />;
+  const soundFrom = flash && s.audio?.mode === "cover" && !!flashStatus.data?.installed.encoder && <SliderRow label="Sound From Original" hint="How much of the original recording's sound carries into the cover while Flash renders it: the drums, instruments and mix. Flash hears 30 seconds of the original, its loudest part, beside every piece of the cover it renders. 0 is off, the middle is a light pull, the top pulls hard and can make the opening punchier. It does not change the music Flash writes, Audio Influence does that. Adds about 15 seconds to the render" value={s.flashSound} onChange={(v) => s.set({ flashSound: v })} thresholdLabel={soundLabel} defaultValue={0} />;
   const keepAudio = flashKeeps &&<SliderRow label="Audio Influence" hint="How hard Flash leans on the sound of the part it keeps while it writes the new part. It hears a clip of it, the loudest stretch when the kept part is long. 0 leaves it off and Flash only goes by the audio it continues from. Around 40 it simply hears the clip, and above that it gets pushed toward it. Above 0 composing is slower" value={s.keepInfluence} onChange={(v) => s.set({ keepInfluence: v })} thresholdLabel={audioLabel} defaultValue={0} />;
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={flashCover ? "How long the cover runs. Auto lets Flash plan the length itself from the score and your lyrics, usually close to the original. A set length is followed, shorter ends early and longer lets it keep going past the end of the score" : flash && s.audio?.mode === "sample" ? "How long the whole new song runs, the slice at the start included. Auto picks a length from the size of the slice" : flash ? "How long the song should be. Auto lets Flash plan the length itself from your style and lyrics" : composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
   const max = !yue2 && !flash && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
