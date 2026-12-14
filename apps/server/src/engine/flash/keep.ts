@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { flashKeepLimits, isTagLine, mashupLyrics, type FlashKeep, type Song } from "@runo/shared";
 import { paths } from "../../config";
 import { latentFrameBytes, latentHz, songMasterPath, songMp3Path, songSourcePath } from "../../audio/files";
-import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, toF32Pcm48k, toFlac48k, toWav48k } from "../../audio/ffmpeg";
+import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, f32ToWav, toF32Pcm48k, toFlac48k, toWav48k, wavToF32 } from "../../audio/ffmpeg";
 import { readLyricSync, syncSongLyrics } from "../../audio/lyric-sync";
 import { hasSungLyrics } from "../../audio/sections";
 import type { PipelineDeps } from "../pipeline";
@@ -126,6 +126,14 @@ export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKe
   const song = deps.songs.get(keep.songId);
   if (!song || song.status !== "done") throw new Error("The song to continue from is gone, pick it again");
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
+  if (keep.mode === "replace") {
+    if (!encoder) throw new Error("Replacing a section on Flash needs its song encoder, put encoder.gguf in the models/flash folder");
+    const heard = await listen(deps, song, say, signal, true);
+    const a = Math.round(keep.start * latentHz);
+    const b = Math.round(keep.end * latentHz);
+    if (b > heard.tokens.length - 1) throw new Error("The part to replace runs past the end of the song");
+    return { mode: "replace", songId: song.id, start: a / latentHz, end: b / latentHz, from: a, tokens: heard.tokens, yue: [], lyrics: "", add: 0, reference: [] };
+  }
   say("Finding the part to keep");
   const lines = keep.mode === "extend" ? null : await timedLines(deps, song);
   let { start, end } = keep;
@@ -142,22 +150,53 @@ export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKe
   return { mode: keep.mode, songId: song.id, start: frame(a / latentHz), end: frame(b / latentHz), from: a, tokens: heard.tokens.slice(a, b), yue, lyrics, add: keep.add, reference };
 }
 
+export async function songLatent(songId: string, client: FlashClient, say: (detail: string) => void, signal: AbortSignal) {
+  const file = songSourcePath(songId);
+  const cache = flashLatentPath(songId, statSync(file).size);
+  if (existsSync(cache)) return readFile(cache);
+  say("Encoding the song");
+  const latent = await client.encode(await toF32Pcm48k(file), signal);
+  if (latent.length < flashFrameBytes) throw new Error("Flash's encoder returned an empty latent");
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(cache, latent);
+  return latent;
+}
+
+export const latentRows = (latent: Buffer, from: number, to: number) => rounded(latent.subarray(from * flashFrameBytes, to * flashFrameBytes));
+
 export async function keptPrefix(kept: Kept, client: FlashClient, say: (detail: string) => void, signal: AbortSignal) {
   if (kept.yue.length) return { prefix_tokens: kept.tokens, prefix_yue: kept.yue };
-  const file = songSourcePath(kept.songId);
-  const cache = flashLatentPath(kept.songId, statSync(file).size);
-  let latent: Buffer;
-  if (existsSync(cache)) latent = await readFile(cache);
-  else {
-    say("Encoding the song");
-    latent = await client.encode(await toF32Pcm48k(file), signal);
-    if (latent.length < flashFrameBytes) throw new Error("Flash's encoder returned an empty latent");
-    await mkdir(paths.abcCache, { recursive: true });
-    await writeFile(cache, latent);
+  const latent = await songLatent(kept.songId, client, say, signal);
+  if (kept.mode === "replace") {
+    const a = kept.from;
+    const b = Math.round(kept.end * latentHz);
+    const frames = Math.min(kept.tokens.length, Math.floor(latent.length / flashFrameBytes));
+    if (b >= frames) throw new Error("The part to replace runs past the end of the encoded song");
+    return { prefix_tokens: kept.tokens.slice(0, a), prefix_latent: latentRows(latent, 0, a), suffix_tokens: kept.tokens.slice(b, frames), suffix_latent: latentRows(latent, b, frames) };
   }
   const frames = Math.min(kept.tokens.length, Math.floor(latent.length / flashFrameBytes) - kept.from);
   if (frames <= 0) throw new Error("The part to keep is past the end of the encoded song");
-  return { prefix_tokens: kept.tokens.slice(0, frames), prefix_latent: rounded(latent.subarray(kept.from * flashFrameBytes, (kept.from + frames) * flashFrameBytes)) };
+  return { prefix_tokens: kept.tokens.slice(0, frames), prefix_latent: latentRows(latent, kept.from, kept.from + frames) };
+}
+
+export async function spliceReplaced(kept: Kept, wav: Buffer, offset: number, gainDb: number) {
+  const song = new Float32Array(Uint8Array.from(await toF32Pcm48k(songSourcePath(kept.songId))).buffer);
+  const win = new Float32Array(Uint8Array.from(await wavToF32(wav)).buffer);
+  const undo = 10 ** (-gainDb / 20);
+  const total = song.length / 2;
+  const off = Math.round(offset * 48000);
+  const winEnd = Math.min(total, off + win.length / 2);
+  const fade = Math.round(1.5 * 48000);
+  const x1 = Math.max(off, Math.round(kept.start * 48000) - fade);
+  const x0 = Math.max(off, x1 - fade);
+  const y0 = Math.min(winEnd, Math.round(kept.end * 48000) + fade);
+  const y1 = Math.min(winEnd, y0 + fade);
+  const out = new Float32Array(song);
+  for (let i = x0; i < y1; i++) {
+    const w = i < x1 ? (i - x0) / Math.max(1, x1 - x0) : i < y0 ? 1 : 1 - (i - y0) / Math.max(1, y1 - y0);
+    for (let c = 0; c < 2; c++) out[i * 2 + c] = (1 - w) * (song[i * 2 + c] ?? 0) + w * (win[(i - off) * 2 + c] ?? 0) * undo;
+  }
+  return f32ToWav(Buffer.from(out.buffer));
 }
 
 async function keptWords(deps: PipelineDeps, song: Song, lines: { text: string; start: number }[] | null, start: number, end: number, say: (detail: string) => void, signal: AbortSignal) {

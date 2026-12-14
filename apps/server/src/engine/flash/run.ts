@@ -16,7 +16,7 @@ import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { flashInstalled } from "../../setup/flash-manifest";
-import { joinKept, keptAudio, keptLead, keptPrefix, type Kept } from "./keep";
+import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, spliceReplaced, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -108,6 +108,10 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     delete request.reference_hide;
     if (!heard.length) delete request.reference_guidance;
     if (kept.add > 0) request.duration = Math.round((kept.end - kept.start + kept.add) * 100) / 100;
+    if (kept.mode === "replace") {
+      request.duration = kept.end;
+      request.stream = false;
+    }
     if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
     if (kept.mode === "sample" && kept.lyrics) {
       for (const songId of songIds) {
@@ -122,6 +126,13 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
   const keptPart = kept ? await keptPrefix(kept, client, say, signal) : {};
+  if (cover && source && request.init_noise !== undefined) {
+    const encoder = server ? await server.flash.props().then((p) => p.encoder, () => false) : flashInstalled().encoder;
+    if (encoder) {
+      const latent = await songLatent(source.id, client, say, signal);
+      request.init_latent = latentRows(latent, 0, Math.min(Math.floor(latent.length / 512), Math.round((request.duration ?? source.duration) * 25)));
+    } else delete request.init_noise;
+  }
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
@@ -149,7 +160,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const tracks = await client.result(id);
     setSongStatus(songId, "finishing");
     if (kept) {
-      tracks.audio = await joinKept(kept, tracks.audio);
+      tracks.audio = kept.mode === "replace" ? await spliceReplaced(kept, tracks.audio, tracks.result.audio_offset, tracks.result.gain_db) : await joinKept(kept, tracks.audio);
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }

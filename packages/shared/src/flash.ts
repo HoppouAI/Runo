@@ -16,10 +16,12 @@ export const flashFiles = {
   encoder: "encoder",
 } as const;
 
-export const flashKeepModes = ["extend", "sample", "voice"] as const;
+export const flashKeepModes = ["extend", "sample", "voice", "replace"] as const;
 export type FlashKeepMode = (typeof flashKeepModes)[number];
 export type FlashKeep = { mode: FlashKeepMode; songId: string; start: number; end: number; auto: boolean; add: number };
-export const flashKeepLimits = { min: 4, voice: 30, extend: 60, join: 1 } as const;
+export const flashKeepLimits = { min: 4, voice: 30, extend: 60, join: 1, gapMin: 3, gapMax: 90, after: 2 } as const;
+
+export const flashRecordingNoise = (recording: number) => Math.round((1 - 0.45 * Math.min(100, Math.max(0, recording)) / 100) * 1000) / 1000;
 
 export const flashLmModels = ["stock", "hoppouai"] as const;
 export const FlashLmModel = z.enum(flashLmModels);
@@ -97,6 +99,7 @@ export const FlashQuick = z.object({
   rewrite: z.boolean().default(false),
   melodyOnly: z.boolean().default(false),
   keepStyle: z.boolean().default(false),
+  recording: z.number().int().min(0).max(100).default(0),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
 
@@ -128,6 +131,10 @@ export const FlashRequestInput = z.object({
   prefix_tokens: z.array(z.number()).optional(),
   prefix_yue: z.array(z.number()).optional(),
   prefix_latent: z.array(z.number()).optional(),
+  suffix_tokens: z.array(z.number()).optional(),
+  suffix_latent: z.array(z.number()).optional(),
+  init_latent: z.array(z.number()).optional(),
+  init_noise: z.number().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;
@@ -141,6 +148,8 @@ export const FlashResult = z.object({
   language: z.string().default(""),
   duration: z.number().default(0),
   audio_seconds: z.number().default(0),
+  audio_offset: z.number().default(0),
+  gain_db: z.number().default(0),
   music_tokens: z.number().default(0),
   plan_attempts: z.number().default(1),
   warnings: z.array(z.string()).default([]),

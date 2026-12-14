@@ -161,6 +161,7 @@ export function createRoutes(ctx: AppContext) {
     }
     if (plan.flashKeep) {
       const { translator, encoder } = ctx.flash.status().installed;
+      if (plan.flashKeep.mode === "replace" && !encoder) return badRequest("Replacing a section on Flash needs its song encoder, put encoder.gguf in the models/flash folder");
       if (!translator && !encoder) return badRequest("Continuing from a song on Flash needs its song encoder, put encoder.gguf (or the older translator.gguf) in the models/flash folder");
       if (ctx.yue2.status().state === "missing") return badRequest("Continuing from a song on Flash needs the YuE2 engine to listen to it, and it is not installed");
     }

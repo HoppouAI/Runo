@@ -24,7 +24,7 @@ import { CoverScore } from "@/features/score/cover-score";
 type Mode = Extract<AudioMode, "cover" | "cover-v2" | "cover-v3" | "remix" | "sample" | "rerender" | "mashup" | "continue" | "remaster" | "extend" | "prepend" | "join" | "replace">;
 
 const yue2Modes: Mode[] = ["cover", "mashup", "continue"];
-const flashModes: Mode[] = ["cover", "mashup", "extend", "sample"];
+const flashModes: Mode[] = ["cover", "mashup", "extend", "sample", "replace"];
 
 export function yue2AudioMode(mode: AudioMode | undefined, flash = false): Mode {
   return (flash ? flashModes : yue2Modes).find((m) => m === mode) ?? "cover";
@@ -35,9 +35,11 @@ const flashDescriptions: Partial<Record<Mode, string>> = {
   mashup: "Trade sections between two songs",
   extend: "Keep the song and let Flash write on from it",
   sample: "Open a new song with a slice of this one",
+  replace: "Rewrite one stretch and lead it back into the rest",
 };
 
 const flashHint: Partial<Record<Mode, string>> = {
+  replace: "Drag the markers around the part to redo, 3 to 90 seconds. Everything outside it stays exactly as it was. To change the words, edit just the lines for that part in Lyrics and leave the rest alone. Flash keeps the song's sound, so it changes the words and the music there more than the style.",
   extend: "Drag the white marker to the spot Flash picks the song up from, anything after it is dropped. Left at the end, it starts before a fade out on its own. The gold marker sets how much to add, and the words for the new part go at the end of the lyrics.",
   sample: "The new song opens with this slice untouched and Flash keeps writing from it. Your lyrics start right after it, so try to end the slice between two sung lines.",
 };
@@ -223,6 +225,12 @@ export function AudioCard() {
   const changeMode = (next: Mode) => {
     if (next === "mashup" && !audio.mashup?.length && song) return update({ mode: next, mashup: [mashupSong(song)] });
     if (flash && next === "extend") return update({ mode: next, rangeStart: 0, rangeEnd: 0 });
+    if (flash && next === "replace") {
+      const whole = audio.rangeStart <= 0 && (audio.rangeEnd || duration) >= duration - flashKeepLimits.after;
+      const start = Math.min(30, Math.round(duration / 3));
+      const words = song && !song.instrumental && !useCreateStore.getState().lyrics.trim() ? { lyrics: song.lyrics } : {};
+      return set({ audio: { ...audio, mode: next, ...(whole ? { rangeStart: start, rangeEnd: Math.min(duration - 5, start + 20) } : {}) }, ...words });
+    }
     if (next !== "sample" || audio.mode === "sample") return update({ mode: next });
     const whole = audio.rangeStart <= 0 && (audio.rangeEnd || duration) >= duration;
     const end = whole ? Math.min(duration, sampleLimits.pick) : rangeEnd;
@@ -236,7 +244,7 @@ export function AudioCard() {
   const renderable = composed || !!song?.hasLatent;
   const keeps = mode === "extend" || mode === "sample";
   const options = flash
-    ? modeOptions.filter((m) => flashModes.includes(m.value)).map((m) => ((m.value === "extend" || m.value === "sample") && !translator ? { ...m, disabled: true, description: "Needs the latent translator on the server" } : { ...m, description: flashDescriptions[m.value] ?? m.description }))
+    ? modeOptions.filter((m) => flashModes.includes(m.value)).map((m) => ((m.value === "extend" || m.value === "sample") && !translator ? { ...m, disabled: true, description: "Needs the latent translator on the server" } : m.value === "replace" && !installed?.encoder ? { ...m, disabled: true, description: "Needs the song encoder on the server" } : { ...m, description: flashDescriptions[m.value] ?? m.description }))
     : yue2
     ? modeOptions.filter((m) => yue2Modes.includes(m.value)).map((m) => (m.value === "mashup" ? { ...m, description: "Trade sections between two songs" } : m))
     : modeOptions.filter((m) => m.value !== "continue").map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
@@ -244,7 +252,7 @@ export function AudioCard() {
   const continueFrom = audio.rangeEnd > 0 && audio.rangeEnd < duration - 0.5 ? audio.rangeEnd : duration;
   const setContinueFrom = (v: number) => update({ rangeStart: 0, rangeEnd: v >= duration - 0.5 ? 0 : Math.max(flashKeepLimits.min, v) });
   const outdated = (mode === "cover-v2" && !flowEdit) || (mode === "cover-v3" && !remake) || (mode === "remix" && !lmRemix);
-  const note = ready ? (flash ? (keeps && !translator ? "This server does not have the Flash latent translator yet, so Flash cannot continue from a song. Use Cover, or ask staff to add it." : (flashHint[mode] ?? "")) : yue2 ? "" : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 or ACE Music Flash to cover it, or import the audio again." : "";
+  const note = ready ? (flash ? (keeps && !translator ? "This server does not have the Flash latent translator yet, so Flash cannot continue from a song. Use Cover, or ask staff to add it." : mode === "replace" && !installed?.encoder ? "This server does not have Flash's song encoder yet, so it cannot replace a section. Ask staff to add it." : (flashHint[mode] ?? "")): yue2 ? "" : outdated ? `The installed engine build does not support ${mode === "cover-v2" ? "Cover V2" : mode === "remix" ? "Composer Remix" : "Cover V3"} yet, use Cover.` : mode === "rerender" && !renderable ? "This song has no saved latents to read its composition from." : mode === "rerender" && !composed ? "The composer did not write this one, so its melody and structure are read back out of the audio and rendered again with the model, seed and LoRA you pick." : hint[mode]) : failed ? "Remove this audio and try another file." : stale ? "This song has no engine latents, so ACE-Step models cannot reuse it. Pick YuE2 or ACE Music Flash to cover it, or import the audio again." : "";
   const remove = () => set({ audio: null, yue2Abc: "" });
 
   const onPlay = () => {
