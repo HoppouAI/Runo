@@ -48,9 +48,9 @@ export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: numb
 
 export const flashReferenceWeight = (influence: number) => {
   const v = Math.min(100, Math.max(0, influence));
-  return Math.round((v <= 50 ? v * 0.024 : 1.2 + (v - 50) * 0.012) * 1e4) / 1e4;
+  return Math.round((v <= 50 ? v * 0.024 : 1.2 + (v - 50) * 0.076) * 1e4) / 1e4;
 };
-export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1.2 ? weight / 0.024 : 50 + (weight - 1.2) / 0.012) / 100));
+export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1.2 ? weight / 0.024 : 50 + (weight - 1.2) / 0.076) / 100));
 
 export const flashLoopDepths = [1, 2, 3] as const;
 export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -101,6 +101,7 @@ export const FlashQuick = z.object({
   keepStyle: z.boolean().default(false),
   recording: z.number().int().min(0).max(100).default(0),
   sound: z.enum(["off", "light", "strong"]).default("off"),
+  skipScore: z.boolean().default(false),
 });
 export const flashSoundSeconds = { off: 0, light: 15, strong: 30 } as const;
 export type FlashQuick = z.infer<typeof FlashQuick>;

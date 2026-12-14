@@ -57,6 +57,7 @@ type Fields = {
   flashMelodyOnly: boolean;
   flashKeepStyle: boolean;
   flashSound: FlashQuick["sound"];
+  flashSkipScore: boolean;
   cover: CoverOptions;
 };
 
@@ -123,6 +124,7 @@ const blankFields: Fields = {
   flashMelodyOnly: false,
   flashKeepStyle: false,
   flashSound: "off",
+  flashSkipScore: false,
   cover: coverOptionsDefault,
 };
 
@@ -171,7 +173,7 @@ export const useCreateStore = create<CreateState>()(
               ...(keepText ? {} : { styles: song.caption.slice(0, 1000), lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             }),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSound: "off", cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSound: "off", flashSkipScore: false, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -233,11 +235,12 @@ export function optionsDirty(s: Fields) {
     s.flashMelodyOnly ||
     s.flashKeepStyle ||
     s.flashSound !== "off" ||
+    s.flashSkipScore ||
     coverDirty(s.cover)
   );
 }
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSound !== "off" || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSound !== "off" || s.flashSkipScore || coverDirty(cover);
 }

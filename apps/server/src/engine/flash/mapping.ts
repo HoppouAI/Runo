@@ -58,13 +58,18 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   if (req.timesignature) flash.timesignature = req.timesignature;
   else if (from?.timesignature) flash.timesignature = from.timesignature;
   if (keep) return keepPlan(req, settings, tier, keep, flash, source, clips, needsLyrics);
+  const scoreFree = mode === "cover" && !!source && req.flash.skipScore && !supplied;
   if (supplied) flash.score = supplied;
-  else if (own) flash.score = own;
+  else if (own && !scoreFree) flash.score = own;
   if (flash.score) flash.abc = true;
+  if (scoreFree) {
+    flash.abc = false;
+    if (!flash.duration) flash.duration = round4(source.duration);
+  }
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
   const influence = req.styleInfluence / 100;
   if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
-  if (mode === "cover" && req.audioInfluence > 0 && settings.flash.audioInfluence && !(req.flash.rewrite && !supplied)) {
+  if (mode === "cover" && req.audioInfluence > 0 && settings.flash.audioInfluence && (scoreFree || !(req.flash.rewrite && !supplied))) {
     flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
     const sung = source?.instrumental ? "[Instrumental]" : (source?.lyrics.trim() ?? "");
     if (sung && words(sung) !== words(lyrics)) flash.reference_lyrics = sung;
@@ -101,7 +106,7 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && flashSoundSeconds[req.flash.sound] ? { flash_sound: flashSoundSeconds[req.flash.sound] } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(flashSoundSeconds[req.flash.sound] ? { flash_sound: flashSoundSeconds[req.flash.sound] } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && flashSoundSeconds[req.flash.sound] ? { flash_sound: flashSoundSeconds[req.flash.sound] } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

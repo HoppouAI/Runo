@@ -16,7 +16,7 @@ import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { flashInstalled } from "../../setup/flash-manifest";
-import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, spliceReplaced, type Kept } from "./keep";
+import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, songTokens, spliceReplaced, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -68,7 +68,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
         if (song) deps.events.emit({ type: "song", song });
       }
     }
-  } else if (cover && source && !request.score) {
+  } else if (cover && source && !request.score && !plan.extras?.reference_cover) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
     await claimYue2(deps);
@@ -88,7 +88,12 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     delete request.reference_lyrics;
   }
   let heard: number[] = [];
-  if (cover && source && request.reference_guidance) {
+  if (cover && source && plan.extras?.reference_cover) {
+    for (const songId of songIds) setSongStatus(songId, "planning");
+    deps.progress.phase(jobId, "analyze", "Listening to the song");
+    heard = await songTokens(deps, source, (detail) => deps.progress.phase(jobId, "analyze", detail), signal);
+    if (!heard.length) throw new Error("Flash could not hear the source song, try again with Use Score on");
+  } else if (cover && source && request.reference_guidance) {
     const model = flashTokenizerModel(deps);
     if (model) {
       const sound = await soundReference(deps, jobId, source, layout.abc, layout.measures, model, signal);
