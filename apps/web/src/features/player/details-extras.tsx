@@ -115,8 +115,18 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   const heard = typeof request.reference_guidance === "number" ? request.reference_guidance : null;
   if (heard !== null) knobs.push({ label: "Audio Influence", value: pct(flashReferenceInfluence(heard)), dial: true });
   const origin = request.score_origin;
-  const score = origin === "transcribed" ? "Transcribed from the source" : origin === "source" ? "The source's own score" : origin === "supplied" ? "Your score" : origin === "none" ? "None, straight to music" : "Written by Flash";
+  const cover = song.kind === "cover";
+  const score = origin === "transcribed" ? "Transcribed from the source" : origin === "source" ? "The source's own score" : origin === "supplied" ? "Your score" : origin === "none" ? (cover ? "None, heard the whole original" : "None, straight to music") : "Written by Flash";
   knobs.push({ label: "Score", value: score });
+  if (cover) {
+    const useScore = typeof request.use_score === "boolean" ? request.use_score : origin !== "none";
+    knobs.push({ label: "Use Score", value: useScore ? "on" : "off" });
+    const lead = typeof request.sound_seconds === "number" ? request.sound_seconds : null;
+    if (lead !== null) knobs.push({ label: "Sound From Original", value: lead >= 25 ? "Strong" : lead > 0 ? "Light" : "off" });
+    if (request.melody_only === true) knobs.push({ label: "Melody Only", value: "on" });
+    if (request.score_rewrite === true) knobs.push({ label: "Rewrite Style", value: "on" });
+    if (typeof request.init_noise === "number") knobs.push({ label: "Start From Recording", value: pct((1 - request.init_noise) / 0.45), dial: true });
+  }
   if (typeof request.sampler === "string" && request.sampler in flashSamplerInfo) knobs.push({ label: "Sampler", value: flashSamplerInfo[request.sampler as FlashSampler].label });
   if (typeof request.lm_model === "string" && request.lm_model !== "stock" && request.lm_model in flashLmModelInfo) knobs.push({ label: "Language model", value: flashLmModelInfo[request.lm_model as FlashLmModel].label });
   if (request.stream === false) knobs.push({ label: "Streaming", value: "off" });
