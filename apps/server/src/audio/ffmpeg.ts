@@ -98,6 +98,10 @@ export function toWav48k(input: string, filter?: string) {
   return run(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"]);
 }
 
+export function toF32Pcm48k(input: string) {
+  return run(["-i", input, "-vn", "-ac", "2", "-ar", "48000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"]);
+}
+
 export function toFlac48k(input: string, filter?: string) {
   return runToPath(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-c:a", "flac", "-f", "flac"]);
 }

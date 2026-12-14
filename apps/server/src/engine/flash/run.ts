@@ -15,7 +15,8 @@ import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
-import { joinKept, keptAudio, keptLead, type Kept } from "./keep";
+import { flashInstalled } from "../../setup/flash-manifest";
+import { joinKept, keptAudio, keptLead, keptPrefix, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -101,7 +102,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   let kept: Kept | null = null;
   if (plan.flashKeep) {
     for (const songId of songIds) setSongStatus(songId, "planning");
-    kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance);
+    const encoder = server ? await server.flash.props().then((p) => p.encoder, () => false) : flashInstalled().encoder;
+    kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance, encoder);
     heard = kept.reference;
     delete request.reference_hide;
     if (!heard.length) delete request.reference_guidance;
@@ -118,6 +120,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (!server) await claimFlash(deps);
   const client = server ? server.flash : deps.flash.client;
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
+  const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
+  const keptPart = kept ? await keptPrefix(kept, client, say, signal) : {};
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
@@ -126,7 +130,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
-    const id = await client.submit({ ...request, caption: deps.flash.captionFor(request.caption, lmModel), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
+    const id = await client.submit({ ...request, caption: deps.flash.captionFor(request.caption, lmModel), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
     const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
     const { status, error } = await client
       .wait(id, {

@@ -160,7 +160,8 @@ export function createRoutes(ctx: AppContext) {
       throw err;
     }
     if (plan.flashKeep) {
-      if (!ctx.flash.status().installed.translator) return badRequest("Continuing from a song on Flash needs the latent translator, put translator.gguf in the models/flash folder");
+      const { translator, encoder } = ctx.flash.status().installed;
+      if (!translator && !encoder) return badRequest("Continuing from a song on Flash needs its song encoder, put encoder.gguf (or the older translator.gguf) in the models/flash folder");
       if (ctx.yue2.status().state === "missing") return badRequest("Continuing from a song on Flash needs the YuE2 engine to listen to it, and it is not installed");
     }
     if (plan.vocalsOnly && ctx.engine.missingSep(["vocals"]).length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the vocal separation model" : "The vocal separation model is not installed, put it in the models folder first");

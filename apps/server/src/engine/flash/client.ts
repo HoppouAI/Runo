@@ -43,6 +43,12 @@ export class FlashClient {
     return ((await res.json()) as { id: string }).id;
   }
 
+  async encode(pcm: Buffer, signal?: AbortSignal) {
+    const res = await this.call("/encode", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(pcm), signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return Buffer.from(await res.arrayBuffer());
+  }
+
   async status(id: string, signal?: AbortSignal) {
     const res = await this.call(`/job?id=${encodeURIComponent(id)}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);

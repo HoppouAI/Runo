@@ -212,7 +212,8 @@ export function AudioCard() {
   const toggle = usePlayer((s) => s.toggle);
   const seek = usePlayer((s) => s.seek);
   const [open, setOpen] = useState(true);
-  const translator = useFlashStatus().data?.installed.translator ?? false;
+  const installed = useFlashStatus().data?.installed;
+  const translator = !!(installed?.translator || installed?.encoder);
   if (!audio) return null;
   const mode = yue2 ? yue2AudioMode(audio.mode, flash) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
   const duration = song?.duration || audio.duration;

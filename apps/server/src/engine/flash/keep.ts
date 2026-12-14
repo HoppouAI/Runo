@@ -4,20 +4,24 @@ import { resolve } from "node:path";
 import { flashKeepLimits, isTagLine, mashupLyrics, type FlashKeep, type Song } from "@runo/shared";
 import { paths } from "../../config";
 import { latentFrameBytes, latentHz, songMasterPath, songMp3Path, songSourcePath } from "../../audio/files";
-import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, toFlac48k, toWav48k } from "../../audio/ffmpeg";
+import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, toF32Pcm48k, toFlac48k, toWav48k } from "../../audio/ffmpeg";
 import { readLyricSync, syncSongLyrics } from "../../audio/lyric-sync";
 import { hasSungLyrics } from "../../audio/sections";
 import type { PipelineDeps } from "../pipeline";
 import { TranscribeError } from "../yue2/abc";
 import { claimYue2, flashTokenizerModel } from "../yue2/run";
+import type { FlashClient } from "./client";
 
-export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end: number; tokens: number[]; yue: number[]; lyrics: string; add: number; reference: number[] };
+export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end: number; from: number; tokens: number[]; yue: number[]; lyrics: string; add: number; reference: number[] };
 
 type Heard = { size: number; model: string; tokens: number[] };
 
 const heardPath = (songId: string) => resolve(paths.abcCache, `${songId}.keep.json`);
 const latentPath = (songId: string) => resolve(paths.abcCache, `${songId}.keep.yue2.bin`);
+const flashLatentPath = (songId: string, size: number) => resolve(paths.abcCache, `${songId}.keep.flash.${size}.bin`);
+const flashFrameBytes = 128 * 4;
 const frame = (seconds: number) => Math.round(seconds * latentHz) / latentHz;
+const rounded = (bytes: Buffer) => Array.from(new Float32Array(Uint8Array.from(bytes).buffer), (v) => Math.round(v * 1e5) / 1e5);
 
 async function ownCodes(song: Song) {
   if (song.modelTier !== "flash") return null;
@@ -29,23 +33,28 @@ async function ownCodes(song: Song) {
   }
 }
 
-async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal) {
+async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, encoder: boolean) {
   const file = songSourcePath(song.id);
   const size = statSync(file).size;
   const model = flashTokenizerModel(deps);
-  if (existsSync(heardPath(song.id)) && existsSync(latentPath(song.id))) {
+  if (existsSync(heardPath(song.id)) && (encoder || existsSync(latentPath(song.id)))) {
     try {
       const saved = JSON.parse(await readFile(heardPath(song.id), "utf8")) as Heard;
-      if (saved.size === size && saved.model === model && saved.tokens.length > 0) return { tokens: saved.tokens, latent: await readFile(latentPath(song.id)) };
+      if (saved.size === size && saved.model === model && saved.tokens.length > 0) return { tokens: saved.tokens, latent: encoder ? null : await readFile(latentPath(song.id)) };
     } catch {
       await rm(heardPath(song.id), { force: true });
     }
+  }
+  let tokens = await ownCodes(song);
+  if (tokens && encoder) {
+    await mkdir(paths.abcCache, { recursive: true });
+    await writeFile(heardPath(song.id), JSON.stringify({ size, model, tokens } satisfies Heard));
+    return { tokens, latent: null };
   }
   say("Listening to the song");
   await claimYue2(deps);
   const client = deps.yue2.client;
   const flac = await toFlac48k(file);
-  let tokens = await ownCodes(song);
   if (!tokens) {
     if (!model) throw new TranscribeError("The audio tokenizer is not installed, so Flash cannot continue from a song yet");
     const id = await client.submitTokenize(flac, model);
@@ -53,6 +62,11 @@ async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => v
     if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The song could not be tokenized, check the YuE2 log");
     tokens = (await client.resultJson<{ codes: number[] }>(id)).codes ?? [];
     if (!tokens.length) throw new TranscribeError("The song came back with no audio tokens");
+  }
+  if (encoder) {
+    await mkdir(paths.abcCache, { recursive: true });
+    await writeFile(heardPath(song.id), JSON.stringify({ size, model, tokens } satisfies Heard));
+    return { tokens, latent: null };
   }
   say("Encoding the song");
   const id = await client.submitVaeEncode(flac);
@@ -108,7 +122,7 @@ async function soundClip(deps: PipelineDeps, song: Song, tokens: number[], a: nu
   return tokens.slice(from, from + want);
 }
 
-export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal, hear = false): Promise<Kept> {
+export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal, hear = false, encoder = false): Promise<Kept> {
   const song = deps.songs.get(keep.songId);
   if (!song || song.status !== "done") throw new Error("The song to continue from is gone, pick it again");
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
@@ -117,16 +131,33 @@ export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKe
   let { start, end } = keep;
   if (keep.mode === "extend" && keep.auto) end = await fadeStart(song);
   if (keep.mode === "voice" && keep.auto) ({ start, end } = await voiceClip(song, lines));
-  const heard = await listen(deps, song, say, signal);
-  const frames = Math.min(heard.tokens.length, Math.floor(heard.latent.length / latentFrameBytes));
+  const heard = await listen(deps, song, say, signal, encoder);
+  const frames = heard.latent ? Math.min(heard.tokens.length, Math.floor(heard.latent.length / latentFrameBytes)) : heard.tokens.length;
   const a = Math.max(0, Math.min(frames - 1, Math.round(start * latentHz)));
   const b = Math.max(a + 1, Math.min(frames, Math.round(end * latentHz)));
   if ((b - a) / latentHz < flashKeepLimits.min) throw new Error(`Keep at least ${flashKeepLimits.min} seconds of the song`);
-  const piece = Uint8Array.from(heard.latent.subarray(a * latentFrameBytes, b * latentFrameBytes));
-  const yue = Array.from(new Float32Array(piece.buffer), (v) => Math.round(v * 1e5) / 1e5);
+  const yue = heard.latent ? rounded(heard.latent.subarray(a * latentFrameBytes, b * latentFrameBytes)) : [];
   const lyrics = keep.mode === "extend" ? "" : await keptWords(deps, song, lines, a / latentHz, b / latentHz, say, signal);
   const reference = hear ? await soundClip(deps, song, heard.tokens, a, b) : [];
-  return { mode: keep.mode, songId: song.id, start: frame(a / latentHz), end: frame(b / latentHz), tokens: heard.tokens.slice(a, b), yue, lyrics, add: keep.add, reference };
+  return { mode: keep.mode, songId: song.id, start: frame(a / latentHz), end: frame(b / latentHz), from: a, tokens: heard.tokens.slice(a, b), yue, lyrics, add: keep.add, reference };
+}
+
+export async function keptPrefix(kept: Kept, client: FlashClient, say: (detail: string) => void, signal: AbortSignal) {
+  if (kept.yue.length) return { prefix_tokens: kept.tokens, prefix_yue: kept.yue };
+  const file = songSourcePath(kept.songId);
+  const cache = flashLatentPath(kept.songId, statSync(file).size);
+  let latent: Buffer;
+  if (existsSync(cache)) latent = await readFile(cache);
+  else {
+    say("Encoding the song");
+    latent = await client.encode(await toF32Pcm48k(file), signal);
+    if (latent.length < flashFrameBytes) throw new Error("Flash's encoder returned an empty latent");
+    await mkdir(paths.abcCache, { recursive: true });
+    await writeFile(cache, latent);
+  }
+  const frames = Math.min(kept.tokens.length, Math.floor(latent.length / flashFrameBytes) - kept.from);
+  if (frames <= 0) throw new Error("The part to keep is past the end of the encoded song");
+  return { prefix_tokens: kept.tokens.slice(0, frames), prefix_latent: rounded(latent.subarray(kept.from * flashFrameBytes, (kept.from + frames) * flashFrameBytes)) };
 }
 
 async function keptWords(deps: PipelineDeps, song: Song, lines: { text: string; start: number }[] | null, start: number, end: number, say: (detail: string) => void, signal: AbortSignal) {

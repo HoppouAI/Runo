@@ -38,7 +38,8 @@ export function VoiceSlot() {
   const set = useCreateStore((s) => s.set);
   const yue2 = useScoreEngine();
   const flash = useModelEngine() === "flash";
-  const translator = useFlashStatus().data?.installed.translator ?? false;
+  const installed = useFlashStatus().data?.installed;
+  const translator = !!(installed?.translator || installed?.encoder);
   const allowed = useSettings().data?.flash.voicePick ?? false;
   const { voice } = useVoice(voiceId);
   const [open, setOpen] = useState(false);
