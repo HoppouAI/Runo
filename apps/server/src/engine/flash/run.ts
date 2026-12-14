@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, instrumentalScore, melodyOnlyScore, scoreOpening, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -130,19 +130,19 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (!server) await claimFlash(deps);
   const client = server ? server.flash : deps.flash.client;
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
-  const keptPart = kept ? await keptPrefix(kept, client, say, signal) : {};
+  const keptPart: Partial<FlashRequestInput> = kept ? await keptPrefix(kept, client, say, signal) : {};
   if (lead && source) {
     const latent = await songLatent(source.id, client, say, signal);
     const rows = Math.max(0, Math.min(lead.tokens.length, Math.floor(latent.length / 512) - lead.a));
     if (rows > 0) {
-      request.lead_tokens = lead.tokens.slice(0, rows);
-      request.lead_latent = latentRows(latent, lead.a, lead.a + rows);
+      keptPart.lead_tokens = lead.tokens.slice(0, rows);
+      keptPart.lead_latent = latentRows(latent, lead.a, lead.a + rows);
     }
   }
   if (cover && source && request.init_noise !== undefined) {
     if (await hasEncoder()) {
       const latent = await songLatent(source.id, client, say, signal);
-      request.init_latent = latentRows(latent, 0, Math.min(Math.floor(latent.length / 512), Math.round((request.duration ?? source.duration) * 25)));
+      keptPart.init_latent = latentRows(latent, 0, Math.min(Math.floor(latent.length / 512), Math.round((request.duration ?? source.duration) * 25)));
     } else delete request.init_noise;
   }
   const bitrate = deps.settings.get().mp3Bitrate;
