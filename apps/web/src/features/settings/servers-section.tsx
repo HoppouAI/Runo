@@ -122,7 +122,7 @@ function ServerCard({ server, status, change, remove }: CardProps) {
             <span className={cn("size-3 shrink-0 rounded-full", stateDot[state])} />
             <div className="flex min-w-0 flex-col">
               <span className="text-sm font-medium text-foreground-primary">
-                {stateText[state]}
+                {server.url ? stateText[state] : "Not set up yet"}
                 {state === "online" && status && status.making > 0 ? `, making ${plural(status.making, "song", "songs")}` : ""}
               </span>
               {line ? <span className="text-xs wrap-anywhere text-foreground-tertiary">{line}</span> : null}
