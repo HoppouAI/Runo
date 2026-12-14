@@ -242,9 +242,11 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
     await writeSongFiles(songId, mp3, null);
     await writeFlac(tracks.audio, songMasterPath(songId));
     const duration = r.audio_seconds || wavDuration(tracks.audio);
+    const rewritten = request.keep_caption ? "" : r.caption.trim();
     const song = deps.songs.update(songId, {
       status: "done",
       error: "",
+      ...(rewritten ? { caption: rewritten } : {}),
       duration: Math.round(duration * 100) / 100,
       bpm: Math.round(bpm) || 0,
       keyscale: r.metadata.keyscale || meta.keyscale,

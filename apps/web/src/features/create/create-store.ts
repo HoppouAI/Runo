@@ -153,7 +153,7 @@ export const useCreateStore = create<CreateState>()(
       prefill: (song) =>
         set({
           mode: "advanced",
-          styles: song.caption,
+          styles: song.caption.slice(0, 1000),
           lyrics: song.instrumental ? "" : song.lyrics,
           instrumental: song.instrumental,
           title: "",
@@ -166,7 +166,7 @@ export const useCreateStore = create<CreateState>()(
           : set({
               audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
-              ...(keepText ? {} : { styles: song.caption, lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
+              ...(keepText ? {} : { styles: song.caption.slice(0, 1000), lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             }),
       resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, cover: coverOptionsDefault }),
