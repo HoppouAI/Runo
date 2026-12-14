@@ -36,6 +36,7 @@ export function yue2Installed() {
     rsTw: yue2ModelInstalled(yue2BackboneFiles["rs-tw"]),
     ftw: yue2ModelInstalled(yue2BackboneFiles.ftw),
     transcriber: yue2ModelInstalled(yue2Files.transcriber),
+    transcriberRefined: yue2ModelInstalled(yue2Files.transcriberRefined),
     tokenizer: yue2ModelInstalled(yue2Files.tokenizer),
     tokenizerWannabe: yue2ModelInstalled(yue2Files.tokenizerWannabe),
     tokenizerFlash: yue2ModelInstalled(yue2Files.tokenizerFlash),

@@ -89,6 +89,7 @@ export const Yue2Transcription = z.object({
   midis: z.record(z.string(), z.string()).default({}),
   playback: z.object({ measures: z.array(z.object({ start: z.number(), end: z.number() })).default([]) }).optional(),
   spelling: z.number().default(1),
+  transcriber: z.string().default("sheetsage2-f16"),
 });
 export const yue2SpellingVersion = 2;
 export type Yue2Transcription = z.infer<typeof Yue2Transcription>;
@@ -228,6 +229,7 @@ export const yue2Files = {
   vae: "yue2-vae-f16",
   vaeLegacy: "yue2-vae-legacy-f16",
   transcriber: "sheetsage2-f16",
+  transcriberRefined: "sheetsage2-refined-f16",
   tokenizer: "yue2-audiotok-f16",
   tokenizerWannabe: "yue2-audiotok-wannabe-v3-f16",
   tokenizerFlash: "flash-audiotok-v1-f16",
@@ -246,6 +248,15 @@ export function yue2TokenizerFile(pick: Yue2Tokenizer, installed: { tokenizer?: 
   return pick === "wannabe" ? wannabe || v9 : v9 || wannabe;
 }
 
+export const Yue2Transcriber = z.enum(["refined", "stock"]);
+export type Yue2Transcriber = z.infer<typeof Yue2Transcriber>;
+
+export function yue2TranscriberFile(pick: Yue2Transcriber, installed: { transcriber?: boolean; transcriberRefined?: boolean }) {
+  const refined = installed.transcriberRefined ? yue2Files.transcriberRefined : "";
+  const stock = installed.transcriber ? yue2Files.transcriber : "";
+  return pick === "refined" ? refined || stock : stock || refined;
+}
+
 export const Yue2Backbone = z.enum(["stock", "rs-tw", "ftw"]);
 export type Yue2Backbone = z.infer<typeof Yue2Backbone>;
 export const yue2BackboneFiles: Record<Exclude<Yue2Backbone, "stock">, string> = { "rs-tw": "yue2-3b-rs-tw-2.0x0.75-q8_0", ftw: "yue2-ftw-4.6b-q8_0" };
@@ -256,6 +267,7 @@ export const yue2Bytes: Record<string, number> = {
   "yue2-vae-f16": 265381536,
   "yue2-vae-legacy-f16": 265381536,
   "sheetsage2-f16": 1357653312,
+  "sheetsage2-refined-f16": 1417371584,
   "yue2-audiotok-f16": 1209265792,
   "yue2-audiotok-wannabe-v3-f16": 868580096,
   "flash-audiotok-v1-f16": 868580032,
@@ -266,7 +278,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false), tokenizerFlash: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), transcriberRefined: z.boolean().default(false), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false), tokenizerFlash: z.boolean().default(false) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

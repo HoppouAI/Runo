@@ -55,7 +55,7 @@ export function yue2Routes(ctx: AppContext) {
     const id = c.req.param("id");
     const { mode } = parseQuery(c, ModeQuery);
     if (!ctx.songs.get(id)) return notFound("song");
-    const cached = await readCachedAbc(id, mode);
+    const cached = await readCachedAbc(id, mode, ctx.yue2.client.transcriberModel());
     const score: Yue2SourceScore = {
       songId: id,
       mode,
@@ -82,7 +82,7 @@ export function yue2Routes(ctx: AppContext) {
     const id = c.req.param("id");
     const { mode } = parseQuery(c, ModeQuery);
     const song = ctx.songs.get(id);
-    const midi = song ? (await readCachedAbc(id, mode))?.midis.transcription : undefined;
+    const midi = song ? (await readCachedAbc(id, mode, ctx.yue2.client.transcriberModel()))?.midis.transcription : undefined;
     if (!song || !midi) return notFound("midi");
     const name = `${song.title || "source"} melody`.replace(/[\\/:*?"<>|]+/g, " ").trim();
     return new Response(Buffer.from(midi, "base64"), { headers: { "content-type": "audio/midi", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}.mid` } });

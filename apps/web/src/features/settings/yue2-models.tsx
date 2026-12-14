@@ -1,4 +1,4 @@
-import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Vae } from "@runo/shared";
+import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Transcriber, type Yue2Vae } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { QualityChips } from "@/features/setup/choices";
@@ -45,6 +45,14 @@ export function Yue2Models({ settings, update }: Props) {
           meta={gb(yue2Bytes[yue2Files.transcriber] ?? 0)}
           selected={false}
           installed={!!installed?.transcriber}
+          onClick={() => update({ modelTier: "yue2" })}
+        />
+        <ModelCard
+          title="SheetSage2 Refined transcriber"
+          blurb="A fine tune of SheetSage2 that hears chords, keys and odd meters better and writes richer chords. Covers use it when it is installed. Non-commercial only."
+          meta={gb(yue2Bytes[yue2Files.transcriberRefined] ?? 0)}
+          selected={false}
+          installed={!!installed?.transcriberRefined}
           onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
@@ -97,6 +105,17 @@ export function Yue2Models({ settings, update }: Props) {
             options={[
               { value: "standard" as Yue2Vae, label: "Standard", description: "The current YuE2-Vae release" },
               { value: "legacy" as Yue2Vae, label: "Legacy", description: installed?.vaeLegacy ? "The older release the YuE2 benchmarks were scored with" : "Not installed on this server", disabled: !installed?.vaeLegacy },
+            ]}
+          />
+        </SettingsRow>
+        <SettingsRow title="Transcriber" body="Which model writes down a source song's melody and chords for covers. Refined is a fine tune of SheetSage2 that gets chords, keys and odd meters right more often. Switching transcribes each source again the next time it is used.">
+          <Select
+            ariaLabel="YuE2 transcriber"
+            value={settings.yue2.transcriber}
+            onChange={(transcriber) => update({ yue2: { ...settings.yue2, transcriber } })}
+            options={[
+              { value: "refined" as Yue2Transcriber, label: "SheetSage2 Refined", description: installed?.transcriberRefined ? "anime-song's fine tune with helper heads" : "Not installed on this server", disabled: !installed?.transcriberRefined },
+              { value: "stock" as Yue2Transcriber, label: "SheetSage2", description: installed?.transcriber ? "The original release" : "Not installed on this server", disabled: !installed?.transcriber },
             ]}
           />
         </SettingsRow>

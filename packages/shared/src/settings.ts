@@ -4,7 +4,7 @@ import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
-import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
+import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Transcriber, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { maxServers, ServerLink } from "./servers";
 import { FlashLmModel, FlashLmPrecision, FlashLoopDepth, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
 
@@ -19,6 +19,7 @@ export const Yue2Settings = z.object({
   dualGuidance: z.boolean().default(false),
   vae: Yue2Vae.default("standard"),
   tokenizer: Yue2Tokenizer.default("wannabe"),
+  transcriber: Yue2Transcriber.default("refined"),
   backbone: Yue2Backbone.default("stock"),
   writer: z.boolean().default(false),
   writerProvider: Yue2WriterProvider.default("anthropic"),
@@ -242,6 +243,7 @@ export const SettingsPatch = z.object({
       dualGuidance: z.boolean(),
       vae: Yue2Vae,
       tokenizer: Yue2Tokenizer,
+      transcriber: Yue2Transcriber,
       backbone: Yue2Backbone,
       writer: z.boolean(),
       writerProvider: Yue2WriterProvider,

@@ -1,4 +1,4 @@
-import type { Yue2Status } from "@runo/shared";
+import { yue2TranscriberFile, type Yue2Status } from "@runo/shared";
 import { config, paths } from "../../config";
 import type { EventBus } from "../../events";
 import type { SettingsRepo } from "../../db/repos/settings";
@@ -24,7 +24,7 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
     private settings: SettingsRepo,
   ) {
     super(events, ring, "yue2.log", "YuE2", "[YuE2] ");
-    this.client = new Yue2Client(`http://127.0.0.1:${config.yue2Port}`);
+    this.client = new Yue2Client(`http://127.0.0.1:${config.yue2Port}`, () => yue2TranscriberFile(this.settings.get().yue2.transcriber, yue2Installed()));
     this.refreshInstallState();
   }
 

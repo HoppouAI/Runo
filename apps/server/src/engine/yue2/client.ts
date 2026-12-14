@@ -24,7 +24,10 @@ function tracksFrom(parts: MultipartPart[], suffix: string): Yue2Tracks {
 }
 
 export class Yue2Client {
-  constructor(private baseUrl: string) {}
+  constructor(
+    private baseUrl: string,
+    readonly transcriberModel: () => string = () => "",
+  ) {}
 
   async health(signal?: AbortSignal) {
     const res = await fetch(`${this.baseUrl}/health`, { signal });
@@ -68,9 +71,9 @@ export class Yue2Client {
     return Yue2Result.parse(await this.resultJson<unknown>(id));
   }
 
-  async submitTranscribe(audio: Buffer, melodyOnly = true) {
+  async submitTranscribe(audio: Buffer, melodyOnly = true, model = "") {
     const form = new FormData();
-    form.append("request", JSON.stringify({ melody_only: melodyOnly }));
+    form.append("request", JSON.stringify(model ? { melody_only: melodyOnly, model } : { melody_only: melodyOnly }));
     form.append("audio", new Blob([new Uint8Array(audio)]), "source.mp3");
     const res = await fetch(`${this.baseUrl}/transcribe`, { method: "POST", body: form });
     return this.readJobId(res);

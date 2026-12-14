@@ -15,12 +15,13 @@ export function abcCachePath(songId: string, mode: Yue2ScoreMode) {
 
 const legacyPath = (songId: string) => resolve(paths.abcCache, `${songId}.json`);
 
-export async function readCachedAbc(songId: string, mode: Yue2ScoreMode): Promise<Yue2Transcription | null> {
+export async function readCachedAbc(songId: string, mode: Yue2ScoreMode, model = ""): Promise<Yue2Transcription | null> {
   const file = abcCachePath(songId, mode);
   const path = existsSync(file) ? file : mode === "melody" && existsSync(legacyPath(songId)) ? legacyPath(songId) : null;
   if (!path) return null;
   try {
     const saved = Yue2Transcription.parse(JSON.parse(await readFile(path, "utf8")));
+    if (model && saved.transcriber !== model) return null;
     return saved.spelling >= yue2SpellingVersion ? gridTempo(saved) : null;
   } catch {
     return null;
@@ -81,14 +82,15 @@ export async function tokenizeSong(client: Yue2Client, songId: string, opts: { m
 }
 
 export async function transcribeSong(client: Yue2Client, songId: string, opts: TranscribeOptions): Promise<Yue2Transcription> {
-  const cached = opts.force ? null : await readCachedAbc(songId, opts.mode);
+  const model = client.transcriberModel();
+  const cached = opts.force ? null : await readCachedAbc(songId, opts.mode, model);
   // older caches were saved without the real bar times the reference clip needs
   if (cached && cached.abc && (!opts.timing || cached.playback?.measures.length)) return cached;
   const audio = await readFile(songMp3Path(songId));
-  const id = await client.submitTranscribe(audio, opts.mode === "melody");
+  const id = await client.submitTranscribe(audio, opts.mode === "melody", model);
   const { status, error } = await client.wait(id, { signal: opts.signal, onProgress: opts.onProgress });
   if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The melody could not be transcribed, check the YuE2 log");
-  const result = { ...(await client.resultTranscription(id)), spelling: yue2SpellingVersion };
+  const result = { ...(await client.resultTranscription(id)), spelling: yue2SpellingVersion, transcriber: model || yue2Files.transcriber };
   if (!result.abc.trim()) throw new TranscribeError(result.abc_error || "No melody was found in the source, so there is nothing for YuE2 to sing");
   await mkdir(paths.abcCache, { recursive: true });
   await writeFile(abcCachePath(songId, opts.mode), JSON.stringify(result));
