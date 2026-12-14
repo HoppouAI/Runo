@@ -178,7 +178,7 @@ export const SettingsPatch = z.object({
   offloadUrl: z.string().max(300),
   ditBatch: z.boolean(),
   offloadKey: z.string().max(200),
-  offloadTasks: z.object({ decode: z.boolean(), encode: z.boolean(), analyze: z.boolean(), lyrics: z.boolean(), stems: z.boolean() }),
+  offloadTasks: z.object({ generate: z.boolean(), decode: z.boolean(), encode: z.boolean(), analyze: z.boolean(), lyrics: z.boolean(), stems: z.boolean() }),
   offloadServeKey: z.string().max(200),
   maintenance: z.boolean(),
   maintenanceMessage: z.string().max(300),

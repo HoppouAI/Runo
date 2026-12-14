@@ -13,7 +13,8 @@ import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
-import type { FlashTracks } from "./client";
+import { UnreachableError } from "../client";
+import type { FlashClient, FlashTracks } from "./client";
 import { joinKept, keptAudio, keptLead, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
@@ -21,7 +22,17 @@ type SetStatus = (songId: string, status: Song["status"], error?: string) => voi
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus) {
+export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus, offloaded = false) {
+  const hold = { local: false };
+  try {
+    await flashJob(deps, item, signal, setSongStatus, offloaded, hold);
+  } finally {
+    if (hold.local) deps.flash.setBusy(false);
+  }
+}
+
+async function flashJob(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus, offloaded: boolean, hold: { local: boolean }) {
+  let away = offloaded;
   const { plan, songIds } = item;
   const request = plan.flash;
   if (!request) throw new Error("This job has no Flash request");
@@ -29,7 +40,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const source = item.request.audio?.source.songId ? deps.songs.get(item.request.audio.source.songId) : null;
   const cover = plan.kind === "cover" && !!source;
   const steps: ProgressPhase[] = cover || plan.flashKeep ? ["analyze", "compose", "render", "save"] : ["compose", "render", "save"];
-  deps.progress.begin(item.job, steps, songIds.length, deps.flash.isReady() ? "" : "Starting ACE Music Flash");
+  deps.progress.begin(item.job, steps, songIds.length, away ? "Sending it to the offload server" : deps.flash.isReady() ? "" : "Starting ACE Music Flash");
   if (plan.needsLyrics) await writeLyrics(deps, item, setSongStatus);
   const mashupIds = plan.extras?.mashup_song_ids ?? [];
   let layout: { abc: string; measures: BarTime[] } = { abc: "", measures: [] };
@@ -108,8 +119,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     }
     if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
-  await claimFlash(deps);
-  const client = deps.flash.client;
+  if (!away) await claimFlash(deps);
+  let client = away ? deps.engine.offload.flash : deps.flash.client;
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
@@ -118,9 +129,20 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
-    const caption = deps.flash.captionFor(request.caption);
-    const id = await client.submit({ ...request, caption, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
-    const feed = request.stream ? streamFeed(deps, songId, id, kept) : null;
+    const send = () => client.submit({ ...request, caption: deps.flash.captionFor(request.caption, away ? deps.engine.offload.flashModel() : undefined), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...(kept ? { prefix_tokens: kept.tokens, prefix_yue: kept.yue } : {}) });
+    const id = await send().catch(async (err: unknown) => {
+      if (!away || signal.aborted || !(err instanceof UnreachableError)) throw err;
+      console.warn("could not reach the offload server, making this Flash song here instead");
+      void deps.engine.offload.check();
+      away = false;
+      hold.local = true;
+      deps.flash.setBusy(true);
+      deps.progress.clip(jobId, i + 1, `${prefix}Starting ACE Music Flash`, songId);
+      await claimFlash(deps);
+      client = deps.flash.client;
+      return send();
+    });
+    const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
     const { status, error } = await client.wait(id, {
       signal,
       onProgress: (job) => {
@@ -137,7 +159,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? "")));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? ""), away ? deps.engine.offload.flashModel() : deps.flash.lmModel()));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s) => s !== null);
@@ -168,8 +190,8 @@ function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefi
   else deps.progress.stepTo(jobId, "render", `${prefix}Rendering the audio${ready}`, 0, 0, { activity: "Rendering", rate: "", approx: true });
 }
 
-function streamFeed(deps: PipelineDeps, songId: string, engineJob: string, kept: Kept | null = null) {
-  const { streams, client } = deps.flash;
+function streamFeed(deps: PipelineDeps, client: FlashClient, songId: string, engineJob: string, kept: Kept | null = null) {
+  const { streams } = deps.flash;
   streams.start(songId, currentUserId());
   let fetched = 0;
   let seconds = 0;
@@ -210,7 +232,7 @@ function streamFeed(deps: PipelineDeps, songId: string, engineJob: string, kept:
   };
 }
 
-async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus, origin: string) {
+async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus, origin: string, lmModel: string) {
   try {
     const r = tracks.result;
     const abc = r.abc || request.score || "";
@@ -229,7 +251,7 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
       timesignature: r.metadata.timesignature || meta.timesignature,
       seed: r.seed,
       hasLatent: false,
-      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, lm_model: deps.flash.lmModel() }),
+      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, lm_model: lmModel }),
     });
     if (song) deps.events.emit({ type: "song", song });
     if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);

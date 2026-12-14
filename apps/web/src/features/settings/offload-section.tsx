@@ -62,7 +62,7 @@ export function OffloadSection({ settings, update }: Props) {
 
   return (
     <>
-      <SettingsSection title="Offload server" body="A second computer running Runo in offload mode can take the side work off this one, so songs keep generating here while it encodes, listens, syncs lyrics and splits stems. Anything it cannot do, or if it goes offline, runs here like before.">
+      <SettingsSection title="Offload server" body="A second computer running Runo in offload mode can take work off this one. It can make the songs themselves, or only the side work, so songs keep generating here while it encodes, listens, syncs lyrics and splits stems. Anything it cannot do, or if it goes offline, runs here like before.">
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className={cn("size-3 shrink-0 rounded-full", stateDot[state])} />
@@ -72,6 +72,7 @@ export function OffloadSection({ settings, update }: Props) {
               {state === "online" && status && (
                 <span className="text-xs text-foreground-tertiary">
                   {status.dit} sound {status.dit === 1 ? "model" : "models"}, {status.lm} {status.lm === 1 ? "composer" : "composers"}, {status.vae.length} {status.vae.length === 1 ? "decoder" : "decoders"}, {status.sep} separation {status.sep === 1 ? "model" : "models"}
+                  {status.flash ? ", ACE Music Flash" : ""}
                 </span>
               )}
             </div>

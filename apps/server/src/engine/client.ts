@@ -12,6 +12,10 @@ export class EngineError extends Error {
   }
 }
 
+export class UnreachableError extends EngineError {}
+
+export const pollRetries = 6;
+
 export type AudioParts = {
   audio?: Buffer;
   srcLatents?: Buffer;
@@ -48,7 +52,7 @@ export class AceClient {
       return await fetch(`${this.base()}${path}`, key ? { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), authorization: `Bearer ${key}` } } : init);
     } catch (err) {
       if (init?.signal?.aborted) throw err;
-      throw new EngineError("Could not reach the engine, check that it is still running");
+      throw new UnreachableError("Could not reach the engine, check that it is still running");
     }
   }
 
@@ -122,6 +126,7 @@ export class AceClient {
   async wait(id: string, opts: WaitOptions = {}): Promise<AceJobStatus> {
     const interval = opts.intervalMs ?? 500;
     let since: number | undefined;
+    let missed = 0;
     for (;;) {
       if (opts.signal?.aborted) {
         await this.cancel(id);
@@ -130,10 +135,15 @@ export class AceClient {
       let state: EngineJobState;
       try {
         state = await this.state(id, since, opts.signal);
+        missed = 0;
       } catch (err) {
-        if (!opts.signal?.aborted) throw err;
-        await this.cancel(id);
-        return "cancelled";
+        if (opts.signal?.aborted) {
+          await this.cancel(id);
+          return "cancelled";
+        }
+        if (!(err instanceof UnreachableError) || ++missed > pollRetries) throw err;
+        await new Promise((r) => setTimeout(r, 1000));
+        continue;
       }
       if (state.v !== undefined && state.v !== since) opts.onProgress?.(state);
       if (state.status !== "running") return state.status;

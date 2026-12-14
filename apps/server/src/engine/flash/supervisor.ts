@@ -35,8 +35,8 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
     return this.model;
   }
 
-  captionFor(caption: string) {
-    return this.settings.server().flash.trigger ? flashTriggered(this.model, caption) : caption;
+  captionFor(caption: string, model: FlashLmModel = this.model) {
+    return this.settings.server().flash.trigger ? flashTriggered(model, caption) : caption;
   }
 
   protected binary() {

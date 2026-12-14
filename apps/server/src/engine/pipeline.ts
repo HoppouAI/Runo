@@ -9,7 +9,8 @@ import type { EngineSupervisor } from "./supervisor";
 import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { FlashSupervisor } from "./flash/supervisor";
 import { runFlash } from "./flash/run";
-import { EngineError, type AudioParts } from "./client";
+import { UnreachableError, type AudioParts } from "./client";
+import { synthBatch, synthOne } from "./synth";
 import type { TrackResult } from "./multipart";
 import type { ProgressTracker } from "./progress";
 import { planWorkload, type QueueEta } from "./queue-eta";
@@ -255,19 +256,20 @@ export class Pipeline {
     this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
     this.emitQueue();
     await this.deps.release();
-    const owner = item.plan.engine === "yue2" ? this.deps.yue2 : item.plan.engine === "flash" ? this.deps.flash : this.engine;
-    owner.setBusy(true);
+    const away = this.away(item);
+    const owner = away ? null : item.plan.engine === "yue2" ? this.deps.yue2 : item.plan.engine === "flash" ? this.deps.flash : this.engine;
+    owner?.setBusy(true);
     let tail: Promise<void> | undefined;
     try {
       if (item.plan.engine === "yue2" || item.plan.engine === "flash") {
         this.stage(item, "synth");
         const setStatus = (songId: string, status: Song["status"], error?: string) => this.setSongStatus(songId, status, error);
-        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus);
+        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus, away);
         else await runYue2(this.deps, item, abort.signal, setStatus);
         const job = this.jobs.setStage(item.job.id, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
-      else tail = (await this.run(item, abort.signal)).tail;
+      else tail = (await this.runAce(item, abort.signal, away)).tail;
       const record = () => this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0);
       if (tail) tail = tail.then(record);
       else record();
@@ -275,7 +277,7 @@ export class Pipeline {
       const message = err instanceof Error ? err.message : String(err);
       this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
-      owner.setBusy(false);
+      owner?.setBusy(false);
       if (tail) void tail.finally(() => this.progress.end(item.job.id));
       else this.progress.end(item.job.id);
       this.running = null;
@@ -284,17 +286,45 @@ export class Pipeline {
     }
   }
 
-  private async run(item: QueuedJob, signal: AbortSignal) {
+  private away(item: QueuedJob) {
+    const { plan } = item;
+    if (item.separation || plan.engine === "yue2") return false;
+    if (plan.engine === "flash") return this.engine.offload.usable("generate", { flash: true });
+    const base = plan.base;
+    const need = { dit: String(base.synth_model ?? ""), lm: plan.needsLm || plan.remix ? String(base.lm_model ?? "") : undefined, vae: base.vae_model || undefined, adapter: base.adapter || undefined };
+    return !!need.dit && this.engine.offload.usable("generate", need);
+  }
+
+  private async runAce(item: QueuedJob, signal: AbortSignal, away: boolean) {
+    if (!away) return this.run(item, signal, false);
+    try {
+      return await this.run(item, signal, true);
+    } catch (err) {
+      if (signal.aborted || !(err instanceof UnreachableError)) throw err;
+      console.warn("the offload server went away mid song, making it here instead");
+      void this.engine.offload.check();
+      this.engine.setBusy(true);
+      try {
+        return await this.run(item, signal, false);
+      } finally {
+        this.engine.setBusy(false);
+      }
+    }
+  }
+
+  private async run(item: QueuedJob, signal: AbortSignal, away: boolean) {
     const { plan, songIds } = item;
     const jobId = item.job.id;
-    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, this.engine.isReady() ? "" : "Starting the engine", true);
-    if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
-    if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
-    if (!this.engine.isReady()) {
-      await this.engine.start();
-      if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
+    this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, away ? "Sending it to the offload server" : this.engine.isReady() ? "" : "Starting the engine", true);
+    if (!away) {
+      if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
+      if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
+      if (!this.engine.isReady()) {
+        await this.engine.start();
+        if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
+      }
     }
-    const client = this.engine.client;
+    const client = away ? this.engine.offload.client : this.engine.client;
     let requests: AceRequestInput[] = [];
     let lmBase = plan.base;
     if (plan.remix && !lmBase.lm_source_codes) {
@@ -361,13 +391,13 @@ export class Pipeline {
     try {
       let rendered = 0;
       const plain = !parts || Object.values(parts).every((v) => !v);
-      if (songIds.length > 1 && plain && !plan.tracks && plan.taskType !== "lego" && this.deps.settings.server().ditBatch && (this.engine.isRemote() || this.engine.features().lmBatch)) {
+      if (songIds.length > 1 && plain && !plan.tracks && plan.taskType !== "lego" && this.deps.settings.server().ditBatch && (away || this.engine.isRemote() || this.engine.features().lmBatch)) {
         const seeded = requests.map((r) => (Number(r.seed ?? -1) >= 0 ? r : { ...r, seed: Math.floor(Math.random() * 2 ** 31) }));
         const detail = `Rendering ${songIds.length} clips at once`;
         for (const songId of songIds) this.setSongStatus(songId, "generating");
         this.progress.clip(jobId, 1, detail);
         this.progress.phase(jobId, "render", detail);
-        const tracks = await this.synthBatch(jobId, seeded as AceRequestInput[], signal);
+        const tracks = await synthBatch(client, this.progress, jobId, seeded as AceRequestInput[], signal);
         if (tracks) {
           seeded.forEach((r, i) => finish(i, r as AceRequestInput, tracks[i], Number(r.seed)));
           rendered = songIds.length;
@@ -384,7 +414,7 @@ export class Pipeline {
         }
         this.progress.takeSeeds();
         const decodeHere = i === songIds.length - 1 && this.queue.length === 0;
-        const [track, engineSeeds] = await this.synthOne(jobId, !decodeHere && decodeElsewhere(this.engine, plan, request) ? { ...request, skip_decode: true } : request, parts, signal);
+        const [track, engineSeeds] = await synthOne(client, this.progress, jobId,!away && !decodeHere && decodeElsewhere(this.engine, plan, request) ? { ...request, skip_decode: true } : request, parts, signal);
         finish(i, request, track, engineSeeds.at(-1) ?? this.progress.takeSeeds().at(-1));
       }
     } catch (err) {
@@ -400,36 +430,6 @@ export class Pipeline {
       if (job) this.events.emit({ type: "job", job });
     });
     return { tail };
-  }
-
-  private async synthBatch(jobId: string, requests: AceRequestInput[], signal: AbortSignal): Promise<TrackResult[] | null> {
-    const client = this.engine.client;
-    let id: string;
-    try {
-      id = await client.submitSynth(requests);
-    } catch (err) {
-      if (err instanceof EngineError && err.status === 400) return null;
-      throw err;
-    }
-    const status = await client.wait(id, { signal, onProgress: (s) => this.progress.engine(jobId, s) });
-    if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
-    return client.resultTracks(id);
-  }
-
-  private async synthOne(jobId: string, request: AceRequestInput, parts: AudioParts | null, signal: AbortSignal): Promise<[TrackResult | undefined, number[]]> {
-    const client = this.engine.client;
-    const id = parts ? await client.submitSynth(request, parts) : await client.submitSynth(request);
-    let seeds: number[] = [];
-    const status = await client.wait(id, {
-      signal,
-      onProgress: (s) => {
-        if (s.seeds?.length) seeds = s.seeds;
-        this.progress.engine(jobId, s);
-      },
-    });
-    if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The sound model failed, check the engine logs");
-    const [track] = await client.resultTracks(id);
-    return [track, seeds];
   }
 
   private async saveClip(songId: string, track: TrackResult, request: AceRequestInput, engineSeed: number, plan: Plan) {

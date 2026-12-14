@@ -2,14 +2,27 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
-import type { OffloadServing } from "@runo/shared";
+import { FlashSettings, flashLmModels, offloadFlashHeader, type OffloadEngines, type OffloadServing } from "@runo/shared";
 import { config } from "../config";
 import type { AppContext } from "../context";
+import { yue2Parallel } from "../engine/yue2/run";
+import { flashInstalledLm, flashReady } from "../setup/flash-manifest";
 
-const allowed: [string, RegExp][] = [
-  ["GET", /^\/(health|props|job)$/],
-  ["POST", /^\/(job|vae|understand|align|separate)$/],
-];
+type Target = "ace" | "flash";
+
+const allowed: Record<Target, [string, RegExp][]> = {
+  ace: [
+    ["GET", /^\/(health|props|job)$/],
+    ["POST", /^\/(job|vae|understand|align|separate|lm|synth)$/],
+  ],
+  flash: [
+    ["GET", /^\/(health|props|job)$/],
+    ["POST", /^\/(job|synth)$/],
+  ],
+};
+
+const FlashLaunch = FlashSettings.pick({ bits: true, model: true, loops: true, drafter: true }).partial();
+const quietMs = 15000;
 
 function addresses(port: number) {
   const out: string[] = [];
@@ -38,6 +51,37 @@ function sameKey(got: string, want: string) {
 export function startOffloadServer(ctx: AppContext) {
   const key = ctx.settings.server().offloadServeKey.trim() || newOffloadKey(ctx);
   const app = new Hono();
+  const used: Record<Target, number> = { ace: 0, flash: 0 };
+  const quiet = (target: Target) => Date.now() - used[target] > quietMs;
+  const shared = () => yue2Parallel(ctx);
+
+  const readyAce = async (work: boolean) => {
+    if (work && !shared() && ctx.flash.isRunning() && quiet("flash")) await ctx.flash.stop();
+    if (ctx.engine.isReady()) return "";
+    await ctx.engine.start();
+    return ctx.engine.isReady() ? "" : ctx.engine.status().message || "The engine on the offload server is not running";
+  };
+
+  const readyFlash = async (launch: string | undefined) => {
+    let wanted: ReturnType<typeof FlashLaunch.safeParse> | null = null;
+    try {
+      wanted = launch ? FlashLaunch.safeParse(JSON.parse(launch)) : null;
+    } catch {
+      wanted = null;
+    }
+    if (wanted?.success) {
+      const now = ctx.settings.server().flash;
+      const next = { ...now, ...wanted.data };
+      if (JSON.stringify(now) !== JSON.stringify(next)) {
+        ctx.settings.updateServer({ flash: next });
+        if (ctx.flash.isRunning() && quiet("flash")) await ctx.flash.stop();
+      }
+    }
+    if (ctx.flash.isReady()) return "";
+    if (!shared() && ctx.engine.isRunning() && quiet("ace")) await ctx.engine.stop();
+    await ctx.flash.start();
+    return ctx.flash.isReady() ? "" : ctx.flash.status().message || "ACE Music Flash on the offload server is not running";
+  };
 
   app.use("*", async (c, next) => {
     const want = ctx.settings.server().offloadServeKey.trim();
@@ -46,18 +90,24 @@ export function startOffloadServer(ctx: AppContext) {
     await next();
   });
 
+  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0) } satisfies OffloadEngines));
+
   app.all("*", async (c) => {
     const method = c.req.method;
-    if (!allowed.some(([m, re]) => m === method && re.test(c.req.path))) return c.json({ error: "Not available on an offload server" }, 404);
-    if (!ctx.engine.isReady()) {
-      await ctx.engine.start();
-      if (!ctx.engine.isReady()) return c.json({ error: ctx.engine.status().message || "The engine on the offload server is not running" }, 503);
-    }
+    const target: Target = c.req.path.startsWith("/flash/") ? "flash" : "ace";
+    const path = target === "flash" ? c.req.path.slice(6) : c.req.path;
+    if (!allowed[target].some(([m, re]) => m === method && re.test(path))) return c.json({ error: "Not available on an offload server" }, 404);
+    const work = method === "POST" && path !== "/job";
+    if (target === "flash" && !work && !ctx.flash.isReady()) return c.json({ error: "ACE Music Flash on the offload server is not running" }, 503);
+    const problem = target === "flash" ? (work ? await readyFlash(c.req.header(offloadFlashHeader)) : "") : await readyAce(work);
+    if (problem) return c.json({ error: problem }, 503);
+    if (work || path === "/job") used[target] = Date.now();
+    const base = target === "flash" ? `http://127.0.0.1:${config.flashPort}` : ctx.engine.baseUrl();
     const search = new URL(c.req.url).search;
     const type = c.req.header("content-type");
     let res: Response;
     try {
-      res = await fetch(`${ctx.engine.baseUrl()}${c.req.path}${search}`, {
+      res = await fetch(`${base}${path}${search}`, {
         method,
         headers: type ? { "content-type": type } : undefined,
         body: method === "GET" ? undefined : c.req.raw.body,

@@ -1,5 +1,5 @@
 import { FlashProps, FlashResult, Yue2JobStatus, type AceJobStatus, type FlashRequestInput } from "@runo/shared";
-import { EngineError } from "../client";
+import { EngineError, pollRetries, UnreachableError } from "../client";
 import { boundaryFrom, parseMultipart } from "../multipart";
 
 export type FlashTracks = { audio: Buffer; result: FlashResult; codes: number[] };
@@ -11,44 +11,66 @@ export type FlashWaitOptions = {
 };
 
 export class FlashClient {
-  constructor(private baseUrl: string) {}
+  constructor(
+    private base: string | (() => string),
+    private headers: () => Record<string, string> = () => ({}),
+  ) {}
+
+  private async call(path: string, init?: RequestInit) {
+    const base = typeof this.base === "string" ? this.base : this.base();
+    try {
+      return await fetch(`${base}${path}`, { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), ...this.headers() } });
+    } catch (err) {
+      if (init?.signal?.aborted) throw err;
+      throw new UnreachableError("Could not reach ACE Music Flash, check that it is still running");
+    }
+  }
 
   async health(signal?: AbortSignal) {
-    const res = await fetch(`${this.baseUrl}/health`, { signal });
+    const res = await this.call("/health", { signal });
     return res.ok;
   }
 
   async props(signal?: AbortSignal) {
-    const res = await fetch(`${this.baseUrl}/props`, { signal });
+    const res = await this.call("/props", { signal });
     if (!res.ok) throw new EngineError(`props failed: ${res.status}`, res.status);
     return FlashProps.parse(await res.json());
   }
 
   async submit(request: FlashRequestInput) {
-    const res = await fetch(`${this.baseUrl}/synth`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) });
+    const res = await this.call("/synth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     return ((await res.json()) as { id: string }).id;
   }
 
   async status(id: string, signal?: AbortSignal) {
-    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}`, { signal });
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     return Yue2JobStatus.parse(await res.json());
   }
 
   async cancel(id: string) {
-    await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" }).catch(() => undefined);
+    await this.call(`/job?id=${encodeURIComponent(id)}&cancel=1`, { method: "POST" }).catch(() => undefined);
   }
 
   async wait(id: string, opts: FlashWaitOptions = {}): Promise<{ status: AceJobStatus; error: string }> {
     const interval = opts.intervalMs ?? 500;
     let last = "";
+    let missed = 0;
     for (;;) {
       if (opts.signal?.aborted) {
         await this.cancel(id);
         return { status: "cancelled", error: "Cancelled" };
       }
-      const job = await this.status(id, opts.signal);
+      let job: Yue2JobStatus;
+      try {
+        job = await this.status(id, opts.signal);
+        missed = 0;
+      } catch (err) {
+        if (opts.signal?.aborted || !(err instanceof UnreachableError) || ++missed > pollRetries) throw err;
+        await new Promise((r) => setTimeout(r, 1000));
+        continue;
+      }
       if (job.status !== "running") return { status: job.status, error: job.error };
       const key = `${job.progress.stage}:${job.progress.done}:${job.stream?.chunks ?? 0}:${job.abc.length}`;
       if (key !== last) {
@@ -60,13 +82,13 @@ export class FlashClient {
   }
 
   async chunk(id: string, index: number) {
-    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&chunk=${index}`);
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}&chunk=${index}`);
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     return Buffer.from(await res.arrayBuffer());
   }
 
   async result(id: string): Promise<FlashTracks> {
-    const res = await fetch(`${this.baseUrl}/job?id=${encodeURIComponent(id)}&result=1`);
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}&result=1`);
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
     const parts = parseMultipart(Buffer.from(await res.arrayBuffer()), boundaryFrom(res.headers.get("content-type") ?? ""));
     const audio = parts.find((p) => p.name === "audio");
