@@ -72,7 +72,6 @@ export function planFlash(req: CreateRequest, settings: Settings, source: Song |
   if (mode === "cover" && source && req.flash.recording > 0 && !req.flash.rewrite) {
     flash.init_noise = flashRecordingNoise(req.flash.recording);
     flash.duration = round4(source.duration);
-    flash.stream = false;
   }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
