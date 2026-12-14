@@ -57,6 +57,10 @@ export const flashReferenceLengths = [20, 40, 60, 90, 120, 0] as const;
 export const FlashReferenceSeconds = z.union([z.literal(20), z.literal(40), z.literal(60), z.literal(90), z.literal(120), z.literal(0)]);
 export type FlashReferenceSeconds = z.infer<typeof FlashReferenceSeconds>;
 
+export const flashReferenceHides = [0, 10, 20, 30] as const;
+export const FlashReferenceHide = z.union([z.literal(0), z.literal(10), z.literal(20), z.literal(30)]);
+export type FlashReferenceHide = z.infer<typeof FlashReferenceHide>;
+
 export const flashReferenceParts = ["chorus", "start", "verse", "loudest", "middle", "end"] as const;
 export const FlashReferencePart = z.enum(flashReferenceParts);
 export type FlashReferencePart = z.infer<typeof FlashReferencePart>;
@@ -82,6 +86,7 @@ export const FlashSettings = z.object({
   referenceVocals: z.boolean().default(false),
   referenceSeconds: FlashReferenceSeconds.default(40),
   referencePart: FlashReferencePart.default("chorus"),
+  referenceHide: FlashReferenceHide.default(0),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
 
@@ -115,6 +120,7 @@ export const FlashRequestInput = z.object({
   music: z.boolean().optional(),
   guidance: z.number().optional(),
   reference_guidance: z.number().optional(),
+  reference_hide: z.number().optional(),
   reference: z.string().optional(),
   reference_tokens: z.array(z.number()).optional(),
   reference_lyrics: z.string().optional(),

@@ -95,12 +95,15 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       if (sound.vocalFree) delete request.reference_lyrics;
     }
     if (!heard.length) delete request.reference_guidance;
+    const { referenceSeconds, referenceHide } = deps.settings.get().flash;
+    if (heard.length && referenceSeconds === 0 && referenceHide) request.reference_hide = referenceHide;
   }
   let kept: Kept | null = null;
   if (plan.flashKeep) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance);
     heard = kept.reference;
+    delete request.reference_hide;
     if (!heard.length) delete request.reference_guidance;
     if (kept.add > 0) request.duration = Math.round((kept.end - kept.start + kept.add) * 100) / 100;
     if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();

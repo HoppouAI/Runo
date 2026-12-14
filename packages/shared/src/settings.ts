@@ -6,7 +6,7 @@ import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, Transcrib
 import { CaptionProvider } from "./research";
 import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Transcriber, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { maxServers, ServerLink } from "./servers";
-import { FlashLmModel, FlashLmPrecision, FlashLoopDepth, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
+import { FlashLmModel, FlashLmPrecision, FlashLoopDepth, FlashReferenceHide, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
 
 export const Yue2Settings = z.object({
   cot: Yue2Cot.default("full"),
@@ -250,7 +250,7 @@ export const SettingsPatch = z.object({
       writerEffort: Yue2WriterEffort,
     })
     .partial(),
-  flash: z.object({ bits: FlashLmPrecision, model: FlashLmModel, trigger: z.boolean(), loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), voicePick: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart }).partial(),
+  flash: z.object({ bits: FlashLmPrecision, model: FlashLmModel, trigger: z.boolean(), loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), voicePick: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart, referenceHide: FlashReferenceHide }).partial(),
 }).partial();
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 

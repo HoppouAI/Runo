@@ -1,4 +1,4 @@
-import { fastStudioSteps, flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts,flashSamplerInfo, flashSamplers, type FlashLoopDepth, type FlashReferenceSeconds, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
+import { fastStudioSteps, flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceHides, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts,flashSamplerInfo, flashSamplers, type FlashLoopDepth, type FlashReferenceHide, type FlashReferenceSeconds, ModelMemory, Settings, decodeTiles, idleUnloads, type DecodeTile, type EngineMode, type IdleUnload } from "@runo/shared";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -207,6 +207,11 @@ export function EngineTab({ settings, update, pending }: TabProps) {
             {settings.flash.audioInfluence && (
               <SettingsRow title="Reference length" body="How much of the source Audio Influence plays to Flash. Short clips give the sound without a whole performance to copy, the full song follows the original closest and takes the longest to prepare and compose.">
                 <Select ariaLabel="Flash reference length" value={String(settings.flash.referenceSeconds)} onChange={(v) => update({ flash: { ...settings.flash, referenceSeconds: Number(v) as FlashReferenceSeconds } })} options={flashReferenceLengths.map((d) => ({ value: String(d), label: d === 0 ? "Full song" : d === 40 ? "40 seconds, default" : `${d} seconds` }))} />
+              </SettingsRow>
+            )}
+            {settings.flash.audioInfluence && settings.flash.referenceSeconds === 0 && (
+              <SettingsRow title="Hide the matching moment" body="With the full song as the reference, Flash can hear the exact moment it is writing. This keeps that stretch of the source out of earshot while the music is written, so the cover picks up the sound of the song without tracing it bar for bar. The number is how far each side of the moment is hidden.">
+                <Select ariaLabel="Flash reference hide" value={String(settings.flash.referenceHide)} onChange={(v) => update({ flash: { ...settings.flash, referenceHide: Number(v) as FlashReferenceHide } })} options={flashReferenceHides.map((d) => ({ value: String(d), label: d === 0 ? "Off, default" : `${d} seconds` }))} />
               </SettingsRow>
             )}
             {settings.flash.audioInfluence && settings.flash.referenceSeconds !== 0 && (
