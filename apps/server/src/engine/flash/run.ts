@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashSoundSeconds, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashSoundSeconds, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -77,6 +77,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     layout = { abc: transcription.abc, measures: transcription.playback?.measures ?? [] };
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
   if (!layout.abc) layout = { abc: request.score ?? "", measures: [] };
+  if (request.score && plan.extras?.score_origin === "transcribed") request.score = flashVocalRegister(request.score).abc;
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   if (cover && plan.extras?.melody_only && request.score) request.score = melodyOnlyScore(request.score);
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";

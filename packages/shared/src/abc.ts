@@ -311,6 +311,48 @@ export function scoreOpening(abc: string): string {
   return [...lines.slice(0, key + 1), ...body.slice(0, end)].join("\n").trimEnd();
 }
 
+const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const NOTE_RE = /("[^"]*"|\[[A-Za-z]:[^\]]*\]|![^!]*!)|(\^\^|\^|__|_|=)?([A-Ga-g])([,']*)/g;
+
+function vocalLines(lines: string[]): number[] {
+  const out: number[] = [];
+  let voice = "";
+  lines.forEach((l, i) => {
+    const v = /^V:\s*(\S+)/.exec(l);
+    if (v) voice = v[1] ?? "";
+    else if (voice === "Vocal" && !/^[A-Za-z]:/.test(l) && !l.startsWith("%")) out.push(i);
+  });
+  return out;
+}
+
+export function flashVocalRegister(abc: string): { abc: string; octaves: number } {
+  const lines = abc.replace(/\r/g, "").split("\n");
+  const sung = vocalLines(lines);
+  const pitches: number[] = [];
+  for (const i of sung) {
+    for (const m of (lines[i] ?? "").matchAll(NOTE_RE)) {
+      if (m[1] || !m[3]) continue;
+      const marks = m[4] ?? "";
+      const acc = { "^": 1, "^^": 2, _: -1, __: -2 }[m[2] ?? ""] ?? 0;
+      pitches.push(60 + (STEP[m[3].toUpperCase()] ?? 0) + (m[3] === m[3].toLowerCase() ? 12 : 0) + 12 * ((marks.match(/'/g)?.length ?? 0) - (marks.match(/,/g)?.length ?? 0)) + acc);
+    }
+  }
+  if (pitches.length < 8) return { abc, octaves: 0 };
+  pitches.sort((a, b) => a - b);
+  const median = pitches[Math.floor(pitches.length / 2)] ?? 67;
+  const octaves = Math.max(0, Math.round((67 - median) / 12));
+  if (!octaves) return { abc, octaves: 0 };
+  const up = (line: string) =>
+    line.replace(NOTE_RE, (all, skip: string | undefined, acc: string | undefined, letter: string, marks: string) => {
+      if (skip) return all;
+      if (marks.includes(",")) return `${acc ?? ""}${letter}${marks.slice(1)}`;
+      if (letter === letter.toUpperCase()) return `${acc ?? ""}${letter.toLowerCase()}${marks}`;
+      return `${acc ?? ""}${letter}${marks}'`;
+    });
+  for (const i of sung) for (let n = 0; n < octaves; n++) lines[i] = up(lines[i] ?? "");
+  return { abc: lines.join("\n"), octaves };
+}
+
 export function instrumentalScore(abc: string): string {
   const lines = abc.split("\n");
   const body = (i: number, voice: string) => lines[i]?.trim() === `V: ${voice}` && lines[i + 1] !== undefined && !/^[A-Za-z]:/.test(lines[i + 1] ?? "");
