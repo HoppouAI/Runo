@@ -38,15 +38,18 @@ export const flashTriggered = (model: FlashLmModel, caption: string) => {
   return !trigger || !caption.trim() || caption.trimStart().toLowerCase().startsWith(trigger.trim().toLowerCase()) ? caption : trigger + caption.trimStart();
 };
 
-export const flashSamplers =["ab3", "midpoint", "euler16", "euler50"] as const;
+export const flashSamplers =["ab3", "ab3x30", "midpoint", "euler16", "euler50"] as const;
 export const FlashSampler = z.enum(flashSamplers);
 export type FlashSampler = z.infer<typeof FlashSampler>;
-export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: number; hint: string }> = {
-  ab3: { label: "AB3, 15 steps", steps: 15, hint: "The recipe Flash was evaluated with, 16 model passes" },
-  midpoint: { label: "Midpoint, 15 steps", steps: 15, hint: "A second model pass in the middle of every step, like the YuE2 midpoint solver. 30 passes, the render takes about twice as long" },
-  euler16: { label: "Euler, 16 steps", steps: 16, hint: "Plain Euler at the same cost, a little softer" },
-  euler50: { label: "Euler, 50 steps", steps: 50, hint: "About three times the render time for small gains" },
+export type FlashEngineSampler = "ab3" | "midpoint" | "euler16" | "euler50";
+export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: number; engine: FlashEngineSampler; hint: string }> = {
+  ab3: { label: "AB3, 15 steps", steps: 15, engine: "ab3", hint: "The recipe Flash was evaluated with, 16 model passes" },
+  ab3x30: { label: "AB3, 30 steps", steps: 30, engine: "ab3", hint: "Same solver with twice the steps, 31 passes, the render takes about twice as long" },
+  midpoint: { label: "Midpoint, 15 steps", steps: 15, engine: "midpoint", hint: "A second model pass in the middle of every step, like the YuE2 midpoint solver. 30 passes, the render takes about twice as long" },
+  euler16: { label: "Euler, 16 steps", steps: 16, engine: "euler16", hint: "Plain Euler at the same cost, a little softer" },
+  euler50: { label: "Euler, 50 steps", steps: 50, engine: "euler50", hint: "About three times the render time for small gains" },
 };
+export const flashSamplerFor = (engine: unknown, steps: unknown): FlashSampler | null => flashSamplers.find((s) => flashSamplerInfo[s].engine === engine && flashSamplerInfo[s].steps === steps) ?? flashSamplers.find((s) => flashSamplerInfo[s].engine === engine) ?? null;
 
 export const flashReferenceWeight = (influence: number) => {
   const v = Math.min(100, Math.max(0, influence));
