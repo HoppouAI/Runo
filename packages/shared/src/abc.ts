@@ -341,7 +341,11 @@ export function flashVocalRegister(abc: string): { abc: string; octaves: number 
   pitches.sort((a, b) => a - b);
   const median = pitches[Math.floor(pitches.length / 2)] ?? 67;
   const octaves = Math.max(0, Math.round((67 - median) / 12));
-  if (!octaves) return { abc, octaves: 0 };
+  return { abc: octaves ? raiseVocal(abc, octaves) : abc, octaves };
+}
+
+export function raiseVocal(abc: string, octaves = 1): string {
+  const lines = abc.replace(/\r/g, "").split("\n");
   const up = (line: string) =>
     line.replace(NOTE_RE, (all, skip: string | undefined, acc: string | undefined, letter: string, marks: string) => {
       if (skip) return all;
@@ -349,8 +353,8 @@ export function flashVocalRegister(abc: string): { abc: string; octaves: number 
       if (letter === letter.toUpperCase()) return `${acc ?? ""}${letter.toLowerCase()}${marks}`;
       return `${acc ?? ""}${letter}${marks}'`;
     });
-  for (const i of sung) for (let n = 0; n < octaves; n++) lines[i] = up(lines[i] ?? "");
-  return { abc: lines.join("\n"), octaves };
+  for (const i of vocalLines(lines)) for (let n = 0; n < octaves; n++) lines[i] = up(lines[i] ?? "");
+  return lines.join("\n");
 }
 
 export function instrumentalScore(abc: string): string {

@@ -77,8 +77,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     layout = { abc: transcription.abc, measures: transcription.playback?.measures ?? [] };
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
   if (!layout.abc) layout = { abc: request.score ?? "", measures: [] };
-  const origin = plan.extras?.score_origin;
-  if (request.score && (origin === "transcribed" || (origin === "supplied" && (cover || mashupIds.length > 0) && (await keptKey(request.score, source))))) request.score = flashVocalRegister(request.score).abc;
+  if (request.score && plan.extras?.score_origin === "supplied" && (cover || mashupIds.length > 0) && (await keptKey(request.score, source))) request.score = flashVocalRegister(request.score).abc;
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   if (cover && plan.extras?.melody_only && request.score) request.score = melodyOnlyScore(request.score);
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";

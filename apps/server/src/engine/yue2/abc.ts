@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Yue2Transcription, yue2Files, yue2SpellingVersion, type Yue2ScoreMode } from "@runo/shared";
+import { raiseVocal, Yue2Transcription, yue2Files, yue2SpellingVersion, type Yue2ScoreMode } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
 import type { Yue2Client, Yue2Progress } from "./client";
@@ -37,7 +37,8 @@ export function barGridTempo(t: Yue2Transcription) {
   return (60 * ((Number(meter[1]) * 4) / Number(meter[2]))) / bar;
 }
 
-function gridTempo(t: Yue2Transcription): Yue2Transcription {
+function gridTempo(saved: Yue2Transcription): Yue2Transcription {
+  const t = saved.transcriber.includes("refined") && saved.abc.trim() ? { ...saved, abc: raiseVocal(saved.abc) } : saved;
   const grid = barGridTempo(t);
   const header = Number(/^Q:\s*1\/4\s*=\s*(\d+(?:\.\d+)?)/m.exec(t.abc)?.[1] ?? 0);
   if (!grid || !header || Math.abs(header / grid - 1) <= 0.03) return t;
