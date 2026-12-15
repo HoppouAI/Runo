@@ -108,7 +108,7 @@ export const FlashQuick = z.object({
   recording: z.number().int().min(0).max(100).default(0),
   sound: z.number().min(0).max(100).default(0),
   skipScore: z.boolean().default(false),
-  lockMeta: z.boolean().default(false),
+  lockMeta: z.boolean().default(true),
 });
 export const flashSoundSeconds = 30;
 export const flashSoundMemory = (sound: number) => Math.round((Math.min(100, Math.max(0, sound)) / 50) * 100) / 100;
