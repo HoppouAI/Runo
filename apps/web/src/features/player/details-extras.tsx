@@ -61,7 +61,9 @@ export function songKnobs(song: Song): Knob[] {
   if (request.solver === "midpoint") knobs.push({ label: "Solver", value: "Midpoint" });
   if (request.max_mode === true) knobs.push({ label: "Max Mode", value: "On" });
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
+  const flashLora = typeof request.lora === "string" ? request.lora : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
+  else if (flashLora) knobs.push({ label: "LoRA", value: `${loraDisplayName(flashLora)} at ${Math.round((num("lora_scale") ?? 1) * 100)}%` });
   const reference = typeof request.reference_song_id === "string" ? request.reference_song_id : "";
   if (reference) knobs.push({ label: "Sounds like", value: reference === song.parentId ? "the source song" : "", songId: reference });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });

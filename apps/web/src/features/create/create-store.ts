@@ -130,10 +130,12 @@ const blankFields: Fields = {
 
 export function loraFromSong(song: Song): LoraPick | null {
   try {
-    const request = JSON.parse(song.requestJson) as { adapter?: unknown; adapter_scale?: unknown };
-    if (typeof request.adapter !== "string" || !request.adapter) return null;
-    const raw = typeof request.adapter_scale === "number" ? Math.round(request.adapter_scale * 100) : loraScaleDefault;
-    return { id: request.adapter, scale: Math.min(loraScaleMax, Math.max(0, raw)) };
+    const request = JSON.parse(song.requestJson) as { adapter?: unknown; adapter_scale?: unknown; lora?: unknown; lora_scale?: unknown };
+    const id = typeof request.adapter === "string" && request.adapter ? request.adapter : typeof request.lora === "string" ? request.lora : "";
+    if (!id) return null;
+    const scale = id === request.adapter ? request.adapter_scale : request.lora_scale;
+    const raw = typeof scale === "number" ? Math.round(scale * 100) : loraScaleDefault;
+    return { id, scale: Math.min(loraScaleMax, Math.max(0, raw)) };
   } catch {
     return null;
   }

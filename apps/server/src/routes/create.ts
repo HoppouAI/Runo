@@ -145,12 +145,13 @@ export function createRoutes(ctx: AppContext) {
       if (!soundSource || soundSource.status !== "done" || !hasSongAudio(soundSource.id)) return badRequest("The song to borrow the voice and sound from is not ready or has no audio, pick another one");
     }
     let lora: LoraRef | null = null;
-    if (req.lora && !scored) {
+    if (req.lora && !yue2) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
-      if (found.family !== "flash" && !ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
+      const flashLora = engineName === "flash" || found.family === "flash";
+      if (!flashLora && !ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
       lora = { id: found.id, family: found.family, trigger: found.trigger };
-      ctx.loras.ensureLoaded(found.id);
+      if (!flashLora) ctx.loras.ensureLoaded(found.id);
     }
     let plan: Plan;
     try {
