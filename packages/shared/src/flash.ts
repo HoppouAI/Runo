@@ -112,6 +112,7 @@ export const FlashQuick = z.object({
   skipScore: z.boolean().default(false),
   remix: z.boolean().default(false),
   remixInfluence: z.number().int().min(0).max(100).default(50),
+  remixLyrics: z.boolean().default(false),
 });
 export const flashSoundSeconds = 30;
 export const flashSoundMemory = (sound: number) => Math.round((Math.min(100, Math.max(0, sound)) / 50) * 100) / 100;

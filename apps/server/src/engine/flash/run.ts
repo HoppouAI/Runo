@@ -84,7 +84,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (cover && source && plan.extras?.remix && request.score) {
     const language = String(plan.base.vocal_language ?? "");
     request.prior_score = request.score;
-    request.prior_lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim() || request.lyrics;
+    request.prior_lyrics = plan.extras.remix_lyrics ? (source.instrumental ? "[Instrumental]" : source.lyrics.trim() || request.lyrics) : request.lyrics;
     request.prior_plan = priorPlan(request.score, request.caption, source.duration, source.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en");
     delete request.score;
   }
@@ -174,7 +174,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
         use_score: !plan.extras?.reference_cover,
         sound_memory: keptPart.lead_tokens ? (keptPart.lead_memory ?? 0) : 0,
         ...(plan.extras?.melody_only ? { melody_only: true } : {}),
-        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1 } : {}),
+        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1, remix_lyrics: !!plan.extras?.remix_lyrics } : {}),
         ...(plan.extras?.score_rewrite ? { score_rewrite: true } : {}),
       }
     : {};

@@ -124,6 +124,7 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
     const useScore = typeof request.use_score === "boolean" ? request.use_score : origin !== "none";
     knobs.push({ label: "Use Score", value: request.remix === true ? "Remix" : useScore ? "on" : "off" });
     if (request.remix === true && typeof request.remix_weight === "number") knobs.push({ label: "Score Influence", value: pct(flashRemixInfluence(request.remix_weight)), dial: true });
+    if (request.remix === true && typeof request.remix_lyrics === "boolean") knobs.push({ label: "Original Lyrics", value: request.remix_lyrics ? "on" : "off" });
     const memory = typeof request.sound_memory === "number" ? request.sound_memory : null;
     const lead = typeof request.sound_seconds === "number" ? request.sound_seconds : null;
     if (memory !== null) knobs.push({ label: "Sound From Original", value: pct(memory / 2), dial: true });

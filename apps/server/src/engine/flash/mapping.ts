@@ -127,7 +127,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(remix ? { remix: true } : {}), ...(mode === "cover" && !supplied && !remix && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(remix ? { remix: true, ...(req.flash.remixLyrics ? { remix_lyrics: true } : {}) } : {}), ...(mode === "cover" && !supplied && !remix && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 
