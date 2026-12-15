@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashLmModelInfo, flashReferenceInfluence, flashSamplerFor, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashLmModel, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashLmModelInfo, flashReferenceInfluence, flashRemixInfluence, flashSamplerFor, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashLmModel, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -122,7 +122,8 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   knobs.push({ label: "Score", value: score });
   if (cover) {
     const useScore = typeof request.use_score === "boolean" ? request.use_score : origin !== "none";
-    knobs.push({ label: "Use Score", value: useScore ? "on" : "off" });
+    knobs.push({ label: "Use Score", value: request.remix === true ? "Remix" : useScore ? "on" : "off" });
+    if (request.remix === true && typeof request.remix_weight === "number") knobs.push({ label: "Score Influence", value: pct(flashRemixInfluence(request.remix_weight)), dial: true });
     const memory = typeof request.sound_memory === "number" ? request.sound_memory : null;
     const lead = typeof request.sound_seconds === "number" ? request.sound_seconds : null;
     if (memory !== null) knobs.push({ label: "Sound From Original", value: pct(memory / 2), dial: true });
@@ -130,11 +131,6 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
     if (request.melody_only === true) knobs.push({ label: "Melody Only", value: "on" });
     if (request.score_rewrite === true) knobs.push({ label: "Rewrite Style", value: "on" });
     if (typeof request.init_noise === "number") knobs.push({ label: "Start From Recording", value: pct((1 - request.init_noise) / 0.45), dial: true });
-  }
-  if (request.free_meta === true) {
-    const moved = Array.isArray(request.fit_changed) ? request.fit_changed.filter((c): c is string => typeof c === "string") : [];
-    const names: Record<string, string> = { tempo: "tempo", key: "key", meter: "time signature" };
-    knobs.push({ label: "Tempo and Key", value: moved.length ? `Flash picked a new ${moved.map((c) => names[c] ?? c).join(", ")}` : "Flash picked, kept the original" });
   }
   const sampler = flashSamplerFor(request.sampler, request.steps);
   if (sampler) knobs.push({ label: "Sampler", value: flashSamplerInfo[sampler].label });

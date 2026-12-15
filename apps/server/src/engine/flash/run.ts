@@ -14,8 +14,8 @@ import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
-import type { FlashClient, FlashTracks, FlashWaitOptions } from "./client";
-import { fitScore, type Fitted } from "./fit";
+import type { FlashClient, FlashTracks } from "./client";
+import { priorPlan } from "./remix";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
 import { soundReference } from "./reference";
@@ -81,6 +81,13 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (request.score && plan.extras?.score_origin === "supplied" && (cover || mashupIds.length > 0) && (await keptKey(request.score, source))) request.score = flashVocalRegister(request.score).abc;
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   if (cover && plan.extras?.melody_only && request.score) request.score = melodyOnlyScore(request.score);
+  if (cover && source && plan.extras?.remix && request.score) {
+    const language = String(plan.base.vocal_language ?? "");
+    request.prior_score = request.score;
+    request.prior_lyrics = source.instrumental ? "[Instrumental]" : source.lyrics.trim() || request.lyrics;
+    request.prior_plan = priorPlan(request.score, request.caption, source.duration, source.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en");
+    delete request.score;
+  }
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
   if (opening && request.score) {
     request.score_start = opening;
@@ -167,6 +174,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
         use_score: !plan.extras?.reference_cover,
         sound_memory: keptPart.lead_tokens ? (keptPart.lead_memory ?? 0) : 0,
         ...(plan.extras?.melody_only ? { melody_only: true } : {}),
+        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1 } : {}),
         ...(plan.extras?.score_rewrite ? { score_rewrite: true } : {}),
       }
     : {};
@@ -176,7 +184,6 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       keptPart.init_latent = latentRows(latent, 0, Math.min(Math.floor(latent.length / 512), Math.round((request.duration ?? source.duration) * 25)));
     } else delete request.init_noise;
   }
-  const freeMeta = !!plan.extras?.free_meta && !opening && request.init_noise === undefined && !keptPart.lead_tokens;
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
@@ -185,10 +192,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
     deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
-    const clipRequest: FlashRequestInput = { ...request, caption: deps.flash.captionFor(request.caption, lmModel), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart };
-    const fitted = freeMeta && request.score ? await planFirst(client, clipRequest, { signal, onProgress: (job) => applyStage(deps, jobId, job, prefix) }) : null;
-    const fitFields: Partial<FlashRequestInput> = fitted ? { score: fitted.score, ...(fitted.bpm ? { bpm: fitted.bpm } : {}), ...(fitted.keyscale ? { keyscale: fitted.keyscale } : {}), ...(fitted.timesignature ? { timesignature: fitted.timesignature } : {}) } : {};
-    const id = await client.submit({ ...clipRequest, ...fitFields, ...(fitted ? { plan: fitted.plan } : {}) });
+    const id = await client.submit({ ...request, caption: deps.flash.captionFor(request.caption, lmModel), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
     const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
     const { status, error } = await client
       .wait(id, {
@@ -211,8 +215,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    const fitNotes = fitted ? { free_meta: true, ...(fitted.changed.length ? { fit_changed: fitted.changed } : {}) } : {};
-    saves.push(saveSong(deps, songId, { ...request, ...fitFields, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...fitNotes }));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? ""), lmModel, coverNotes));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s) => s !== null);
@@ -220,16 +223,6 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   deps.progress.phase(jobId, "save", "Preparing the songs for remixing");
   if (!yue2Parallel(deps) && deps.flash.isRunning() && !deps.flash.isBusy()) await deps.flash.stop();
   await encodeAceLatent(deps, saved, signal);
-}
-
-async function planFirst(client: FlashClient, request: FlashRequestInput, wait: FlashWaitOptions): Promise<Fitted> {
-  const { score, ...rest } = request;
-  const id = await client.submit({ ...rest, plan_only: true, stream: false });
-  const { status, error } = await client.wait(id, wait);
-  if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not plan the song");
-  const { result } = await client.result(id);
-  if (!result.plan) throw new Error("Flash returned no plan, try again");
-  return fitScore(score ?? "", result.plan, result.metadata);
 }
 
 export async function claimFlash(deps: PipelineDeps) {

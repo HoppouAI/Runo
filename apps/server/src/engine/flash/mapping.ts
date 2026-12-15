@@ -1,4 +1,4 @@
-import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashSoundMemory, flashSamplerInfo, loraDisplayName, loraFamilyLabels, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashRemixWeight, flashSoundMemory, flashSamplerInfo, loraDisplayName, loraFamilyLabels, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
 function keepFor(req: CreateRequest, settings: Settings, source: Song | null, reference: Song | null): FlashKeep | null {
@@ -74,7 +74,12 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   if (req.timesignature) flash.timesignature = req.timesignature;
   else if (from?.timesignature) flash.timesignature = from.timesignature;
   if (keep) return keepPlan(req, settings, tier, keep, flash, source, clips, needsLyrics);
-  const scoreFree = mode === "cover" && !!source && req.flash.skipScore && !supplied;
+  const remix = mode === "cover" && !!source && req.flash.remix && !supplied;
+  const scoreFree = mode === "cover" && !!source && req.flash.skipScore && !supplied && !remix;
+  if (remix) {
+    const weight = flashRemixWeight(req.flash.remixInfluence);
+    if (weight > 1) flash.prior_guidance = weight;
+  }
   if (supplied) flash.score = supplied;
   else if (own && !scoreFree) flash.score = own;
   if (flash.score) flash.abc = true;
@@ -90,13 +95,12 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
     const sung = source?.instrumental ? "[Instrumental]" : (source?.lyrics.trim() ?? "");
     if (sung && words(sung) !== words(lyrics)) flash.reference_lyrics = sung;
   }
-  if (mode === "cover" && source && req.flash.recording > 0 && !req.flash.rewrite) {
+  if (mode === "cover" && source && req.flash.recording > 0 && !req.flash.rewrite && !remix) {
     flash.init_noise = flashRecordingNoise(req.flash.recording);
     flash.duration = round4(source.duration);
   }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
-  const freeMeta = !req.flash.lockMeta && !supplied && !scoreFree && (mode === "mashup" || (mode === "cover" && !req.flash.rewrite && !flash.init_noise && req.flash.sound <= 0));
   const [first, second] = mashup;
   const derived = mode === "mashup" && first && second ? `${first.title} x ${second.title}` : cover && source ? `${source.title} (Cover)` : "";
   const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, caption, "") : "");
@@ -123,7 +127,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed", ...(freeMeta ? { free_meta: true } : {}) } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(freeMeta ? { free_meta: true } : {}), ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(remix ? { remix: true } : {}), ...(mode === "cover" && !supplied && !remix && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

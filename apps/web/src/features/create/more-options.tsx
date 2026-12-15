@@ -34,9 +34,10 @@ const onOff = [
   { value: "off", label: "Off" },
   { value: "on", label: "On" },
 ];
-const metaChoices = [
-  { value: "free", label: "Flash picks" },
-  { value: "keep", label: "Original" },
+const useScoreChoices = [
+  { value: "on", label: "On" },
+  { value: "remix", label: "Remix" },
+  { value: "off", label: "Off" },
 ];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
@@ -87,6 +88,14 @@ function soundLabel(v: number) {
   if (v < 65) return "Light";
   if (v < 85) return "Strong";
   return "Very strong";
+}
+
+function remixLabel(v: number) {
+  if (v === 0) return "Flash's own take";
+  if (v < 35) return "Loose remix";
+  if (v < 65) return "Balanced";
+  if (v < 85) return "Close";
+  return "Sticks to the melody";
 }
 
 function scoreLabel(v: number) {
@@ -227,7 +236,7 @@ export function MoreOptionsCard() {
   const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, Generation is set to ${settings.advanced.steps}` : ""}`;
   const advanced = s.optionsView === "advanced";
   const simpleRetention = coverV2 && !yue2;
-  const hiddenChanges = !advanced && (advancedDirty(s, simpleRetention) || (flashHears && s.audioInfluence !== 25) || (flashKeeps && s.keepInfluence !== 0));
+  const hiddenChanges = !advanced && (advancedDirty(s, simpleRetention) || (flashHears && s.audioInfluence !== 25) || (flash && s.audio?.mode === "cover" && s.flashRemix && s.flashRemixInfluence !== 50) || (flashKeeps && s.keepInfluence !== 0));
   const sourceRows = showAudio || coverV3 || sampling;
   const songGuidance = !s.audio && !yue2 && !flash && !!turbo?.turbo;
   const flashScore = s.flashScore ?? settings?.flash.score ?? true;
@@ -271,11 +280,13 @@ export function MoreOptionsCard() {
       {yue2Cover && <SliderRow label="Audio Influence" hint="How closely YuE2 follows a clip of the original it hears before it performs, usually its first chorus. 0 only follows the score, higher carries more of the source's singer, groove and mix into the cover. Pair it with Style Influence to push the new genre harder. Needs Keep arrangement and no BPM in the style" value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />}
     </>
   );
-  const scoreFree = flash && s.audio?.mode === "cover" && s.flashSkipScore && !s.yue2Abc.trim();
+  const scoreFree = flash && s.audio?.mode === "cover" && s.flashSkipScore && !s.flashRemix && !s.yue2Abc.trim();
   const flashAudioHint = scoreFree
     ? "How hard Flash follows the original while it writes the cover. With the score off it hears the whole song, and this slider is what keeps the tune, tempo and key. Around 40 it simply hears it and writes something inspired by it, above the middle it gets pushed toward it, and the top end follows the original closely without copying it. Pair it with Style Influence to push your new style against it. Above 0 composing is slower"
     : "How hard Flash leans on the sound of the original while it plans and performs the cover. It hears a clip of the source, usually 40 seconds from the first chorus with the vocals taken out, so it picks up the instruments, groove and mix without the old words or a whole performance to copy. 0 only follows the score. The low end borrows a little of the source and leaves room for a restyle, around 40 Flash simply hears it, and above the middle it gets pushed toward it, harder the higher you go. Pair it with Style Influence to push your new style against it. Above 0 composing is slower";
   const flashAudio = flashHears && <SliderRow label="Audio Influence" hint={flashAudioHint} value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />;
+  const remixing = flash && s.audio?.mode === "cover" && s.flashRemix && !s.yue2Abc.trim();
+  const remixScore = remixing && <SliderRow label="Score Influence" hint="How closely a remix sticks to the original melody. Flash reads the original's score as a song it already wrote, then writes a new one in your style with its own tempo, key and arrangement. 0 leaves it to Flash, so it keeps the hooks and reworks the rest. Higher pushes the new score toward the original's melody and rhythm, the top end stays close to it. Above 0 writing the score is a little slower" value={s.flashRemixInfluence} onChange={(v) => s.set({ flashRemixInfluence: v })} thresholdLabel={remixLabel} defaultValue={50} />;
   const soundFrom = flash && s.audio?.mode === "cover" && !!flashStatus.data?.installed.encoder && <SliderRow label="Sound From Original" hint="How much of the original recording's sound carries into the cover while Flash renders it: the drums, instruments and mix. Flash hears 30 seconds of the original, its loudest part, beside every piece of the cover it renders. 0 is off, the middle is a light pull, the top pulls hard and can make the opening punchier. It does not change the music Flash writes, Audio Influence does that. Adds about 15 seconds to the render" value={s.flashSound} onChange={(v) => s.set({ flashSound: v })} thresholdLabel={soundLabel} defaultValue={0} />;
   const keepAudio = flashKeeps &&<SliderRow label="Audio Influence" hint="How hard Flash leans on the sound of the part it keeps while it writes the new part. It hears a clip of it, the loudest stretch when the kept part is long. 0 leaves it off and Flash only goes by the audio it continues from. Around 40 it simply hears the clip, and above that it gets pushed toward it. Above 0 composing is slower" value={s.keepInfluence} onChange={(v) => s.set({ keepInfluence: v })} thresholdLabel={audioLabel} defaultValue={0} />;
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={flashCover ? "How long the cover runs. Auto lets Flash plan the length itself from the score and your lyrics, usually close to the original. A set length is followed, shorter ends early and longer lets it keep going past the end of the score" : flash && s.audio?.mode === "sample" ? "How long the whole new song runs, the slice at the start included. Auto picks a length from the size of the slice" : flash ? "How long the song should be. Auto lets Flash plan the length itself from your style and lyrics" : composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
@@ -319,6 +330,7 @@ export function MoreOptionsCard() {
         <div className="flex flex-col gap-4 px-3 pb-3">
           <Group title="Sound">
             {feel}
+            {remixScore}
             {flashAudio}
             {soundFrom}
             {keepAudio}
@@ -346,9 +358,8 @@ export function MoreOptionsCard() {
             {writer}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
             {flash && !s.audio && !s.yue2Abc.trim() && <ChoiceRow label="Score" hint="Flash writes a lead sheet (melody and chords in ABC) before the music, which is the recipe it scored best with. Off goes straight from the plan to the music, a little faster and looser. Covers always follow the source's score" value={flashScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashScore: v === "on" })} />}
-            {flashHears && !s.yue2Abc.trim() && <ChoiceRow label="Use Score" hint="On transcribes the original into a lead sheet and Flash follows it note for note. Off skips the transcription and Flash hears the whole original instead, then Audio Influence sets how closely it follows: low writes something inspired by it, high keeps the tune, tempo and key. Off is faster to start and keeps more of the song's feel" value={s.flashSkipScore ? "off" : "on"} options={onOff} onChange={(v) => s.set(v === "off" ? { flashSkipScore: true, audioInfluence: Math.max(s.audioInfluence, 75) } : { flashSkipScore: false })} />}
+            {flash && s.audio?.mode === "cover" && !s.yue2Abc.trim() && <ChoiceRow label="Use Score" hint={`On transcribes the original into a lead sheet and Flash follows it note for note, at the original's tempo and key. Remix hands Flash the original's score and lyrics as a song it already wrote, then it writes a new plan and score in your style, so it picks its own tempo, key and arrangement and reworks the melody while keeping the hooks. Score Influence sets how close the remix stays.${flashHears ? " Off skips the transcription and Flash hears the whole original instead, then Audio Influence sets how closely it follows: low writes something inspired by it, high keeps the tune, tempo and key. Off is faster to start and keeps more of the song's feel" : ""}`} value={s.flashRemix ? "remix" : s.flashSkipScore && flashHears ? "off" : "on"} options={flashHears ? useScoreChoices : useScoreChoices.slice(0, 2)} onChange={(v) => s.set(v === "off" ? { flashSkipScore: true, flashRemix: false, audioInfluence: Math.max(s.audioInfluence, 75) } : { flashSkipScore: false, flashRemix: v === "remix" })} />}
             {flash && s.audio?.mode === "cover" && !s.yue2Abc.trim() && !scoreFree && <ChoiceRow label="Melody Only" hint="Off follows the source's melody and chords. On hands Flash just the melody with the chord names left out, so the tune stays and the accompaniment gets more freedom to reharmonize" value={s.flashMelodyOnly ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashMelodyOnly: v === "on" })} />}
-            {flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup") && !s.yue2Abc.trim() && !scoreFree && <ChoiceRow label="Tempo and Key" hint="Flash picks lets the model choose its own tempo, key and time signature for the new style, then the source's melody is moved to match, so a cover can come out faster, slower or in another key. Time signature only changes when the bars fit, like 3/4 to 6/8. Original keeps the source's tempo, key and meter. Sound From Original always keeps them" value={s.flashLockMeta ? "keep" : "free"} options={metaChoices} onChange={(v) => s.set({ flashLockMeta: v === "keep" })} />}
             {flash && <ChoiceRow label="Rewrite Style" hint="On lets Flash restate your style in its own words before it writes the song, which is how it normally works. Off hands it your style text word for word, so nothing gets added or reinterpreted and the detail you want has to be in what you wrote" value={s.flashKeepStyle ? "off" : "on"} options={onOff} onChange={(v) => s.set({ flashKeepStyle: v === "off" })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
