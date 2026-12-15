@@ -16,6 +16,8 @@ export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end
 
 type Heard = { size: number; model: string; tokens: number[] };
 
+export type FlashHear = { client: FlashClient; version: string };
+
 const heardPath = (songId: string) => resolve(paths.abcCache, `${songId}.keep.json`);
 const latentPath = (songId: string) => resolve(paths.abcCache, `${songId}.keep.yue2.bin`);
 const flashLatentPath = (songId: string, size: number) => resolve(paths.abcCache, `${songId}.keep.flash.${size}.bin`);
@@ -33,10 +35,12 @@ async function ownCodes(song: Song) {
   }
 }
 
-async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, encoder: boolean) {
+export const songWords = (song: Song) => (song.instrumental ? "[Instrumental]" : song.lyrics.trim());
+
+async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, encoder: boolean, hear?: FlashHear) {
   const file = songSourcePath(song.id);
   const size = statSync(file).size;
-  const model = flashTokenizerModel(deps);
+  const model = hear && encoder ? `audiotok.${hear.version}` : flashTokenizerModel(deps);
   if (existsSync(heardPath(song.id)) && (encoder || existsSync(latentPath(song.id)))) {
     try {
       const saved = JSON.parse(await readFile(heardPath(song.id), "utf8")) as Heard;
@@ -46,6 +50,12 @@ async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => v
     }
   }
   let tokens = await ownCodes(song);
+  if (!tokens && hear && encoder) {
+    const latent = await songLatent(song.id, hear.client, say, signal);
+    say("Listening to the song");
+    tokens = await hear.client.tokenize(latent, song.caption.trim(), songWords(song), signal);
+    if (!tokens.length) throw new TranscribeError("Flash heard no audio tokens in the song");
+  }
   if (tokens && encoder) {
     await mkdir(paths.abcCache, { recursive: true });
     await writeFile(heardPath(song.id), JSON.stringify({ size, model, tokens } satisfies Heard));
@@ -122,13 +132,13 @@ async function soundClip(deps: PipelineDeps, song: Song, tokens: number[], a: nu
   return tokens.slice(from, from + want);
 }
 
-export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal, hear = false, encoder = false): Promise<Kept> {
+export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKeep, signal: AbortSignal, hear = false, encoder = false, flash?: FlashHear): Promise<Kept> {
   const song = deps.songs.get(keep.songId);
   if (!song || song.status !== "done") throw new Error("The song to continue from is gone, pick it again");
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
   if (keep.mode === "replace") {
     if (!encoder) throw new Error("Replacing a section on Flash needs its song encoder, put encoder.gguf in the models/flash folder");
-    const heard = await listen(deps, song, say, signal, true);
+    const heard = await listen(deps, song, say, signal, true, flash);
     const a = Math.round(keep.start * latentHz);
     const b = Math.round(keep.end * latentHz);
     if (b > heard.tokens.length - 1) throw new Error("The part to replace runs past the end of the song");
@@ -139,7 +149,7 @@ export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKe
   let { start, end } = keep;
   if (keep.mode === "extend" && keep.auto) end = await fadeStart(song);
   if (keep.mode === "voice" && keep.auto) ({ start, end } = await voiceClip(song, lines));
-  const heard = await listen(deps, song, say, signal, encoder);
+  const heard = await listen(deps, song, say, signal, encoder, flash);
   const frames = heard.latent ? Math.min(heard.tokens.length, Math.floor(heard.latent.length / latentFrameBytes)) : heard.tokens.length;
   const a = Math.max(0, Math.min(frames - 1, Math.round(start * latentHz)));
   const b = Math.max(a + 1, Math.min(frames, Math.round(end * latentHz)));
@@ -162,14 +172,14 @@ export async function songLatent(songId: string, client: FlashClient, say: (deta
   return latent;
 }
 
-export async function songTokens(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal) {
-  const heard = await listen(deps, song, say, signal, true);
+export async function songTokens(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, flash?: FlashHear) {
+  const heard = await listen(deps, song, say, signal, true, flash);
   if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   return heard.tokens;
 }
 
-export async function leadTokens(deps: PipelineDeps, song: Song, seconds: number, say: (detail: string) => void, signal: AbortSignal) {
-  const heard = await listen(deps, song, say, signal, true);
+export async function leadTokens(deps: PipelineDeps, song: Song, seconds: number, say: (detail: string) => void, signal: AbortSignal, flash?: FlashHear) {
+  const heard = await listen(deps, song, say, signal, true, flash);
   const want = Math.min(heard.tokens.length, Math.round(seconds * latentHz));
   const from = loudestStart((await measureLoudness(songMp3Path(song.id))).shortTerm, want / latentHz);
   const a = Math.max(0, Math.min(heard.tokens.length - want, Math.round(from * latentHz)));

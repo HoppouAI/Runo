@@ -49,6 +49,15 @@ export class FlashClient {
     return Buffer.from(await res.arrayBuffer());
   }
 
+  async tokenize(latent: Buffer, caption: string, lyrics: string, signal?: AbortSignal) {
+    const head = Buffer.from(JSON.stringify({ caption, lyrics }));
+    const size = Buffer.alloc(4);
+    size.writeUInt32LE(head.length);
+    const res = await this.call("/tokenize", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(Buffer.concat([size, head, latent])), signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return ((await res.json()) as { codes: number[] }).codes ?? [];
+  }
+
   async status(id: string, signal?: AbortSignal) {
     const res = await this.call(`/job?id=${encodeURIComponent(id)}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);

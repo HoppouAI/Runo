@@ -14,6 +14,8 @@ export const flashFiles = {
   drafter: "drafter",
   translator: "translator",
   encoder: "encoder",
+  audiotok: "lm-audiotok",
+  audiotokProjector: "audiotok-proj",
 } as const;
 
 export const flashKeepModes = ["extend", "sample", "voice", "replace"] as const;
@@ -90,6 +92,7 @@ export const FlashSettings = z.object({
   referenceSeconds: FlashReferenceSeconds.default(40),
   referencePart: FlashReferencePart.default("chorus"),
   referenceHide: FlashReferenceHide.default(0),
+  audiotok: z.boolean().default(true),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
 
@@ -172,6 +175,8 @@ export const FlashProps = z.object({
   precision: z.string().default(""),
   drafter: z.boolean().default(false),
   encoder: z.boolean().default(false),
+  audiotok: z.boolean().default(false),
+  audiotok_version: z.string().default(""),
   loops: z.number().int().default(2),
   max_batch: z.number().int().default(1),
 });
@@ -186,6 +191,6 @@ export const FlashStatus = z.object({
   model: FlashLmModel.default("stock"),
   loops: z.number().int().default(0),
   drafter: z.boolean().default(false),
-  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false), encoder: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false), encoder: z.boolean().default(false), audiotok: z.boolean().default(false) }),
 });
 export type FlashStatus = z.infer<typeof FlashStatus>;

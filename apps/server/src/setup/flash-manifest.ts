@@ -34,6 +34,7 @@ export function flashInstalled() {
     drafter: flashModelInstalled(flashFiles.drafter) || flashModelInstalled(`${flashFiles.drafter}-Q8_0`),
     translator: flashModelInstalled(flashFiles.translator),
     encoder: flashModelInstalled(flashFiles.encoder),
+    audiotok: flashModelInstalled(flashFiles.audiotok) && flashModelInstalled(flashFiles.audiotokProjector),
   };
 }
 

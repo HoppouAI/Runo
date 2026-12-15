@@ -4,13 +4,14 @@ import { resolve } from "node:path";
 import { sepModels, type FlashReferencePart, type Song } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
-import { loudestStart, measureLoudness, toMp3, toWav48k } from "../../audio/ffmpeg";
+import { loudestStart, measureLoudness, toMp3, toWav48k, wavToF32 } from "../../audio/ffmpeg";
 import type { AceClient } from "../client";
 import type { PipelineDeps } from "../pipeline";
 import { missingSepModels } from "../separate";
 import { TranscribeError } from "../yue2/abc";
 import { sectionStart, type BarTime } from "../yue2/reference";
 import { claimYue2, yue2Parallel } from "../yue2/run";
+import { songWords, type FlashHear } from "./keep";
 
 export type SoundReference = { tokens: number[]; vocalFree: boolean; start: number };
 
@@ -38,6 +39,20 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
   });
 }
 
+async function hearClip(hear: FlashHear, source: Song, wav: Buffer, vocalFree: boolean, signal: AbortSignal) {
+  const latent = await hear.client.encode(await wavToF32(wav), signal);
+  return hear.client.tokenize(latent, source.caption.trim(), vocalFree ? "[Instrumental]" : songWords(source), signal);
+}
+
+async function yue2Clip(deps: PipelineDeps, wav: Buffer, model: string, signal: AbortSignal) {
+  await claimYue2(deps);
+  const client = deps.yue2.client;
+  const id = await client.submitTokenize(await toMp3(wav), model);
+  const { status, error } = await client.wait(id, { signal });
+  if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The source could not be tokenized, check the YuE2 log");
+  return (await client.resultJson<{ codes: number[] }>(id)).codes ?? [];
+}
+
 async function clipStart(part: FlashReferencePart, source: Song, seconds: number, abc: string, measures: BarTime[]) {
   if (part === "start") return 0;
   if (part === "end") return source.duration - seconds;
@@ -46,7 +61,8 @@ async function clipStart(part: FlashReferencePart, source: Song, seconds: number
   return sectionStart(abc, measures, part) ?? source.duration * 0.25;
 }
 
-export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], model: string, signal: AbortSignal): Promise<SoundReference> {
+export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], tokenizer: string, signal: AbortSignal, hear?: FlashHear): Promise<SoundReference> {
+  const model = hear ? `audiotok.${hear.version}` : tokenizer;
   const flash = deps.settings.get().flash;
   const split = flash.referenceVocals === false;
   const clipSeconds = flash.referenceSeconds ?? 40;
@@ -74,12 +90,7 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
         return null;
       });
   preparing("Preparing the cover, listening to the reference");
-  await claimYue2(deps);
-  const client = deps.yue2.client;
-  const id = await client.submitTokenize(await toMp3(band ?? mix), model);
-  const { status, error } = await client.wait(id, { signal });
-  if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The source could not be tokenized, check the YuE2 log");
-  const { codes } = await client.resultJson<{ codes: number[] }>(id);
+  const codes = hear ? await hearClip(hear, source, band ?? mix, !!band, signal) : await yue2Clip(deps, band ?? mix, tokenizer, signal);
   if (!codes?.length) throw new TranscribeError("The source came back with no audio tokens");
   const reference = { tokens: codes, vocalFree: !!band, start };
   if (band || !split) {

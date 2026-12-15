@@ -16,7 +16,7 @@ import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { flashInstalled } from "../../setup/flash-manifest";
-import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, songTokens, spliceReplaced, type Kept } from "./keep";
+import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -87,16 +87,30 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     delete request.reference_guidance;
     delete request.reference_lyrics;
   }
+  const client = server ? server.flash : deps.flash.client;
+  let hearing: Promise<FlashHear | undefined> | null = null;
+  const flashHear = () =>
+    (hearing ??= (async () => {
+      if (!deps.settings.get().flash.audiotok) return undefined;
+      if (!server) {
+        const installed = flashInstalled();
+        if (!installed.audiotok || !installed.encoder) return undefined;
+        await claimFlash(deps);
+      }
+      const props = await client.props(signal).catch(() => null);
+      return props?.audiotok && props.encoder ? { client, version: props.audiotok_version } : undefined;
+    })());
   let heard: number[] = [];
   if (cover && source && plan.extras?.reference_cover) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Listening to the song");
-    heard = await songTokens(deps, source, (detail) => deps.progress.phase(jobId, "analyze", detail), signal);
+    heard = await songTokens(deps, source, (detail) => deps.progress.phase(jobId, "analyze", detail), signal, await flashHear());
     if (!heard.length) throw new Error("Flash could not hear the source song, try again with Use Score on");
   } else if (cover && source && request.reference_guidance) {
     const model = flashTokenizerModel(deps);
-    if (model) {
-      const sound = await soundReference(deps, jobId, source, layout.abc, layout.measures, model, signal);
+    const hear = await flashHear();
+    if (model || hear) {
+      const sound = await soundReference(deps, jobId, source, layout.abc, layout.measures, model ?? "", signal, hear);
       heard = sound.tokens;
       if (sound.vocalFree) delete request.reference_lyrics;
     }
@@ -108,13 +122,14 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const hasEncoder = () => (server ? server.flash.props().then((p) => p.encoder, () => false) : Promise.resolve(flashInstalled().encoder));
   let lead: { a: number; tokens: number[] } | null = null;
   if (cover && source && plan.extras?.flash_sound && (await hasEncoder())) {
-    lead = await leadTokens(deps, source, flashSoundSeconds, say, signal);
+    lead = await leadTokens(deps, source, flashSoundSeconds, say, signal, await flashHear());
     if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
   let kept: Kept | null = null;
   if (plan.flashKeep) {
     for (const songId of songIds) setSongStatus(songId, "planning");
-    kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance, await hasEncoder());
+    const encoder = await hasEncoder();
+    kept = await keptAudio(deps, jobId, plan.flashKeep, signal, !!request.reference_guidance, encoder, encoder ? await flashHear() : undefined);
     heard = kept.reference;
     delete request.reference_hide;
     if (!heard.length) delete request.reference_guidance;
@@ -133,7 +148,6 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
   if (!server) await claimFlash(deps);
-  const client = server ? server.flash : deps.flash.client;
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
   const keptPart: Partial<FlashRequestInput> = kept ? await keptPrefix(kept, client, say, signal) : {};
   if (lead && source) {
