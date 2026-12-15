@@ -1,6 +1,6 @@
 import type { AceRequestInput, CreateRequest, FlashKeep, FlashRequestInput, LoraFamily, ModelEngine, ModelTier, SongKind, StemTrack, TaskType, Yue2Arrangement, Yue2LyricFit, Yue2RequestInput, Yue2ScoreOrigin } from "@runo/shared";
 
-export type LoraRef = { id: string; family: LoraFamily };
+export type LoraRef = { id: string; family: LoraFamily; trigger?: string };
 
 export type SourceTransform = { pitch: number; tempo: number };
 

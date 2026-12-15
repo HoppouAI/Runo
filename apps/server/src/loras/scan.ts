@@ -10,6 +10,7 @@ export type ScannedLora = {
   family: LoraFamily;
   algorithm: string;
   rank: number;
+  trigger: string;
   bytes: number;
   mtime: number;
 };
@@ -20,23 +21,32 @@ const hiddenSizes: Record<number, LoraFamily> = { 2048: "2b", 2560: "xl" };
 const maxHeader = 64 * 1024 * 1024;
 const cache = new Map<string, ScannedLora>();
 
-export function readSafetensorsHeader(file: string): Tensor[] {
+function readHeader(file: string): Record<string, unknown> {
   const fd = openSync(file, "r");
   try {
     const sizeBuf = Buffer.alloc(8);
     readSync(fd, sizeBuf, 0, 8, 0);
     const length = Number(sizeBuf.readBigUInt64LE(0));
-    if (length <= 0 || length > maxHeader) return [];
+    if (length <= 0 || length > maxHeader) return {};
     const headerBuf = Buffer.alloc(length);
     readSync(fd, headerBuf, 0, length, 8);
-    const header = JSON.parse(headerBuf.toString("utf8")) as Record<string, { shape?: number[] }>;
-    return Object.entries(header)
-      .filter(([name, entry]) => name !== "__metadata__" && Array.isArray(entry?.shape))
-      .map(([name, entry]) => ({ name, shape: entry.shape as number[] }));
+    return JSON.parse(headerBuf.toString("utf8")) as Record<string, unknown>;
   } finally {
     closeSync(fd);
   }
 }
+
+function tensorsOf(header: Record<string, unknown>): Tensor[] {
+  return Object.entries(header as Record<string, { shape?: number[] }>)
+    .filter(([name, entry]) => name !== "__metadata__" && Array.isArray(entry?.shape))
+    .map(([name, entry]) => ({ name, shape: entry.shape as number[] }));
+}
+
+export function readSafetensorsHeader(file: string): Tensor[] {
+  return tensorsOf(readHeader(file));
+}
+
+const flashDown = /^\d+\/(linear_attn|self_attn|mlp)\/[a-z_]+\/A$/;
 
 function isDown(name: string) {
   return name.includes(".lora_A.") || name.includes(".lora_down.");
@@ -68,11 +78,17 @@ function isV1(tensors: Tensor[]) {
 }
 
 export function inspectSafetensors(file: string) {
-  const tensors = readSafetensorsHeader(file);
+  const header = readHeader(file);
+  const tensors = tensorsOf(header);
+  const flash = tensors.find((t) => flashDown.test(t.name));
+  if (flash) {
+    const meta = (header.__metadata__ ?? {}) as Record<string, string>;
+    return { family: "flash" as LoraFamily, rank: flash.shape[0] ?? 0, algorithm: "lora", trigger: (meta.trigger ?? "").trim() };
+  }
   const lokr = tensors.some((t) => t.name.includes(".lokr_w1") || t.name.includes(".lokr_w2"));
   const { inDim, rank } = lokr ? lokrFeatures(tensors) : inFeatures(tensors);
   const family: LoraFamily = isV1(tensors) ? "v1" : (hiddenSizes[inDim] ?? "unknown");
-  return { family, rank, algorithm: lokr ? "lokr" : "lora" };
+  return { family, rank, algorithm: lokr ? "lokr" : "lora", trigger: "" };
 }
 
 function entryFor(id: string, path: string, file: string, layout: LoraLayout): ScannedLora | null {
@@ -81,11 +97,11 @@ function entryFor(id: string, path: string, file: string, layout: LoraLayout): S
   const key = `${id}:${stat.size}:${stat.mtimeMs}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  let info = { family: "unknown" as LoraFamily, rank: 0, algorithm: "lora" };
+  let info = { family: "unknown" as LoraFamily, rank: 0, algorithm: "lora", trigger: "" };
   try {
     info = inspectSafetensors(file);
   } catch {
-    info = { family: "unknown", rank: 0, algorithm: "lora" };
+    info = { family: "unknown", rank: 0, algorithm: "lora", trigger: "" };
   }
   const entry: ScannedLora = { id, path, layout, ...info, bytes: stat.size, mtime: stat.mtimeMs };
   cache.set(key, entry);

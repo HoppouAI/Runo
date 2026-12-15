@@ -33,9 +33,10 @@ export class LoraService {
         algorithm: s.algorithm,
         layout: s.layout,
         rank: s.rank,
+        trigger: s.trigger,
         bytes: s.bytes,
         favorite: meta.favorite,
-        loaded: loaded.has(s.id),
+        loaded: s.family === "flash" || loaded.has(s.id),
         createdAt: meta.createdAt,
       };
     });
@@ -56,6 +57,7 @@ export class LoraService {
   }
 
   ensureLoaded(id: string) {
+    if (this.find(id)?.family === "flash") return;
     if (!this.engine.status().adapters.includes(id)) this.engine.modelsChanged();
   }
 

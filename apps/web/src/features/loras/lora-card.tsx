@@ -23,6 +23,7 @@ type Props = {
 const familyClass: Record<Lora["family"], string> = {
   "2b": "bg-accent-blue/15 text-accent-blue",
   xl: "bg-accent-purple/15 text-accent-purple",
+  flash: "bg-accent-orange/15 text-accent-orange",
   v1: "bg-accent-warning/15 text-accent-warning",
   unknown: "bg-background-glass-thick text-foreground-tertiary",
 };

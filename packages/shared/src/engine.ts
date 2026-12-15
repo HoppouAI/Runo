@@ -26,7 +26,7 @@ export type TierInfo = {
   blurb: string;
   dit: string;
   engine: ModelEngine;
-  family: "2b" | "xl" | "none";
+  family: "2b" | "xl" | "flash" | "none";
   steps: number;
   turbo: boolean;
   stems: boolean;
@@ -189,7 +189,7 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
     blurb: "Plans the song, writes a score, then the music, covers follow the source melody",
     dit: "flash",
     engine: "flash",
-    family: "none",
+    family: "flash",
     steps: 16,
     turbo: false,
     stems: false,

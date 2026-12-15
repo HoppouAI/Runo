@@ -146,6 +146,8 @@ export const FlashRequestInput = z.object({
   lead_mode: z.enum(["context", "attention", "memory", "both"]).optional(),
   lead_memory: z.number().optional(),
   init_noise: z.number().optional(),
+  lora: z.string().optional(),
+  lora_scale: z.number().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;

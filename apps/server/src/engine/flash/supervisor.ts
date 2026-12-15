@@ -48,7 +48,7 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
   }
 
   protected args() {
-    const args = ["--host", "127.0.0.1", "--port", String(config.flashPort), "--models", paths.flashModels];
+    const args = ["--host", "127.0.0.1", "--port", String(config.flashPort), "--models", paths.flashModels, "--loras", config.adaptersDir];
     const flash = this.settings.server().flash;
     this.model = flashInstalledLm(flash.model).length ? flash.model : "stock";
     const have = flashInstalledLm(this.model);

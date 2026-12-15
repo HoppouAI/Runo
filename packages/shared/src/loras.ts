@@ -1,12 +1,13 @@
 import { z } from "zod";
 
-export const loraFamilies = ["2b", "xl", "v1", "unknown"] as const;
+export const loraFamilies = ["2b", "xl", "flash", "v1", "unknown"] as const;
 export const LoraFamily = z.enum(loraFamilies);
 export type LoraFamily = z.infer<typeof LoraFamily>;
 
 export const loraFamilyLabels: Record<LoraFamily, string> = {
   "2b": "2B",
   xl: "XL",
+  flash: "Flash",
   v1: "1.0",
   unknown: "Unknown",
 };
@@ -23,6 +24,7 @@ export const Lora = z.object({
   algorithm: z.string().default("lora"),
   layout: LoraLayout,
   rank: z.number().int().default(0),
+  trigger: z.string().default(""),
   bytes: z.number().default(0),
   favorite: z.boolean().default(false),
   loaded: z.boolean().default(false),

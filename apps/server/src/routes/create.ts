@@ -148,8 +148,8 @@ export function createRoutes(ctx: AppContext) {
     if (req.lora && !scored) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
-      if (!ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
-      lora = { id: found.id, family: found.family };
+      if (found.family !== "flash" && !ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
+      lora = { id: found.id, family: found.family, trigger: found.trigger };
       ctx.loras.ensureLoaded(found.id);
     }
     let plan: Plan;

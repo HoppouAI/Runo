@@ -1,5 +1,5 @@
-import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashSoundMemory, flashSamplerInfo, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
-import { captionFor, lyricsFor, PlanError, round4, titleFrom, type Plan } from "../plan";
+import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashSoundMemory, flashSamplerInfo, loraDisplayName, loraFamilyLabels, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
 function keepFor(req: CreateRequest, settings: Settings, source: Song | null, reference: Song | null): FlashKeep | null {
   const audio = req.audio;
@@ -30,7 +30,23 @@ function keepFor(req: CreateRequest, settings: Settings, source: Song | null, re
   return null;
 }
 
-export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = [], reference: Song | null = null): Plan {
+function applyLora(flash: FlashRequestInput, req: CreateRequest, lora: LoraRef | null) {
+  if (!req.lora || !lora) return;
+  if (lora.family !== "flash") throw new PlanError(`${loraDisplayName(lora.id)} was made for the ${loraFamilyLabels[lora.family]} sound models, not ACE Music Flash, drop the LoRA or pick another model`);
+  if (req.lora.scale <= 0) return;
+  flash.lora = lora.id;
+  flash.lora_scale = round4(req.lora.scale / 100);
+  const trigger = lora.trigger?.trim().replace(/,$/, "") ?? "";
+  if (trigger && !flash.caption.toLowerCase().startsWith(trigger.toLowerCase())) flash.caption = `${trigger}, ${flash.caption}`;
+}
+
+export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = [], reference: Song | null = null, lora: LoraRef | null = null): Plan {
+  const plan = planFlashBase(req, settings, source, tier, mashup, reference);
+  if (plan.flash) applyLora(plan.flash, req, lora);
+  return plan;
+}
+
+function planFlashBase(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[], reference: Song | null): Plan {
   const keep = keepFor(req, settings, source, reference);
   const cover = !!req.audio && !!source && !keep;
   const mode = cover ? (req.audio?.mode ?? "cover") : null;

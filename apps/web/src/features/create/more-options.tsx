@@ -349,7 +349,7 @@ export function MoreOptionsCard() {
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
           </Group>
-          {!yue2 && !flash && (
+          {!yue2 && (
             <Group title="LoRA">
               <LoraRows />
             </Group>

@@ -79,7 +79,7 @@ export function PickerSection({ settings, update }: Props) {
       return {
         key: pickerTierKey(t),
         name: info.label,
-        meta: [`${info.engine === "yue2" ? "YuE2" : info.family === "xl" ? "XL" : "2B"}, ${info.steps} steps`],
+        meta: [`${info.engine === "yue2" ? "YuE2" : info.engine === "flash" ? "Flash" : info.family === "xl" ? "XL" : "2B"}, ${info.steps} steps`],
         fallback: info.blurb,
         selected: !settings.customModel && settings.modelTier === t,
       };

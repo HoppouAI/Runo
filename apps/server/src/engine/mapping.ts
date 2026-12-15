@@ -1,13 +1,14 @@
-import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2BlendPasses, coverV2BlendSafe, coverV2KeepFor, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@runo/shared";
+import { autoMelody, joinLimits, joinLyrics, mashupLength, mashupLyrics, maxClips, songCodes, coverRanges, ditFile, fastStudioSteps, lmFileFor, loraDisplayName, loraFamilyLabels, sampleLimits, sampleSongLength, instrumentalParts, isVocalStem, maxCoverSteps, maxModeFactor, coverV2AutoRetention, coverV2BlendPasses, coverV2BlendSafe, coverV2KeepFor, coverV3Range, coverV3Strength, melodyFromPercent, scaledBpm, stemLabels, tierFor, tierInfo, transposeKey, turboMergeShift, type AceRequestInput, type CreateRequest, type Settings, type Song, type StemTrack, type TierInfo } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, type LoraRef, type Plan, type PlanExtras } from "./plan";
 import { planYue2 } from "./yue2/mapping";
 import { planFlash } from "./flash/mapping";
 
 export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras, type SourceTransform } from "./plan";
 
-const familyModels: Record<"2b" | "xl" | "none", string> = {
+const familyModels: Record<"2b" | "xl" | "flash" | "none", string> = {
   "2b": "Fast, Quality or Studio",
   xl: "one of the XL models",
+  flash: "ACE Music Flash",
   none: "an ACE-Step model",
 };
 
@@ -16,7 +17,7 @@ function applyLora(plan: Plan, req: CreateRequest, lora: LoraRef | null) {
   const family = tierInfo[plan.tier].family;
   if (lora.family === "v1") throw new PlanError(`${loraDisplayName(lora.id)} was made for ACE-Step 1.0, the engine only runs 1.5 models, drop the LoRA or pick another one`);
   if (lora.family !== "unknown" && lora.family !== family) {
-    throw new PlanError(`${loraDisplayName(lora.id)} was trained for the ${lora.family === "xl" ? "XL" : "2B"} sound models, pick ${familyModels[lora.family]} or drop the LoRA`);
+    throw new PlanError(`${loraDisplayName(lora.id)} was trained for the ${loraFamilyLabels[lora.family]} sound models, pick ${familyModels[lora.family]} or drop the LoRA`);
   }
   plan.base.adapter = lora.id;
   plan.base.adapter_scale = round4(req.lora.scale / 100);
@@ -87,7 +88,7 @@ export function planCreate(req: CreateRequest, settings: Settings, source: Song 
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierFor(tier, req.customModel ?? settings.customModel);
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier, mashup);
-  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup, reference);
+  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup, reference, lora);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;
