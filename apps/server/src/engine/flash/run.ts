@@ -5,7 +5,7 @@ import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
-import { transcribeSong } from "../yue2/abc";
+import { readCachedAbc, transcribeSong } from "../yue2/abc";
 import type { BarTime } from "../yue2/reference";
 import { claimYue2, flashTokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
 import { encodeAceLatent } from "../yue2/latent";
@@ -77,7 +77,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     layout = { abc: transcription.abc, measures: transcription.playback?.measures ?? [] };
   } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
   if (!layout.abc) layout = { abc: request.score ?? "", measures: [] };
-  if (request.score && plan.extras?.score_origin === "transcribed") request.score = flashVocalRegister(request.score).abc;
+  const origin = plan.extras?.score_origin;
+  if (request.score && (origin === "transcribed" || (origin === "supplied" && (cover || mashupIds.length > 0) && (await keptKey(request.score, source))))) request.score = flashVocalRegister(request.score).abc;
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   if (cover && plan.extras?.melody_only && request.score) request.score = melodyOnlyScore(request.score);
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
@@ -235,6 +236,13 @@ function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefi
   else if (p.stage === "abc") deps.progress.stepTo(jobId, "compose", `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Writing the score", rate, approx: true });
   else if (p.stage === "music") deps.progress.stepTo(jobId, "render", `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, p.done, p.total, { activity: "Composing", rate, approx: true });
   else deps.progress.stepTo(jobId, "render", `${prefix}Rendering the audio${ready}`, 0, 0, { activity: "Rendering", rate: "", approx: true });
+}
+
+async function keptKey(score: string, source: Song | null | undefined) {
+  if (!source) return true;
+  const original = (await readCachedAbc(source.id, "full")) ?? (await readCachedAbc(source.id, "melody"));
+  const key = (abc: string) => /^K:\s*(.*)$/m.exec(abc)?.[1]?.trim() ?? "";
+  return !original?.abc || key(original.abc) === key(score);
 }
 
 function streamFeed(deps: PipelineDeps, client: FlashClient, songId: string, engineJob: string, kept: Kept | null = null) {
