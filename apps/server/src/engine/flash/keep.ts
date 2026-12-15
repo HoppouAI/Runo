@@ -178,14 +178,6 @@ export async function songTokens(deps: PipelineDeps, song: Song, say: (detail: s
   return heard.tokens;
 }
 
-export async function leadTokens(deps: PipelineDeps, song: Song, seconds: number, say: (detail: string) => void, signal: AbortSignal, flash?: FlashHear) {
-  const heard = await listen(deps, song, say, signal, true, flash);
-  const want = Math.min(heard.tokens.length, Math.round(seconds * latentHz));
-  const from = loudestStart((await measureLoudness(songMp3Path(song.id))).shortTerm, want / latentHz);
-  const a = Math.max(0, Math.min(heard.tokens.length - want, Math.round(from * latentHz)));
-  return { a, tokens: heard.tokens.slice(a, a + want) };
-}
-
 export const latentRows =(latent: Buffer, from: number, to: number) => rounded(latent.subarray(from * flashFrameBytes, to * flashFrameBytes));
 
 export async function keptPrefix(kept: Kept, client: FlashClient, say: (detail: string) => void, signal: AbortSignal) {

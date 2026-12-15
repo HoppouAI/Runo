@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 import { LoraRows } from "@/features/loras/lora-rows";
 import { useModelEngine, useSettings } from "@/features/setup/use-setup";
-import { useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
+import { useYue2Status } from "@/features/engine/use-engine";
 import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
@@ -80,14 +80,6 @@ function audioLabel(v: number) {
   if (v < 60) return "Balanced";
   if (v < 80) return "Faithful";
   return "Close to the original";
-}
-
-function soundLabel(v: number) {
-  if (v === 0) return "Off";
-  if (v < 35) return "A little";
-  if (v < 65) return "Light";
-  if (v < 85) return "Strong";
-  return "Very strong";
 }
 
 function remixLabel(v: number) {
@@ -208,7 +200,6 @@ export function MoreOptionsCard() {
   const yue2 = engine === "yue2";
   const flash = engine === "flash";
   const yue2Status = useYue2Status();
-  const flashStatus = useFlashStatus();
   const collapsed = s.collapsed.more;
   const dirty = optionsDirty(s);
   const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2 && !flash;
@@ -287,7 +278,6 @@ export function MoreOptionsCard() {
   const flashAudio = flashHears && <SliderRow label="Audio Influence" hint={flashAudioHint} value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />;
   const remixing = flash && s.audio?.mode === "cover" && s.flashRemix && !s.yue2Abc.trim();
   const remixScore = remixing && <SliderRow label="Score Influence" hint="How closely a remix sticks to the original melody. Flash reads the original's score as a song it already wrote, then writes a new one in your style with its own tempo, key and arrangement. 0 leaves it to Flash, so it keeps the hooks and reworks the rest. Higher pushes the new score toward the original's melody and rhythm, the top end stays close to it. Above 0 writing the score is a little slower" value={s.flashRemixInfluence} onChange={(v) => s.set({ flashRemixInfluence: v })} thresholdLabel={remixLabel} defaultValue={50} />;
-  const soundFrom = flash && s.audio?.mode === "cover" && !!flashStatus.data?.installed.encoder && <SliderRow label="Sound From Original" hint="How much of the original recording's sound carries into the cover while Flash renders it: the drums, instruments and mix. Flash hears 30 seconds of the original, its loudest part, beside every piece of the cover it renders. 0 is off, the middle is a light pull, the top pulls hard and can make the opening punchier. It does not change the music Flash writes, Audio Influence does that. Adds about 15 seconds to the render" value={s.flashSound} onChange={(v) => s.set({ flashSound: v })} thresholdLabel={soundLabel} defaultValue={0} />;
   const keepAudio = flashKeeps &&<SliderRow label="Audio Influence" hint="How hard Flash leans on the sound of the part it keeps while it writes the new part. It hears a clip of it, the loudest stretch when the kept part is long. 0 leaves it off and Flash only goes by the audio it continues from. Around 40 it simply hears the clip, and above that it gets pushed toward it. Above 0 composing is slower" value={s.keepInfluence} onChange={(v) => s.set({ keepInfluence: v })} thresholdLabel={audioLabel} defaultValue={0} />;
   const duration = showDuration && <DurationRow value={s.duration} onChange={(v) => s.set({ duration: v })} hint={flashCover ? "How long the cover runs. Auto lets Flash plan the length itself from the score and your lyrics, usually close to the original. A set length is followed, shorter ends early and longer lets it keep going past the end of the score" : flash && s.audio?.mode === "sample" ? "How long the whole new song runs, the slice at the start included. Auto picks a length from the size of the slice" : flash ? "How long the song should be. Auto lets Flash plan the length itself from your style and lyrics" : composerRemix ? "How long the new version runs. Auto keeps the original's length, a set length makes the composer arrange the song to fit" : mashup ? "How long the mashup runs. Auto lands on the average length of the two songs, a set length takes longer or shorter sections from each song so it fits" : coverV3 ? "How long the new song runs. Auto gives each take its own length around the original, stretched or shortened to fit your lyrics with room for an intro, and the model arranges the song to fit, so no two come out the same. Set a length to lock it" : "How long the song should be. Auto lets the composer decide from the lyrics"} />;
   const max = !yue2 && !flash && turbo?.turbo && maxHint && <ChoiceRow label="Max Mode" hint={maxHint} value={s.maxMode ? "on" : "off"} options={onOff} onChange={(v) => s.set({ maxMode: v === "on" })} />;
@@ -332,7 +322,6 @@ export function MoreOptionsCard() {
             {feel}
             {remixScore}
             {flashAudio}
-            {soundFrom}
             {keepAudio}
             {songGuidance && <GuidanceRow value={s.guidance} onChange={(guidance) => s.set({ guidance })} />}
             {showAudio && <CoverSliderRows />}

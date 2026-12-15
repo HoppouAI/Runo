@@ -1,4 +1,4 @@
-import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashRemixWeight, flashSoundMemory, flashSamplerInfo, loraDisplayName, loraFamilyLabels, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
+import { flashKeepLimits, flashRecordingNoise, flashReferenceWeight, flashRemixWeight, flashSamplerInfo, loraDisplayName, loraFamilyLabels, maxClips, sampleSongLength, stripLyricCues, tierInfo, type CreateRequest, type FlashKeep, type FlashRequestInput, type ModelTier, type Settings, type Song } from "@runo/shared";
 import { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan } from "../plan";
 
 function keepFor(req: CreateRequest, settings: Settings, source: Song | null, reference: Song | null): FlashKeep | null {
@@ -127,7 +127,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(remix ? { remix: true, ...(req.flash.remixLyrics ? { remix_lyrics: true } : {}) } : {}), ...(mode === "cover" && !supplied && !remix && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(remix ? { remix: true, ...(req.flash.remixLyrics ? { remix_lyrics: true } : {}) } : {}), ...(mode === "cover" && !supplied && !remix && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

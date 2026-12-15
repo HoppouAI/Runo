@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashSoundSeconds, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -17,7 +17,7 @@ import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { priorPlan } from "./remix";
 import { flashInstalled } from "../../setup/flash-manifest";
-import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, leadTokens, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
+import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
@@ -129,11 +129,6 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   }
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
   const hasEncoder = () => (server ? server.flash.props().then((p) => p.encoder, () => false) : Promise.resolve(flashInstalled().encoder));
-  let lead: { a: number; tokens: number[] } | null = null;
-  if (cover && source && plan.extras?.flash_sound && (await hasEncoder())) {
-    lead = await leadTokens(deps, source, flashSoundSeconds, say, signal, await flashHear());
-    if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
-  }
   let kept: Kept | null = null;
   if (plan.flashKeep) {
     for (const songId of songIds) setSongStatus(songId, "planning");
@@ -159,20 +154,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (!server) await claimFlash(deps);
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
   const keptPart: Partial<FlashRequestInput> = kept ? await keptPrefix(kept, client, say, signal) : {};
-  if (lead && source) {
-    const latent = await songLatent(source.id, client, say, signal);
-    const rows = Math.max(0, Math.min(lead.tokens.length, Math.floor(latent.length / 512) - lead.a));
-    if (rows > 0) {
-      keptPart.lead_tokens = lead.tokens.slice(0, rows);
-      keptPart.lead_latent = latentRows(latent, lead.a, lead.a + rows);
-      keptPart.lead_mode = "memory";
-      keptPart.lead_memory = plan.extras?.flash_sound ?? 1;
-    }
-  }
   const coverNotes = cover
     ? {
         use_score: !plan.extras?.reference_cover,
-        sound_memory: keptPart.lead_tokens ? (keptPart.lead_memory ?? 0) : 0,
         ...(plan.extras?.melody_only ? { melody_only: true } : {}),
         ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1, remix_lyrics: !!plan.extras?.remix_lyrics } : {}),
         ...(plan.extras?.score_rewrite ? { score_rewrite: true } : {}),
