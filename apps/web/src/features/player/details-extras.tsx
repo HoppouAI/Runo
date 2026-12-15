@@ -131,6 +131,11 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
     if (request.score_rewrite === true) knobs.push({ label: "Rewrite Style", value: "on" });
     if (typeof request.init_noise === "number") knobs.push({ label: "Start From Recording", value: pct((1 - request.init_noise) / 0.45), dial: true });
   }
+  if (request.free_meta === true) {
+    const moved = Array.isArray(request.fit_changed) ? request.fit_changed.filter((c): c is string => typeof c === "string") : [];
+    const names: Record<string, string> = { tempo: "tempo", key: "key", meter: "time signature" };
+    knobs.push({ label: "Tempo and Key", value: moved.length ? `Flash picked a new ${moved.map((c) => names[c] ?? c).join(", ")}` : "Flash picked, kept the original" });
+  }
   const sampler = flashSamplerFor(request.sampler, request.steps);
   if (sampler) knobs.push({ label: "Sampler", value: flashSamplerInfo[sampler].label });
   if (typeof request.lm_model === "string" && request.lm_model !== "stock" && request.lm_model in flashLmModelInfo) knobs.push({ label: "Language model", value: flashLmModelInfo[request.lm_model as FlashLmModel].label });

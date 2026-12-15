@@ -34,6 +34,10 @@ const onOff = [
   { value: "off", label: "Off" },
   { value: "on", label: "On" },
 ];
+const metaChoices = [
+  { value: "free", label: "Flash picks" },
+  { value: "keep", label: "Original" },
+];
 const clipOptions = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: n, label: String(n) }));
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((c) => ({ value: c, label: yue2CotInfo[c].short }));
 const renderOptions = [
@@ -344,6 +348,7 @@ export function MoreOptionsCard() {
             {flash && !s.audio && !s.yue2Abc.trim() && <ChoiceRow label="Score" hint="Flash writes a lead sheet (melody and chords in ABC) before the music, which is the recipe it scored best with. Off goes straight from the plan to the music, a little faster and looser. Covers always follow the source's score" value={flashScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashScore: v === "on" })} />}
             {flashHears && !s.yue2Abc.trim() && <ChoiceRow label="Use Score" hint="On transcribes the original into a lead sheet and Flash follows it note for note. Off skips the transcription and Flash hears the whole original instead, then Audio Influence sets how closely it follows: low writes something inspired by it, high keeps the tune, tempo and key. Off is faster to start and keeps more of the song's feel" value={s.flashSkipScore ? "off" : "on"} options={onOff} onChange={(v) => s.set(v === "off" ? { flashSkipScore: true, audioInfluence: Math.max(s.audioInfluence, 75) } : { flashSkipScore: false })} />}
             {flash && s.audio?.mode === "cover" && !s.yue2Abc.trim() && !scoreFree && <ChoiceRow label="Melody Only" hint="Off follows the source's melody and chords. On hands Flash just the melody with the chord names left out, so the tune stays and the accompaniment gets more freedom to reharmonize" value={s.flashMelodyOnly ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashMelodyOnly: v === "on" })} />}
+            {flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup") && !s.yue2Abc.trim() && !scoreFree && <ChoiceRow label="Tempo and Key" hint="Flash picks lets the model choose its own tempo, key and time signature for the new style, then the source's melody is moved to match, so a cover can come out faster, slower or in another key. Time signature only changes when the bars fit, like 3/4 to 6/8. Original keeps the source's tempo, key and meter. Sound From Original always keeps them" value={s.flashLockMeta ? "keep" : "free"} options={metaChoices} onChange={(v) => s.set({ flashLockMeta: v === "keep" })} />}
             {flash && <ChoiceRow label="Rewrite Style" hint="On lets Flash restate your style in its own words before it writes the song, which is how it normally works. Off hands it your style text word for word, so nothing gets added or reinterpreted and the detail you want has to be in what you wrote" value={s.flashKeepStyle ? "off" : "on"} options={onOff} onChange={(v) => s.set({ flashKeepStyle: v === "off" })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />

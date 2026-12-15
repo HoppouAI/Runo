@@ -96,6 +96,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
+  const freeMeta = !req.flash.lockMeta && !supplied && !scoreFree && (mode === "mashup" || (mode === "cover" && !req.flash.rewrite && !flash.init_noise && req.flash.sound <= 0));
   const [first, second] = mashup;
   const derived = mode === "mashup" && first && second ? `${first.title} x ${second.title}` : cover && source ? `${source.title} (Cover)` : "";
   const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, caption, "") : "");
@@ -122,7 +123,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
     caption,
     lyrics,
     instrumental: req.instrumental || lyrics === "[Instrumental]",
-    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed" } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
+    extras: mode === "mashup" ? { mashup_song_ids: mashup.map((s) => s.id), score_origin: supplied ? "supplied" : "transcribed", ...(freeMeta ? { free_meta: true } : {}) } : cover && scoreFree ? { score_origin: "none", reference_cover: true, ...(req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : cover ? { score_origin: supplied ? "supplied" : own ? "source" : "transcribed", ...(freeMeta ? { free_meta: true } : {}), ...(mode === "cover" && !supplied && req.flash.rewrite ? { score_rewrite: true } : {}), ...(mode === "cover" && !supplied && req.flash.melodyOnly ? { melody_only: true } : {}), ...(mode === "cover" && req.flash.sound > 0 ? { flash_sound: flashSoundMemory(req.flash.sound) } : {}) } : supplied ? { score_origin: "supplied" } : {},
   };
 }
 

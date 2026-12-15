@@ -108,6 +108,7 @@ export const FlashQuick = z.object({
   recording: z.number().int().min(0).max(100).default(0),
   sound: z.number().min(0).max(100).default(0),
   skipScore: z.boolean().default(false),
+  lockMeta: z.boolean().default(false),
 });
 export const flashSoundSeconds = 30;
 export const flashSoundMemory = (sound: number) => Math.round((Math.min(100, Math.max(0, sound)) / 50) * 100) / 100;
@@ -127,6 +128,8 @@ export const FlashRequestInput = z.object({
   abc: z.boolean().optional(),
   score: z.string().optional(),
   score_start: z.string().optional(),
+  plan: z.string().optional(),
+  plan_only: z.boolean().optional(),
   steps: z.number().int().optional(),
   sampler: z.enum(["ab3", "midpoint", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),

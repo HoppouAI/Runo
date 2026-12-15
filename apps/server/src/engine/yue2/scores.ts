@@ -420,5 +420,5 @@ export function keepOpening(opening: string, written: string, keep: number) {
   return emit(head, [...kept, ...after]);
 }
 
-export { accIn, barPieces, base, dropped, emit, field, fixBar, isMusic, keyShift, lengthText, parseKey, parseScore, scaleLengths, ScoreError, signature, transposeLines, unitOf, vocalSection, voiceOf, walk };
+export { accIn, barPieces, base, dropped, emit, field, fixBar, isMusic, keyShift, lengthText, majorKeys, minorKeys, parseKey, parseScore, scaleLengths, ScoreError, signature, transposeLines, unitOf, vocalSection, voiceOf, walk };
 export type { Key, Score, Section };
