@@ -91,7 +91,7 @@ export const Yue2Transcription = z.object({
   spelling: z.number().default(1),
   transcriber: z.string().default("sheetsage2-f16"),
 });
-export const yue2SpellingVersion = 2;
+export const yue2SpellingVersion = 3;
 export type Yue2Transcription = z.infer<typeof Yue2Transcription>;
 
 export const yue2AbcMax = 60000;
