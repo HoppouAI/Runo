@@ -5,6 +5,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { HTTPException } from "hono/http-exception";
 import { getCookie } from "hono/cookie";
+import { compress } from "hono/compress";
 import type { Context } from "hono";
 import { letterIcon, siteIconHref } from "@runo/shared";
 import { config } from "./config";
@@ -16,6 +17,7 @@ import { embedRoutes } from "./routes/embed";
 import { withInviteMeta, withShareMeta } from "./embed/meta";
 import { startServerMode } from "./offload/serve";
 import { siteIconFile } from "./site-icon";
+import { immutableAssets, jsonEtag } from "./http-cache";
 
 const ctx = createContext();
 const app = new Hono();
@@ -27,9 +29,12 @@ app.onError((err, c) => {
   return c.json({ error: err.message || "internal error" }, 500);
 });
 
+app.use("*", compress());
+
 const guard = authMiddleware(ctx.auth, () => ctx.settings.server().publicUrl);
 app.use("/api/*", guard);
 app.use("/api/*", staffGuard);
+app.use("/api/*", jsonEtag);
 app.use("/media/*", guard);
 app.route("/api", apiRoutes(ctx));
 app.route("/media", mediaRoutes(ctx));
@@ -67,6 +72,7 @@ if (existsSync(config.webDist)) {
   const page = (c: Context) => c.html(pageHtml(c));
   app.get("/", page);
   app.get("/index.html", page);
+  app.use("/assets/*", immutableAssets);
   app.use("/*", serveStatic({ root: config.webDist }));
   app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c, siteHtml())));
   app.get("/invite/:code", (c) => c.html(withInviteMeta(ctx, c, pageHtml(c))));
