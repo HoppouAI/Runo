@@ -44,8 +44,8 @@ export function SongScoreCard({ song }: { song: Song }) {
         )}
       </div>
       {abc && (
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open the score" className="relative max-h-36 overflow-hidden rounded-xl bg-background-glass-thin text-left after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-linear-to-b after:from-transparent after:to-background-secondary/90">
-          <AbcSheet abc={abc} compact className="p-2" />
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open the score" className="relative max-h-36 overflow-hidden rounded-lg text-left after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-12 after:bg-linear-to-b after:from-transparent after:to-[#fbfaf7]">
+          <AbcSheet abc={abc} compact />
         </button>
       )}
       <div className={flash ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
@@ -61,7 +61,7 @@ export function SongScoreCard({ song }: { song: Song }) {
         </Button>
       </div>
       {abc && (
-        <DialogShell open={open} onOpenChange={setOpen} label="Score" className="max-w-4xl rounded-2xl">
+        <DialogShell open={open} onOpenChange={setOpen} label="Score" className="h-[92vh] max-w-6xl rounded-2xl">
           <div className="flex items-start justify-between gap-4 p-5 pb-3">
             <div className="flex min-w-0 flex-col gap-1">
               <h2 className="text-lg font-medium wrap-anywhere">{song.title}</h2>
@@ -69,7 +69,7 @@ export function SongScoreCard({ song }: { song: Song }) {
             </div>
             <DialogClose />
           </div>
-          <ScoreEditor abc={abc} title={`${song.title} score`} className="min-h-0 flex-1 px-5 pb-5" bodyClassName="min-h-0 flex-1" />
+          <ScoreEditor abc={abc} title={`${song.title} score`} sheetTitle={song.title} className="min-h-0 flex-1 px-5 pb-5" bodyClassName="min-h-0 flex-1" />
         </DialogShell>
       )}
     </div>

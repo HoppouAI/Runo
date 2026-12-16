@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, Download, FileMusic, Music } from "lucide-react";
+import { AlertTriangle, Download, FileMusic, Music, ZoomIn, ZoomOut } from "lucide-react";
 import { checkAbc } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
@@ -8,7 +8,23 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { AbcSheet } from "./abc-sheet";
 import { downloadAbc, downloadMidi } from "./score-files";
+import { sheetAbc, sheetFacts } from "./sheet-abc";
 import { hasChords } from "./use-score";
+
+const zoomKey = "runo.sheetZoom";
+const zoomSteps = [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5];
+
+function savedZoom() {
+  const v = Number(localStorage.getItem(zoomKey));
+  return zoomSteps.includes(v) ? v : 1;
+}
+
+const keyName = (key: string) => key.replace(/b(?=\s|m|$)/, "♭").replace(/#/, "♯").replace(/\s*(m|min|minor)$/i, " minor").replace(/\s*(maj|major)$/i, " major");
+
+function factsLine(abc: string) {
+  const f = sheetFacts(abc);
+  return [f.meter, f.key ? (/minor|major/.test(keyName(f.key)) ? keyName(f.key) : `${keyName(f.key)} major`) : ""].filter(Boolean).join("  ·  ");
+}
 
 export type ScoreView = "sheet" | "text";
 
@@ -22,6 +38,7 @@ type Props = {
   className?: string;
   bodyClassName?: string;
   extraDownloads?: { label: string; onClick: () => void }[];
+  sheetTitle?: string;
 };
 
 const views: { value: ScoreView; label: string }[] = [
@@ -30,18 +47,24 @@ const views: { value: ScoreView; label: string }[] = [
 ];
 
 export function ScoreSummary({ abc }: { abc: string }) {
-  const check = useMemo(() => checkAbc(abc), [abc]);
+  const check = useMemo(() => checkAbc(sheetAbc(abc)), [abc]);
   const bits = [`${check.measures} bars`, `${check.sections.length} ${check.sections.length === 1 ? "section" : "sections"}`, hasChords(abc) ? "melody and chords" : "melody only"];
   return <span className="block truncate text-xs text-foreground-tertiary">{bits.join(" · ")}</span>;
 }
 
-export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChange, actions, className, bodyClassName, extraDownloads = [] }: Props) {
+export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChange, actions, className, bodyClassName, extraDownloads = [], sheetTitle }: Props) {
   const [own, setOwn] = useState<ScoreView>("sheet");
   const view = controlled ?? own;
   const setView = onViewChange ?? setOwn;
   const shown = useDeferredValue(abc);
-  const check = useMemo(() => checkAbc(shown), [shown]);
+  const check = useMemo(() => checkAbc(view === "sheet" ? sheetAbc(shown) : shown), [shown, view]);
   const [openIssues, setOpenIssues] = useState(false);
+  const [zoom, setZoomState] = useState(savedZoom);
+  const setZoom = (step: number) => {
+    const next = zoomSteps[Math.max(0, Math.min(zoomSteps.length - 1, zoomSteps.indexOf(zoom) + step))] ?? 1;
+    setZoomState(next);
+    localStorage.setItem(zoomKey, String(next));
+  };
 
   const midi = () => void downloadMidi(title, abc).catch((err: Error) => toast.error(err.message));
   const items = [
@@ -62,6 +85,19 @@ export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChan
             <AlertTriangle size={14} strokeWidth={1.75} />
             {check.issues.length} {check.issues.length === 1 ? "problem" : "problems"}
           </Button>
+        )}
+        {view === "sheet" && (
+          <div className="flex items-center rounded-lg bg-background-glass-thin">
+            <Button variant="tertiary" size="icon-xs" aria-label="Zoom out" onClick={() => setZoom(-1)} disabled={zoom === zoomSteps[0]}>
+              <ZoomOut size={14} strokeWidth={1.75} />
+            </Button>
+            <button type="button" onClick={() => setZoom(zoomSteps.indexOf(1) - zoomSteps.indexOf(zoom))} aria-label="Reset the zoom" className="w-10 text-center text-xs tabular-nums text-foreground-secondary hover:text-foreground-primary">
+              {Math.round(zoom * 100)}%
+            </button>
+            <Button variant="tertiary" size="icon-xs" aria-label="Zoom in" onClick={() => setZoom(1)} disabled={zoom === zoomSteps.at(-1)}>
+              <ZoomIn size={14} strokeWidth={1.75} />
+            </Button>
+          </div>
         )}
         {actions}
         <Menu
@@ -85,7 +121,9 @@ export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChan
       )}
       <div className={cn("min-h-0 overflow-auto rounded-xl bg-background-glass-thin", bodyClassName)}>
         {view === "sheet" ? (
-          <AbcSheet abc={shown} className="p-3" />
+          <div className="@container p-2 @2xl:p-4">
+            <AbcSheet abc={shown} zoom={zoom} title={sheetTitle} subtitle={factsLine(shown)} className="mx-auto max-w-5xl" />
+          </div>
         ) : (
           <textarea
             value={abc}
