@@ -1,57 +1,72 @@
-import { useEffect, useRef } from "react";
-import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { useNavigate } from "react-router";
+import { Check, ChevronDown } from "lucide-react";
+import { chevronFlip } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { settingsTabs, tabPath, type SettingsTabId } from "./settings-tabs";
 
 type Props = { active: SettingsTabId; staff: boolean };
 
+type Tab = (typeof settingsTabs)[number];
+
+const pill = "group flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60";
+const on = "bg-background-button-primary text-foreground-button-primary hover:bg-ink-800";
+const off = "text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary data-popup-open:bg-background-glass-thick data-popup-open:text-foreground-primary";
+
+function Single({ tab, active }: { tab: Tab; active: SettingsTabId }) {
+  const navigate = useNavigate();
+  const here = tab.id === active;
+  return (
+    <button type="button" onClick={() => void navigate(tabPath(tab.id))} aria-current={here ? "page" : undefined} className={cn(pill, here ? on : off)}>
+      <tab.icon size={15} strokeWidth={1.9} />
+      {tab.label}
+    </button>
+  );
+}
+
+function Group({ name, tabs, active }: { name: string; tabs: Tab[]; active: SettingsTabId }) {
+  const navigate = useNavigate();
+  const current = tabs.find((t) => t.id === active);
+  return (
+    <BaseMenu.Root>
+      <BaseMenu.Trigger className={cn(pill, "pr-2.5", current ? on : off)}>
+        {current ? (
+          <>
+            <current.icon size={15} strokeWidth={1.9} />
+            <span className="font-normal opacity-60">{name}</span>
+            <span>{current.label}</span>
+          </>
+        ) : (
+          name
+        )}
+        <ChevronDown size={15} strokeWidth={2} className={cn("opacity-60", chevronFlip)} />
+      </BaseMenu.Trigger>
+      <BaseMenu.Portal>
+        <BaseMenu.Positioner align="start" side="bottom" sideOffset={8} className="z-50 outline-none">
+          <BaseMenu.Popup className="popup w-80 p-1.5">
+            {tabs.map((t) => (
+              <BaseMenu.Item key={t.id} onClick={() => void navigate(tabPath(t.id))} className="flex cursor-default items-start gap-3 rounded-lg px-2.5 py-2.5 outline-none select-none data-highlighted:bg-background-glass-thick">
+                <t.icon size={16} strokeWidth={1.85} className={cn("mt-0.5 shrink-0", t.id === active ? "text-foreground-primary" : "text-foreground-tertiary")} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm font-medium text-foreground-primary">{t.label}</span>
+                  <span className="line-clamp-2 text-xs leading-4.5 text-foreground-tertiary">{t.blurb}</span>
+                </span>
+                {t.id === active && <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0 text-foreground-primary" />}
+              </BaseMenu.Item>
+            ))}
+          </BaseMenu.Popup>
+        </BaseMenu.Positioner>
+      </BaseMenu.Portal>
+    </BaseMenu.Root>
+  );
+}
+
 export function SettingsNav({ active, staff }: Props) {
   const tabs = settingsTabs.filter((t) => staff || t.scope === "you");
   const groups = [...new Set(tabs.map((t) => t.group))];
-  const row = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = row.current;
-    const on = el?.querySelector<HTMLElement>("[aria-current=page]");
-    if (!el || !on || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft += on.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - on.offsetWidth) / 2;
-  }, [active]);
-
   return (
-    <nav aria-label="Settings" className="flex flex-col gap-3 md:sticky md:top-0 md:self-start">
-      <div ref={row} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-hide md:mx-0 md:flex-col md:gap-5 md:overflow-visible md:px-0">
-        {groups.map((group) => (
-          <div key={group} className="contents md:flex md:flex-col md:gap-0.5">
-            {staff && <span className="hidden px-3 pb-1 text-[11px] font-medium tracking-wider text-foreground-tertiary uppercase md:block">{group}</span>}
-            {tabs
-              .filter((t) => t.group === group)
-              .map((t) => {
-                const on = t.id === active;
-                return (
-                  <Link
-                    key={t.id}
-                    to={tabPath(t.id)}
-                    aria-current={on ? "page" : undefined}
-                    className={cn(
-                      "group flex h-9 shrink-0 items-center gap-2.5 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 md:rounded-xl md:border-transparent md:px-3",
-                      on ? "border-accent-brand/40 bg-accent-brand/12 font-medium text-foreground-primary md:bg-background-fog-thin" : "border-border-primary text-foreground-secondary hover:bg-background-glass-thin hover:text-foreground-primary",
-                    )}
-                  >
-                    <t.icon size={16} strokeWidth={1.85} className={cn("shrink-0 transition-colors", on ? "text-accent-brand" : "text-foreground-tertiary group-hover:text-foreground-secondary")} />
-                    {t.label}
-                  </Link>
-                );
-              })}
-          </div>
-        ))}
-      </div>
-      {staff && (
-        <Link to="/setup" className="hidden items-center gap-1.5 px-3 pt-1 text-xs text-foreground-tertiary transition-colors hover:text-foreground-primary md:flex">
-          Run setup again
-          <ArrowUpRight size={13} strokeWidth={2} />
-        </Link>
-      )}
+    <nav aria-label="Settings" className="-mx-4 flex items-center gap-1 overflow-x-auto px-4 scrollbar-hide sm:-mx-6 sm:px-6">
+      {staff ? groups.map((g) => <Group key={g} name={g} tabs={tabs.filter((t) => t.group === g)} active={active} />) : tabs.map((t) => <Single key={t.id} tab={t} active={active} />)}
     </nav>
   );
 }

@@ -1,10 +1,9 @@
 import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Transcriber, type Yue2Vae } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { useYue2Status } from "@/features/engine/use-engine";
-import { QualityChips } from "@/features/setup/choices";
 import { useSetupState } from "@/features/setup/use-setup";
-import { ModelCard } from "./model-card";
-import { SettingsCard, SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
+import { CardGrid, ModelCard } from "./model-card";
+import { Segmented, SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
@@ -16,20 +15,23 @@ export function Yue2Models({ settings, update }: Props) {
   const installed = status.data?.installed;
   const quality = resolveQuality(ditQualities.yue2, settings.modelQuality);
   const have = setup.data?.installedQualities.yue2 ?? installed?.lm ?? [];
-  const selected = settings.modelTier === "yue2";
   const complete = !!installed && installed.engine && installed.lm.length > 0 && installed.vae;
 
   return (
-    <SettingsSection plain title="Parts" body="YuE2 writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet, the files come from the YuE2-3B.cpp project. Clicking a part makes YuE2 the default for new songs.">
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+    <>
+    <SettingsSection
+      plain
+      title="Parts"
+      body="YuE2 writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet, the files come from the YuE2-3B.cpp project."
+    >
+      <CardGrid>
         <ModelCard
           title="YuE2 3B"
           blurb="The song model, planner and performance in one file. Q8_0 is the one for 12 GB cards."
-          meta={`${gb(yue2Bytes[yue2LmFile(quality)] ?? 0)} at ${quality}`}
-          selected={selected}
+          meta={`${gb(yue2Bytes[yue2LmFile(quality)] ?? 0)} · ${quality}`}
+          selected={false}
           installed={have.includes(quality)}
           otherInstalled={have.filter((q) => q !== quality)}
-          onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
           title="YuE2 audio codec"
@@ -37,7 +39,6 @@ export function Yue2Models({ settings, update }: Props) {
           meta={gb(yue2Bytes[yue2Files.vae] ?? 0)}
           selected={false}
           installed={!!installed?.vae}
-          onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
           title="SheetSage2 transcriber"
@@ -45,7 +46,6 @@ export function Yue2Models({ settings, update }: Props) {
           meta={gb(yue2Bytes[yue2Files.transcriber] ?? 0)}
           selected={false}
           installed={!!installed?.transcriber}
-          onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
           title="SheetSage2 Refined transcriber"
@@ -53,7 +53,6 @@ export function Yue2Models({ settings, update }: Props) {
           meta={gb(yue2Bytes[yue2Files.transcriberRefined] ?? 0)}
           selected={false}
           installed={!!installed?.transcriberRefined}
-          onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
           title="YuE2 audio tokenizer"
@@ -61,7 +60,6 @@ export function Yue2Models({ settings, update }: Props) {
           meta={gb(yue2Bytes[yue2Files.tokenizerWannabe] ?? 0)}
           selected={false}
           installed={!!(installed?.tokenizerWannabe || installed?.tokenizer)}
-          onClick={() => update({ modelTier: "yue2" })}
         />
         <ModelCard
           title="YuE2 engine"
@@ -69,13 +67,18 @@ export function Yue2Models({ settings, update }: Props) {
           meta={status.data?.device ? `Running on ${status.data.device}` : status.data?.state === "missing" ? "Not found" : "Starts on the first YuE2 song"}
           selected={false}
           installed={!!installed?.engine}
-          onClick={() => update({ modelTier: "yue2" })}
         />
-      </div>
+      </CardGrid>
+      {!complete && (
+        <SettingsNote>
+          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-wannabe-v3-f16.gguf (or the older yue2-audiotok-f16.gguf) too if you want Audio Influence on YuE2 covers. The Storage page shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
+        </SettingsNote>
+      )}
+    </SettingsSection>
 
-      <SettingsCard>
+    <SettingsSection title="Which files it uses" body="Picks between the versions of each part. Switching loads the other file on the next song.">
         <SettingsRow title="Quality" body="Shared with the ACE-Step sound models. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.">
-          <QualityChips value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
+          <Segmented label="YuE2 quality" value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
         </SettingsRow>
         <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music. FTW 4.6B is Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Both Ruach models are non-commercial only. Switching loads the other model on the next song.">
           <Select
@@ -122,13 +125,7 @@ export function Yue2Models({ settings, update }: Props) {
             ]}
           />
         </SettingsRow>
-      </SettingsCard>
-
-      {!complete && (
-        <SettingsNote>
-          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-wannabe-v3-f16.gguf (or the older yue2-audiotok-f16.gguf) too if you want Audio Influence on YuE2 covers. The Storage page shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
-        </SettingsNote>
-      )}
     </SettingsSection>
+    </>
   );
 }

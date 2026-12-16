@@ -90,6 +90,28 @@ export function SettingsNote({ tone = "info", children }: { tone?: "info" | "war
   );
 }
 
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: readonly T[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex h-9 items-center gap-0.5 rounded-full bg-background-tertiary p-1">
+      {options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          role="radio"
+          aria-checked={value === o}
+          onClick={() => onChange(o)}
+          className={cn(
+            "flex h-full items-center rounded-full px-3 text-xs font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
+            value === o ? "bg-background-button-primary text-foreground-button-primary" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
+          )}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Chip({ children, mono }: { children: ReactNode; mono?: boolean }) {
   return <span className={cn("rounded-md bg-background-glass-thick px-2 py-0.5 text-[11px] text-foreground-secondary", mono && "font-mono")}>{children}</span>;
 }

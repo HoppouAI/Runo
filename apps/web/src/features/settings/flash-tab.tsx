@@ -21,12 +21,17 @@ const humanState: Record<string, string> = {
   error: "Something went wrong",
 };
 
-function Part({ on, children }: { on: boolean; children: string }) {
+function Part({ on, name, note }: { on: boolean; name: string; note: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs", on ? "text-foreground-secondary" : "text-foreground-tertiary line-through decoration-foreground-inactive")}>
-      {on ? <Check size={13} strokeWidth={2.25} className="text-accent-success" /> : <Minus size={13} strokeWidth={2.25} />}
-      {children}
-    </span>
+    <div className="flex items-start gap-2.5 rounded-xl bg-background-glass-thin px-3 py-2.5">
+      <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full", on ? "bg-accent-success/15 text-accent-success" : "bg-background-glass-thick text-foreground-inactive")}>
+        {on ? <Check size={10} strokeWidth={3} /> : <Minus size={10} strokeWidth={3} />}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className={cn("truncate text-xs font-medium", on ? "text-foreground-primary" : "text-foreground-secondary")}>{name}</span>
+        <span className="truncate text-[11px] text-foreground-tertiary">{on ? note : "Not found"}</span>
+      </span>
+    </div>
   );
 }
 
@@ -54,7 +59,7 @@ function FlashStatusCard() {
   return (
     <StatusCard
       dot={stateDot[state] ?? "bg-foreground-inactive"}
-      title={`Flash: ${humanState[state] ?? state}`}
+      title={humanState[state] ?? state}
       message={s?.message}
       chips={chips || undefined}
       actions={
@@ -67,15 +72,15 @@ function FlashStatusCard() {
       }
     >
       {have && (
-        <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border-primary pt-3">
-          <Part on={have.engine}>flash-server</Part>
-          <Part on={have.lm.length > 0}>{have.lm.length ? `language model, ${have.lm.join(" and ")} bit` : "language model"}</Part>
-          <Part on={have.dit}>renderer</Part>
-          <Part on={have.decoder}>decoder</Part>
-          <Part on={have.drafter}>drafter</Part>
-          <Part on={have.audiotok}>language model tokenizer</Part>
-          <Part on={!!yue2.data?.installed.tokenizerFlash}>Flash audio tokenizer</Part>
-          <Part on={have.translator}>latent translator</Part>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Part on={have.engine} name="Engine" note="flash-server" />
+          <Part on={have.lm.length > 0} name="Language model" note={`${have.lm.join(" and ")} bit`} />
+          <Part on={have.dit} name="Renderer" note="Turns the plan into sound" />
+          <Part on={have.decoder} name="Decoder" note="Latents to audio" />
+          <Part on={have.drafter} name="Drafter" note="Faster plans and scores" />
+          <Part on={have.audiotok} name="Language model tokenizer" note="Hears songs for covers" />
+          <Part on={!!yue2.data?.installed.tokenizerFlash} name="Flash audio tokenizer" note="Audio Influence fallback" />
+          <Part on={have.translator} name="Latent translator" note="Voice and sound from a song" />
         </div>
       )}
     </StatusCard>

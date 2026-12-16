@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ComponentType } from "react";
-import { useNavigate, useParams } from "react-router";
-import { Check, Loader2, RotateCw } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router";
+import { ArrowUpRight, Check, Loader2, RotateCw } from "lucide-react";
 import type { Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -100,34 +100,37 @@ export function SettingsPage() {
 
   return (
     <Panel className="h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-2">
+      <div className="sticky top-0 z-20 border-b border-border-primary bg-background-secondary/90 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pt-5 pb-3 sm:px-6 sm:pt-6">
+          <div className="flex items-center justify-between gap-4">
             <PageTitle>Settings</PageTitle>
-            <p className="flex items-center gap-2 text-sm text-foreground-tertiary">
-              Changes save as you go.
-              <span className={cn("inline-flex items-center gap-1 text-xs transition-opacity", mutation.isPending || showSaved ? "opacity-100" : "opacity-0")}>
-                {mutation.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} className="text-accent-success" />}
+            <div className="flex items-center gap-3">
+              <span className={cn("inline-flex items-center gap-1.5 text-xs text-foreground-tertiary transition-opacity", mutation.isPending || showSaved ? "opacity-100" : "opacity-0")}>
+                {mutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} className="text-accent-success" />}
                 {mutation.isPending ? "Saving" : "Saved"}
               </span>
-            </p>
-          </div>
-        </header>
-
-        <div className="flex flex-col gap-6 md:grid md:grid-cols-[12.5rem_minmax(0,1fr)] md:gap-10">
-          <SettingsNav active={active.id} staff={staff} />
-          <div key={active.id} className="flex min-w-0 animate-fade-in flex-col gap-8 pb-10">
-            <div className="flex flex-col gap-1.5">
-              <h2 className="font-display text-2xl leading-tight font-bold text-foreground-primary">{active.label}</h2>
-              <p className="max-w-2xl text-sm text-foreground-tertiary">{active.blurb}</p>
+              {staff && (
+                <Link to="/setup" className="inline-flex items-center gap-1 text-xs text-foreground-tertiary transition-colors hover:text-foreground-primary">
+                  Run setup again
+                  <ArrowUpRight size={13} strokeWidth={2} />
+                </Link>
+              )}
             </div>
-            {settings.data && (
-              <Fragment key={revision}>
-                <View settings={settings.data} update={update} pending={mutation.isPending} />
-              </Fragment>
-            )}
           </div>
+          <SettingsNav active={active.id} staff={staff} />
         </div>
+      </div>
+
+      <div key={active.id} className="mx-auto flex w-full max-w-6xl animate-fade-in flex-col gap-8 px-4 pt-7 pb-12 sm:px-6">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="font-display text-2xl leading-tight font-bold text-foreground-primary">{active.label}</h2>
+          <p className="max-w-3xl text-sm text-foreground-tertiary">{active.blurb} Changes save as you go.</p>
+        </div>
+        {settings.data && (
+          <Fragment key={revision}>
+            <View settings={settings.data} update={update} pending={mutation.isPending} />
+          </Fragment>
+        )}
       </div>
 
       <Dialog

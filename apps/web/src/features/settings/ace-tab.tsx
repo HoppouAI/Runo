@@ -7,13 +7,13 @@ import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useCustomLms } from "@/features/create/use-custom-models";
-import { lmOptions, QualityChips } from "@/features/setup/choices";
+import { lmOptions } from "@/features/setup/choices";
 import { useCancelDownloads, useDownloadModels, useEngineAction, useSetupState } from "@/features/setup/use-setup";
-import { ModelCard } from "./model-card";
+import { CardGrid, ModelCard } from "./model-card";
 import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
 import { NumberSetting, TextSetting } from "./setting-input";
-import { Chip, SettingsBlock, SettingsCard, SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import { Chip, Segmented, SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { stateDot, StatusCard } from "./status-card";
 import { VaeSection } from "./vae-section";
@@ -204,38 +204,45 @@ function AceModels({ settings, update }: Omit<TabProps, "pending">) {
         </SettingsSection>
       )}
 
-      <SettingsSection plain title="Sound models" body="Download the ones you want people to use. Fast models run in 8 steps, Quality models in 50. Clicking one makes it the default for new songs, the Model picker page has the default for every engine.">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <SettingsSection
+        plain
+        title="Sound models"
+        body="Fast models run in 8 steps, Quality models in 50. Clicking one makes it the default for new songs. Quality is the file size: smaller uses less video memory, Q8_0 is the default and sounds almost the same as BF16."
+        action={<Segmented label="Sound model quality" value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[aceTier]} />}
+      >
+        <CardGrid>
           {aceTiers.filter((t) => !tierInfo[t].merge || (installedQualities[t] ?? []).length > 0).map((t) => {
             const info = tierInfo[t];
             const quality = resolveQuality(ditQualities[t], settings.modelQuality);
             const have = installedQualities[t] ?? [];
+            const gb = ditGb(t);
             const download = downloads.find((d) => d.dest.includes(`${info.dit}-`) && (d.state === "downloading" || d.state === "pending"));
             return (
               <ModelCard
                 key={t}
                 title={info.label}
                 blurb={info.blurb}
-                meta={`${ditGb(t)} GB at ${quality}, ${info.steps} steps${info.stems ? ", stems" : ""}`}
+                meta={[gb ? `${gb} GB` : "", quality, `${info.steps} steps`].filter(Boolean).join(" · ")}
                 selected={settings.modelTier === t}
                 installed={have.includes(quality)}
                 otherInstalled={have.filter((q) => q !== quality)}
+                tag={info.merge ? <Chip>merge</Chip> : undefined}
                 onClick={() => update({ modelTier: t })}
                 onDownload={info.merge ? undefined : () => handleDownloadTier(t)}
                 download={download}
               />
             );
           })}
-        </div>
-        <SettingsCard>
-          <SettingsRow title="Quality" body="Smaller files use less video memory, BF16 is the original weights. Q8_0 is the default and sounds almost the same.">
-            <QualityChips value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[aceTier]} />
-          </SettingsRow>
-        </SettingsCard>
+        </CardGrid>
       </SettingsSection>
 
-      <SettingsSection plain title="Composer" body="The language model that writes lyrics, structures songs and plans audio codes.">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <SettingsSection
+        plain
+        title="Composer"
+        body="The language model that writes lyrics, structures songs and plans audio codes. Custom composers are fine tunes found in the models folder, picking one replaces the stock composer for every song, lyric idea and upload."
+        action={!activeLm && <Segmented label="Composer quality" value={lmQuality} onChange={(v) => update({ lmQuality: v })} options={lmQualities[settings.lmSize]} />}
+      >
+        <CardGrid>
           {lmOptions.map((lm) => {
             const quality = resolveQuality(lmQualities[lm.value], settings.lmQuality);
             const have = installedQualities[lm.value] ?? [];
@@ -245,7 +252,7 @@ function AceModels({ settings, update }: Omit<TabProps, "pending">) {
                 key={lm.value}
                 title={lm.label}
                 blurb={lm.body}
-                meta={`${lmGb(lm.value) ?? lm.sizeGb} GB at ${quality}`}
+                meta={`${lmGb(lm.value) ?? lm.sizeGb} GB · ${quality}`}
                 selected={!activeLm && settings.lmSize === lm.value}
                 installed={have.includes(quality)}
                 otherInstalled={have.filter((q) => q !== quality)}
@@ -255,25 +262,10 @@ function AceModels({ settings, update }: Omit<TabProps, "pending">) {
               />
             );
           })}
-        </div>
-        {customLms.length > 0 && (
-          <SettingsCard>
-            <SettingsBlock title="Custom composers" body="Fine tuned composers found in the models folder. Picking one replaces the composer above for every song, lyric idea and upload.">
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                {customLms.map((m) => (
-                  <ModelCard key={m.file} title={m.name} blurb={`Built on the ${m.size} composer`} meta={m.bytes ? `${formatBytes(m.bytes)} at ${m.quality}` : m.quality} selected={activeLm?.file === m.file} installed onClick={() => update({ customLm: m.file, lmSize: m.size })} />
-                ))}
-              </div>
-            </SettingsBlock>
-          </SettingsCard>
-        )}
-        {!activeLm && (
-          <SettingsCard>
-            <SettingsRow title="Quality" body="Same idea as the sound models. The small composers only come in Q8_0 and BF16.">
-              <QualityChips value={lmQuality} onChange={(v) => update({ lmQuality: v })} options={lmQualities[settings.lmSize]} />
-            </SettingsRow>
-          </SettingsCard>
-        )}
+          {customLms.map((m) => (
+            <ModelCard key={m.file} title={m.name} tag={<Chip>custom</Chip>} blurb={`Fine tune built on the ${m.size} composer.`} meta={m.bytes ? `${formatBytes(m.bytes)} · ${m.quality}` : m.quality} selected={activeLm?.file === m.file} installed onClick={() => update({ customLm: m.file, lmSize: m.size })} />
+          ))}
+        </CardGrid>
       </SettingsSection>
 
       <VaeSection settings={settings} update={update} />

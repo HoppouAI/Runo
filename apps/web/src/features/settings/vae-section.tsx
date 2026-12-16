@@ -1,6 +1,6 @@
 import { vaeFile, type Settings } from "@runo/shared";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { ModelCard } from "./model-card";
+import { CardGrid, ModelCard } from "./model-card";
 import { SettingsSection } from "./settings-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
@@ -37,7 +37,7 @@ export function VaeSection({ settings, update }: Props) {
 
   return (
     <SettingsSection plain title="Decoder" body="Turns what the sound model makes into actual audio. Every model and LoRA works with any decoder, so you can swap freely and compare.">
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <CardGrid>
         {files.map((file) => (
           <ModelCard
             key={file}
@@ -49,7 +49,7 @@ export function VaeSection({ settings, update }: Props) {
             onClick={() => update({ vaeModel: file === original ? "" : file })}
           />
         ))}
-      </div>
+      </CardGrid>
     </SettingsSection>
   );
 }

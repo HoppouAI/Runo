@@ -54,7 +54,7 @@ export function Yue2EngineCard() {
   );
 
   return (
-    <StatusCard dot={state === "missing" ? "bg-foreground-inactive" : (stateDot[state] ?? "bg-foreground-inactive")} title={`YuE2: ${humanState[state] ?? state}`} message={yue2.data?.message} actions={actions} chips={chips}>
+    <StatusCard dot={state === "missing" ? "bg-foreground-inactive" : (stateDot[state] ?? "bg-foreground-inactive")} title={humanState[state] ?? state} message={yue2.data?.message} actions={actions} chips={chips}>
       <p className="text-xs leading-5 text-foreground-tertiary">
         YuE2 keeps its weights in video memory once it has rendered something. An ACE-Step song stops it first to make room, and unless Model memory is on Unload after each step the reverse is true as well.
       </p>
