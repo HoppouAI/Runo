@@ -10,12 +10,11 @@ export function customModelRoutes(ctx: AppContext) {
   const app = new Hono();
   const names = () => new Map(ctx.loras.list().map((l) => [l.id, l.name]));
 
-  app.get("/", (c) => c.json(listCustomModels(names(), ctx.engine.remoteModels())));
+  app.get("/", (c) => c.json(listCustomModels(names())));
 
   app.delete("/:file", async (c) => {
     const model = findCustomModel(c.req.param("file"));
     if (!model) return notFound("Model");
-    if (ctx.engine.isRemote()) return badRequest("Switch back to the local engine to delete models from this computer");
     if (ctx.engine.isBusy()) return badRequest("Wait for the current song to finish, the engine may be using this model");
     await ctx.engine.stop();
     try {
@@ -30,8 +29,8 @@ export function customModelRoutes(ctx: AppContext) {
   return app;
 }
 
-export function customLmRoutes(ctx: AppContext) {
+export function customLmRoutes() {
   const app = new Hono();
-  app.get("/", (c) => c.json(listCustomLms(ctx.engine.isRemote() ? ctx.engine.status().models.lm : null)));
+  app.get("/", (c) => c.json(listCustomLms()));
   return app;
 }

@@ -36,10 +36,7 @@ export const config = {
   root,
   port: Number(env.RUNO_PORT ?? 8787),
   host: env.RUNO_HOST ?? "127.0.0.1",
-  enginePort: Number(env.ACE_PORT ?? 8085),
-  yue2Port: Number(env.YUE2_PORT ?? 8090),
   yue2Gpu: env.RUNO_YUE2_GPU ?? "",
-  flashPort: Number(env.FLASH_PORT ?? 8095),
   flashGpu: env.RUNO_FLASH_GPU ?? "",
   flashDecoderGpu: env.RUNO_FLASH_DECODER_GPU ?? "",
   runoPort: Number(env.RUNO_CPP_PORT ?? 8084),
@@ -66,15 +63,12 @@ export const paths = {
   masterCache: resolve(config.dataDir, "cache", "master"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
-  engine: resolve(env.RUNO_ENGINE ?? resolve(config.binDir, "acestep")),
-  yue2Engine: resolve(env.RUNO_YUE2_ENGINE ?? resolve(config.binDir, "yue2")),
   get yue2Models() {
     return resolve(env.RUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
   },
   get commonModels() {
     return resolve(env.RUNO_COMMON_MODELS ?? resolve(config.modelsDir, "common"));
   },
-  flashEngine: resolve(env.RUNO_FLASH_ENGINE ?? resolve(config.binDir, "flash")),
   runoEngine: resolve(env.RUNO_CPP_ENGINE ?? resolve(config.binDir, "runo")),
   get flashModels() {
     return resolve(env.RUNO_FLASH_MODELS ?? resolve(config.modelsDir, "flash"));

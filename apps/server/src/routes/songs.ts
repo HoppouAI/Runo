@@ -77,7 +77,7 @@ export function songRoutes(ctx: AppContext) {
     const plan = planSeparation(body);
     const missing = ctx.engine.missingSep(plan.models);
     if (missing.includes("mega")) return badRequest("The 53 stem model is not in the models folder yet");
-    if (missing.length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the stem separation models" : "The stem separation models are not installed, put them in the models folder first");
+    if (missing.length) return badRequest("The stem separation models are not installed, put them in the models folder first");
     checkQueueLimit(ctx);
     const jobId = newId();
     const label = `${source.title} (${plan.summary})`;

@@ -62,13 +62,9 @@ export function createRoutes(ctx: AppContext) {
     const engineName = tierInfo[req.modelTier ?? settings.modelTier].engine;
     const yue2 = engineName === "yue2";
     const scored = yue2 || engineName === "flash";
-    if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, put its engine and models in place first or pick another model");
-    if (engineName === "flash" && ctx.flash.status().state === "missing") return badRequest("ACE Music Flash is not installed, put its engine and models in place first or pick another model");
-    if (!scored && ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
-    if (!scored && ctx.engine.isRemote() && !ctx.engine.isReady()) {
-      const status = await ctx.engine.start();
-      if (status.state !== "ready" && status.state !== "busy") return badRequest(status.message || "The engine server is not connected");
-    }
+    if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, add it from Setup or pick another model");
+    if (engineName === "flash" && ctx.flash.status().state === "missing") return badRequest("ACE Music Flash is not installed, add it from Setup or pick another model");
+    if (!scored && ctx.engine.status().state === "missing") return badRequest("ACE-Step is not installed, add it from Setup or pick another model");
     if (!scored && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
     if (!scored && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
     if (!scored && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");
@@ -149,7 +145,6 @@ export function createRoutes(ctx: AppContext) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
       const flashLora = engineName === "flash" || found.family === "flash";
-      if (!flashLora && !ctx.engine.hasAdapter(found.id)) return badRequest("That LoRA is not on the engine server, copy it into the adapters folder there or drop it");
       lora = { id: found.id, family: found.family, trigger: found.trigger };
       if (!flashLora) ctx.loras.ensureLoaded(found.id);
     }
@@ -166,7 +161,7 @@ export function createRoutes(ctx: AppContext) {
       if (!translator && !encoder) return badRequest("Continuing from a song on Flash needs its song encoder, put encoder.gguf (or the older translator.gguf) in the models/flash folder");
       if (ctx.yue2.status().state === "missing") return badRequest("Continuing from a song on Flash needs the YuE2 engine to listen to it, and it is not installed");
     }
-    if (plan.vocalsOnly && ctx.engine.missingSep(["vocals"]).length) return badRequest(ctx.engine.isRemote() ? "The engine server does not have the vocal separation model" : "The vocal separation model is not installed, put it in the models folder first");
+    if (plan.vocalsOnly && ctx.engine.missingSep(["vocals"]).length) return badRequest("The vocal separation model is not installed, put it in the models folder first");
     if (!String(plan.base.caption ?? "").trim()) {
       return badRequest(req.mode === "simple" ? "Describe the song you want first" : "Add a style description first");
     }
@@ -205,17 +200,14 @@ function linkRevision(ctx: AppContext, id: string) {
 }
 
 function resolvePlanModels(ctx: AppContext, plan: Plan, pick?: string): Plan {
-  const remote = ctx.engine.isRemote();
-  const custom = findCustomModel(pick ?? ctx.settings.get().customModel, ctx.engine.remoteModels());
+  const custom = findCustomModel(pick ?? ctx.settings.get().customModel);
   const useCustom = !!custom && custom.tier === plan.tier;
   const synth = useCustom ? custom.file : ctx.engine.resolveModel(String(plan.base.synth_model));
   const customLm = ctx.engine.customLm();
   const lm = customLm ?? ctx.engine.resolveModel(String(plan.base.lm_model));
   if ((!useCustom && synth !== plan.base.synth_model) || (plan.needsLm && !customLm && lm !== plan.base.lm_model)) {
-    ctx.events.toast("info", remote ? "The engine server does not have the selected model quality, using what it has instead" : "The selected model quality is not downloaded, using the installed one instead");
+    ctx.events.toast("info", "The selected model quality is not downloaded, using the installed one instead");
   }
-  if (!ctx.engine.hasModel(synth)) badRequest(`The engine server does not have the ${tierInfo[plan.tier].label} model, pick another one`);
-  if (plan.needsLm && !ctx.engine.hasModel(lm)) badRequest("The engine server has no composer model, put one in its models folder first");
   if (useCustom && plan.base.adapter && bakedLoraClash(String(plan.base.adapter), custom)) {
     badRequest(`${custom.name} already has that LoRA baked in, remove the LoRA or switch to the plain ${tierInfo[custom.tier].label} model`);
   }

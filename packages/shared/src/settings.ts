@@ -60,9 +60,6 @@ export const idleUnloads = [0, 2, 5, 15, 30] as const;
 export type IdleUnload = (typeof idleUnloads)[number];
 export const IdleUnload = z.union([z.literal(0), z.literal(2), z.literal(5), z.literal(15), z.literal(30)]);
 
-export const EngineMode = z.enum(["local", "remote"]);
-export type EngineMode = z.infer<typeof EngineMode>;
-
 export const PickerModel = z.object({
   off: z.boolean().default(false),
   name: z.string().max(60).default(""),
@@ -101,8 +98,6 @@ export const Settings = z.object({
   extendSeconds: z.number().int().min(5).max(300).default(60),
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
-  engineMode: EngineMode.default("local"),
-  engineUrl: z.string().max(300).default(""),
   ditBatch: z.boolean().default(true),
   servers: z.array(ServerLink).max(maxServers).default([]),
   localSongs: z.boolean().default(true),
@@ -173,8 +168,6 @@ export const SettingsPatch = z.object({
   extendSeconds: z.number().int().min(5).max(300),
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),
-  engineMode: EngineMode,
-  engineUrl: z.string().max(300),
   ditBatch: z.boolean(),
   servers: z.array(ServerLink).max(maxServers),
   localSongs: z.boolean(),
@@ -259,7 +252,7 @@ export const defaultSettings: Settings = Settings.parse({});
 export const userPrefKeys = ["modelTier", "customModel", "clipsPerCreate", "extendSeconds", "vocalLanguage", "mp3Bitrate", "uploadAnalysis", "normalizeUploads"] as const;
 export const userAdvancedKeys = ["seed", "useCotCaption", "coverKey", "coverTempo"] as const;
 export const userYue2Keys = ["cot"] as const;
-export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "engineUrl", "offloadServeKey"] as const;
+export const secretSettingKeys = ["geminiApiKey", "openaiApiKey", "anthropicApiKey", "agentApiKey", "whisperApiKey", "discordClientSecret", "offloadServeKey"] as const;
 export const maskedSecret = "********";
 
 export function isUserPrefKey(key: string) {

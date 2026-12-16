@@ -54,7 +54,7 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/edits", editRoutes(ctx));
   api.route("/loras", loraRoutes(ctx));
   api.route("/custom-models", customModelRoutes(ctx));
-  api.route("/custom-lms", customLmRoutes(ctx));
+  api.route("/custom-lms", customLmRoutes());
   api.route("/share", shareRoutes(ctx));
   api.route("/archives", archiveRoutes(ctx));
   api.route("/chunks", chunkRoutes());

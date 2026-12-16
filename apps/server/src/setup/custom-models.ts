@@ -27,10 +27,9 @@ function fileSize(file: string) {
   }
 }
 
-export function listCustomModels(names: Map<string, string> = new Map(), remote: string[] | null = null): CustomModel[] {
-  const files = remote ?? localFiles();
+export function listCustomModels(names: Map<string, string> = new Map()): CustomModel[] {
   const out: CustomModel[] = [];
-  for (const file of files) {
+  for (const file of localFiles()) {
     const parsed = parseCustomModel(file);
     if (!parsed) continue;
     const { tier, stem, quality, turbo } = parsed;
@@ -42,27 +41,27 @@ export function listCustomModels(names: Map<string, string> = new Map(), remote:
       tier,
       quality,
       turbo,
-      bytes: remote ? 0 : fileSize(file),
+      bytes: fileSize(file),
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function findCustomModel(file: string, remote: string[] | null = null) {
-  return listCustomModels(new Map(), remote).find((m) => m.file === file) ?? null;
+export function findCustomModel(file: string) {
+  return listCustomModels().find((m) => m.file === file) ?? null;
 }
 
-export function listCustomLms(remote: string[] | null = null): CustomLm[] {
+export function listCustomLms(): CustomLm[] {
   const out: CustomLm[] = [];
-  for (const file of remote ?? localFiles()) {
+  for (const file of localFiles()) {
     const parsed = parseCustomLm(file);
     if (!parsed) continue;
-    out.push({ file, name: prettyModelName(parsed.stem), size: parsed.size, quality: parsed.quality, bytes: remote ? 0 : fileSize(file) });
+    out.push({ file, name: prettyModelName(parsed.stem), size: parsed.size, quality: parsed.quality, bytes: fileSize(file) });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function findCustomLm(file: string, remote: string[] | null = null) {
+export function findCustomLm(file: string) {
   if (!file) return null;
-  return listCustomLms(remote).find((m) => m.file === file) ?? null;
+  return listCustomLms().find((m) => m.file === file) ?? null;
 }

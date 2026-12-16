@@ -18,6 +18,8 @@ function exited(child: ChildProcess, ms: number) {
   });
 }
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export class LogRing {
   private lines: string[] = [];
 
@@ -35,25 +37,170 @@ export class LogRing {
   }
 }
 
+export abstract class ProcessRunner {
+  protected child: ChildProcess | null = null;
+  protected state: EngineState = "stopped";
+  protected message = "";
+  private logStream: WriteStream | null = null;
+  private partial = "";
+  private stopping = false;
+  private pending: Promise<void> | null = null;
+
+  constructor(
+    protected events: EventBus,
+    protected ring: LogRing,
+    private readonly logName: string,
+    protected readonly label: string,
+  ) {}
+
+  protected abstract binary(): string;
+  protected abstract args(): string[];
+  protected abstract installed(): boolean;
+  protected abstract probe(): Promise<boolean>;
+  protected onLine(_line: string) {}
+  protected afterExit(_crashed: boolean, _reason: string) {}
+
+  isReady() {
+    return this.state === "ready";
+  }
+
+  isRunning() {
+    return this.child !== null;
+  }
+
+  tail(lines = 120) {
+    return this.ring.recent().slice(-lines).join("\n");
+  }
+
+  start(): Promise<void> {
+    if (this.pending) return this.pending;
+    if (this.child) return Promise.resolve();
+    this.pending = this.launch().finally(() => {
+      this.pending = null;
+    });
+    return this.pending;
+  }
+
+  private async launch() {
+    if (!this.installed()) {
+      this.setState("missing", `${this.label} is not installed`);
+      return;
+    }
+    this.stopping = false;
+    this.setState("starting", `Starting ${this.label}`);
+    const args = this.args();
+    this.pushLog(`[Runo] ${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
+    this.partial = "";
+    const child = spawn(this.binary(), args, { cwd: resolve(this.binary(), ".."), env: { ...process.env }, windowsHide: true });
+    this.child = child;
+    child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
+    child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));
+    child.on("exit", (code) => this.onExit(child, code));
+    child.on("error", (err) => {
+      this.pushLog(`[Runo] could not start ${this.label}: ${err.message}`);
+      this.setState("error", err.message);
+      this.child = null;
+    });
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline && this.child === child) {
+      if (await this.probe().catch(() => false)) {
+        this.setState("ready", "");
+        return;
+      }
+      await wait(400);
+    }
+    if (this.child !== child) return;
+    this.pushLog(`[Runo] ${this.label} did not answer in time`);
+    await this.stop();
+    this.setState("error", `${this.label} did not start in time`);
+  }
+
+  async stop() {
+    const child = this.child;
+    if (!child) return;
+    this.stopping = true;
+    this.child = null;
+    child.kill();
+    if (!(await exited(child, 5000))) {
+      this.pushLog(`[Runo] ${this.label} did not stop, killing it so it lets go of the GPU`);
+      child.kill("SIGKILL");
+      await exited(child, 5000);
+    }
+    this.setState("stopped", "");
+    this.afterExit(false, "");
+  }
+
+  private onOutput(chunk: Buffer) {
+    const lines = (this.partial + chunk.toString("utf8")).split(/\r?\n/);
+    this.partial = lines.pop() ?? "";
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      this.pushLog(line);
+      this.onLine(line);
+    }
+  }
+
+  pushLog(line: string) {
+    this.ring.push(line);
+    if (!this.logStream) this.openLogFile();
+    this.logStream?.write(`${line}\n`);
+    this.events.emit({ type: "log", line });
+  }
+
+  closeLogFile(): Promise<void> {
+    const stream = this.logStream;
+    this.logStream = null;
+    this.ring.clear();
+    if (!stream) return Promise.resolve();
+    return new Promise((done) => stream.end(() => done()));
+  }
+
+  private openLogFile() {
+    if (this.logStream) return;
+    const file = resolve(paths.logs, this.logName);
+    try {
+      if (existsSync(file) && statSync(file).size > maxLogBytes) renameSync(file, `${file}.1`);
+      this.logStream = createWriteStream(file, { flags: "a" });
+      this.logStream.on("error", () => {
+        this.logStream = null;
+      });
+    } catch {
+      this.logStream = null;
+    }
+  }
+
+  private onExit(child: ChildProcess, code: number | null) {
+    if (this.child !== child) return;
+    this.child = null;
+    if (this.stopping) return;
+    const reason = `${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`;
+    this.pushLog(`[Runo] ${new Date().toISOString()} ${reason}`);
+    this.setState("error", reason);
+    this.afterExit(true, reason);
+  }
+
+  protected setState(state: EngineState, message = this.message) {
+    this.state = state;
+    this.message = message;
+  }
+}
+
 export interface EngineHost {
-  active(): boolean;
+  ensure(): Promise<void>;
   url(engine: string): string;
   startEngine(engine: string, args: string[]): Promise<void>;
   stopEngine(engine: string): Promise<void>;
   engineState(engine: string): Promise<{ state: string; message: string }>;
+  pushLog(line: string): void;
+  tail(lines?: number): string;
 }
 
-export abstract class EngineProcess<S> {
-  protected child: ChildProcess | null = null;
-  protected hosted = false;
-  private hostGen = 0;
-  private partial = "";
-  host: EngineHost | null = null;
-  protected hostName = "";
+export abstract class HostedEngine<S> {
   protected state: EngineState = "stopped";
   protected message = "";
-  protected crashHint = "";
-  private logStream: WriteStream | null = null;
+  private running = false;
+  private gen = 0;
   private crashes = 0;
   private stopping = false;
   private busyCount = 0;
@@ -64,16 +211,13 @@ export abstract class EngineProcess<S> {
   constructor(
     protected events: EventBus,
     protected ring: LogRing,
-    private readonly logName: string,
-    private readonly label: string,
-    private readonly linePrefix = "",
+    protected readonly host: EngineHost,
+    protected readonly name: string,
+    protected readonly label: string,
   ) {}
 
   abstract status(): S;
-  protected abstract binary(): string;
-  protected abstract cwd(): string;
   protected abstract args(): string[];
-  protected abstract env(): NodeJS.ProcessEnv;
   protected abstract installed(): boolean;
   protected abstract missingMessage(): string;
   protected abstract probe(): Promise<boolean>;
@@ -82,12 +226,16 @@ export abstract class EngineProcess<S> {
   protected onLine(_line: string) {}
   protected afterExit() {}
 
+  baseUrl() {
+    return this.host.url(this.name);
+  }
+
   recentLogs() {
     return this.ring.recent();
   }
 
   tail(lines = 120) {
-    return this.ring.recent().slice(-lines).join("\n");
+    return this.host.tail(lines);
   }
 
   isReady() {
@@ -95,7 +243,7 @@ export abstract class EngineProcess<S> {
   }
 
   isRunning() {
-    return this.child !== null || this.hosted;
+    return this.running;
   }
 
   isBusy() {
@@ -120,7 +268,7 @@ export abstract class EngineProcess<S> {
       await this.pending.catch(() => undefined);
       return this.applyRestart();
     }
-    if (!this.isRunning()) {
+    if (!this.running) {
       this.restartWanted = false;
       this.refreshInstallState();
       if (this.state === "stopped" && this.autoStart()) await this.start();
@@ -128,19 +276,19 @@ export abstract class EngineProcess<S> {
     }
     if (this.busyCount > 0) return;
     this.restartWanted = false;
-    this.pushLog(`[Runo] new model files found, restarting ${this.label} so it can see them`);
+    this.log(`new model files found, restarting ${this.label} so it can see them`);
     await this.restart();
   }
 
   refreshInstallState() {
-    if (this.isRunning()) return;
+    if (this.running) return;
     const ok = this.installed();
     this.setState(ok ? "stopped" : "missing", ok ? "" : this.missingMessage());
   }
 
   start(): Promise<S> {
     if (this.pending) return this.pending;
-    if (this.isRunning()) return Promise.resolve(this.status());
+    if (this.running) return Promise.resolve(this.status());
     this.pending = this.launch().finally(() => {
       this.pending = null;
     });
@@ -158,63 +306,48 @@ export abstract class EngineProcess<S> {
     return this.pending;
   }
 
+  async stop() {
+    if (!this.running) return;
+    this.stopping = true;
+    this.running = false;
+    this.gen++;
+    await this.host.stopEngine(this.name).catch(() => undefined);
+    this.afterExit();
+    this.refreshInstallState();
+  }
+
   private async launch(): Promise<S> {
     this.refreshInstallState();
     if (this.state === "missing") return this.status();
     this.stopping = false;
-    this.crashHint = "";
     this.setState("starting", `Starting ${this.label}`);
-    if (this.host?.active()) return this.launchHosted(this.host);
     const args = this.args();
-    const env = this.env();
-    this.openLogFile();
-    this.pushLog(`[Runo] ${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
-    this.partial = "";
-    const child = spawn(this.binary(), args, { cwd: this.cwd(), env, windowsHide: true });
-    this.child = child;
-    child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
-    child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));
-    child.on("exit", (code) => this.onExit(child, code));
-    child.on("error", (err) => {
-      this.pushLog(`[Runo] spawn failed: ${err.message}`);
-      this.onIncident("start failed", err.message, this.tail());
-      this.setState("error", err.message);
-      this.child = null;
-    });
-    await this.waitReady(child);
-    return this.status();
-  }
-
-  private async launchHosted(host: EngineHost): Promise<S> {
-    const args = this.args();
-    const gen = ++this.hostGen;
-    this.pushLog(`[Runo] ${new Date().toISOString()} starting ${this.label} in runo-server ${args.join(" ")}`);
-    this.hosted = true;
+    const gen = ++this.gen;
+    this.log(`${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
+    this.running = true;
     try {
-      await host.startEngine(this.hostName, args);
+      await this.host.startEngine(this.name, args);
     } catch (err) {
-      return this.hostedFailed(gen, err instanceof Error ? err.message : String(err));
+      return this.failed(gen, err instanceof Error ? err.message : String(err));
     }
     for (;;) {
-      if (this.hostGen !== gen) return this.status();
-      const st = await host.engineState(this.hostName).catch(() => ({ state: "unreachable", message: "" }));
-      if (this.hostGen !== gen) return this.status();
-      if (st.state === "failed" || st.state === "stopped" || st.state === "unreachable") {
-        return this.hostedFailed(gen, st.message || `${this.label} did not start, see the log`);
-      }
+      if (this.gen !== gen) return this.status();
+      const st = await this.host.engineState(this.name).catch(() => ({ state: "unreachable", message: "" }));
+      if (this.gen !== gen) return this.status();
+      if (st.state === "failed" || st.state === "stopped" || st.state === "unreachable") return this.failed(gen, st.message || `${this.label} did not start, see the log`);
       if (st.state === "running" && (await this.probe().catch(() => false))) {
         this.crashes = 0;
         this.setState(this.busyCount > 0 ? "busy" : "ready", "");
         return this.status();
       }
-      await new Promise((r) => setTimeout(r, 400));
+      await wait(400);
     }
   }
 
-  private hostedFailed(gen: number, reason: string) {
-    if (this.hostGen !== gen) return this.status();
-    this.hosted = false;
-    this.pushLog(`[Runo] ${reason}`);
+  private failed(gen: number, reason: string) {
+    if (this.gen !== gen) return this.status();
+    this.running = false;
+    this.log(reason);
     this.onIncident("start failed", reason, this.tail());
     this.afterExit();
     this.setState("error", reason);
@@ -222,126 +355,24 @@ export abstract class EngineProcess<S> {
   }
 
   hostGone(reason: string) {
-    if (!this.hosted) return;
-    this.hosted = false;
-    this.hostGen++;
+    if (!this.running) return;
+    this.running = false;
+    this.gen++;
     this.afterExit();
     if (this.stopping) return this.refreshInstallState();
-    this.crashed(reason, false);
+    this.crashes += 1;
+    this.onIncident("crash", reason, this.tail());
+    this.setState("error", reason);
+    this.events.toast("error", `${reason}. The full log is in data/logs/runo.log`);
+    if (this.crashes <= 2 && this.autoStart()) setTimeout(() => void this.start(), 2000 * this.crashes);
   }
 
   hostLine(line: string) {
-    if (this.hosted) this.onLine(line);
+    if (this.running) this.onLine(line);
   }
 
-  async stop() {
-    if (this.hosted) {
-      this.stopping = true;
-      this.hosted = false;
-      this.hostGen++;
-      await this.host?.stopEngine(this.hostName).catch(() => undefined);
-      this.afterExit();
-      this.refreshInstallState();
-      return;
-    }
-    const child = this.child;
-    if (!child) return;
-    this.stopping = true;
-    this.child = null;
-    child.kill();
-    if (!(await exited(child, 3000))) {
-      this.pushLog(`[Runo] ${this.label} did not stop, killing it so it lets go of the GPU`);
-      child.kill("SIGKILL");
-      await exited(child, 5000);
-    }
-    this.afterExit();
-    this.refreshInstallState();
-  }
-
-  private async waitReady(child: ChildProcess) {
-    const deadline = Date.now() + 90000;
-    while (Date.now() < deadline) {
-      if (this.child !== child) return;
-      try {
-        if (await this.probe()) {
-          this.crashes = 0;
-          this.setState(this.busyCount > 0 ? "busy" : "ready", "");
-          return;
-        }
-      } catch {
-        await new Promise((r) => setTimeout(r, 400));
-        continue;
-      }
-      await new Promise((r) => setTimeout(r, 400));
-    }
-    this.pushLog(`[Runo] ${this.label} did not answer in time`);
-    this.onIncident("start timeout", `${this.label} did not start in time`, this.tail());
-    await this.stop();
-    this.setState("error", `${this.label} did not start in time`);
-  }
-
-  private onOutput(chunk: Buffer) {
-    const lines = (this.partial + chunk.toString("utf8")).split(/\r?\n/);
-    this.partial = lines.pop() ?? "";
-    for (const raw of lines) {
-      const line = raw.trim();
-      if (!line) continue;
-      this.pushLog(`${this.linePrefix}${line}`);
-      this.onLine(line);
-    }
-  }
-
-  protected pushLog(line: string) {
-    this.ring.push(line);
-    if (!this.logStream) this.openLogFile();
-    this.logStream?.write(`${line}\n`);
-    this.events.emit({ type: "log", line });
-  }
-
-  closeLogFile(): Promise<void> {
-    const stream = this.logStream;
-    this.logStream = null;
-    this.ring.clear();
-    if (!stream) return Promise.resolve();
-    return new Promise((resolve) => stream.end(() => resolve()));
-  }
-
-  private openLogFile() {
-    if (this.logStream) return;
-    const file = resolve(paths.logs, this.logName);
-    try {
-      if (existsSync(file) && statSync(file).size > maxLogBytes) renameSync(file, `${file}.1`);
-      this.logStream = createWriteStream(file, { flags: "a" });
-      this.logStream.on("error", () => {
-        this.logStream = null;
-      });
-    } catch {
-      this.logStream = null;
-    }
-  }
-
-  private onExit(child: ChildProcess, code: number | null) {
-    if (this.child !== child) return;
-    this.child = null;
-    this.afterExit();
-    if (this.stopping) {
-      this.refreshInstallState();
-      return;
-    }
-    this.crashed(`${this.label} stopped unexpectedly (exit code ${code ?? "unknown"})`);
-  }
-
-  private crashed(fallback: string, useHint = true) {
-    this.crashes += 1;
-    const hint = useHint ? this.crashHint : "";
-    const reason = hint || fallback;
-    this.pushLog(`[Runo] ${new Date().toISOString()} ${reason}`);
-    this.onIncident("crash", reason, this.tail());
-    this.setState("error", reason);
-    this.events.toast("error", hint ? reason : `${reason}. The full log is in data/logs/${this.logName}`);
-    if (!hint && this.crashes <= 2 && this.autoStart()) {
-      setTimeout(() => void this.start(), 2000 * this.crashes);
-    }
+  protected log(line: string) {
+    this.host.pushLog(`[Runo] ${line}`);
   }
 
   protected setState(state: EngineState, message = this.message) {

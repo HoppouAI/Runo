@@ -395,7 +395,7 @@ export class Pipeline {
     try {
       let rendered = 0;
       const plain = !parts || Object.values(parts).every((v) => !v);
-      if (songIds.length > 1 && plain && !plan.tracks && plan.taskType !== "lego" && this.deps.settings.server().ditBatch && (away || this.engine.isRemote() || this.engine.features().lmBatch)) {
+      if (songIds.length > 1 && plain && !plan.tracks && plan.taskType !== "lego" && this.deps.settings.server().ditBatch && (away || this.engine.features().lmBatch)) {
         const seeded = requests.map((r) => (Number(r.seed ?? -1) >= 0 ? r : { ...r, seed: Math.floor(Math.random() * 2 ** 31) }));
         const detail = `Rendering ${songIds.length} clips at once`;
         for (const songId of songIds) this.setSongStatus(songId, "generating");

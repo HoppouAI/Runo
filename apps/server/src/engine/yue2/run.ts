@@ -419,7 +419,7 @@ function applyStage(deps: PipelineDeps, jobId: string, p: Yue2Progress, job: Yue
 }
 
 export function yue2Parallel(deps: Pick<PipelineDeps, "engine" | "settings">) {
-  return deps.settings.get().yue2.parallel || deps.engine.isRemote();
+  return deps.settings.get().yue2.parallel;
 }
 
 export async function claimYue2(deps: PipelineDeps) {

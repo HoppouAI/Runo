@@ -78,14 +78,11 @@ export function createContext(): AppContext {
   jobs.markStaleAsFailed();
   const progress = new ProgressTracker(events);
   const ring = new LogRing();
-  const engine = new EngineSupervisor(events, ring, settings, progress);
-  const yue2 = new Yue2Supervisor(events, ring, settings);
-  const flash = new FlashSupervisor(events, ring, settings);
-  const runo = new RunoHost(events, ring);
-  for (const sup of [engine, yue2, flash]) {
-    sup.host = runo;
-    runo.attach(sup);
-  }
+  const runo = new RunoHost(events, ring, settings);
+  const engine = new EngineSupervisor(events, ring, runo, settings, progress);
+  const yue2 = new Yue2Supervisor(events, ring, runo, settings);
+  const flash = new FlashSupervisor(events, ring, runo, settings);
+  for (const sup of [engine, yue2, flash]) runo.attach(sup);
   engine.servers = new Servers(settings, engine, () => pipeline.serversChanged());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
@@ -96,7 +93,9 @@ export function createContext(): AppContext {
   } });
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow(), yue2);
   pipeline.imports = () => ingest.snapshot();
-  const downloader = new Downloader(events, () => engine.modelsChanged());
+  const downloader = new Downloader(events, () => {
+    for (const sup of [engine, yue2, flash]) sup.modelsChanged();
+  });
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   const auth = new AuthService(db, settings);
   const incidents = new IncidentsRepo(db);

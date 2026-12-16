@@ -24,7 +24,7 @@ const folderSpecs = (): FolderSpec[] => [
   { key: "llama", label: "Writing helpers", body: "The local language model files the writing helpers load", path: config.assistModelsDir, clearable: false },
   { key: "whisper", label: "Whisper", body: "Transcription models and the voice detector", path: config.whisperModelsDir, clearable: false },
   { key: "adapters", label: "LoRAs", body: "Style adapters that steer the sound model", path: config.adaptersDir, clearable: false },
-  { key: "engine", label: "Engine", body: "The music engine binaries", path: paths.engine, clearable: false },
+  { key: "engine", label: "Engine", body: "The music engine binaries", path: paths.runoEngine, clearable: false },
 ];
 
 async function measure(dir: string): Promise<{ bytes: number; files: number }> {
@@ -91,7 +91,7 @@ export function storageRoutes(ctx: AppContext) {
     const spec = folderSpecs().find((f) => f.key === key);
     if (!spec || !spec.clearable) badRequest("That folder cannot be cleared");
     if (key === "uploads" && ctx.jobs.active().length > 0) badRequest("Wait for the running import to finish first");
-    if (key === "logs") await Promise.all([ctx.engine.closeLogFile(), ctx.yue2.closeLogFile()]);
+    if (key === "logs") await ctx.runo.closeLogFile();
     const removed = await clearFolder(spec.path);
     return c.json({ ok: true, removed });
   });

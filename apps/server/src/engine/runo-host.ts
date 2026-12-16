@@ -1,25 +1,25 @@
-import { config, paths } from "../config";
+import { config } from "../config";
 import type { EventBus } from "../events";
-import { runoBinary, runoInstalled, unifiedEngines } from "../setup/runo-manifest";
-import { EngineProcess, type EngineHost, type LogRing } from "./process";
+import type { SettingsRepo } from "../db/repos/settings";
+import { runoBinary, runoInstalled } from "../setup/runo-manifest";
+import { ProcessRunner, type EngineHost, type LogRing } from "./process";
 
 type RunoEngines = { engines: { name: string; state: string; message: string }[] };
-type Hosted = { hostLine(line: string): void; hostGone(reason: string): void };
+type Hosted = { hostLine(line: string): void; hostGone(reason: string): void; stop(): Promise<void> };
 
-export class RunoHost extends EngineProcess<{ state: string; message: string }> implements EngineHost {
-  private readonly hostedEngines: Hosted[] = [];
+export class RunoHost extends ProcessRunner implements EngineHost {
+  private readonly hosted: Hosted[] = [];
 
-  constructor(events: EventBus, ring: LogRing) {
+  constructor(
+    events: EventBus,
+    ring: LogRing,
+    private settings: SettingsRepo,
+  ) {
     super(events, ring, "runo.log", "runo-server");
-    this.refreshInstallState();
   }
 
   attach(engine: Hosted) {
-    this.hostedEngines.push(engine);
-  }
-
-  active() {
-    return unifiedEngines();
+    this.hosted.push(engine);
   }
 
   base() {
@@ -30,13 +30,13 @@ export class RunoHost extends EngineProcess<{ state: string; message: string }> 
     return `${this.base()}/${engine}`;
   }
 
-  status() {
-    return { state: this.state, message: this.message };
+  async ensure() {
+    await this.start();
+    if (!this.isReady()) throw new Error(this.message || "runo-server did not start, see data/logs/runo.log");
   }
 
   async startEngine(engine: string, args: string[]) {
-    await this.start();
-    if (!this.isReady()) throw new Error(this.message || "runo-server did not start, see data/logs/runo.log");
+    await this.ensure();
     const res = await fetch(`${this.base()}/engines/${engine}/restart`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ args }) });
     if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `runo-server answered ${res.status}`);
   }
@@ -53,28 +53,25 @@ export class RunoHost extends EngineProcess<{ state: string; message: string }> 
     return body.engines.find((e) => e.name === engine) ?? { state: "unreachable", message: `runo-server has no ${engine} engine` };
   }
 
+  async restartAll() {
+    for (const e of this.hosted) await e.stop();
+    await this.stop();
+  }
+
+  info() {
+    return { state: this.installed() ? this.state : "missing", message: this.message, port: config.runoPort, backend: this.settings.get().backend };
+  }
+
   protected binary() {
     return runoBinary();
   }
 
-  protected cwd() {
-    return paths.runoEngine;
-  }
-
   protected args() {
-    return ["--host", "127.0.0.1", "--port", String(config.runoPort)];
-  }
-
-  protected env() {
-    return { ...process.env };
+    return ["--host", "127.0.0.1", "--port", String(config.runoPort), "--backend", this.settings.get().backend];
   }
 
   protected installed() {
     return runoInstalled();
-  }
-
-  protected missingMessage() {
-    return "runo-server is not installed";
   }
 
   protected async probe() {
@@ -82,18 +79,11 @@ export class RunoHost extends EngineProcess<{ state: string; message: string }> 
     return res.ok;
   }
 
-  protected autoStart() {
-    return false;
-  }
-
-  protected emitStatus() {}
-
   protected onLine(line: string) {
-    for (const e of this.hostedEngines) e.hostLine(line);
+    for (const e of this.hosted) e.hostLine(line);
   }
 
-  protected afterExit() {
-    const reason = this.message && this.state === "error" ? this.message : "runo-server stopped unexpectedly";
-    for (const e of this.hostedEngines) e.hostGone(reason);
+  protected afterExit(crashed: boolean, reason: string) {
+    if (crashed) for (const e of this.hosted) e.hostGone(reason);
   }
 }

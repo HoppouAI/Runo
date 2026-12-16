@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { RunoStatus } from "@runo/shared";
 import type { AppContext } from "../context";
 import { config } from "../config";
 import { newServerKey, serverServing } from "../offload/serve";
@@ -26,6 +27,36 @@ export function engineRoutes(ctx: AppContext) {
   });
 
   app.get("/logs", (c) => c.json({ lines: ctx.engine.recentLogs() }));
+
+  const runoView = (): RunoStatus => ({
+    ...ctx.runo.info(),
+    engines: [
+      { name: "ace", label: "ACE-Step", state: ctx.engine.status().state, message: ctx.engine.status().message },
+      { name: "yue2", label: "YuE2", state: ctx.yue2.status().state, message: ctx.yue2.status().message },
+      { name: "flash", label: "ACE Music Flash", state: ctx.flash.status().state, message: ctx.flash.status().message },
+    ],
+  });
+
+  app.get("/runo", (c) => c.json(runoView()));
+
+  app.post("/runo/stop", async (c) => {
+    await ctx.runo.restartAll();
+    return c.json(runoView());
+  });
+
+  app.post("/runo/start", async (c) => {
+    if (ctx.engine.status().state === "stopped") await ctx.engine.start();
+    else await ctx.runo.start();
+    return c.json(runoView());
+  });
+
+  app.post("/runo/restart", async (c) => {
+    const running = [ctx.engine, ctx.yue2, ctx.flash].filter((e) => e.isRunning());
+    await ctx.runo.restartAll();
+    await ctx.runo.start();
+    for (const e of running) await e.start();
+    return c.json(runoView());
+  });
 
   app.post("/start", async (c) => c.json(await ctx.engine.start()));
 
