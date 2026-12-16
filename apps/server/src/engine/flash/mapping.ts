@@ -76,7 +76,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   if (keep) return keepPlan(req, settings, tier, keep, flash, source, clips, needsLyrics);
   const remix = mode === "cover" && !!source && req.flash.remix && !supplied;
   const scoreFree = mode === "cover" && !!source && req.flash.skipScore && !supplied && !remix;
-  if (remix) {
+  if (remix || (mode === "mashup" && !supplied)) {
     const weight = flashRemixWeight(req.flash.remixInfluence);
     if (weight > 1) flash.prior_guidance = weight;
   }
@@ -137,6 +137,11 @@ function keepPlan(req: CreateRequest, settings: Settings, tier: ModelTier, keep:
   const influence = req.styleInfluence / 100;
   if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
   if (req.audioInfluence > 0 && settings.flash.audioInfluence) flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
+  if (keep.mode === "sample") {
+    flash.abc = true;
+    const weight = flashRemixWeight(req.flash.remixInfluence);
+    if (weight > 1) flash.prior_guidance = weight;
+  }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
   const { caption, lyrics } = flash;

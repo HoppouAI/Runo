@@ -135,6 +135,7 @@ export const FlashRequestInput = z.object({
   prior_lyrics: z.string().optional(),
   prior_plan: z.string().optional(),
   prior_score: z.string().optional(),
+  priors: z.array(z.object({ caption: z.string(), lyrics: z.string(), plan: z.string(), score: z.string() })).optional(),
   prior_guidance: z.number().optional(),
   prior_stages: z.string().optional(),
   steps: z.number().int().optional(),

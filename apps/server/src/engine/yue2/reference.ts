@@ -45,6 +45,19 @@ export function sectionStart(abc: string, measures: BarTime[] = [], kind: "choru
   return pick ? pick.start : null;
 }
 
+export function sectionsBetween(abc: string, measures: BarTime[], start: number, end: number): { abc: string; seconds: number } | null {
+  const parsed = sections(abc, measures);
+  if (!parsed || !parsed.list.length) return null;
+  const overlap = (s: Section) => Math.max(0, Math.min(end, s.start + s.seconds) - Math.max(start, s.start));
+  let picked = parsed.list.filter((s) => s.seconds > 0 && overlap(s) >= s.seconds / 2);
+  if (!picked.length) {
+    const best = parsed.list.reduce((a, b) => (overlap(b) > overlap(a) ? b : a));
+    if (overlap(best) <= 0) return null;
+    picked = [best];
+  }
+  return { abc: parsed.head + picked.map((s) => s.text).join(""), seconds: picked.reduce((sum, s) => sum + s.seconds, 0) };
+}
+
 export function pickReference(abc: string, tokens: number[], sourceLyrics: string, lyrics: string, measures: BarTime[] = []): Reference | null {
   const parsed = sections(abc, measures);
   if (!parsed) return null;

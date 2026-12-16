@@ -1,4 +1,15 @@
+import type { Song } from "@runo/shared";
 import { field, parseKey } from "../yue2/scores";
+
+export function mashupWords(a: Song, b: Song) {
+  const blocks = (s: Song) => (s.instrumental ? [] : s.lyrics.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean));
+  const chorus = (p: string) => /^\[(pre-?)?chorus|^\[hook/i.test(p);
+  const first = blocks(a);
+  const hooks = blocks(b).filter(chorus);
+  if (!first.length) return hooks.length ? hooks.join("\n\n") : "[Instrumental]";
+  let next = 0;
+  return first.map((p) => (chorus(p) && hooks.length ? hooks[next++ % hooks.length]! : p)).join("\n\n");
+}
 
 export function priorPlan(score: string, caption: string, duration: number, language: string) {
   const head = score.replace(/\r/g, "").split("\n");

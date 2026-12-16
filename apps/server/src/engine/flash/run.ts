@@ -6,7 +6,7 @@ import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { readCachedAbc, transcribeSong } from "../yue2/abc";
-import type { BarTime } from "../yue2/reference";
+import { sectionsBetween, type BarTime } from "../yue2/reference";
 import { claimYue2, flashTokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
 import { encodeAceLatent } from "../yue2/latent";
 import { buildMashup } from "../yue2/scores";
@@ -15,7 +15,7 @@ import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
-import { priorPlan } from "./remix";
+import { mashupWords, priorPlan } from "./remix";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
 import { soundReference } from "./reference";
@@ -54,18 +54,36 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     }
     if (!yue2Parallel(deps)) await deps.yue2.stop();
     deps.progress.phase(jobId, "analyze", "Trading sections between the songs");
-    const built = buildMashup(
-      [
-        { abc: scores[0] ?? "", lyrics: a.lyrics, instrumental: a.instrumental },
-        { abc: scores[1] ?? "", lyrics: b.lyrics, instrumental: b.instrumental },
-      ],
-      styleTempo(request.caption),
-    );
-    request.score = built.abc;
+    let words = "";
+    try {
+      words = buildMashup(
+        [
+          { abc: scores[0] ?? "", lyrics: a.lyrics, instrumental: a.instrumental },
+          { abc: scores[1] ?? "", lyrics: b.lyrics, instrumental: b.instrumental },
+        ],
+        styleTempo(request.caption),
+      ).lyrics;
+    } catch {
+      words = "";
+    }
+    const language = String(plan.base.vocal_language ?? "");
+    const turn = (song: Song, abc: string) => ({
+      caption: request.caption,
+      lyrics: song.instrumental ? "[Instrumental]" : song.lyrics.trim() || "[Instrumental]",
+      plan: priorPlan(abc, request.caption, song.duration, song.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en"),
+      score: abc,
+    });
+    const first = turn(a, scores[0] ?? "");
+    const second = turn(b, scores[1] ?? "");
+    request.priors = [first];
+    request.prior_caption = second.caption;
+    request.prior_lyrics = second.lyrics;
+    request.prior_plan = second.plan;
+    request.prior_score = second.score;
     if (!request.lyrics.trim()) {
-      request.lyrics = built.lyrics;
+      request.lyrics = words || mashupWords(a, b);
       for (const songId of songIds) {
-        const song = deps.songs.update(songId, { lyrics: built.lyrics });
+        const song = deps.songs.update(songId, { lyrics: request.lyrics });
         if (song) deps.events.emit({ type: "song", song });
       }
     }
@@ -142,13 +160,20 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       request.duration = kept.end;
       request.stream = false;
     }
-    if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
-    if (kept.mode === "sample" && kept.lyrics) {
-      for (const songId of songIds) {
-        const song = deps.songs.update(songId, { lyrics: request.lyrics });
-        if (song) deps.events.emit({ type: "song", song });
-      }
-    }
+    if (kept.mode === "sample") {
+      const sampled = deps.songs.get(kept.songId);
+      if (!sampled) throw new Error("The song to sample is gone, pick it again");
+      deps.progress.phase(jobId, "analyze", "Transcribing the sample");
+      await claimYue2(deps);
+      const t = await transcribeSong(deps.yue2.client, sampled.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the sample") });
+      const part = sectionsBetween(t.abc, t.playback?.measures ?? [], kept.start, kept.end) ?? { abc: t.abc, seconds: sampled.duration };
+      const language = String(plan.base.vocal_language ?? "");
+      request.prior_caption = request.caption;
+      request.prior_lyrics = kept.lyrics.trim() || "[Instrumental]";
+      request.prior_plan = priorPlan(part.abc, request.caption, part.seconds, sampled.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en");
+      request.prior_score = part.abc;
+      kept = null;
+    } else if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
     if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
   if (!server) await claimFlash(deps);
