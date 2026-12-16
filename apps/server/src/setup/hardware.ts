@@ -68,7 +68,7 @@ export async function detectHardware(): Promise<HardwareInfo> {
     backend,
     freeDiskGb: freeDisk(config.modelsDir),
     modelsDir: config.modelsDir,
-    canDownloadEngine: process.platform === "win32",
+    canDownloadEngine: process.platform === "win32" || (process.platform === "linux" && process.arch === "x64" && backend === "cuda"),
   };
   cached = { at: Date.now(), info };
   return info;

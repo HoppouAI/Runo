@@ -27,3 +27,4 @@ export * from "./archive";
 export * from "./lyric-sync";
 export * from "./lyric-cues";
 export * from "./servers";
+export * from "./setup";

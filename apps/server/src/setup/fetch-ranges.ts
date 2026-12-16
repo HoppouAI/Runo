@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { open, type FileHandle } from "node:fs/promises";
+import { authHeaders } from "./runo-manifest";
 
 const chunkBytes = 32 * 1024 * 1024;
 const workers = 8;
@@ -24,7 +25,8 @@ export async function fetchRanges(url: string, part: string, total: number, sign
     for (let attempt = 0; ; attempt++) {
       let got = 0;
       try {
-        const res = await fetch(attempt === 0 ? direct : url, { signal, redirect: "follow", headers: { range: `bytes=${start}-${end}` } });
+        const target = attempt === 0 ? direct : url;
+        const res = await fetch(target, { signal, redirect: "follow", headers: { range: `bytes=${start}-${end}`, ...authHeaders(target) } });
         if (res.status === 200) throw new RangesUnsupported("server ignored the range header");
         if (res.status !== 206 || !res.body) throw new Error(`http ${res.status}`);
         for await (const piece of res.body) {
@@ -79,7 +81,7 @@ async function prepareFile(part: string, marker: string, total: number, count: n
 
 async function finalUrl(url: string, signal: AbortSignal) {
   try {
-    const res = await fetch(url, { method: "HEAD", signal, redirect: "follow" });
+    const res = await fetch(url, { method: "HEAD", signal, redirect: "follow", headers: authHeaders(url) });
     return res.url || url;
   } catch {
     return url;

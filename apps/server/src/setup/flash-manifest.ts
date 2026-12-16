@@ -1,21 +1,9 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { flashFiles, flashLmFile, flashLmModels, flashLmPrecisions, type FlashLmModel, type FlashLmPrecision } from "@runo/shared";
+import { flashFiles, flashLmFile, flashLmModels, flashLmPrecisions, yue2Files, type DownloadItem, type FlashLmModel, type FlashLmPrecision } from "@runo/shared";
 import { paths } from "../config";
-import { unifiedEngines } from "./runo-manifest";
-
-const onWindows = process.platform === "win32";
-
-export function flashBinary() {
-  return resolve(paths.flashEngine, onWindows ? "flash-server.exe" : "flash-server");
-}
-
-export function flashEngineInstalled() {
-  if (unifiedEngines()) return true;
-  if (!existsSync(flashBinary())) return false;
-  if (onWindows) return true;
-  return readdirSync(paths.flashEngine).length > 0;
-}
+import { runoInstalled, runoModelItem } from "./runo-manifest";
+import { scoreHelperItems } from "./yue2-manifest";
 
 export function flashModelInstalled(name: string) {
   const file = resolve(paths.flashModels, `${name}.gguf`);
@@ -28,7 +16,7 @@ export function flashInstalledLm(model: FlashLmModel = "stock"): FlashLmPrecisio
 
 export function flashInstalled() {
   return {
-    engine: flashEngineInstalled(),
+    engine: runoInstalled(),
     lm: flashInstalledLm(),
     models: Object.fromEntries(flashLmModels.map((m) => [m, flashInstalledLm(m)])),
     dit: flashModelInstalled(flashFiles.dit),
@@ -43,4 +31,21 @@ export function flashInstalled() {
 export function flashReady() {
   const installed = flashInstalled();
   return installed.engine && installed.lm.length > 0 && installed.dit && installed.decoder;
+}
+
+const flashParts: [string, string][] = [
+  [flashFiles.dit, "Flash music model"],
+  [flashFiles.decoder, "Flash audio decoder"],
+  [`${flashFiles.drafter}-Q8_0`, "Flash draft model"],
+  [flashFiles.encoder, "Flash audio encoder"],
+  [flashFiles.translator, "Flash latent translator"],
+  [flashFiles.audiotok, "Flash audio token composer"],
+  [flashFiles.audiotokProjector, "Flash audio token projector"],
+];
+
+export function flashItems(bits: FlashLmPrecision): DownloadItem[] {
+  const lm = flashFiles.lm[bits];
+  const parts: [string, string][] = [[lm, `Flash composer, ${bits} bit`], ...flashParts];
+  const items = parts.filter(([name]) => !flashModelInstalled(name)).map(([name, label]) => runoModelItem(`flash/${name}.gguf`, label, paths.flashModels));
+  return [...items, ...scoreHelperItems(yue2Files.tokenizerFlash, "Flash audio tokenizer")];
 }

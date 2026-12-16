@@ -1,21 +1,8 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { ditFile, yue2BackboneFiles, yue2Bytes, yue2Files, yue2Qualities, type ModelQuality, type Yue2Backbone } from "@runo/shared";
+import { ditFile, yue2BackboneFiles, yue2Bytes, yue2Files, yue2Qualities, type DownloadItem, type ModelQuality, type Yue2Backbone, type Yue2SetupModel } from "@runo/shared";
 import { paths } from "../config";
-import { unifiedEngines } from "./runo-manifest";
-
-const onWindows = process.platform === "win32";
-
-export function yue2Binary() {
-  return resolve(paths.yue2Engine, onWindows ? "yue2-server.exe" : "yue2-server");
-}
-
-export function yue2EngineInstalled() {
-  if (unifiedEngines()) return true;
-  if (!existsSync(yue2Binary())) return false;
-  if (onWindows) return existsSync(resolve(paths.yue2Engine, "ggml.dll"));
-  return readdirSync(paths.yue2Engine).some((file) => file.startsWith("libggml"));
-}
+import { runoBytes, runoInstalled, runoModelItem } from "./runo-manifest";
 
 export function yue2ModelInstalled(name: string) {
   const file = [paths.commonModels, paths.yue2Models].map((dir) => resolve(dir, `${name}.gguf`)).find((path) => existsSync(path));
@@ -26,7 +13,7 @@ export function yue2ModelInstalled(name: string) {
 }
 
 export function yue2ModelDirs() {
-  return existsSync(paths.commonModels) ? [paths.yue2Models, paths.commonModels] : [paths.yue2Models];
+  return [paths.yue2Models, paths.commonModels].filter((dir) => existsSync(dir));
 }
 
 export function yue2InstalledQualities(): ModelQuality[] {
@@ -35,7 +22,7 @@ export function yue2InstalledQualities(): ModelQuality[] {
 
 export function yue2Installed() {
   return {
-    engine: yue2EngineInstalled(),
+    engine: runoInstalled(),
     lm: yue2InstalledQualities(),
     vae: yue2ModelInstalled(yue2Files.vae),
     vaeLegacy: yue2ModelInstalled(yue2Files.vaeLegacy),
@@ -51,7 +38,12 @@ export function yue2Installed() {
 
 export function yue2Ready() {
   const installed = yue2Installed();
-  return installed.engine && installed.lm.length > 0 && installed.vae;
+  return installed.engine && (installed.lm.length > 0 || installed.ftw) && installed.vae;
+}
+
+export function yue2HelpersReady() {
+  const installed = yue2Installed();
+  return installed.engine && (installed.transcriber || installed.transcriberRefined || installed.tokenizer || installed.tokenizerWannabe || installed.tokenizerFlash);
 }
 
 export function resolveYue2Model(quality: ModelQuality, backbone: Yue2Backbone = "stock") {
@@ -60,5 +52,31 @@ export function resolveYue2Model(quality: ModelQuality, backbone: Yue2Backbone =
   if (yue2ModelInstalled(wanted)) return wanted;
   const installed = yue2InstalledQualities();
   const fallback = installed.includes("Q8_0") ? "Q8_0" : installed[0];
-  return fallback ? ditFile("yue2", fallback) : wanted;
+  if (fallback) return ditFile("yue2", fallback);
+  return yue2ModelInstalled(yue2BackboneFiles.ftw) ? yue2BackboneFiles.ftw : wanted;
+}
+
+const yue2Paths = { "3b": "yue2/yue2-3b-q8_0.gguf", ftw: "yue2/yue2-ftw-4.6b-q8_0.gguf" } as const;
+
+function commonItem(name: string, label: string) {
+  return runoModelItem(`common/${name}.gguf`, label, paths.commonModels);
+}
+
+export function scoreHelperItems(tokenizer: string, tokenizerLabel: string): DownloadItem[] {
+  const items: DownloadItem[] = [];
+  if (!yue2ModelInstalled(yue2Files.transcriberRefined)) items.push(commonItem(yue2Files.transcriberRefined, "Melody transcriber"));
+  if (!yue2ModelInstalled(tokenizer)) items.push(commonItem(tokenizer, tokenizerLabel));
+  return items;
+}
+
+export function yue2Items(model: Yue2SetupModel): DownloadItem[] {
+  const lm = yue2Paths[model].split("/")[1]!.replace(/\.gguf$/, "");
+  const items: DownloadItem[] = [];
+  if (!yue2ModelInstalled(lm)) items.push(runoModelItem(yue2Paths[model], model === "ftw" ? "YuE2 FTW 4.6B" : "YuE2 3B", paths.yue2Models));
+  if (!yue2ModelInstalled(yue2Files.vae)) items.push(runoModelItem(`yue2/${yue2Files.vae}.gguf`, "YuE2 audio codec", paths.yue2Models));
+  return [...items, ...scoreHelperItems(yue2Files.tokenizerWannabe, "Audio tokenizer")];
+}
+
+export function itemsGb(items: DownloadItem[]) {
+  return Math.round((items.reduce((n, it) => n + (it.bytes || runoBytes(it.url.split("/resolve/main/")[1] ?? "")), 0) / 1e9) * 10) / 10;
 }

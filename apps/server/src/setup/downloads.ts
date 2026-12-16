@@ -1,10 +1,12 @@
-import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
-import { dirname } from "node:path";
+import { spawn } from "node:child_process";
+import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { DownloadItem } from "@runo/shared";
 import type { EventBus } from "../events";
 import { fetchRanges, RangesUnsupported } from "./fetch-ranges";
+import { authHeaders } from "./runo-manifest";
 
 export class Downloader {
   private queue: DownloadItem[] = [];
@@ -74,6 +76,7 @@ export class Downloader {
       const remote = await this.remoteSize(it.url, signal);
       if (remote > 0) it.bytes = remote;
       if (existsSync(it.dest) && (remote === 0 || statSync(it.dest).size === remote)) {
+        if (it.id.startsWith("engine:")) await unpack(it.dest);
         this.update(it, { state: "done", received: it.bytes });
         return;
       }
@@ -100,8 +103,10 @@ export class Downloader {
       if (remote > 0 && statSync(part).size !== remote) throw new Error("size mismatch after download");
       if (existsSync(it.dest)) unlinkSync(it.dest);
       renameSync(part, it.dest);
-      this.update(it, { state: "done", received: statSync(it.dest).size, bytes: statSync(it.dest).size });
-      if (it.id.startsWith("model:") || it.id.startsWith("lora:")) this.onModelDone();
+      const bytes = statSync(it.dest).size;
+      if (it.id.startsWith("engine:")) await unpack(it.dest);
+      this.update(it, { state: "done", received: bytes, bytes });
+      if (it.id.startsWith("model:") || it.id.startsWith("lora:") || it.id.startsWith("engine:")) this.onModelDone();
     } catch (err) {
       const message = signal.aborted ? "cancelled" : err instanceof Error ? err.message : String(err);
       this.update(it, { state: signal.aborted ? "skipped" : "error", error: message });
@@ -114,8 +119,9 @@ export class Downloader {
     const res = await fetch(it.url, {
       signal,
       redirect: "follow",
-      headers: resume ? { range: `bytes=${have}-` } : {},
+      headers: { ...(resume ? { range: `bytes=${have}-` } : {}), ...authHeaders(it.url) },
     });
+    if (res.status === 401 || res.status === 403 || res.status === 404) throw new Error(`the download server answered ${res.status}, the file is missing or private`);
     if (!res.ok || !res.body) throw new Error(`http ${res.status}`);
     const append = res.status === 206;
     if (!append && existsSync(part)) unlinkSync(part);
@@ -129,12 +135,26 @@ export class Downloader {
 
   private async remoteSize(url: string, signal: AbortSignal) {
     try {
-      const res = await fetch(url, { method: "HEAD", signal, redirect: "follow" });
+      const res = await fetch(url, { method: "HEAD", signal, redirect: "follow", headers: authHeaders(url) });
+      if (!res.ok) return 0;
       return Number(res.headers.get("content-length") ?? 0);
     } catch {
       return 0;
     }
   }
+}
+
+async function unpack(archive: string) {
+  const dir = dirname(archive);
+  const tar = process.platform === "win32" ? resolve(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+  const code = await new Promise<number | null>((done) => {
+    const child = spawn(tar, ["-xf", archive, "-C", dir], { windowsHide: true, stdio: "ignore" });
+    child.on("error", () => done(-1));
+    child.on("exit", done);
+  });
+  if (code !== 0) throw new Error("could not unpack the engine download");
+  unlinkSync(archive);
+  if (process.platform !== "win32") chmodSync(resolve(dir, "runo-server"), 0o755);
 }
 
 class TransformStreamCounter extends Transform {

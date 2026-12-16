@@ -1,27 +1,35 @@
 import { Hono } from "hono";
-import { SetupPlan, vaeFile, type ModelTier, type SetupState } from "@runo/shared";
+import { flashLmPrecisions, SetupPlan, yue2SetupModels, type DownloadItem, type ModelTier, type SetupState, type Settings } from "@runo/shared";
 import type { AppContext } from "../context";
 import { parseBody } from "./validate";
-import { coreModelsInstalled, embeddingInstalled, engineInstalled, installedLmSizes, installedQualities, installedTiers, modelInstalled, planItems } from "../setup/manifest";
+import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, installedTiers, modelItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
 import { detectHardware } from "../setup/hardware";
+import { engineGb, engineItems, runoInstalled } from "../setup/runo-manifest";
+import { itemsGb, yue2Items, yue2Ready } from "../setup/yue2-manifest";
+import { flashItems, flashReady } from "../setup/flash-manifest";
 import { currentUserId } from "../auth/scope";
 
 export function setupRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/state", (c) => {
+  app.get("/state", async (c) => {
+    const hw = await detectHardware();
     const state: SetupState = {
-      engineInstalled: engineInstalled(),
+      engineInstalled: runoInstalled(),
+      ready: { ace: aceReady(), yue2: yue2Ready(), flash: flashReady() },
       coreModelsInstalled: coreModelsInstalled(),
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
-      embeddingInstalled: embeddingInstalled(),
-      vaeInstalled: modelInstalled(vaeFile),
       downloads: ctx.downloader.items(),
       downloading: ctx.downloader.active(),
       qualityOptions: qualityOptions(),
       installedQualities: installedQualities(),
+      packGb: {
+        engine: runoInstalled() ? 0 : engineGb[hw.backend === "cuda" ? "cuda" : "vulkan"],
+        yue2: Object.fromEntries(yue2SetupModels.map((m) => [m, itemsGb(yue2Items(m))])) as SetupState["packGb"]["yue2"],
+        flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb(flashItems(b))])) as SetupState["packGb"]["flash"],
+      },
     };
     return c.json(state);
   });
@@ -30,17 +38,20 @@ export function setupRoutes(ctx: AppContext) {
 
   app.post("/plan", async (c) => {
     const plan = await parseBody(c, SetupPlan);
-    const items = planItems(plan);
+    const backend = plan.backend === "auto" ? (await detectHardware()).backend : plan.backend;
+    const items: DownloadItem[] = [...engineItems(backend)];
+    if (plan.engines.includes("ace")) items.push(...modelItems(plan.tiers.length ? plan.tiers : ["fast"], plan.lm, plan.modelQuality, plan.lmQuality));
+    if (plan.engines.includes("yue2")) items.push(...yue2Items(plan.yue2Model));
+    if (plan.engines.includes("flash")) items.push(...flashItems(plan.flashBits));
     ctx.downloader.clearFinished();
-    ctx.downloader.enqueue(items);
+    ctx.downloader.enqueue(dedupe(items));
     ctx.settings.resetPrefs(currentUserId(), ["modelTier"]);
-    ctx.settings.updateServer({
-      backend: plan.backend,
-      lmSize: plan.lm,
-      modelTier: pickDefaultTier(plan.tiers),
-      modelQuality: plan.modelQuality,
-      lmQuality: plan.lmQuality,
-    });
+    const current = ctx.settings.server();
+    const patch: Partial<Settings> = { backend: plan.backend, modelTier: primaryTier(plan) };
+    if (plan.engines.includes("ace")) Object.assign(patch, { lmSize: plan.lm, modelQuality: plan.modelQuality, lmQuality: plan.lmQuality });
+    if (plan.engines.includes("yue2")) patch.yue2 = { ...current.yue2, backbone: plan.yue2Model === "ftw" ? "ftw" : "stock" };
+    if (plan.engines.includes("flash")) patch.flash = { ...current.flash, bits: plan.flashBits };
+    ctx.settings.updateServer(patch);
     return c.json({ items: ctx.downloader.items() });
   });
 
@@ -66,29 +77,29 @@ export function setupRoutes(ctx: AppContext) {
         }),
     );
     const settings = ctx.settings.get();
-    const plan = {
-      backend: settings.backend,
-      tiers: body.tiers ?? [],
-      lm: body.lm ?? settings.lmSize,
-      modelQuality: body.modelQuality ?? settings.modelQuality,
-      lmQuality: body.lmQuality ?? settings.lmQuality,
-    };
-    const wanted = planItems(plan).filter((i) => i.id.startsWith("model:"));
+    const wanted = modelItems(body.tiers ?? [], body.lm ?? settings.lmSize, body.modelQuality ?? settings.modelQuality, body.lmQuality ?? settings.lmQuality);
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(wanted);
     return c.json({ items: ctx.downloader.items() });
   });
 
   app.post("/finish", async (c) => {
-    ctx.engine.refreshInstallState();
-    const status = ctx.settings.get().autoStartEngine ? await ctx.engine.start() : ctx.engine.status();
-    return c.json(status);
+    for (const sup of [ctx.engine, ctx.yue2, ctx.flash]) sup.refreshInstallState();
+    if (ctx.settings.get().autoStartEngine && aceReady()) void ctx.engine.start();
+    return c.json({ ready: { ace: aceReady(), yue2: yue2Ready(), flash: flashReady() }, engineInstalled: runoInstalled() });
   });
 
   return app;
 }
 
-function pickDefaultTier(tiers: ModelTier[]): ModelTier {
-  const order: ModelTier[] = ["fast", "xl-fast", "xl-blend", "quality", "xl-quality", "studio", "xl-studio"];
-  return order.find((t) => tiers.includes(t)) ?? "fast";
+function dedupe(items: DownloadItem[]) {
+  const seen = new Set<string>();
+  return items.filter((it) => !seen.has(it.id) && seen.add(it.id));
+}
+
+function primaryTier(plan: SetupPlan): ModelTier {
+  if (plan.primary === "yue2") return "yue2";
+  if (plan.primary === "flash") return "flash";
+  const order: ModelTier[] = ["hoppouai-v2", "hoppouai", "hoppouai-fast", "fast", "xl-fast", "xl-blend", "quality", "xl-quality", "turbo-studio", "studio", "xl-studio"];
+  return order.find((t) => plan.tiers.includes(t)) ?? "fast";
 }

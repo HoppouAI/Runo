@@ -291,7 +291,6 @@ export const EngineStatus = z.object({
   installedLm: z.array(LmSize),
   stemsReady: z.boolean().default(false),
   megaReady: z.boolean().default(false),
-  remote: z.boolean().default(false),
   features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false }),
 });
 export type EngineStatus = z.infer<typeof EngineStatus>;
@@ -314,15 +313,6 @@ export const QualityOption = z.object({
 });
 export type QualityOption = z.infer<typeof QualityOption>;
 
-export const SetupPlan = z.object({
-  backend: GpuBackend,
-  tiers: z.array(ModelTier).min(1),
-  lm: LmSize,
-  modelQuality: ModelQuality.default("Q8_0"),
-  lmQuality: ModelQuality.default("Q8_0"),
-});
-export type SetupPlan = z.infer<typeof SetupPlan>;
-
 export const HardwareInfo = z.object({
   platform: z.string(),
   cpu: z.string(),
@@ -335,20 +325,3 @@ export const HardwareInfo = z.object({
   canDownloadEngine: z.boolean(),
 });
 export type HardwareInfo = z.infer<typeof HardwareInfo>;
-
-export const SetupState = z.object({
-  engineInstalled: z.boolean(),
-  coreModelsInstalled: z.boolean(),
-  installedTiers: z.array(ModelTier),
-  installedLm: z.array(LmSize),
-  embeddingInstalled: z.boolean(),
-  vaeInstalled: z.boolean(),
-  downloads: z.array(DownloadItem),
-  downloading: z.boolean(),
-  qualityOptions: z.object({
-    dit: z.record(z.string(), z.array(QualityOption)),
-    lm: z.record(z.string(), z.array(QualityOption)),
-  }),
-  installedQualities: z.record(z.string(), z.array(ModelQuality)),
-});
-export type SetupState = z.infer<typeof SetupState>;

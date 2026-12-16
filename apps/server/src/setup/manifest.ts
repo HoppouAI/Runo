@@ -18,47 +18,19 @@ import {
   whisperModels,
   whisperVad,
   type DownloadItem,
-  type GpuBackend,
   type LmSize,
   type ModelQuality,
   type ModelTier,
-  type SetupPlan,
 } from "@runo/shared";
-import { config, paths } from "../config";
-import { unifiedEngines } from "./runo-manifest";
+import { config } from "../config";
 import { fileBytes } from "./availability";
+import { runoBytes, runoModelItem } from "./runo-manifest";
 import { yue2InstalledQualities, yue2Ready } from "./yue2-manifest";
 import { flashReady } from "./flash-manifest";
 
-const onWindows = process.platform === "win32";
-const binaryBase = "https://www.serveurperso.com/temp/acestep.cpp-win64/build/Release/";
 const modelBase = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/";
 const whisperBase = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
 const vadBase = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/";
-
-const coreBinaries = [
-  "ace-server.exe",
-  "neural-codec.exe",
-  "mp3-codec.exe",
-  "ggml.dll",
-  "ggml-base.dll",
-  "ggml-cpu-x64.dll",
-  "ggml-cpu-sse42.dll",
-  "ggml-cpu-sandybridge.dll",
-  "ggml-cpu-haswell.dll",
-  "ggml-cpu-skylakex.dll",
-  "ggml-cpu-icelake.dll",
-  "ggml-cpu-alderlake.dll",
-  "ggml-cpu-cannonlake.dll",
-  "ggml-cpu-cascadelake.dll",
-];
-
-const backendDlls: Record<GpuBackend, string[]> = {
-  auto: ["ggml-cuda.dll", "ggml-vulkan.dll"],
-  cuda: ["ggml-cuda.dll"],
-  vulkan: ["ggml-vulkan.dll"],
-  cpu: [],
-};
 
 function item(id: string, label: string, url: string, dest: string, bytes = 0): DownloadItem {
   return { id, label, url, dest, bytes, received: 0, state: "pending", error: "" };
@@ -66,17 +38,8 @@ function item(id: string, label: string, url: string, dest: string, bytes = 0): 
 
 function modelItem(name: string, label: string): DownloadItem {
   const file = `${name}.gguf`;
+  if (runoBytes(file)) return runoModelItem(file, label, config.modelsDir);
   return item(`model:${name}`, label, `${modelBase}${file}`, resolve(config.modelsDir, file), fileBytes(name));
-}
-
-export function engineBinary() {
-  return resolve(paths.engine, onWindows ? "ace-server.exe" : "ace-server");
-}
-
-export function binaryItems(backend: GpuBackend): DownloadItem[] {
-  if (!onWindows) return [];
-  const files = [...coreBinaries, ...backendDlls[backend]];
-  return files.map((file) => item(`bin:${file}`, file, `${binaryBase}${file}`, resolve(paths.engine, file)));
 }
 
 export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQuality, lmQuality: ModelQuality): DownloadItem[] {
@@ -86,7 +49,7 @@ export function modelItems(tiers: ModelTier[], lm: LmSize, modelQuality: ModelQu
     modelItem(lmFileFor(lm, lmQuality), `Composer ${lm}`),
   ];
   for (const tier of tiers) {
-    if (tierInfo[tier].engine !== "ace" || tierInfo[tier].merge) continue;
+    if (tierInfo[tier].engine !== "ace") continue;
     items.push(modelItem(ditFile(tier, modelQuality), `${tierInfo[tier].label} model`));
   }
   return items;
@@ -132,14 +95,10 @@ function fileInstalled(file: string, expected: number, dir: string) {
   return expected > 0 ? statSync(path).size === expected : statSync(path).size > 0;
 }
 
-export function planItems(plan: SetupPlan): DownloadItem[] {
-  return [...binaryItems(plan.backend), ...modelItems(plan.tiers, plan.lm, plan.modelQuality, plan.lmQuality)];
-}
-
 export function modelInstalled(name: string) {
   const file = resolve(config.modelsDir, `${name}.gguf`);
   if (!existsSync(file)) return false;
-  const expected = fileBytes(name);
+  const expected = fileBytes(name) || runoBytes(`${name}.gguf`);
   return expected > 0 ? statSync(file).size === expected : statSync(file).size > 0;
 }
 
@@ -172,11 +131,8 @@ export function coreModelsInstalled() {
   return embeddingInstalled() && modelInstalled(vaeFile);
 }
 
-export function engineInstalled() {
-  if (unifiedEngines()) return true;
-  if (onWindows) return existsSync(resolve(paths.engine, "ace-server.exe")) && existsSync(resolve(paths.engine, "ggml.dll"));
-  if (!existsSync(engineBinary())) return false;
-  return readdirSync(paths.engine).some((file) => file.startsWith("libggml"));
+export function aceReady() {
+  return coreModelsInstalled() && installedLmSizes().length > 0 && aceTiers.some((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
 }
 
 export function pickModelFile(files: string[], file: string) {

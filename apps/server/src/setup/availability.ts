@@ -9,6 +9,7 @@ import {
   type ModelTier,
   type QualityOption,
 } from "@runo/shared";
+import { runoBytes } from "./runo-manifest";
 
 const treeUrl = "https://huggingface.co/api/models/Serveurperso/ACE-Step-1.5-GGUF/tree/main";
 
@@ -88,7 +89,7 @@ export async function refreshAvailability() {
 }
 
 function option(name: string, quality: ModelQuality): QualityOption {
-  return { quality, sizeGb: Math.round((fileBytes(name) / 1e9) * 10) / 10 };
+  return { quality, sizeGb: Math.round(((fileBytes(name) || runoBytes(`${name}.gguf`)) / 1e9) * 10) / 10 };
 }
 
 export function qualityOptions(): { dit: Record<string, QualityOption[]>; lm: Record<string, QualityOption[]> } {
