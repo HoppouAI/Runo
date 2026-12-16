@@ -120,14 +120,27 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
       <div className="flex items-center gap-2 @max-3xl:-mx-4 @max-3xl:overflow-x-auto @max-3xl:px-4 @max-3xl:scrollbar-hide @3xl:contents">
       <FilterMenu state={state} onChange={onChange} />
       <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} />
-      {quickFilters.map((f) => {
-        const on = state.flags.includes(f.value);
-        return (
-          <Button key={f.value} variant={on ? "primary" : "secondary"} size="md" className="h-10 p-2.5 text-xs" aria-pressed={on} onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}>
-            {f.label}
-          </Button>
-        );
-      })}
+      {quickFilters.length > 0 && (
+        <div role="group" aria-label="Quick filters" className="flex h-10 min-w-64 flex-1 items-center gap-1 rounded-full bg-background-tertiary p-1">
+          {quickFilters.map((f) => {
+            const on = state.flags.includes(f.value);
+            return (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}
+                className={cn(
+                  "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                  on ? "bg-background-base text-foreground-primary" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
+                )}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {children}
       <div className="ml-auto flex items-center gap-2 text-xs">
         <Button variant="standard" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="p-2.5">

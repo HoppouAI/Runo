@@ -27,7 +27,7 @@ export function LibrarySection() {
             { term: "Search", body: "Matches title, styles and lyrics." },
             { term: "Filters", body: "Checkbox menu: Liked, Disliked, Uploads, Full songs, Covers, Remasters, Extensions, Stems, Instrumental, With vocals, plus Hide disliked and Hide stems. The badge on the button counts active filters." },
             { term: "Sort", body: "Newest, Oldest, Title, Longest, Liked first." },
-            { term: "Quick filters", body: "Liked, Uploads, Covers and Edits pills for one click views." },
+            { term: "Quick filters", body: "Liked, Uploads, Covers and Edits in one bar for one click views, the darker ones are on." },
             { term: "Workspace", body: "Folder picker. All workspaces or one." },
             { term: "Pages", body: "50 songs per page. Type a page number directly in the box." },
           ]}
