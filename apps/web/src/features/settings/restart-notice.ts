@@ -10,7 +10,10 @@ export function restartNotice(patch: Partial<Settings>, current: Settings): Rest
   if (changed("backend")) {
     return { title: "Restart the engine?", body: `Switching the hardware restarts the Runo engine and every model running in it. ${cutOff}`, action: "Change and restart" };
   }
-  if (changed("modelMemory") || changed("decodeTile") || changed("idleUnload")) {
+  if (changed("modelMemory") || changed("idleUnload") || changed("prewarm")) {
+    return { title: "Restart the models?", body: `ACE-Step, YuE2 and Flash restart to pick this up if they are running. ${cutOff}`, action: "Change and restart" };
+  }
+  if (changed("decodeTile")) {
     return { title: "Restart ACE-Step and YuE2?", body: `ACE-Step and YuE2 restart to pick this up if they are running. ${cutOff}`, action: "Change and restart" };
   }
   if (patch.yue2 && patch.yue2.kvQ8 !== current.yue2.kvQ8) {

@@ -81,7 +81,7 @@ export function ModelsSection() {
         <Bullets
           items={[
             <>A 100 second song lands in about 90 seconds on a 12 GB card with Q8_0. The sidebar shows the score being written (notes so far), the performance being composed (music so far) and the render steps.</>,
-            <>YuE2 keeps its weights in video memory after the first song. Starting an ACE-Step song stops it to make room, and unless Model memory is set to Unload after each step, a YuE2 song stops the ACE-Step engine first. Both restart on their own when needed.</>,
+            <>YuE2 keeps its weights in video memory after the first song. When an ACE-Step or Flash song needs the room, YuE2 gives up whatever it is not using, and the other models do the same for YuE2. Nothing has to restart.</>,
             <>Finished YuE2 songs get ACE-Step latents right after the render when that engine is installed, so they can be covered, extended, remastered and turned into voices like any other song. The details panel shows the planning mode, render steps and seed that made them.</>,
             <>Q8_0 is the file for 12 GB cards. BF16 is twice the size and evicts the transcriber while composing, which costs a reload on every cover.</>,
           ]}
@@ -174,12 +174,12 @@ export function ModelsSection() {
           rows={[
             ["6 GB", "Fast plus the 0.6B composer. Quality works but is slow."],
             ["8 GB", "Fast or Quality plus 1.7B. Studio for stems."],
-            ["12 GB", "Any XL model plus 1.7B, or 2B models plus 4B. Set Model memory to Unload after each step if you hit out of memory errors."],
+            ["12 GB", "Any XL model plus 1.7B, or 2B models plus 4B. Set Model memory to Low memory if you hit out of memory errors."],
             ["16 GB and up", "Everything, including XL Quality with the 4B composer and Model memory on Keep everything."],
           ]}
         />
         <P>
-          Out of memory errors show up as a failed song with an engine error. Open <Path parts={["Settings", "Hardware"]} /> to read the log, then step down a size or set Model memory to Unload after each step.
+          Out of memory errors show up as a failed song with an engine error. Open <Path parts={["Settings", "Engine"]} /> to read the log, then step down a size or set Model memory to Low memory.
         </P>
       </GuideSection>
     </>

@@ -157,7 +157,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="I get out of memory errors.">
           <p>
-            Read where it died. If the sidebar said Decoding audio, the song was already rendered and only the codec ran out, pick a smaller <Path parts={["Settings", "ACE-Step", "Decode tile"]} />. Otherwise set <Path parts={["Settings", "ACE-Step", "Model memory"]} /> to Unload after each step, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8. YuE2 in Q8_0 fits 12 GB, BF16 evicts the transcriber while composing.
+            Read where it died. If the sidebar said Decoding audio, the song was already rendered and only the codec ran out, pick a smaller <Path parts={["Settings", "ACE-Step", "Decode tile"]} />. Otherwise set <Path parts={["Settings", "Engine", "Model memory"]} /> to Low memory, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8. YuE2 in Q8_0 fits 12 GB, BF16 evicts the transcriber while composing.
           </p>
         </Qa>
         <Qa q="The engine says the CUDA or Vulkan backend could not be loaded, or every song takes ages.">
