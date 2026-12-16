@@ -16,6 +16,7 @@ type Props<T extends string> = {
   variant?: "standard" | "outline" | "glass";
   disabled?: boolean;
   icon?: ReactNode;
+  valueClassName?: string;
 };
 
 const variants = {
@@ -24,7 +25,7 @@ const variants = {
   glass: "bg-background-glass-thin hover:bg-background-glass-thick",
 };
 
-export function Select<T extends string>({ value, onChange, options, ariaLabel, className, size = "md", variant = "glass", disabled, icon }: Props<T>) {
+export function Select<T extends string>({ value, onChange, options, ariaLabel, className, size = "md", variant = "glass", disabled, icon, valueClassName }: Props<T>) {
   const items = options.map((o) => ({ value: o.value, label: o.label }));
   const groups = options.reduce<{ label: string; options: SelectOption<T>[] }[]>((acc, o) => {
     const last = acc[acc.length - 1];
@@ -60,7 +61,7 @@ export function Select<T extends string>({ value, onChange, options, ariaLabel, 
         )}
       >
         {icon && <span className="text-foreground-primary [&>svg]:size-4">{icon}</span>}
-        <BaseSelect.Value className="min-w-0 truncate" />
+        <BaseSelect.Value className={cn("min-w-0 truncate", valueClassName)} />
         <BaseSelect.Icon className={cn("shrink-0 text-foreground-tertiary", chevronFlip)}>
           <ChevronDown size={14} />
         </BaseSelect.Icon>

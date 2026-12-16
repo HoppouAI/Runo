@@ -36,7 +36,7 @@ export function LibrarySongs({ trash = false }: { trash?: boolean }) {
         </div>
       )}
       <SongToolbar state={state} onChange={update} onPage={setPage} shownPage={state.page + extra} quickFilters={trash ? [] : undefined} placeholder={trash ? "Search the trash" : "Search"}>
-        <Select ariaLabel="Workspace" variant="standard" value={workspaceId} onChange={setWorkspaceId} options={workspaceOptions} icon={<Folder />} />
+        <Select ariaLabel="Workspace" variant="standard" value={workspaceId} onChange={setWorkspaceId} options={workspaceOptions} icon={<Folder />} className="max-w-48 min-w-0 @max-3xl:max-w-36" />
       </SongToolbar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SongList

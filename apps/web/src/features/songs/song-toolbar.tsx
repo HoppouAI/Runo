@@ -115,13 +115,13 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
   const onSearch = useCallback((search: string) => onChange({ search }), [onChange]);
   return (
     <div className={cn("@container shrink-0", className)}>
-    <div className="flex h-18 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide @max-3xl:h-auto @max-3xl:flex-col @max-3xl:items-stretch @max-3xl:overflow-visible @max-3xl:pb-2">
+    <div className="flex h-18 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide @max-6xl:h-auto @max-6xl:flex-col @max-6xl:items-stretch @max-6xl:overflow-visible @max-6xl:pb-2">
       <SearchBox value={state.search} onCommit={onSearch} placeholder={placeholder} />
-      <div className="flex items-center gap-2 @max-3xl:-mx-4 @max-3xl:overflow-x-auto @max-3xl:px-4 @max-3xl:scrollbar-hide @3xl:contents">
+      <div className="flex items-center gap-2 @max-6xl:-mx-4 @max-6xl:overflow-x-auto @max-6xl:px-4 @max-6xl:scrollbar-hide @max-xl:flex-wrap @6xl:contents">
       <FilterMenu state={state} onChange={onChange} />
-      <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} />
+      <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} className="shrink-0 @max-3xl:px-3.5" valueClassName="@max-3xl:hidden" />
       {quickFilters.length > 0 && (
-        <div role="group" aria-label="Quick filters" className="flex h-10 min-w-64 flex-1 items-center gap-1 rounded-full bg-background-tertiary p-1">
+        <div role="group" aria-label="Quick filters" className="flex h-10 min-w-52 flex-1 items-center @max-xl:order-last @max-xl:basis-full gap-1 rounded-full bg-background-tertiary p-1">
           {quickFilters.map((f) => {
             const on = state.flags.includes(f.value);
             return (
@@ -131,7 +131,7 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
                 aria-pressed={on}
                 onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}
                 className={cn(
-                  "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-3 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                  "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
                   on ? "bg-background-base text-foreground-primary" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
                 )}
               >
@@ -142,7 +142,7 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
         </div>
       )}
       {children}
-      <div className="ml-auto flex items-center gap-2 text-xs">
+      <div className="ml-auto flex shrink-0 items-center gap-2 text-xs">
         <Button variant="standard" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="p-2.5">
           <ChevronLeft size={16} strokeWidth={2} />
         </Button>
