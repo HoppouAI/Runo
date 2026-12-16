@@ -53,6 +53,7 @@ export function authMiddleware(auth: AuthService, publicUrl: () => string): Midd
 const staffRules: [RegExp, RegExp][] = [
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/api\/(engine|setup|loras|custom-models)(\/|$)/],
   [/^GET$/, /^\/api\/engine\/(logs|servers)$/],
+  [/^GET$/, /^\/api\/setup\/hardware$/],
   [/^POST$/, /^\/api\/assist\/(models|whisper)$/],
   [/^GET$/, /^\/api\/assist\/remote-models$/],
   [/./, /^\/api\/(storage|research|users)(\/|$)/],

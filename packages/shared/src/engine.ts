@@ -323,6 +323,19 @@ export const SetupPlan = z.object({
 });
 export type SetupPlan = z.infer<typeof SetupPlan>;
 
+export const HardwareInfo = z.object({
+  platform: z.string(),
+  cpu: z.string(),
+  cores: z.number().int(),
+  ramGb: z.number(),
+  gpus: z.array(z.object({ name: z.string(), vramGb: z.number(), vendor: z.enum(["nvidia", "amd", "intel", "other"]) })),
+  backend: GpuBackend,
+  freeDiskGb: z.number(),
+  modelsDir: z.string(),
+  canDownloadEngine: z.boolean(),
+});
+export type HardwareInfo = z.infer<typeof HardwareInfo>;
+
 export const SetupState = z.object({
   engineInstalled: z.boolean(),
   coreModelsInstalled: z.boolean(),

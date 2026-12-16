@@ -4,6 +4,7 @@ import type { AppContext } from "../context";
 import { parseBody } from "./validate";
 import { coreModelsInstalled, embeddingInstalled, engineInstalled, installedLmSizes, installedQualities, installedTiers, modelInstalled, planItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
+import { detectHardware } from "../setup/hardware";
 import { currentUserId } from "../auth/scope";
 
 export function setupRoutes(ctx: AppContext) {
@@ -25,6 +26,8 @@ export function setupRoutes(ctx: AppContext) {
     return c.json(state);
   });
 
+  app.get("/hardware", async (c) => c.json(await detectHardware()));
+
   app.post("/plan", async (c) => {
     const plan = await parseBody(c, SetupPlan);
     const items = planItems(plan);
@@ -38,6 +41,11 @@ export function setupRoutes(ctx: AppContext) {
       modelQuality: plan.modelQuality,
       lmQuality: plan.lmQuality,
     });
+    return c.json({ items: ctx.downloader.items() });
+  });
+
+  app.post("/retry", (c) => {
+    ctx.downloader.retry();
     return c.json({ items: ctx.downloader.items() });
   });
 

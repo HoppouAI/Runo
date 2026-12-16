@@ -38,6 +38,11 @@ export class Downloader {
     for (const it of this.queue) if (it.state === "pending") this.update(it, { state: "skipped" });
   }
 
+  retry() {
+    for (const it of this.queue) if (it.state === "error" || it.state === "skipped") this.update(it, { state: "pending", error: "" });
+    if (!this.running) void this.run();
+  }
+
   clearFinished() {
     this.queue = this.queue.filter((i) => i.state === "pending" || i.state === "downloading");
   }
