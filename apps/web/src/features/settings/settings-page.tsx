@@ -29,7 +29,7 @@ import { Yue2Tab } from "./yue2-tab";
 
 const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   general: GeneralTab,
-  covers: CoversTab,
+  advanced: CoversTab,
   ace: AceTab,
   yue2: Yue2Tab,
   flash: FlashTab,

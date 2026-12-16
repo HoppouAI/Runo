@@ -15,7 +15,7 @@ export function CoversTab({ settings, update, pending }: TabProps) {
   const reset = () => {
     const d = Settings.parse({});
     update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot } });
-    toast.success("Reset cover and YuE2 settings");
+    toast.success("Reset advanced settings");
   };
 
   return (
@@ -37,13 +37,13 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         />
       </SettingsSection>
 
-      <SettingsSection title="YuE2" body="Only used when YuE2 is the picked model. The seed override on the General tab applies to it too.">
+      <SettingsSection title="Song planning" body="Only used on YuE2 songs. The seed on the General page applies to it too.">
         <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
           <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => update({ yue2: { ...yue2, cot } })} options={cotOptions} />
         </SettingsRow>
       </SettingsSection>
 
-      <ResetButton title="Reset cover and YuE2 settings?" description="This turns both cover switches and the YuE2 planning back to their defaults." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset advanced settings?" description="This turns both cover switches and the planning back to their defaults." onReset={reset} disabled={pending} />
     </div>
   );
 }

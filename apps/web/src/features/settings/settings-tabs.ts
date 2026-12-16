@@ -1,4 +1,4 @@
-import { AudioWaveform, Disc3, Globe, HardDrive, KeyRound, ListChecks, Monitor, Music4, Server, Sparkles, Users, Wand2, Zap, type LucideIcon } from "lucide-react";
+import { AudioWaveform, Globe, HardDrive, KeyRound, ListChecks, Monitor, Music4, Server, SlidersHorizontal, Sparkles, Users, Wand2, Zap, type LucideIcon } from "lucide-react";
 import type { Settings } from "@runo/shared";
 
 export type SettingsScope = "you" | "server";
@@ -9,7 +9,7 @@ type TabDef = { id: string; label: string; blurb: string; icon: LucideIcon; scop
 
 export const settingsTabs = [
   { id: "general", group: "Personal", label: "General", icon: Sparkles, scope: "you", blurb: "Defaults for the Create page and for audio you bring in." },
-  { id: "covers", group: "Personal", label: "Covers and YuE2", icon: Disc3, scope: "you", blurb: "What covers borrow from the original, and how YuE2 plans your songs." },
+  { id: "advanced", group: "Personal", label: "Advanced", icon: SlidersHorizontal, scope: "you", blurb: "Finer control over how your songs get made: what covers borrow from the original, and how songs are planned." },
   { id: "ace", group: "Engines", label: "ACE-Step", icon: AudioWaveform, scope: "server", blurb: "The main engine: its models, the values every song uses, and how it uses the graphics card." },
   { id: "yue2", group: "Engines", label: "YuE2", icon: Music4, scope: "server", blurb: "The engine that writes a lead sheet before it sings: its parts, defaults and memory." },
   { id: "flash", group: "Engines", label: "ACE Music Flash", icon: Zap, scope: "server", blurb: "Flash's language model, how it writes songs, and how covers hear the original." },
@@ -25,6 +25,6 @@ export const settingsTabs = [
 
 export type SettingsTabId = (typeof settingsTabs)[number]["id"];
 
-export const tabAliases: Record<string, SettingsTabId> = { advanced: "ace", models: "ace", generation: "ace", engine: "ace", integrations: "helpers", accounts: "people", offload: "servers" };
+export const tabAliases: Record<string, SettingsTabId> = { covers: "advanced", models: "ace", generation: "ace", engine: "ace", integrations: "helpers", accounts: "people", offload: "servers" };
 
 export const tabPath = (id: SettingsTabId) => (id === "general" ? "/settings" : `/settings/${id}`);

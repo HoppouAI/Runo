@@ -1,7 +1,7 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { useNavigate } from "react-router";
 import { Check, ChevronDown } from "lucide-react";
-import { chevronFlip } from "@/components/ui/menu";
+import { chevronFlip, MenuArrow } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { settingsTabs, tabPath, type SettingsTabId } from "./settings-tabs";
 
@@ -42,8 +42,9 @@ function Group({ name, tabs, active }: { name: string; tabs: Tab[]; active: Sett
         <ChevronDown size={15} strokeWidth={2} className={cn("opacity-60", chevronFlip)} />
       </BaseMenu.Trigger>
       <BaseMenu.Portal>
-        <BaseMenu.Positioner align="start" side="bottom" sideOffset={8} className="z-50 outline-none">
+        <BaseMenu.Positioner align="start" side="bottom" sideOffset={10} className="z-50 outline-none">
           <BaseMenu.Popup className="popup w-80 p-1.5">
+            <MenuArrow />
             {tabs.map((t) => (
               <BaseMenu.Item key={t.id} onClick={() => void navigate(tabPath(t.id))} className="flex cursor-default items-start gap-3 rounded-lg px-2.5 py-2.5 outline-none select-none data-highlighted:bg-background-glass-thick">
                 <t.icon size={16} strokeWidth={1.85} className={cn("mt-0.5 shrink-0", t.id === active ? "text-foreground-primary" : "text-foreground-tertiary")} />

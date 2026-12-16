@@ -70,32 +70,31 @@ export function ModelCard({ title, blurb, meta, selected, installed, otherInstal
           <span className="truncate text-sm font-semibold text-foreground-primary">{title}</span>
           {tag}
         </div>
-        {selected ? (
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground-primary text-background-primary">
-            <Check size={12} strokeWidth={3} />
-          </span>
-        ) : null}
+        <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-1.5">
+          {!installed && !isDownloading && onDownload && (
+            <Button variant="tertiary" size="icon-sm" onClick={handleDownload} aria-label={`Download ${title}`} title="Download" className="size-8 text-foreground-secondary hover:text-foreground-primary">
+              <DownloadIcon size={15} strokeWidth={2} />
+            </Button>
+          )}
+          {isDownloading && (
+            <span className="inline-flex h-8 items-center gap-1.5 px-1 text-xs font-medium tabular-nums text-foreground-primary">
+              <Loader2 size={13} className="animate-spin" />
+              {pct > 0 ? `${pct}%` : "Starting"}
+            </span>
+          )}
+          {selected && (
+            <span className="m-1.5 flex size-5 items-center justify-center rounded-full bg-foreground-primary text-background-primary">
+              <Check size={12} strokeWidth={3} />
+            </span>
+          )}
+        </div>
       </div>
 
       <p className="line-clamp-3 flex-1 text-xs leading-5 text-foreground-tertiary">{blurb}</p>
 
-      <div className="flex min-h-7 items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Status installed={installed} selected={selected} other={otherInstalled} />
-          {meta && <span className="truncate text-[11px] tabular-nums text-foreground-tertiary">{meta}</span>}
-        </div>
-        {!installed && !isDownloading && onDownload && (
-          <Button variant="secondary" size="sm" onClick={handleDownload} className="h-7 shrink-0 gap-1.5 px-2.5 text-xs">
-            <DownloadIcon size={13} strokeWidth={2} />
-            Download
-          </Button>
-        )}
-        {isDownloading && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-foreground-primary">
-            <Loader2 size={12} className="animate-spin" />
-            {pct > 0 ? `${pct}%` : "Starting"}
-          </span>
-        )}
+      <div className="flex items-center justify-between gap-3 border-t border-border-primary pt-3">
+        <Status installed={installed} selected={selected} other={otherInstalled} />
+        {meta && <span className="truncate text-[11px] tabular-nums text-foreground-tertiary">{meta}</span>}
       </div>
 
       {isDownloading && (

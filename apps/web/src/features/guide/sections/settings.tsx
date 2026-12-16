@@ -5,7 +5,7 @@ export function SettingsSection() {
     <>
       <GuideSection title="How it is laid out" body="A bar across the top with one dropdown per group, the page you are on shows in its group's button.">
         <P>
-          <Ui>Personal</Ui> is what everyone gets: General, and Covers and YuE2. They only change your own songs. Staff also see <Ui>Engines</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Hardware, Servers, Storage), <Ui>AI</Ui> (AI helpers, Connections) and <Ui>Access</Ui> (Site and sign in, People). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
+          <Ui>Personal</Ui> is what everyone gets: General and Advanced. They only change your own songs. Staff also see <Ui>Engines</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Hardware, Servers, Storage), <Ui>AI</Ui> (AI helpers, Connections) and <Ui>Access</Ui> (Site and sign in, People). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
         </P>
       </GuideSection>
 
@@ -22,7 +22,7 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Covers and YuE2" body="What covers borrow from the original, and YuE2's defaults for your songs.">
+      <GuideSection title="Advanced" body="Finer control over your own songs: what covers borrow from the original, and how YuE2 songs are planned.">
         <Terms
           rows={[
             { term: "Send the original's key", body: "Passes the key detected in the source to the model, shifted if you change the pitch. Covers already follow the source, so this only helps when the detected key is right. A wrong one can pull the ending off key." },
@@ -87,7 +87,7 @@ export function SettingsSection() {
       </GuideSection>
 
       <GuideSection title="Model picker" body="Staff only. The default model and what the model picker on Create offers.">
-        <P>Default model is what Create starts on, across all three engines. Every installed model has a switch. Turning one off hides it from the picker on Create, it stays installed and Studio tools keep using it. Each one also has a description box that replaces the line under its name in the picker, leave it empty for the default. The preview next to the list shows exactly what people will see.</P>
+        <P>Installed models are grouped by engine. Make default sets what Create starts on, the current one wears a Default tag. Every installed model has a switch. Turning one off hides it from the picker on Create, it stays installed and Studio tools keep using it. The pencil opens a name and description box that replaces what the picker shows, leave them empty for the default. The preview next to the list shows exactly what people will see.</P>
       </GuideSection>
 
       <GuideSection title="Hardware and Servers" body="Staff only. What every engine shares.">
