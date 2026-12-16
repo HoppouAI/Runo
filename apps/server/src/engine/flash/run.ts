@@ -198,24 +198,46 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
-  for (const [i, songId] of songIds.entries()) {
+  const together = !server && songIds.length > 1 && (await client.props(signal).then((p) => p.parallel, () => 1)) > 1;
+  const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;
+  const running = new Set<number>();
+  let shown = -1;
+  const makeClip = async (i: number, songId: string) => {
     const seed = fixed !== null ? clipSeed(fixed, i) : randomInt(1, 2 ** 31 - 1);
     const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
     setSongStatus(songId, "generating");
-    deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
+    running.add(i);
+    const report = (job: Yue2JobStatus | null) => {
+      if (Math.min(...running) !== i) {
+        const s = stageOf(job, prefix, offset);
+        deps.progress.side(jobId, songId, s.detail, { status: "running", phase: s.phase, step: s.step, total: s.total });
+        return;
+      }
+      if (shown !== i) {
+        shown = i;
+        deps.progress.side(jobId, songId, "", null);
+        deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
+      }
+      if (job) applyStage(deps, jobId, job, prefix, offset);
+    };
+    report(null);
     const id = await client.submit({ ...request, caption: deps.flash.captionFor(request.caption, lmModel), seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
     const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
     const { status, error } = await client
       .wait(id, {
         signal,
         onProgress: (job) => {
-          applyStage(deps, jobId, job, prefix, !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join);
+          report(job);
           feed?.pull(job.stream?.chunks ?? 0);
         },
       })
       .catch(async (err: unknown) => {
         await feed?.close(false);
         throw err;
+      })
+      .finally(() => {
+        running.delete(i);
+        deps.progress.side(jobId, songId, "", null);
       });
     await feed?.close(status === "done");
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
@@ -227,7 +249,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
     saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, coverNotes));
-  }
+  };
+  if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId)));
+  else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s) => s !== null);
   if (saved.length === 0) return;
@@ -242,14 +266,19 @@ export async function claimFlash(deps: PipelineDeps) {
   }
 }
 
-function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefix: string, lead = 0) {
-  const p = job.progress;
+function stageOf(job: Yue2JobStatus | null, prefix: string, lead = 0) {
+  const p = job?.progress ?? { stage: "", done: 0, total: 0, rate: 0 };
   const rate = p.rate > 0 ? `${Math.round(p.rate)} tok/s` : "";
-  const ready = job.stream && job.stream.seconds > 0 ? `, ${formatClock(Math.max(0, job.stream.seconds + lead))} ready to play` : "";
-  if (p.stage === "plan" || p.stage === "") deps.progress.stepTo(jobId, "compose", `${prefix}Planning the song${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Planning", rate, approx: true });
-  else if (p.stage === "abc") deps.progress.stepTo(jobId, "compose", `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, p.done, 0, { activity: "Writing the score", rate, approx: true });
-  else if (p.stage === "music") deps.progress.stepTo(jobId, "render", `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, p.done, p.total, { activity: "Composing", rate, approx: true });
-  else deps.progress.stepTo(jobId, "render", `${prefix}Rendering the audio${ready}`, 0, 0, { activity: "Rendering", rate: "", approx: true });
+  const ready = job?.stream && job.stream.seconds > 0 ? `, ${formatClock(Math.max(0, job.stream.seconds + lead))} ready to play` : "";
+  if (p.stage === "plan" || p.stage === "") return { phase: "compose" as const, detail: `${prefix}Planning the song${rate ? `, ${rate}` : ""}`, step: p.done, total: 0, activity: "Planning", rate };
+  if (p.stage === "abc") return { phase: "compose" as const, detail: `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, step: p.done, total: 0, activity: "Writing the score", rate };
+  if (p.stage === "music") return { phase: "render" as const, detail: `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, step: p.done, total: p.total, activity: "Composing", rate };
+  return { phase: "render" as const, detail: `${prefix}Rendering the audio${ready}`, step: 0, total: 0, activity: "Rendering", rate: "" };
+}
+
+function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefix: string, lead = 0) {
+  const s = stageOf(job, prefix, lead);
+  deps.progress.stepTo(jobId, s.phase, s.detail, s.step, s.total, { activity: s.activity, rate: s.rate, approx: true });
 }
 
 async function keptKey(score: string, source: Song | null | undefined) {

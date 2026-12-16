@@ -193,6 +193,7 @@ export const FlashProps = z.object({
   audiotok_version: z.string().default(""),
   loops: z.number().int().default(2),
   max_batch: z.number().int().default(1),
+  parallel: z.number().int().default(1),
 });
 export type FlashProps = z.infer<typeof FlashProps>;
 
