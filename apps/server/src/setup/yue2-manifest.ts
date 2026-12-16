@@ -18,11 +18,15 @@ export function yue2EngineInstalled() {
 }
 
 export function yue2ModelInstalled(name: string) {
-  const file = resolve(paths.yue2Models, `${name}.gguf`);
-  if (!existsSync(file)) return false;
+  const file = [paths.commonModels, paths.yue2Models].map((dir) => resolve(dir, `${name}.gguf`)).find((path) => existsSync(path));
+  if (!file) return false;
   const expected = yue2Bytes[name] ?? 0;
   const size = statSync(file).size;
   return expected > 0 ? size === expected : size > 0;
+}
+
+export function yue2ModelDirs() {
+  return existsSync(paths.commonModels) ? [paths.yue2Models, paths.commonModels] : [paths.yue2Models];
 }
 
 export function yue2InstalledQualities(): ModelQuality[] {

@@ -2,7 +2,7 @@ import { yue2TranscriberFile, type Yue2Status } from "@runo/shared";
 import { config, paths } from "../../config";
 import type { EventBus } from "../../events";
 import type { SettingsRepo } from "../../db/repos/settings";
-import { yue2Binary, yue2Installed, yue2Ready } from "../../setup/yue2-manifest";
+import { yue2Binary, yue2Installed, yue2ModelDirs, yue2Ready } from "../../setup/yue2-manifest";
 import { EngineProcess, type LogRing } from "../process";
 import { StreamCache } from "./streams";
 import { Yue2Client } from "./client";
@@ -63,7 +63,7 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
   }
 
   protected args() {
-    const args = ["--host", "127.0.0.1", "--port", String(config.yue2Port), "--models", paths.yue2Models];
+    const args = ["--host", "127.0.0.1", "--port", String(config.yue2Port), ...yue2ModelDirs().flatMap((dir) => ["--models", dir])];
     const yue2 = this.settings.get().yue2;
     if (yue2.kvQ8) args.push("--kv-type", "q8_0");
     if (this.settings.get().modelMemory === "all") args.push("--keep-loaded");

@@ -71,6 +71,9 @@ export const paths = {
   get yue2Models() {
     return resolve(env.RUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
   },
+  get commonModels() {
+    return resolve(env.RUNO_COMMON_MODELS ?? resolve(config.modelsDir, "common"));
+  },
   flashEngine: resolve(env.RUNO_FLASH_ENGINE ?? resolve(config.binDir, "flash")),
   runoEngine: resolve(env.RUNO_CPP_ENGINE ?? resolve(config.binDir, "runo")),
   get flashModels() {
