@@ -3,7 +3,7 @@ import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide
 export function SettingsSection() {
   return (
     <>
-      <GuideSection title="How it is laid out" body="One list down the left, grouped by what it changes.">
+      <GuideSection title="How it is laid out" body="A bar across the top with one dropdown per group, the page you are on shows in its group's button.">
         <P>
           <Ui>Personal</Ui> is what everyone gets: General, and Covers and YuE2. They only change your own songs. Staff also see <Ui>Engines</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Hardware, Servers, Storage), <Ui>AI</Ui> (AI helpers, Connections) and <Ui>Access</Ui> (Site and sign in, People). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
         </P>
@@ -154,7 +154,7 @@ export function SettingsSection() {
         <P>The queue limit caps how many creates one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite. Staff are never limited. The list below shows everyone with their role, people waiting to be let in come first, and a search box shows up once the list gets long.</P>
       </GuideSection>
 
-      <GuideSection title="Setup wizard" body="Staff get a Run setup again link under the list in Settings. It is the same wizard that ran on first launch.">
+      <GuideSection title="Setup wizard" body="Staff get a Run setup again link at the top right of Settings. It is the same wizard that ran on first launch.">
         <Bullets
           items={[
             <>Step one picks the hardware backend, step two the sound models, composer size and a quality for each with a total download estimate, step three downloads everything with progress, step four starts the engine.</>,
