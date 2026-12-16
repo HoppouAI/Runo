@@ -221,6 +221,13 @@ export class SongsRepo {
     this.db.prepare("UPDATE songs SET play_count = play_count + 1 WHERE id = $id AND user_id = $uid").run({ id, uid: currentUserId() });
   }
 
+  endedBefore(cutoff: string): { id: string; userId: string }[] {
+    const rows = this.db
+      .prepare("SELECT s.id, s.user_id FROM songs s LEFT JOIN jobs j ON j.id = s.job_id WHERE s.status IN ('failed', 'cancelled') AND COALESCE(j.finished_at, s.created_at) < $cutoff")
+      .all({ cutoff }) as Row[];
+    return rows.map((r) => ({ id: String(r.id), userId: String(r.user_id) }));
+  }
+
   markStaleAsFailed() {
     this.db
       .prepare("UPDATE songs SET status = 'failed', error = 'Runo was restarted while this song was generating' WHERE status IN ('queued', 'planning', 'generating', 'finishing')")

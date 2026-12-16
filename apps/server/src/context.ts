@@ -30,6 +30,7 @@ import { LocalLlama } from "./assist/local";
 import { whisperIdle } from "./transcribe/whisper";
 import { LoraService } from "./loras/service";
 import { AuthService } from "./auth/service";
+import { startEndedSweep } from "./engine/ended-sweep";
 
 export type AppContext = {
   db: Db;
@@ -99,6 +100,7 @@ export function createContext(): AppContext {
   flash.onIncident = (kind, message, detail) => incidents.record("flash", kind, message, detail);
   pipeline.onFailed = (label, message) => incidents.record("engine", "job failed", `${label}: ${message}`, engine.tail());
   ingest.onFailed = (label, message) => incidents.record("server", "import failed", `${label}: ${message}`, engine.tail(40));
+  startEndedSweep(songs, events, auth);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
   return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, engine, yue2, flash, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks };
