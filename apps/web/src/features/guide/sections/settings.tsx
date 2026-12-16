@@ -3,9 +3,9 @@ import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide
 export function SettingsSection() {
   return (
     <>
-      <GuideSection title="Two halves" body="Settings is split into Your settings and Server.">
+      <GuideSection title="How it is laid out" body="One list down the left, grouped by what it changes.">
         <P>
-          <Ui>Your settings</Ui> is what everyone gets: General, and Covers and YuE2. They only change your own songs. <Ui>Server</Ui> holds everything that changes the server for everybody, from models, the engine and the generation overrides to keys, storage, the site and who can sign in. Only staff see that switch, everyone else just gets their own tabs. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
+          <Ui>Personal</Ui> is what everyone gets: General, and Covers and YuE2. They only change your own songs. Staff also see <Ui>Engines</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Hardware, Servers, Storage), <Ui>AI</Ui> (AI helpers, Connections) and <Ui>Access</Ui> (Site and sign in, People). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
         </P>
       </GuideSection>
 
@@ -32,11 +32,18 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Models" body="Server, staff only. Sound model and composer choice, file quality, plus downloads. Covered in detail in the Models section.">
-        <P>The selected sound model card is the default on Create. Installed cards are ready, others have a download button. YuE2 is the last card in that grid. The Quality chips under each group pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. The Composer picker below chooses the language model size. The YuE2 parts section at the bottom shows what the second engine needs (model, codec, transcriber, engine) with install state and sizes, and where to put the files since they are not downloadable from the app yet.</P>
+      <GuideSection title="ACE-Step" body="Staff only. The main engine, top to bottom: status, where it renders, models, the values every song uses, then memory.">
+        <Terms
+          rows={[
+            { term: "Status card", body: "Running and ready, Generating, Starting, Stopped, Not installed or Something went wrong, with Start, Stop and Restart buttons. The chips underneath show the hardware backend, port and how many models are loaded." },
+            { term: "Where songs render", body: "This computer is the default, Runo starts its own engine from the bin folder. Another server sends the rendering to an ace-server you started somewhere else, like a second PC or a rented GPU, and leaves the local engine off. Paste its address, for example http://192.168.1.20:8085, and the status card shows Connected once it answers. The Create picker then only lists the sound models that server has, and a LoRA has to sit in the adapters folder on that server too. Progress still shows live, the engine log only shows the connection. Runo has to be able to reach the address itself, so a link that needs a browser sign in will not work." },
+            { term: "Sound models", body: "Installed cards are ready, others have a download button. Clicking a card makes it the default on Create. The Quality chips pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. Covered in detail in the Models section." },
+            { term: "Composer and Decoder", body: "The composer cards pick the language model size, custom composers from the models folder show up under them. The decoder cards only appear once a second decoder sits in the models folder." },
+          ]}
+        />
       </GuideSection>
 
-      <GuideSection title="Generation" body="Server, staff only. Fixed values that override the sliders for every new song anyone makes on this server. Each row has an Auto switch, leave rows on Auto unless you know what you want.">
+      <GuideSection title="ACE-Step values" body="The Steps and guidance, Composer writing and Sampler tuning sections on the ACE-Step page. Fixed values that override the sliders for every new song anyone makes on this server. Each row has an Auto switch, leave rows on Auto unless you know what you want.">
         <Terms
           rows={[
             { term: "Diffusion steps", body: "Auto uses 8 for Fast models and 50 for Quality and Studio. On covers the number means steps that actually run after Source Retention is applied, so the engine is asked for more than you set. Fast models stop asking at 32, so a high number plus a high Source Retention lands short of what you typed." },
@@ -45,7 +52,6 @@ export function SettingsSection() {
             { term: "Solver", body: "Euler is deterministic and the default. SDE adds a little randomness per step. DPM++ 3M and STORK 4 are higher order solvers that can sound cleaner at low step counts." },
             { term: "Temperature", body: "Same thing as Weirdness, as a raw number. 0.85 is the default." },
             { term: "Tag guidance", body: "Same thing as Style Influence for the composer. 2.5 is the default." },
-            { term: "YuE2 render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes. The Render Quality row under More Options still picks per song." },
           ]}
         />
         <Note kind="warning" title="A set value beats every slider">
@@ -53,24 +59,43 @@ export function SettingsSection() {
         </Note>
       </GuideSection>
 
-      <GuideSection title="Model picker" body="Server, staff only. What the model picker on Create offers.">
-        <P>Every installed model has a switch. Turning one off hides it from the picker on Create, it stays installed and Studio tools keep using it. Each one also has a description box that replaces the line under its name in the picker, leave it empty for the default. The preview next to the list shows exactly what people will see.</P>
-      </GuideSection>
-
-      <GuideSection title="Engine" body="Server, staff only. The background processes that actually render audio.">
+      <GuideSection title="ACE-Step memory" body="The Memory and speed section at the bottom of the ACE-Step page.">
         <Terms
           rows={[
-            { term: "Status card", body: "Running and ready, Generating, Starting, Stopped, Not installed or Something went wrong, with Start, Stop and Restart buttons. The chips underneath show the hardware backend, port and how many models are loaded." },
-            { term: "Where songs render", body: "This computer is the default, Runo starts its own engine from the bin folder. Another server sends the rendering to an ace-server you started somewhere else, like a second PC or a rented GPU, and leaves the local engine off. Paste its address, for example http://192.168.1.20:8085, and the status card shows Connected once it answers. The Create picker then only lists the sound models that server has, and a LoRA has to sit in the adapters folder on that server too. Progress still shows live, the engine log only shows the connection. Runo has to be able to reach the address itself, so a link that needs a browser sign in will not work. Staff only." },
-            { term: "Servers", body: "Other computers can make songs and do side work for this one. On each of them install Runo with its models as usual, then start it with run.bat server. It prints an address like http://192.168.1.20:8788 and a key, and its own Servers settings show them too with copy buttons. Under Settings, Servers on the main Runo, pick Add a server and paste both, then choose what that server takes: Song generation, Encoding and decoding, Song analysis, Lyric sync and Stem separation. The queue hands every waiting song to whichever machine is free and has its models, this computer included unless you turn that off, so several songs generate at once. A server makes one ACE-Step song and one Flash song at a time, YuE2 songs always stay here. Anything a server cannot do, or everything while it is offline, runs somewhere else like before. Windows may ask to let Node through the firewall the first time, allow it on private networks. Staff only." },
-            { term: "YuE2 card", body: "The same for the second engine. It stays stopped until the first YuE2 song and keeps its weights loaded afterwards. The chips show the device, port and which of its models are in memory." },
-            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it asks first, then restarts the engines. YuE2 always runs on Vulkan unless CPU is picked." },
             { term: "Decode tile", body: "How much audio the codec turns into sound at once, the last step of every song. Large needs about 9 GB of free video memory, Medium about 4.5, Small about 2.5. Auto is Large except on Vulkan, where it is Medium. Pick a smaller one if the engine dies while the sidebar says Decoding audio, the song itself was already rendered by then." },
             { term: "Model memory", body: "What stays in video memory between songs. Keep what fits, the default, keeps the most recently used models while they fit in about half the card, so back to back songs on the same model skip reloading. Unload after each step uses the least memory and reloads everything every song. Keep everything never unloads and needs a big card. Unless it is on Unload, a YuE2 song stops the ACE-Step engine first so both do not sit in memory together." },
             { term: "Start the engine with Runo", body: "On by default. Off means the engine boots the first time you hit Create instead." },
-            { term: "16 step Studio", body: "Runs Studio and XL Studio at 16 steps instead of 50 for everyone. Much faster, may sound rougher. A Diffusion steps override on the Generation tab still wins." },
-            { term: "YuE2 Compact memory", body: "Stores YuE2's working memory in a smaller format, halving what long songs need while composing. Asks first, then restarts YuE2." },
-            { term: "Engine log", body: "Live output from both engines, YuE2 lines are tagged. This is where errors explain themselves. Copy it into a bug report." },
+            { term: "16 step Studio", body: "Runs Studio and XL Studio at 16 steps instead of 50 for everyone. Much faster, may sound rougher. A Diffusion steps value on the same page still wins." },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="YuE2" body="Staff only. The second engine, same layout as ACE-Step.">
+        <Terms
+          rows={[
+            { term: "Status card", body: "It stays stopped until the first YuE2 song and keeps its weights loaded afterwards. The chips show the device, port and which of its models are in memory." },
+            { term: "Parts", body: "What YuE2 needs (model, codec, transcriber, tokenizer, engine) with install state and sizes, where to put the files since they are not downloadable from the app yet, and which model, decoder, transcriber and tokenizer it uses." },
+            { term: "Render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes. The Render Quality row under More Options still picks per song." },
+            { term: "Covers and scores", body: "The reference clip that Audio Influence controls, and the Score writer that lets a chat model write the score YuE2 sings." },
+            { term: "Compact memory", body: "Stores YuE2's working memory in a smaller format, halving what long songs need while composing. Asks first, then restarts YuE2." },
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="ACE Music Flash" body="Staff only. Flash's own engine, started by the first Flash song.">
+        <P>The status card lists every Flash part and whether it is installed. Language model picks the fine-tune, precision, loops and the drafter, rows tagged Restarts Flash reload it. Writing and rendering holds the score first switch and the sampler. Hearing other songs is how covers, Extend and Audio Influence listen to a source song, plus the Voice and sound from a song button.</P>
+      </GuideSection>
+
+      <GuideSection title="Model picker" body="Staff only. The default model and what the model picker on Create offers.">
+        <P>Default model is what Create starts on, across all three engines. Every installed model has a switch. Turning one off hides it from the picker on Create, it stays installed and Studio tools keep using it. Each one also has a description box that replaces the line under its name in the picker, leave it empty for the default. The preview next to the list shows exactly what people will see.</P>
+      </GuideSection>
+
+      <GuideSection title="Hardware and Servers" body="Staff only. What every engine shares.">
+        <Terms
+          rows={[
+            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it asks first, then restarts the engines. YuE2 always runs on Vulkan unless CPU is picked." },
+            { term: "Engine log", body: "On the Hardware page. Live output from the engines, YuE2 lines are tagged. This is where errors explain themselves. Copy it into a bug report." },
+            { term: "Servers", body: "Other computers can make songs and do side work for this one. On each of them install Runo with its models as usual, then start it with run.bat server. It prints an address like http://192.168.1.20:8788 and a key, and its own Servers settings show them too with copy buttons. Under Settings, Servers on the main Runo, pick Add a server and paste both, then choose what that server takes: Song generation, Encoding and decoding, Song analysis, Lyric sync and Stem separation. The queue hands every waiting song to whichever machine is free and has its models, this computer included unless you turn that off, so several songs generate at once. A server makes one ACE-Step song and one Flash song at a time, YuE2 songs always stay here. Anything a server cannot do, or everything while it is offline, runs somewhere else like before. Windows may ask to let Node through the firewall the first time, allow it on private networks." },
           ]}
         />
       </GuideSection>
@@ -129,7 +154,7 @@ export function SettingsSection() {
         <P>The queue limit caps how many creates one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite. Staff are never limited. The list below shows everyone with their role, people waiting to be let in come first, and a search box shows up once the list gets long.</P>
       </GuideSection>
 
-      <GuideSection title="Setup wizard" body="The Server side of Settings has a Run setup again link under its tabs. It is the same wizard that ran on first launch.">
+      <GuideSection title="Setup wizard" body="Staff get a Run setup again link under the list in Settings. It is the same wizard that ran on first launch.">
         <Bullets
           items={[
             <>Step one picks the hardware backend, step two the sound models, composer size and a quality for each with a total download estimate, step three downloads everything with progress, step four starts the engine.</>,
@@ -143,7 +168,7 @@ export function SettingsSection() {
 
       <GuideSection title="Resetting">
         <P>
-          Every settings tab has a reset button at the bottom that only touches that tab. There is no global reset. Deleting the data folder under <Path parts={["Settings", "Storage"]} /> with the app closed starts completely fresh, including your library, so do not.
+          Most settings pages have a reset button at the bottom that only touches that page. There is no global reset. Deleting the data folder under <Path parts={["Settings", "Storage"]} /> with the app closed starts completely fresh, including your library, so do not.
         </P>
       </GuideSection>
     </>

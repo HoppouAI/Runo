@@ -41,7 +41,7 @@ export function InvitesPage() {
           <EmptyState title="You can't make invites" body={me?.inviteId ? "Accounts that joined with an invite can't hand out their own." : "Only staff can make invites on this server."} />
         ) : (
           <>
-            {needsLogin && <p className="rounded-lg bg-accent-warning/10 px-3 py-2 text-sm text-foreground-secondary">Require sign in is off, so nobody needs an invite right now. Staff can turn it on under Settings, Accounts.</p>}
+            {needsLogin && <p className="rounded-lg bg-accent-warning/10 px-3 py-2 text-sm text-foreground-secondary">Require sign in is off, so nobody needs an invite right now. Staff can turn it on under Settings, Site and sign in.</p>}
             <CreateForm cap={cap} disabled={needsLogin} />
             {staff && <SwitchRow title="Everyone's invites" body="Show the codes every person on the server made, not just yours." label="Show everyone's invites" checked={everyone} onChange={setEveryone} />}
             {(invites.data ?? []).length === 0 && !invites.isPending ? <EmptyState title="No invites yet" body="Codes you make show up here with everyone who used them." /> : (invites.data ?? []).map((invite) => <InviteCard key={invite.id} invite={invite} cap={cap} showCreator={everyone} />)}

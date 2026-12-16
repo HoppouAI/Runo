@@ -29,13 +29,13 @@ export function ModelsSection() {
             },
             {
               term: "Sound model",
-              body: "A diffusion model that turns the plan into audio. This is what the model picker on Create and the Models tab in Settings choose. Fast models do it in 8 steps, Quality and Studio in 50.",
+              body: "A diffusion model that turns the plan into audio. This is what the model picker on Create and the engine pages in Settings choose. Fast models do it in 8 steps, Quality and Studio in 50.",
             },
           ]}
         />
       </GuideSection>
 
-      <GuideSection title="Sound models" body="Pick one on the Create page (top right) or under Settings, Models. Download the ones you want from the same tab. Sizes below are for the default Q8_0 quality.">
+      <GuideSection title="Sound models" body="Pick one on the Create page (top right) or under Settings, Model picker. Download the ones you want under Settings, ACE-Step. Sizes below are for the default Q8_0 quality.">
         <Table
           head={["Model", "Steps", "Size", "What it is", "Use it for"]}
           rows={modelTiers.map((t) => {
@@ -74,8 +74,8 @@ export function ModelsSection() {
             { term: "Score", body: "The Score card under Styles. Write score has YuE2 write the lead sheet first, about a minute, so you can read it as sheet music, change notes and chords in the ABC tab, then Create sings exactly that. Open or paste an ABC file of your own the same way. A score with chord symbols is sung with its chords, one without them as a melody that YuE2 harmonizes itself." },
             { term: "Revise", body: "A YuE2 song's details panel has a Score card with the sheet, downloads (the ABC file, or MIDI with the vocal line, the instrument line and the chords), Use in Create and Revise. Revise opens a page where you tell the score agent what to change, like new chords, a solo, another genre or other words. It rewrites the score, style and lyrics, you look them over and edit them, and Render makes the next version. Every version stays listed, so you can compare them or start the next edit from an older one." },
             { term: "Score agent", body: "The model that does the rewriting on Revise. Staff set it under Settings, Connections, Score agent, any server that speaks the OpenAI API works. Nothing renders until you press Render, and the seed of the version you started from is kept unless you untick it, so you hear the change and not a new take." },
-            { term: "Render quality", body: "Also under More Options and under Settings, Covers and YuE2. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
-            { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models, plus the audio tokenizer if you want Audio Influence on YuE2 covers. Settings, Models has a YuE2 card in the sound model grid and a YuE2 parts section at the bottom that shows what is found. The tier appears in the picker once the engine, the model and the codec are there." },
+            { term: "Render quality", body: "Also under More Options and, for staff, under Settings, YuE2. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
+            { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models, plus the audio tokenizer if you want Audio Influence on YuE2 covers. Settings, YuE2 shows which parts are found. The tier appears in the picker once the engine, the model and the codec are there." },
           ]}
         />
         <Bullets
@@ -106,7 +106,7 @@ export function ModelsSection() {
         </P>
       </GuideSection>
 
-      <GuideSection title="Composer sizes" body="Under Settings, Models, Composer. Bigger knows more music and keeps longer songs coherent, at the cost of memory and a few seconds per song.">
+      <GuideSection title="Composer sizes" body="Under Settings, ACE-Step, Composer. Bigger knows more music and keeps longer songs coherent, at the cost of memory and a few seconds per song.">
         <Terms
           rows={[
             { term: "0.6B", body: "Fits next to any sound model on a 6 GB card. Basic knowledge, quick prototypes." },
@@ -157,7 +157,7 @@ export function ModelsSection() {
         <Bullets
           items={[
             <>
-              Every model card in <Path parts={["Settings", "Models"]} /> has a download button that fetches the picked quality. Downloads run in parallel chunks and resume if you close the app, progress shows on the card.
+              Every model card in <Path parts={["Settings", "ACE-Step"]} /> has a download button that fetches the picked quality. Downloads run in parallel chunks and resume if you close the app, progress shows on the card.
             </>,
             <>When a download finishes the engine restarts on its own so it can see the new file. A song you start during the restart just waits for it.</>,
             <>Switching the sound model in the Create picker is instant, the engine loads the new model on the first song that uses it. With Model memory on Keep what fits, the last used models stay loaded while they fit in about half the card, so back to back songs on the same model skip reloading and switching models swaps the old one out.</>,
@@ -179,7 +179,7 @@ export function ModelsSection() {
           ]}
         />
         <P>
-          Out of memory errors show up as a failed song with an engine error. Open <Path parts={["Settings", "Engine"]} /> to read the log, then step down a size or set Model memory to Unload after each step.
+          Out of memory errors show up as a failed song with an engine error. Open <Path parts={["Settings", "Hardware"]} /> to read the log, then step down a size or set Model memory to Unload after each step.
         </P>
       </GuideSection>
     </>

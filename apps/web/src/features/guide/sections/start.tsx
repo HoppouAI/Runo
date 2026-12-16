@@ -57,7 +57,7 @@ export function StartSection() {
           ]}
         />
         <P>
-          The engine restarts itself when you download a new model so it can see the file. Anything queued waits for the restart instead of failing. Click the badge or open <Path parts={["Settings", "Engine"]} /> for Start, Stop, Restart and the live log.
+          The engine restarts itself when you download a new model so it can see the file. Anything queued waits for the restart instead of failing. Click the badge or open <Path parts={["Settings", "ACE-Step"]} /> for Start, Stop and Restart, the live log is under Hardware.
         </P>
       </GuideSection>
 

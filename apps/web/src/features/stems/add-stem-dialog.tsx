@@ -138,7 +138,7 @@ export function AddStemDialog({ song, open, onOpenChange }: Props) {
             <span className="font-medium text-foreground-primary">{loading ? "Checking installed models" : "Adding a part needs a Studio model"}</span>
             {!loading && (
               <span className="text-foreground-secondary">
-                Download <Link to="/settings/models" className="text-accent-brand hover:underline" onClick={() => onOpenChange(false)}>Studio</Link> ({tierInfo.studio.sizeGb} GB) or XL Studio under Settings, Models, then come back here.
+                Download <Link to="/settings/ace" className="text-accent-brand hover:underline" onClick={() => onOpenChange(false)}>Studio</Link> ({tierInfo.studio.sizeGb} GB) or XL Studio under Settings, ACE-Step, then come back here.
               </span>
             )}
           </div>

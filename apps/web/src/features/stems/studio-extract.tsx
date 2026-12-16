@@ -45,7 +45,7 @@ export function StudioExtract({ song, onDone }: { song: SongSummary; onDone: () 
   if (models.length === 0) {
     return (
       <p className="mt-3 text-xs text-accent-warning">
-        {loading ? "Checking installed models" : <>Extracting with a model needs XL Studio or Studio, the Turbo Studio models only hand back the whole song. Get one under <Link to="/settings/models" className="text-accent-brand hover:underline" onClick={onDone}>Settings, Models</Link> or use the UVR models.</>}
+        {loading ? "Checking installed models" : <>Extracting with a model needs XL Studio or Studio, the Turbo Studio models only hand back the whole song. Get one under <Link to="/settings/ace" className="text-accent-brand hover:underline" onClick={onDone}>Settings, ACE-Step</Link> or use the UVR models.</>}
       </p>
     );
   }

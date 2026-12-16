@@ -168,7 +168,7 @@ export function CoversSection() {
           ]}
         />
         <Note kind="warning" title="Turn Steps back to Auto">
-          If <Path parts={["Settings", "Generation", "Diffusion steps"]} /> is set to a number, Quality and Studio covers run that many steps instead of 50. Leave it on Auto unless you are deliberately trading quality for time.
+          If <Path parts={["Settings", "ACE-Step", "Diffusion steps"]} /> is set to a number, Quality and Studio covers run that many steps instead of 50. Leave it on Auto unless you are deliberately trading quality for time.
         </Note>
       </GuideSection>
 
@@ -220,7 +220,7 @@ export function CoversSection() {
               Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Source Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
-              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Generation", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
+              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "General", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
             </>,
             <>Covers of covers work, and are the way to make big jumps in two smaller hops when a single hop loses the song.</>,
           ]}
@@ -256,7 +256,7 @@ export function CoversSection() {
               <Ui>Advanced split</Ui> lets you tick exactly the parts you want. <Ui>Remove reverb</Ui> takes the room and echo off the vocal stems and hands you the reverb as its own track.
             </>,
             <>
-              <Ui>Mega split</Ui> shows up when staff turn it on under <Path parts={["Settings", "Models", "Stem separation"]} />. One big model listens for 53 instruments (kick, snare, hi-hat, violin, sax, banjo and so on) and keeps the ones that are actually there. The stems overlap, Vocals holds both the lead and the backing vocals, Drums holds the kick and snare too. It takes about as long as the song.
+              <Ui>Mega split</Ui> shows up when staff turn it on under <Path parts={["Settings", "Hardware", "Mega split"]} />. One big model listens for 53 instruments (kick, snare, hi-hat, violin, sax, banjo and so on) and keeps the ones that are actually there. The stems overlap, Vocals holds both the lead and the backing vocals, Drums holds the kick and snare too. It takes about as long as the song.
             </>,
           ]}
         />

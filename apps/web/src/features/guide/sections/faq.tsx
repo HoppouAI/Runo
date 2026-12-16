@@ -157,12 +157,12 @@ export function FaqSection() {
         </Qa>
         <Qa q="I get out of memory errors.">
           <p>
-            Read where it died. If the sidebar said Decoding audio, the song was already rendered and only the codec ran out, pick a smaller <Path parts={["Settings", "Engine", "Decode tile"]} />. Otherwise set <Path parts={["Settings", "Engine", "Model memory"]} /> to Unload after each step, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8. YuE2 in Q8_0 fits 12 GB, BF16 evicts the transcriber while composing.
+            Read where it died. If the sidebar said Decoding audio, the song was already rendered and only the codec ran out, pick a smaller <Path parts={["Settings", "ACE-Step", "Decode tile"]} />. Otherwise set <Path parts={["Settings", "ACE-Step", "Model memory"]} /> to Unload after each step, pick a smaller composer, or step the Quality chips down to Q6_K. XL models want about 12 GB, 2B models about 8. YuE2 in Q8_0 fits 12 GB, BF16 evicts the transcriber while composing.
           </p>
         </Qa>
         <Qa q="The engine says the CUDA or Vulkan backend could not be loaded, or every song takes ages.">
           <p>
-            The engine loads its GPU backends from ggml-cuda.dll and ggml-vulkan.dll in the engine folder when the first song starts. If neither loads it either stops with that message or, on Auto, silently renders on the CPU. Almost always the GPU driver: install or update it from the card maker (this engine build needs a recent NVIDIA driver, and Vulkan comes with the driver). Then check the engine folder holds both DLLs, about 120 MB and 50 MB, and rerun the setup wizard from Settings if one is missing. The engine log under <Path parts={["Settings", "Engine"]} /> shows a loaded line per backend that worked.
+            The engine loads its GPU backends from ggml-cuda.dll and ggml-vulkan.dll in the engine folder when the first song starts. If neither loads it either stops with that message or, on Auto, silently renders on the CPU. Almost always the GPU driver: install or update it from the card maker (this engine build needs a recent NVIDIA driver, and Vulkan comes with the driver). Then check the engine folder holds both DLLs, about 120 MB and 50 MB, and rerun the setup wizard from Settings if one is missing. The engine log under <Path parts={["Settings", "Hardware"]} /> shows a loaded line per backend that worked.
           </p>
         </Qa>
         <Qa q="Can I teach it a style or an artist?">
@@ -178,7 +178,7 @@ export function FaqSection() {
       <GuideSection title="Housekeeping">
         <Qa q="Something failed. Where do I look?">
           <p>
-            The song row keeps the error, and <Path parts={["Settings", "Engine"]} /> has the live log from both engines. Out of memory, a missing model file and a family mismatch on a LoRA all explain themselves there. <Ui>Reuse Prompt</Ui> on the failed row loads the text back into the form.
+            The song row keeps the error, and <Path parts={["Settings", "Hardware"]} /> has the live log from both engines. Out of memory, a missing model file and a family mismatch on a LoRA all explain themselves there. <Ui>Reuse Prompt</Ui> on the failed row loads the text back into the form.
           </p>
         </Qa>
         <Qa q="Where are my files, and how do I back them up?">

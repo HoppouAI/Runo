@@ -121,7 +121,7 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground-primary">Max Mode</span>
               <span className="text-xs text-foreground-tertiary">
-                {overrideSteps > 0 ? `Off for now, your Diffusion steps override under Settings, Generation is set to ${overrideSteps}.` : `Renders at ${turboSteps * maxModeFactor} steps instead of ${turboSteps} for a cleaner band, takes a bit longer.`}
+                {overrideSteps > 0 ? `Off for now, your Diffusion steps override under Settings, ACE-Step is set to ${overrideSteps}.` : `Renders at ${turboSteps * maxModeFactor} steps instead of ${turboSteps} for a cleaner band, takes a bit longer.`}
               </span>
             </span>
             <Switch checked={max && overrideSteps <= 0} onChange={setMax} disabled={overrideSteps > 0} label="Max Mode" />
@@ -133,7 +133,7 @@ export function AddInstrumentalDialog({ song, open, onOpenChange }: Props) {
             <span className="font-medium text-foreground-primary">{loading ? "Checking installed models" : "Adding an instrumental needs a Studio model"}</span>
             {!loading && (
               <span className="text-foreground-secondary">
-                Download <Link to="/settings/models" className="text-accent-brand hover:underline" onClick={() => onOpenChange(false)}>Studio</Link> ({tierInfo.studio.sizeGb} GB) or XL Studio under Settings, Models, then come back here.
+                Download <Link to="/settings/ace" className="text-accent-brand hover:underline" onClick={() => onOpenChange(false)}>Studio</Link> ({tierInfo.studio.sizeGb} GB) or XL Studio under Settings, ACE-Step, then come back here.
               </span>
             )}
           </div>
