@@ -112,6 +112,7 @@ export const FlashQuick = z.object({
   remix: z.boolean().default(false),
   remixInfluence: z.number().int().min(0).max(100).default(50),
   remixLyrics: z.boolean().default(false),
+  remixNoScore: z.boolean().default(false),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
 

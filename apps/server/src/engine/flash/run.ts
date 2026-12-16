@@ -105,6 +105,10 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     request.prior_lyrics = plan.extras.remix_lyrics ? (source.instrumental ? "[Instrumental]" : source.lyrics.trim() || request.lyrics) : request.lyrics;
     request.prior_plan = priorPlan(request.score, request.caption, source.duration, source.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en");
     delete request.score;
+    if (plan.extras.remix_no_score) {
+      request.abc = false;
+      if (request.prior_guidance) request.prior_stages = "music";
+    }
   }
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
   if (opening && request.score) {
@@ -224,7 +228,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : String(plan.extras?.score_origin ?? ""), lmModel, coverNotes));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, coverNotes));
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   const saved = (await Promise.all(saves)).filter((s) => s !== null);
