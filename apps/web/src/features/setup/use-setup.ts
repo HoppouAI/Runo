@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tierInfo, type DownloadItem, type EngineStatus, type HardwareInfo, type SetupPlan, type SetupState, type Settings, type Yue2Status } from "@runo/shared";
+import { tierInfo, type DownloadItem, type HardwareInfo, type SetupPlan, type SetupPlanInput, type SetupState, type Settings } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
-import { engineKeys } from "@/features/engine/use-engine";
 
 export const setupKeys = { state: ["setup", "state"] as const };
 export const settingsKeys = { all: ["settings"] as const };
@@ -71,7 +70,7 @@ export function useSiteIcon() {
 export function useStartPlan() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (plan: SetupPlan) => api.post<{ items: DownloadItem[] }>("/setup/plan", plan),
+    mutationFn: (plan: SetupPlanInput) => api.post<{ items: DownloadItem[] }>("/setup/plan", plan),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: setupKeys.state });
       void client.invalidateQueries({ queryKey: settingsKeys.all });
@@ -98,24 +97,11 @@ export function useCancelDownloads() {
 export function useFinishSetup() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<EngineStatus>("/setup/finish"),
-    onSuccess: (status) => client.setQueryData(engineKeys.status, status),
-  });
-}
-
-export function useEngineAction(action: "start" | "stop" | "restart") {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.post<EngineStatus>(`/engine/${action}`),
-    onSuccess: (status) => client.setQueryData(engineKeys.status, status),
-  });
-}
-
-export function useYue2Action(action: "start" | "stop" | "restart") {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.post<Yue2Status>(`/engine/yue2/${action}`),
-    onSuccess: (status) => client.setQueryData(engineKeys.yue2, status),
+    mutationFn: () => api.post<{ ready: SetupState["ready"]; engineInstalled: boolean }>("/setup/finish"),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["engine"] });
+      void client.invalidateQueries({ queryKey: setupKeys.state });
+    },
   });
 }
 

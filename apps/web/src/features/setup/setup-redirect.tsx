@@ -15,7 +15,7 @@ function StaffRedirect() {
   const location = useLocation();
   const navigate = useNavigate();
   const s = setup.data;
-  const fresh = !!s && settings.data?.engineMode === "local" && !s.engineInstalled && s.installedTiers.length === 0 && !s.downloading;
+  const fresh = !!s && !!settings.data && !s.engineInstalled && !s.downloading;
 
   useEffect(() => {
     if (!fresh || location.pathname.startsWith("/setup") || location.pathname.startsWith("/settings") || sessionStorage.getItem(skipSetupKey)) return;

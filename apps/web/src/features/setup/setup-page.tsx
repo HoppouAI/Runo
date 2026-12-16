@@ -1,103 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { aceTiers, ditQualities, lmQualities, modelQualities, resolveQuality, tierInfo, type GpuBackend, type LmSize, type ModelQuality, type ModelTier } from "@runo/shared";
+import { aceTiers, ditQualities, lmQualities, modelQualities, resolveQuality, tierInfo, type FlashLmPrecision, type GpuBackend, type LmSize, type ModelEngine, type ModelQuality, type ModelTier, type SetupState, type Yue2SetupModel } from "@runo/shared";
 import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, Cpu, HardDrive, Loader2, MemoryStick, MonitorSmartphone, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { toast } from "@/components/ui/toaster";
-import { cn } from "@/lib/cn";
 import { usePageTitle } from "@/lib/use-page-title";
 import { RunoLogoAnimated } from "@/app/logo";
-import { useEngineStatus } from "@/features/engine/use-engine";
 import { CardGrid, ModelCard } from "@/features/settings/model-card";
 import { Chip, Segmented, SettingsNote, SettingsSection } from "@/features/settings/settings-section";
 import { backendOptions, lmOptions } from "./choices";
 import { DownloadList } from "./download-list";
-import { bestVram, presets, recommendedPreset, recommendedQuality, skipSetupKey, type PresetId } from "./plans";
+import { Choice, EngineChoice, Fact, gb, Recommended, Stepper, type Step } from "./setup-parts";
+import {
+  bestVram,
+  engineCards,
+  flashOptions,
+  presets,
+  recommendedEngine,
+  recommendedFlashBits,
+  recommendedPreset,
+  recommendedQuality,
+  recommendedYue2,
+  skipSetupKey,
+  yue2Options,
+  type PresetId,
+} from "./plans";
 import { useCancelDownloads, useFinishSetup, useHardware, useRetryDownloads, useSettings, useSetupState, useStartPlan } from "./use-setup";
 
-type Step = "welcome" | "hardware" | "models" | "download" | "ready";
-
-const steps: { id: Step; label: string }[] = [
-  { id: "welcome", label: "Welcome" },
-  { id: "hardware", label: "Hardware" },
-  { id: "models", label: "Models" },
-  { id: "download", label: "Download" },
-  { id: "ready", label: "Ready" },
-];
-
-const baseGb = 1.1;
-
-function Stepper({ step }: { step: Step }) {
-  const at = steps.findIndex((s) => s.id === step);
-  return (
-    <ol className="flex items-center gap-2">
-      {steps.map((s, i) => (
-        <li key={s.id} className="flex flex-1 items-center gap-2">
-          <span
-            className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors",
-              i < at ? "bg-foreground-primary text-background-primary" : i === at ? "bg-background-button-primary text-foreground-button-primary ring-4 ring-foreground-primary/10" : "bg-background-glass-thick text-foreground-tertiary",
-            )}
-          >
-            {i < at ? <Check size={12} strokeWidth={3} /> : i + 1}
-          </span>
-          <span className={cn("hidden text-xs font-medium whitespace-nowrap sm:inline", i <= at ? "text-foreground-primary" : "text-foreground-tertiary")}>{s.label}</span>
-          {i < steps.length - 1 && <span className={cn("h-px flex-1 rounded-full", i < at ? "bg-foreground-primary/60" : "bg-border-primary")} />}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Fact({ icon, label, value, warn }: { icon: React.ReactNode; label: string; value: string; warn?: boolean }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl bg-background-glass-thin px-3.5 py-3">
-      <span className={cn("mt-0.5 shrink-0 text-foreground-tertiary [&>svg]:size-4", warn && "text-accent-warning")}>{icon}</span>
-      <span className="flex min-w-0 flex-col">
-        <span className="text-[11px] text-foreground-tertiary">{label}</span>
-        <span className="truncate text-sm font-medium text-foreground-primary">{value}</span>
-      </span>
-    </div>
-  );
-}
-
-function Choice({ selected, onClick, title, body, tag, children }: { selected: boolean; onClick: () => void; title: string; body: string; tag?: React.ReactNode; children?: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={cn(
-        "flex flex-col gap-2 rounded-2xl border p-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
-        selected ? "border-foreground-primary/80 bg-background-glass-thick" : "border-border-primary bg-background-glass-thin hover:border-border-secondary hover:bg-background-glass-thick",
-      )}
-    >
-      <span className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="text-sm font-semibold text-foreground-primary">{title}</span>
-          {tag}
-        </span>
-        <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors", selected ? "border-foreground-primary bg-foreground-primary text-background-primary" : "border-border-secondary")}>
-          {selected && <Check size={12} strokeWidth={3} />}
-        </span>
-      </span>
-      <span className="text-xs leading-5 text-foreground-tertiary">{body}</span>
-      {children}
-    </button>
-  );
-}
-
-function Recommended() {
-  return <span className="rounded-md bg-accent-success/15 px-1.5 py-0.5 text-[11px] font-medium text-accent-success">Recommended</span>;
-}
+const aceBaseGb = 1.1;
+const engineLabel: Record<ModelEngine, string> = { ace: "ACE-Step", yue2: "YuE2", flash: "ACE Music Flash" };
 
 export function SetupPage() {
   const navigate = useNavigate();
   const setup = useSetupState();
   const settings = useSettings();
   const hardware = useHardware();
-  const engine = useEngineStatus();
   const startPlan = useStartPlan();
   const cancel = useCancelDownloads();
   const retry = useRetryDownloads();
@@ -108,12 +46,19 @@ export function SetupPage() {
   const vram = bestVram(hw);
   const [step, setStep] = useState<Step>("welcome");
   const [backendPick, setBackend] = useState<GpuBackend | null>(null);
+  const [enginesPick, setEngines] = useState<ModelEngine[] | null>(null);
+  const [primaryPick, setPrimary] = useState<ModelEngine | null>(null);
   const [presetPick, setPreset] = useState<PresetId | null>(null);
   const [tiersPick, setTiers] = useState<ModelTier[] | null>(null);
   const [lmPick, setLm] = useState<LmSize | null>(null);
   const [qualityPick, setQuality] = useState<ModelQuality | null>(null);
+  const [yue2Pick, setYue2] = useState<Yue2SetupModel | null>(null);
+  const [flashPick, setFlash] = useState<FlashLmPrecision | null>(null);
 
+  const s = setup.data;
   const backend = backendPick ?? hw?.backend ?? "auto";
+  const engines = enginesPick ?? [recommendedEngine(hw)];
+  const primary = primaryPick && engines.includes(primaryPick) ? primaryPick : engines[0]!;
   const preset = presetPick ?? recommendedPreset(hw);
   const presetList = presets(vram);
   const chosen = presetList.find((p) => p.id === preset);
@@ -121,19 +66,21 @@ export function SetupPage() {
   const lm = preset === "custom" ? (lmPick ?? "1.7B") : (chosen?.lm ?? "1.7B");
   const quality = qualityPick ?? recommendedQuality(hw);
   const lmQuality = resolveQuality(lmQualities[lm], quality);
+  const yue2Model = yue2Pick ?? recommendedYue2(hw);
+  const flashBits = flashPick ?? recommendedFlashBits(hw);
 
-  const installedQualities = setup.data?.installedQualities ?? {};
-  const qualityOptions = setup.data?.qualityOptions;
-  const already = (setup.data?.installedTiers ?? []).filter((t) => tierInfo[t].engine === "ace").length > 0;
-  const downloads = setup.data?.downloads ?? [];
+  const installedQualities = s?.installedQualities ?? {};
+  const qualityOptions = s?.qualityOptions;
+  const already = !!s?.engineInstalled && Object.values(s.ready).some(Boolean);
+  const downloads = s?.downloads ?? [];
   const pending = downloads.filter((d) => d.state === "pending" || d.state === "downloading");
   const failed = downloads.filter((d) => d.state === "error");
   const skipped = downloads.filter((d) => d.state === "skipped");
   const allDone = downloads.length > 0 && pending.length === 0 && failed.length === 0 && skipped.length === 0;
 
   useEffect(() => {
-    if (setup.data?.downloading && step !== "download") setStep("download");
-  }, [setup.data?.downloading, step]);
+    if (s?.downloading && step !== "download") setStep("download");
+  }, [s?.downloading, step]);
 
   useEffect(() => {
     if (step === "download" && allDone) setStep("ready");
@@ -156,10 +103,18 @@ export function SetupPage() {
     if ((installedQualities[size] ?? []).includes(q)) return 0;
     return qualityOptions?.lm[size]?.find((o) => o.quality === q)?.sizeGb ?? lmOptions.find((o) => o.value === size)?.sizeGb ?? 0;
   };
-  const sizeOf = (list: ModelTier[], size: LmSize) => list.reduce((n, t) => n + ditGb(t), 0) + lmGb(size) + (setup.data?.coreModelsInstalled ? 0 : baseGb);
-  const totalGb = sizeOf(tiers, lm);
+  const aceGb = (list: ModelTier[], size: LmSize) => list.reduce((n, t) => n + ditGb(t), 0) + lmGb(size) + (s?.coreModelsInstalled ? 0 : aceBaseGb);
+  const packGb: Record<ModelEngine, number> = {
+    ace: aceGb(tiers, lm),
+    yue2: s?.packGb.yue2[yue2Model] ?? 0,
+    flash: s?.packGb.flash[flashBits] ?? 0,
+  };
+  const engineGb = s?.packGb.engine ?? 0;
+  const totalGb = engineGb + engines.reduce((n, e) => n + packGb[e], 0);
   const tooBig = !!hw && hw.freeDiskGb > 0 && totalGb + 1 > hw.freeDiskGb;
-  const noEngine = !!hw && !hw.canDownloadEngine && !setup.data?.engineInstalled;
+  const noEngine = !!hw && !hw.canDownloadEngine && !s?.engineInstalled;
+  const needs = (e: ModelEngine) => (e === "yue2" ? (yue2Options.find((o) => o.value === yue2Model)?.needs ?? 8) : e === "flash" ? (flashOptions.find((o) => o.value === flashBits)?.needs ?? 10) : 6);
+  const tight = (e: ModelEngine) => backend !== "cpu" && vram > 0 && vram < needs(e);
 
   const qualities = useMemo(() => {
     const available = new Set<ModelQuality>();
@@ -168,19 +123,22 @@ export function SetupPage() {
     return list.length ? list : [...modelQualities];
   }, [tiers, qualityOptions]);
 
+  const toggleEngine = (e: ModelEngine) => {
+    if (!engines.includes(e)) return setEngines([...engines, e]);
+    if (engines.length > 1) setEngines(engines.filter((x) => x !== e));
+  };
+
   const begin = () =>
-    startPlan.mutate({ backend, tiers, lm, modelQuality: quality, lmQuality }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
+    startPlan.mutate({ backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
 
   const skip = () => {
     sessionStorage.setItem(skipSetupKey, "1");
     void navigate("/create");
   };
 
-  const toggleTier = (t: ModelTier) => {
-    setTiers(tiers.includes(t) ? tiers.filter((x) => x !== t) : [...tiers, t]);
-  };
-
-  const engineState = engine.data?.state ?? "stopped";
+  const toggleTier = (t: ModelTier) => setTiers(tiers.includes(t) ? tiers.filter((x) => x !== t) : [...tiers, t]);
+  const ready: SetupState["ready"] | undefined = finish.data?.ready ?? s?.ready;
+  const picked = (Object.keys(engineLabel) as ModelEngine[]).filter((e) => engines.includes(e) || ready?.[e]);
 
   return (
     <Panel className="h-full overflow-y-auto">
@@ -207,14 +165,14 @@ export function SetupPage() {
               <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">
                 {already
                   ? "Pick what to add. Anything already installed is skipped, and your songs and settings stay as they are."
-                  : "Runo writes lyrics, plans a song and renders it, all on your own computer. Setup picks the right engine for your graphics card, downloads the models once and starts everything for you."}
+                  : "Runo writes lyrics, plans a song and renders it, all on your own computer. Setup checks your graphics card, downloads the Runo engine and the models you pick, then starts everything for you."}
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
                 { icon: <MonitorSmartphone />, title: "Check your hardware", body: "Runo looks at your graphics card and picks the fastest way to run." },
-                { icon: <HardDrive />, title: "Download models", body: "A few GB, once. Downloads resume if they get interrupted." },
-                { icon: <Sparkles />, title: "Make a song", body: "The engine starts on its own, your first song is a click away." },
+                { icon: <Sparkles />, title: "Pick your models", body: "ACE-Step, YuE2 or ACE Music Flash. Take one or all three." },
+                { icon: <HardDrive />, title: "Download once", body: "The engine and models download once and resume if they get interrupted." },
               ].map((c, i) => (
                 <div key={c.title} className="flex flex-col items-center gap-2 rounded-2xl border border-border-primary bg-background-glass-thin p-4 text-center">
                   <span className="flex items-center justify-center gap-2 text-foreground-tertiary [&>svg]:size-4">
@@ -227,9 +185,9 @@ export function SetupPage() {
               ))}
             </div>
             <p className="text-center text-xs text-foreground-tertiary">
-              Songs render on another computer?{" "}
-              <Link to="/settings/ace" onClick={() => sessionStorage.setItem(skipSetupKey, "1")} className="text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
-                Connect to it in Settings
+              Songs render on another computer running Runo?{" "}
+              <Link to="/settings/servers" onClick={() => sessionStorage.setItem(skipSetupKey, "1")} className="text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
+                Add it in Settings
               </Link>{" "}
               instead.
             </p>
@@ -240,7 +198,7 @@ export function SetupPage() {
           <>
             <div className="flex flex-col gap-2">
               <h1 className="font-display text-3xl font-bold tracking-tight text-foreground-primary">Your hardware</h1>
-              <p className="max-w-2xl text-sm text-foreground-tertiary">This is what Runo found. The engine runs fastest on a graphics card, so the matching option is picked for you.</p>
+              <p className="max-w-2xl text-sm text-foreground-tertiary">This is what Runo found. Every model runs fastest on a graphics card, so the matching option is picked for you.</p>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {hardware.isLoading ? (
@@ -267,7 +225,7 @@ export function SetupPage() {
             {backend === "cpu" && <SettingsNote tone="warning">Without a graphics card a song takes several minutes. It works, it is just slow.</SettingsNote>}
             {noEngine && (
               <SettingsNote tone="warning">
-                The engine download is Windows only. On this system build ace-server from the acestep.cpp project and copy it with its ggml libraries into the acestep folder inside Runo's bin folder, then come back here for the models.
+                The engine download covers Windows, and Linux with an NVIDIA card. On this system build runo-server from the runo.cpp project and put it in the runo folder inside Runo's bin folder, then come back here for the models.
               </SettingsNote>
             )}
           </>
@@ -276,67 +234,115 @@ export function SetupPage() {
         {step === "models" && (
           <>
             <div className="flex flex-col gap-2">
-              <h1 className="font-display text-3xl font-bold tracking-tight text-foreground-primary">Choose your models</h1>
+              <h1 className="font-display text-3xl font-bold tracking-tight text-foreground-primary">Pick your models</h1>
               <p className="max-w-2xl text-sm text-foreground-tertiary">
-                {vram ? `Picked for a ${vram} GB card. ` : ""}You can add more any time on the ACE-Step page in Settings. YuE2 and ACE Music Flash are set up there too.
+                {vram ? `Picked for a ${vram} GB card. ` : ""}Take one or more. They all run in the same engine and you switch between them on the Create page. You can add more later from here.
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {presetList.map((p) => (
-                <Choice key={p.id} selected={preset === p.id} onClick={() => setPreset(p.id)} title={p.label} body={p.body} tag={recommendedPreset(hw) === p.id ? <Recommended /> : undefined}>
-                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                    {p.tiers.map((t) => (
-                      <Chip key={t}>{tierInfo[t].label}</Chip>
-                    ))}
-                    <Chip>{lmOptions.find((o) => o.value === p.lm)?.label}</Chip>
-                    <span className="ml-auto text-[11px] tabular-nums text-foreground-tertiary">{sizeOf(p.tiers, p.lm) < 0.1 ? "Installed" : `${sizeOf(p.tiers, p.lm).toFixed(1)} GB`}</span>
-                  </span>
-                </Choice>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {engineCards.map((c) => (
+                <EngineChoice
+                  key={c.id}
+                  id={c.id}
+                  selected={engines.includes(c.id)}
+                  primary={primary === c.id}
+                  many={engines.length > 1}
+                  size={packGb[c.id]}
+                  needs={needs(c.id)}
+                  version={c.id === "yue2" ? (yue2Model === "ftw" ? "FTW 4.6B" : "3B") : undefined}
+                  recommended={recommendedEngine(hw) === c.id}
+                  tight={tight(c.id)}
+                  onToggle={() => toggleEngine(c.id)}
+                  onPrimary={() => setPrimary(c.id)}
+                />
               ))}
-              <Choice
-                selected={preset === "custom"}
-                onClick={() => {
-                  if (preset !== "custom") {
-                    setTiers(tiers);
-                    setLm(lm);
-                  }
-                  setPreset("custom");
-                }}
-                title="Custom" body="Pick exactly which sound models and which composer to download." />
             </div>
 
-            {preset === "custom" && (
-              <>
-                <SettingsSection plain title="Sound models" body="Fast models render in 8 steps, Quality models in 50. Studio models can split stems and add parts.">
-                  <CardGrid>
-                    {aceTiers
-                      .filter((t) => !tierInfo[t].merge)
-                      .map((t) => {
+            {engines.includes("ace") && (
+              <SettingsSection plain title="ACE-Step models" body="Fast models render in 8 steps, Quality models in 50. Studio models can split stems and add parts.">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {presetList.map((p) => (
+                    <Choice key={p.id} selected={preset === p.id} onClick={() => setPreset(p.id)} title={p.label} body={p.body} tag={recommendedPreset(hw) === p.id ? <Recommended /> : undefined}>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {p.tiers.map((t) => (
+                          <Chip key={t}>{tierInfo[t].label}</Chip>
+                        ))}
+                        <Chip>{lmOptions.find((o) => o.value === p.lm)?.label}</Chip>
+                        <span className="ml-auto text-[11px] tabular-nums text-foreground-tertiary">{gb(aceGb(p.tiers, p.lm))}</span>
+                      </span>
+                    </Choice>
+                  ))}
+                  <Choice
+                    selected={preset === "custom"}
+                    onClick={() => {
+                      if (preset !== "custom") {
+                        setTiers(tiers);
+                        setLm(lm);
+                      }
+                      setPreset("custom");
+                    }}
+                    title="Custom"
+                    body="Pick exactly which sound models and which composer to download."
+                  />
+                </div>
+                {preset === "custom" && (
+                  <>
+                    <CardGrid>
+                      {aceTiers.map((t) => {
                         const q = resolveQuality(ditQualities[t], quality);
                         const have = installedQualities[t] ?? [];
                         return <ModelCard key={t} title={tierInfo[t].label} blurb={tierInfo[t].blurb} meta={`${(qualityOptions?.dit[t]?.find((o) => o.quality === q)?.sizeGb ?? tierInfo[t].sizeGb).toFixed(1)} GB · ${tierInfo[t].steps} steps`} selected={tiers.includes(t)} installed={have.includes(q)} otherInstalled={have.filter((x) => x !== q)} onClick={() => toggleTier(t)} />;
                       })}
-                  </CardGrid>
-                </SettingsSection>
-                <SettingsSection plain title="Composer" body="Writes lyrics, structures songs and plans the music. Bigger writes better and needs more video memory.">
-                  <CardGrid>
-                    {lmOptions.map((o) => {
-                      const q = resolveQuality(lmQualities[o.value], lmQuality);
-                      const have = installedQualities[o.value] ?? [];
-                      return <ModelCard key={o.value} title={o.label} blurb={o.body} meta={`${(qualityOptions?.lm[o.value]?.find((x) => x.quality === q)?.sizeGb ?? o.sizeGb).toFixed(1)} GB`} selected={lm === o.value} installed={have.includes(q)} otherInstalled={have.filter((x) => x !== q)} onClick={() => setLm(o.value)} />;
-                    })}
-                  </CardGrid>
-                </SettingsSection>
-              </>
+                    </CardGrid>
+                    <CardGrid>
+                      {lmOptions.map((o) => {
+                        const q = resolveQuality(lmQualities[o.value], lmQuality);
+                        const have = installedQualities[o.value] ?? [];
+                        return <ModelCard key={o.value} title={o.label} blurb={o.body} meta={`${(qualityOptions?.lm[o.value]?.find((x) => x.quality === q)?.sizeGb ?? o.sizeGb).toFixed(1)} GB`} selected={lm === o.value} installed={have.includes(q)} otherInstalled={have.filter((x) => x !== q)} onClick={() => setLm(o.value)} />;
+                      })}
+                    </CardGrid>
+                  </>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-primary bg-background-glass-thin px-4 py-3">
+                  <span className="max-w-md text-xs leading-5 text-foreground-secondary">{quality === recommendedQuality(hw) ? `${quality} fits your card. Smaller files use less video memory, Q8_0 sounds almost the same as the original.` : `Recommended for your card: ${recommendedQuality(hw)}`}</span>
+                  <Segmented label="Model quality" value={quality} options={qualities} onChange={setQuality} />
+                </div>
+              </SettingsSection>
             )}
 
-            <SettingsSection title="Quality" body="Smaller files use less video memory. Q8_0 sounds almost the same as the original BF16 weights.">
-              <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <span className="text-sm text-foreground-secondary">{quality === recommendedQuality(hw) ? `${quality} fits your card` : `Recommended for your card: ${recommendedQuality(hw)}`}</span>
-                <Segmented label="Model quality" value={quality} options={qualities} onChange={setQuality} />
-              </div>
-            </SettingsSection>
+            {engines.includes("yue2") && (
+              <SettingsSection plain title="YuE2 model" body="Both come with the YuE2 audio codec, plus the melody transcriber and audio tokenizer that covers use.">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {yue2Options.map((o) => (
+                    <Choice key={o.value} selected={yue2Model === o.value} onClick={() => setYue2(o.value)} title={o.label} body={o.body} tag={recommendedYue2(hw) === o.value ? <Recommended /> : undefined}>
+                      <span className="mt-1 text-[11px] tabular-nums text-foreground-tertiary">{gb(s?.packGb.yue2[o.value] ?? 0)}</span>
+                    </Choice>
+                  ))}
+                </div>
+              </SettingsSection>
+            )}
 
+            {engines.includes("flash") && (
+              <SettingsSection plain title="ACE Music Flash composer" body="The language model that writes the plan, score and music. The rest of Flash is the same whichever you pick, and covers get the audio encoder and tokenizer too.">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  {flashOptions.map((o) => (
+                    <Choice key={o.value} selected={flashBits === o.value} onClick={() => setFlash(o.value)} title={o.label} body={`Needs about ${o.needs} GB of video memory${o.value === "4" ? ", drifts a little" : o.value === "16" ? ", the release weights" : ""}`} tag={recommendedFlashBits(hw) === o.value ? <Recommended /> : undefined}>
+                      <span className="mt-1 text-[11px] tabular-nums text-foreground-tertiary">{gb(s?.packGb.flash[o.value] ?? 0)}</span>
+                    </Choice>
+                  ))}
+                </div>
+              </SettingsSection>
+            )}
+
+            {engines.some(tight) && (
+              <SettingsNote tone="warning">
+                {engines
+                  .filter(tight)
+                  .map((e) => engineLabel[e])
+                  .join(" and ")}{" "}
+                {engines.filter(tight).length === 1 ? "wants" : "want"} more video memory than your card has. It can still work with smaller settings, but expect out of memory errors.
+              </SettingsNote>
+            )}
             {tooBig && <SettingsNote tone="warning">This needs about {totalGb.toFixed(1)} GB and the models folder only has {hw?.freeDiskGb} GB free. Pick fewer models, a smaller quality, or move the models folder on the Storage page in Settings.</SettingsNote>}
           </>
         )}
@@ -360,18 +366,16 @@ export function SetupPage() {
                 <Check size={28} strokeWidth={2.5} />
               </span>
               <h1 className="font-display text-4xl font-bold tracking-tight text-foreground-primary">You are all set</h1>
-              <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">Everything is downloaded. The engine starts now and loads the models on your first song, so that one takes a little longer.</p>
+              <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">Everything is downloaded. The engine loads a model the first time you use it, so your first song takes a little longer.</p>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Fact icon={engineState === "ready" ? <Check /> : <Loader2 className="animate-spin" />} label="Engine" value={engineState === "ready" ? "Running" : engineState === "error" ? "Could not start" : engineState === "missing" ? "Not installed" : "Starting"} warn={engineState === "error" || engineState === "missing"} />
-              <Fact icon={<Sparkles />} label="Sound models" value={(setup.data?.installedTiers ?? []).filter((t) => tierInfo[t].engine === "ace").map((t) => tierInfo[t].label).join(", ") || "None"} />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <Fact icon={!finish.data ? <Loader2 className="animate-spin" /> : finish.data.engineInstalled ? <Check /> : <AlertTriangle />} label="Engine" value={!finish.data ? "Checking" : finish.data.engineInstalled ? "Installed" : "Missing"} warn={!!finish.data && !finish.data.engineInstalled} />
+              {picked.map((e) => (
+                <Fact key={e} icon={ready?.[e] ? <Check /> : <AlertTriangle />} label={e === primary ? `${engineLabel[e]}, default` : engineLabel[e]} value={ready?.[e] ? "Ready" : "Not complete"} warn={!ready?.[e]} />
+              ))}
               <Fact icon={<Cpu />} label="Runs on" value={backendOptions.find((o) => o.value === (settings.data?.backend ?? backend))?.label ?? backend} />
             </div>
-            {(engineState === "error" || engineState === "missing") && (
-              <SettingsNote tone="warning">
-                {engine.data?.message || "The engine did not start."} The ACE-Step page in Settings has the log and a restart button.
-              </SettingsNote>
-            )}
+            {finish.data && !finish.data.engineInstalled && <SettingsNote tone="warning">The Runo engine is missing. The Engine page in Settings has the log and a start button.</SettingsNote>}
             <div className="flex flex-wrap gap-2">
               <Button variant="aura" size="lg" onClick={() => void navigate("/create")} className="gap-2">
                 <Sparkles size={16} />
@@ -418,7 +422,7 @@ export function SetupPage() {
                 </Button>
               )}
               {step === "models" && (
-                <Button variant="aura" disabled={tiers.length === 0 || startPlan.isPending} onClick={begin} className="gap-1.5">
+                <Button variant="aura" disabled={(engines.includes("ace") && tiers.length === 0) || startPlan.isPending} onClick={begin} className="gap-1.5">
                   {startPlan.isPending && <Loader2 size={16} className="animate-spin" />}
                   {totalGb < 0.1 ? "Finish setup" : "Download and install"}
                 </Button>
