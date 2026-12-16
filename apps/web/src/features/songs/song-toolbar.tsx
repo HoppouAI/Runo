@@ -131,8 +131,10 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
                 aria-pressed={on}
                 onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}
                 className={cn(
-                  "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
-                  on ? "bg-background-button-primary text-foreground-button-primary hover:bg-ink-800" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
+                  "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                  on
+                    ? "bg-background-button-primary text-foreground-button-primary [transition:background-color_150ms_ease-out,color_0s_linear_25ms] hover:bg-ink-800"
+                    : "[transition:background-color_150ms_ease-out,color_0s_linear_85ms] text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
                 )}
               >
                 {f.label}
