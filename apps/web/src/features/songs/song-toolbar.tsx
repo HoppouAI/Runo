@@ -118,7 +118,7 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
     <div className="flex h-18 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide @max-6xl:h-auto @max-6xl:flex-col @max-6xl:items-stretch @max-6xl:overflow-visible @max-6xl:pb-2">
       <SearchBox value={state.search} onCommit={onSearch} placeholder={placeholder} />
       <div className="flex items-center gap-2 @max-6xl:-mx-4 @max-6xl:overflow-x-auto @max-6xl:px-4 @max-6xl:scrollbar-hide @max-xl:flex-wrap @6xl:contents">
-      <FilterMenu state={state} onChange={onChange} />
+      <FilterMenu state={state} onChange={onChange} responsive />
       <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} className="shrink-0 @max-3xl:px-3.5" valueClassName="@max-3xl:hidden" />
       {quickFilters.length > 0 && (
         <div role="group" aria-label="Quick filters" className="flex h-10 min-w-52 flex-1 items-center @max-xl:order-last @max-xl:basis-full gap-1 rounded-full bg-background-tertiary p-1">
