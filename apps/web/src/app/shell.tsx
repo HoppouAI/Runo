@@ -19,6 +19,7 @@ import { MiniPlayer, MobileSheets } from "@/features/player/mobile-player";
 import { useIsMobile } from "@/lib/use-mobile";
 import { MaintenanceBanner } from "@/features/maintenance/maintenance-banner";
 import { MobileNav, MoreSheet } from "./mobile-nav";
+import { SetupRedirect } from "@/features/setup/setup-redirect";
 
 export function Shell() {
   return (
@@ -36,6 +37,7 @@ function SignedInShell() {
   if (mobile) return <MobileShell />;
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary text-foreground-primary">
+      <SetupRedirect />
       <MaintenanceBanner />
       <div className="relative flex min-h-0 flex-1">
         <Sidebar />
@@ -63,6 +65,7 @@ function MobileShell() {
   useEffect(() => setSheet(null), [location.key, setSheet]);
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background-primary pt-[env(safe-area-inset-top)] text-foreground-primary">
+      <SetupRedirect />
       <MaintenanceBanner />
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Outlet />

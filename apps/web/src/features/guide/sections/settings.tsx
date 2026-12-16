@@ -157,7 +157,7 @@ export function SettingsSection() {
       <GuideSection title="Setup wizard" body="Staff get a Run setup again link at the top right of Settings. It is the same wizard that ran on first launch.">
         <Bullets
           items={[
-            <>Step one picks the hardware backend, step two the sound models, composer size and a quality for each with a total download estimate, step three downloads everything with progress, step four starts the engine.</>,
+            <>On a fresh install staff land on it automatically. It checks your graphics card, video memory and free disk space, picks the matching engine backend, then offers Starter, Balanced and Studio model sets (the one that fits your card is marked Recommended) or a Custom pick, with a quality suggested for your card. Downloads show speed and time left, can be paused, retried or left running in the background, and the last step starts the engine.</>,
             <>Running it again is safe. Installed items are skipped, so it is the quickest way to add several models at once.</>,
             <>
               If the sidebar badge says <Ui>Setup needed</Ui>, something core is missing. The wizard tells you what.

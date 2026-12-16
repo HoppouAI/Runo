@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tierInfo, type DownloadItem, type EngineStatus, type SetupPlan, type SetupState, type Settings, type Yue2Status } from "@runo/shared";
+import { tierInfo, type DownloadItem, type EngineStatus, type HardwareInfo, type SetupPlan, type SetupState, type Settings, type Yue2Status } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { engineKeys } from "@/features/engine/use-engine";
@@ -26,6 +26,10 @@ export function useSetupState() {
     [client],
   );
   return useQuery({ queryKey: setupKeys.state, queryFn: () => api.get<SetupState>("/setup/state") });
+}
+
+export function useHardware(enabled = true) {
+  return useQuery({ queryKey: ["setup", "hardware"], queryFn: () => api.get<HardwareInfo>("/setup/hardware"), enabled, staleTime: 60_000, retry: false });
 }
 
 export function useSettings() {
@@ -72,6 +76,14 @@ export function useStartPlan() {
       void client.invalidateQueries({ queryKey: setupKeys.state });
       void client.invalidateQueries({ queryKey: settingsKeys.all });
     },
+  });
+}
+
+export function useRetryDownloads() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ items: DownloadItem[] }>("/setup/retry"),
+    onSuccess: () => void client.invalidateQueries({ queryKey: setupKeys.state }),
   });
 }
 
