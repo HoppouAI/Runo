@@ -202,7 +202,7 @@ export function SetupPage() {
         {step === "welcome" && (
           <>
             <div className="flex flex-col gap-4">
-              <RunoLogoAnimated className="-ml-3 block h-20 w-auto self-start" />
+              <RunoLogoAnimated className="block h-20 w-auto self-center" />
               <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-foreground-primary sm:text-5xl">{already ? "Add models or change hardware" : "Make music on your own machine"}</h1>
               <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">
                 {already
