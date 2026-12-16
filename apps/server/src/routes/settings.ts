@@ -39,7 +39,7 @@ export function settingsRoutes(ctx: AppContext) {
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);
     const after = ctx.settings.server();
-    const engineChanged = before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile || before.idleUnload !== after.idleUnload;
+    const engineChanged = before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile || before.idleUnload !== after.idleUnload || before.prewarm !== after.prewarm;
     if (JSON.stringify(before.servers) !== JSON.stringify(after.servers) || before.localSongs !== after.localSongs) void ctx.engine.servers.check().then(() => ctx.pipeline.serversChanged());
     if (before.maintenance !== after.maintenance || before.maintenanceMessage !== after.maintenanceMessage) ctx.events.emit({ type: "maintenance", on: after.maintenance, message: after.maintenanceMessage });
     const f0 = before.flash;
@@ -48,7 +48,7 @@ export function settingsRoutes(ctx: AppContext) {
     else {
       if (engineChanged && ctx.engine.isReady()) void ctx.engine.restart();
       if ((engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8) && ctx.yue2.isReady()) void ctx.yue2.restart();
-      if ((f0.bits !== f1.bits || f0.model !== f1.model || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
+      if ((engineChanged || f0.bits !== f1.bits || f0.model !== f1.model || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
     }
     return c.json(view(ctx.settings.get()));
   });

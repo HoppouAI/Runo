@@ -10,7 +10,7 @@ import type { PipelineDeps } from "../pipeline";
 import { missingSepModels } from "../separate";
 import { TranscribeError } from "../yue2/abc";
 import { sectionStart, type BarTime } from "../yue2/reference";
-import { claimYue2, yue2Parallel } from "../yue2/run";
+import { claimYue2 } from "../yue2/run";
 import { songWords, type FlashHear } from "./keep";
 
 export type SoundReference = { tokens: number[]; vocalFree: boolean; start: number };
@@ -19,7 +19,6 @@ const cachePath = (songId: string, model: string) => resolve(paths.abcCache, `${
 
 async function claimAce(deps: PipelineDeps) {
   if (deps.engine.isReady()) return;
-  if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   await deps.engine.start();
   if (!deps.engine.isReady()) throw new Error(deps.engine.status().message || "The engine is not running");
 }

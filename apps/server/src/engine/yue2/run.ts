@@ -423,8 +423,6 @@ export function yue2Parallel(deps: Pick<PipelineDeps, "engine" | "settings">) {
 }
 
 export async function claimYue2(deps: PipelineDeps) {
-  const ace = deps.engine;
-  if (!yue2Parallel(deps) && deps.settings.get().modelMemory !== "unload" && ace.isRunning() && !ace.isBusy()) await ace.stop();
   if (!deps.yue2.isReady()) {
     await deps.yue2.start();
     if (!deps.yue2.isReady()) throw new Error(deps.yue2.status().message || "YuE2 is not running");

@@ -7,7 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import { getCookie } from "hono/cookie";
 import { compress } from "hono/compress";
 import type { Context } from "hono";
-import { letterIcon, siteIconHref } from "@runo/shared";
+import { letterIcon, siteIconHref, tierInfo } from "@runo/shared";
 import { config } from "./config";
 import { createContext } from "./context";
 import { apiRoutes } from "./routes";
@@ -82,6 +82,9 @@ if (existsSync(config.webDist)) {
 serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
   console.log(`runo server on http://${config.host}:${info.port}`);
   if ((ctx.settings.server().autoStartEngine || config.offload) && ctx.engine.status().state === "stopped") void ctx.engine.start();
+  const s = ctx.settings.get();
+  const preload = s.prewarm ? { flash: ctx.flash, yue2: ctx.yue2, ace: null }[tierInfo[s.modelTier].engine] : null;
+  if (preload?.status().state === "stopped") void preload.start();
 });
 
 if (config.offload) startServerMode(ctx);

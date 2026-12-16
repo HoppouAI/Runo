@@ -7,7 +7,7 @@ import { songMasterPath, writeSongFiles } from "../../audio/files";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { readCachedAbc, transcribeSong } from "../yue2/abc";
 import { sectionsBetween, type BarTime } from "../yue2/reference";
-import { claimYue2, flashTokenizerModel, transcribeDetail, yue2Parallel } from "../yue2/run";
+import { claimYue2, flashTokenizerModel, transcribeDetail } from "../yue2/run";
 import { encodeAceLatent } from "../yue2/latent";
 import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
@@ -52,7 +52,6 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       const t = await transcribeSong(deps.yue2.client, song.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}: ${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
       scores.push(t.abc);
     }
-    if (!yue2Parallel(deps)) await deps.yue2.stop();
     deps.progress.phase(jobId, "analyze", "Trading sections between the songs");
     let words = "";
     try {
@@ -178,7 +177,6 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       request.prior_score = part.abc;
       kept = null;
     } else if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
-    if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   }
   if (!server) await claimFlash(deps);
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
@@ -234,15 +232,10 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const saved = (await Promise.all(saves)).filter((s) => s !== null);
   if (saved.length === 0) return;
   deps.progress.phase(jobId, "save", "Preparing the songs for remixing");
-  if (!yue2Parallel(deps) && deps.flash.isRunning() && !deps.flash.isBusy()) await deps.flash.stop();
   await encodeAceLatent(deps, saved, signal);
 }
 
 export async function claimFlash(deps: PipelineDeps) {
-  if (!yue2Parallel(deps)) {
-    if (deps.settings.get().modelMemory !== "unload" && deps.engine.isRunning() && !deps.engine.isBusy()) await deps.engine.stop();
-    if (deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
-  }
   if (!deps.flash.isReady()) {
     await deps.flash.start();
     if (!deps.flash.isReady()) throw new Error(deps.flash.status().message || "ACE Music Flash is not running");

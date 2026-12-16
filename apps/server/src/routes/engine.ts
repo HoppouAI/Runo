@@ -58,6 +58,8 @@ export function engineRoutes(ctx: AppContext) {
     return c.json(runoView());
   });
 
+  app.post("/free-memory", async (c) => c.json(await ctx.runo.freeMemory()));
+
   app.post("/start", async (c) => c.json(await ctx.engine.start()));
 
   app.post("/stop", async (c) => {

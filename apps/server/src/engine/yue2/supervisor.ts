@@ -58,7 +58,10 @@ export class Yue2Supervisor extends HostedEngine<Yue2Status> {
     const args = yue2ModelDirs().flatMap((dir) => ["--models", dir]);
     const yue2 = this.settings.get().yue2;
     if (yue2.kvQ8) args.push("--kv-type", "q8_0");
-    if (this.settings.get().modelMemory === "all") args.push("--keep-loaded");
+    const s = this.settings.get();
+    if (s.modelMemory === "all") args.push("--keep-loaded");
+    if (s.idleUnload && s.modelMemory !== "unload") args.push("--idle-unload", String(s.idleUnload * 60));
+    if (s.prewarm && s.modelTier === "yue2") args.push("--preload");
     if (config.yue2Gpu && this.settings.get().backend !== "cpu") args.push("--gpu", config.yue2Gpu);
     return args;
   }

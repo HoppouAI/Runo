@@ -9,7 +9,7 @@ import { readLyricSync, syncSongLyrics } from "../../audio/lyric-sync";
 import { hasSungLyrics } from "../../audio/sections";
 import type { PipelineDeps } from "../pipeline";
 import { TranscribeError } from "../yue2/abc";
-import { claimYue2, flashTokenizerModel, yue2Parallel } from "../yue2/run";
+import { claimYue2, flashTokenizerModel } from "../yue2/run";
 import type { FlashClient } from "./client";
 
 export type Kept = { mode: FlashKeep["mode"]; songId: string; start: number; end: number; from: number; tokens: number[]; yue: number[]; lyrics: string; add: number; reference: number[] };
@@ -174,7 +174,6 @@ export async function songLatent(songId: string, client: FlashClient, say: (deta
 
 export async function songTokens(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, flash?: FlashHear) {
   const heard = await listen(deps, song, say, signal, true, flash);
-  if (!yue2Parallel(deps) && deps.yue2.isRunning() && !deps.yue2.isBusy()) await deps.yue2.stop();
   return heard.tokens;
 }
 

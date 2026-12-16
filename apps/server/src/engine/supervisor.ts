@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { lmFileFor, maxClips, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
+import { ditFile, lmFileFor, maxClips, tierInfo, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
 import { config } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
@@ -22,7 +22,7 @@ const backendDevice: Record<GpuBackend, string | undefined> = {
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false };
 
 export class EngineSupervisor extends HostedEngine<EngineStatus> {
   readonly client: AceClient;
@@ -108,7 +108,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit") };
       this.featureCache = { key, features };
       return features;
     } catch {
@@ -122,6 +122,10 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
     if (s.modelMemory === "all") args.push("--keep-loaded");
     else if (s.modelMemory === "fit" && this.features().vramBudget) args.push("--vram-budget", "auto");
     if (s.idleUnload && s.modelMemory !== "unload" && this.features().idleUnload) args.push("--idle-unload", String(s.idleUnload * 60));
+    if (s.prewarm && tierInfo[s.modelTier].engine === "ace" && this.features().prewarm) {
+      if (s.modelMemory !== "unload") args.push("--prewarm-lm", this.lmModel());
+      args.push("--prewarm-dit", this.resolveModel(`${ditFile(s.modelTier, s.modelQuality)}.gguf`));
+    }
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));
     const forced = backendDevice[s.backend];
@@ -162,7 +166,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
     this.oomHinted = Date.now();
     const gb = oom[1] ? ` (it asked for ${(Number(oom[1]) / 1024 ** 3).toFixed(1)} GB)` : "";
     const decoding = this.progress.anyIn("decode");
-    const fix = decoding ? "Pick a smaller Decode tile under Settings, ACE-Step" : "Set Model memory to Unload after each step under Settings, ACE-Step, or pick a smaller model quality";
+    const fix = decoding ? "Pick a smaller Decode tile under Settings, ACE-Step" : "Set Model memory to Low memory under Settings, Engine, or pick a smaller model quality";
     this.log(`The GPU ran out of memory${gb}. ${fix}, then try again`);
   }
 }

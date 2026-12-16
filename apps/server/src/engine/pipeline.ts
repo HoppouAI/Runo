@@ -257,8 +257,6 @@ export class Pipeline {
 
   private async ensureEngine() {
     if (this.engine.isReady()) return;
-    if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
-    if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
     await this.engine.start();
     if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
   }
@@ -321,8 +319,6 @@ export class Pipeline {
     const away = !!server;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], songIds.length, server ? `Sending it to ${server.name()}` : this.engine.isReady() ? "" : "Starting the engine", true);
     if (!away) {
-      if (!yue2Parallel(this.deps) && this.deps.yue2.isRunning() && !this.deps.yue2.isBusy()) await this.deps.yue2.stop();
-      if (!yue2Parallel(this.deps) && this.deps.flash.isRunning() && !this.deps.flash.isBusy()) await this.deps.flash.stop();
       if (!this.engine.isReady()) {
         await this.engine.start();
         if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
