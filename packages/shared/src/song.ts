@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ModelTier } from "./engine";
 import { TaskType } from "./ace";
+import { songCodes } from "./create";
 
 export const songKinds = [
   "song",
@@ -80,6 +81,34 @@ export function coverLabel(song: Pick<Song, "kind" | "requestJson" | "taskType">
   return mashupSongIds(song).length ? "Mashup" : isCoverV3(song) ? "Cover V3" : isCoverV2(song) ? "Cover V2" : null;
 }
 
+export type SongSummary = Omit<Song, "lyrics" | "requestJson"> & { label?: string | null; hasCodes?: boolean; hasLyrics?: boolean };
+
+const wordsIn = (lyrics: string) => {
+  const text = lyrics.trim();
+  return !!text && text !== "[Instrumental]";
+};
+
+export function isFullSong(song: SongSummary | Song): song is Song {
+  return typeof (song as Song).requestJson === "string";
+}
+
+export function toSongSummary(song: Song): SongSummary {
+  const { lyrics: _lyrics, requestJson: _request, ...rest } = song;
+  return { ...rest, label: coverLabel(song), hasCodes: !!songCodes(song.requestJson), hasLyrics: wordsIn(song.lyrics) };
+}
+
+export function songHasLyrics(song: SongSummary | Song) {
+  return isFullSong(song) ? wordsIn(song.lyrics) : !!song.hasLyrics;
+}
+
+export function songLabel(song: SongSummary | Song) {
+  return isFullSong(song) ? coverLabel(song) : (song.label ?? null);
+}
+
+export function songHasCodes(song: SongSummary | Song) {
+  return isFullSong(song) ? !!songCodes(song.requestJson) : !!song.hasCodes;
+}
+
 export const SongPatch = z
   .object({
     title: z.string().min(1).max(120),
@@ -137,13 +166,7 @@ export const SongQuery = z.object({
 });
 export type SongQuery = z.infer<typeof SongQuery>;
 
-export const SongPage = z.object({
-  items: z.array(Song),
-  total: z.number().int(),
-  page: z.number().int(),
-  pageSize: z.number().int(),
-});
-export type SongPage = z.infer<typeof SongPage>;
+export type SongPage = { items: SongSummary[]; total: number; page: number; pageSize: number };
 
 export const PeaksDetail = z.enum(["overview", "fine"]);
 export type PeaksDetail = z.infer<typeof PeaksDetail>;

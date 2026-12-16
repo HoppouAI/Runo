@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { editLabels, type EditKind, type Job, type Song, type SongEditRequestInput } from "@runo/shared";
+import { editLabels, type EditKind, type Job, type Song, type SongEditRequestInput, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
@@ -21,7 +21,7 @@ export function useSongEdit() {
   });
 }
 
-type Props = { song: Song; kind: Exclude<EditKind, "reverse" | "crop" | "normalize">; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: SongSummary; kind: Exclude<EditKind, "reverse" | "crop" | "normalize">; open: boolean; onOpenChange: (open: boolean) => void };
 
 const speedPresets = [0.75, 1, 1.25, 1.5];
 

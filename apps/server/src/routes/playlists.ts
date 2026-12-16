@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { IdList } from "@runo/shared";
+import { IdList, toSongSummary } from "@runo/shared";
 import type { AppContext } from "../context";
 import { notFound, parseBody, parseQuery } from "./validate";
 
@@ -27,7 +27,10 @@ export function playlistRoutes(ctx: AppContext) {
     const playlist = ctx.playlists.get(c.req.param("id"));
     if (!playlist) return notFound("playlist");
     const ids = ctx.playlists.songIds(playlist.id);
-    const songs = ids.map((id) => ctx.songs.get(id)).filter((s) => s && !s.deletedAt);
+    const songs = ids.flatMap((id) => {
+      const song = ctx.songs.get(id);
+      return song && !song.deletedAt ? [toSongSummary(song)] : [];
+    });
     return c.json({ playlist, songs });
   });
 

@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import type { Progress, Song } from "@runo/shared";
+import type { Progress, SongSummary as Song } from "@runo/shared";
 import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/cn";
 import { clipRole, etaText, splitClips, waitText, type JobEta } from "@/features/engine/progress-store";

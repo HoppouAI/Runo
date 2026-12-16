@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { songCodes, type Song } from "@runo/shared";
+import { songHasCodes, type Song, type SongSummary } from "@runo/shared";
 import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog
 import { CropDialog } from "@/features/edits/crop-dialog";
 import { MasterDialog } from "@/features/edits/master-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
-import { useSongAction, useWorkspaces } from "./use-songs";
+import { loadSong, useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { ShareDialog, copyText } from "@/features/share/share-dialog";
@@ -34,7 +34,7 @@ function download(href: string, name: string) {
   a.click();
 }
 
-export function useSongMenu(song: Song, onRename: () => void): { items: MenuItemSpec[]; dialogs: ReactNode } {
+export function useSongMenu(song: SongSummary | Song, onRename: () => void): { items: MenuItemSpec[]; dialogs: ReactNode } {
   const navigate = useNavigate();
   const action = useSongAction();
   const bulk = useBulkSongs();
@@ -61,10 +61,13 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;
   const lmRemix = features?.lmRemix ?? false;
-  const remix = (mode: "cover" | "cover-v2" | "cover-v3" | "remix" | "sample" | "rerender" | "mashup" | "remaster" | "extend" | "prepend" | "join" | "replace") => () => {
-    guardedAttach(song, mode);
-    void navigate("/create");
-  };
+  const withFull = (run: (full: Song) => void) => () =>
+    void loadSong(song).then(run, (err: Error) => toast.error(err.message));
+  const remix = (mode: "cover" | "cover-v2" | "cover-v3" | "remix" | "sample" | "rerender" | "mashup" | "remaster" | "extend" | "prepend" | "join" | "replace") =>
+    withFull((full) => {
+      guardedAttach(full, mode);
+      void navigate("/create");
+    });
 
   const copyShare = (atCurrent: boolean) => () => {
     const p = usePlayer.getState();
@@ -103,17 +106,17 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
             { label: "Cover V2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
             { label: "Cover V3", icon: <Wand2 />, disabled: !canRemix || !remake, onClick: remix("cover-v3") },
-            { label: "Composer Remix", icon: <Wand2 />, disabled: !ready || (!song.hasLatent && !songCodes(song.requestJson)) || !lmRemix, onClick: remix("remix") },
+            { label: "Composer Remix", icon: <Wand2 />, disabled: !ready || (!song.hasLatent && !songHasCodes(song)) || !lmRemix, onClick: remix("remix") },
             { label: "Sample this song", icon: <AudioWaveform />, disabled: !canRemix, onClick: remix("sample") },
-            { label: "New Render", icon: <RefreshCw />, disabled: !ready || (!song.hasLatent && !songCodes(song.requestJson)), onClick: remix("rerender") },
+            { label: "New Render", icon: <RefreshCw />, disabled: !ready || (!song.hasLatent && !songHasCodes(song)), onClick: remix("rerender") },
             { label: "Mashup", icon: <Blend />, disabled: !canRemix, onClick: remix("mashup") },
             {
               label: "Reuse Prompt",
               icon: <Sparkles />,
-              onClick: () => {
-                guardedPrefill(song);
+              onClick: withFull((full) => {
+                guardedPrefill(full);
                 void navigate("/create");
-              },
+              }),
             },
             { label: "Voice", icon: <Mic2 />, disabled: !canRemix || song.instrumental, onClick: () => setVoiceOpen(true) },
           ],
@@ -227,7 +230,7 @@ export function useSongMenu(song: Song, onRename: () => void): { items: MenuItem
   return { items, dialogs };
 }
 
-export function SongMenu({ song, onRename, contextMenu }: { song: Song; onRename: () => void; contextMenu?: boolean }) {
+export function SongMenu({ song, onRename, contextMenu }: { song: SongSummary | Song; onRename: () => void; contextMenu?: boolean }) {
   const { items, dialogs } = useSongMenu(song, onRename);
   const selectedIds = useSelection((s) => (contextMenu && s.ids.length > 1 && s.ids.includes(song.id) ? s.ids : null));
   return (

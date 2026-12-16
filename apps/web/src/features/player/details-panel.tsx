@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import { flashAttribution, type Song } from "@runo/shared";
+import { flashAttribution, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatRelative, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
-import { usePatchSong, useSong } from "@/features/songs/use-songs";
+import { loadSong, useFullSong, usePatchSong, useSong } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 import { useIsNarrow } from "@/lib/use-mobile";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
@@ -40,14 +40,15 @@ function ActionButton({ icon: Icon, label, active, onClick, disabled }: { icon: 
   );
 }
 
-export function Details({ song }: { song: Song }) {
+export function Details({ song }: { song: SongSummary | Song }) {
   const navigate = useNavigate();
   const patch = usePatchSong();
+  const full = useFullSong(song);
   const [stylesOpen, setStylesOpen] = useState(false);
   const ready = song.status === "done";
-  const lyrics = song.instrumental ? "[Instrumental]" : song.lyrics;
+  const lyrics = full ? (full.instrumental ? "[Instrumental]" : full.lyrics) : "";
   const longStyles = song.caption.length > 90;
-  const knobs = songKnobs(song);
+  const knobs = full ? songKnobs(full) : [];
   const expandable = longStyles || knobs.length > 0;
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
   const playing = usePlayer((s) => s.playing);
@@ -58,8 +59,13 @@ export function Details({ song }: { song: Song }) {
   };
 
   const remix = () => {
-    guardedAttach(song, "cover");
-    void navigate("/create");
+    void loadSong(song).then(
+      (loaded) => {
+        guardedAttach(loaded, "cover");
+        void navigate("/create");
+      },
+      (err: Error) => toast.error(err.message),
+    );
   };
 
   return (
@@ -108,13 +114,15 @@ export function Details({ song }: { song: Song }) {
           </button>
         )}
       </div>
-      <SourceCard song={song} />
+      {full && <SourceCard song={full} />}
       <StemsCard song={song} />
-      <SongScoreCard song={song} />
-      <div className="relative">
-        <SyncedLyrics song={song} className="pr-6 text-sm leading-normal wrap-anywhere" />
-        {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
-      </div>
+      {full && <SongScoreCard song={full} />}
+      {full && (
+        <div className="relative">
+          <SyncedLyrics song={full} className="pr-6 text-sm leading-normal wrap-anywhere" />
+          {lyrics && <CopyButton text={lyrics} label="Lyrics" className="absolute top-0 right-0" />}
+        </div>
+      )}
       {song.modelTier === "flash" && (
         <div className="text-center text-xs text-foreground-tertiary">
           Made with{" "}

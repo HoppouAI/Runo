@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Pause, Play, Plus, Search, X } from "lucide-react";
-import { autoParts, megaStems, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type Song, type SplitTarget } from "@runo/shared";
+import { autoParts, megaStems, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type SongSummary, type SplitTarget } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -17,7 +17,7 @@ import { useSeparate } from "@/features/songs/use-songs";
 import { useSettings } from "@/features/setup/use-setup";
 import { StudioExtract } from "./studio-extract";
 
-type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
 
 const tabs: { value: SeparateMode; label: string }[] = [
   { value: "auto", label: "Auto split" },
@@ -167,7 +167,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
   );
 }
 
-function SourceRows({ song }: { song: Song }) {
+function SourceRows({ song }: { song: SongSummary }) {
   const peaks = useSongPeaks(song.id, song.status === "done");
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
   const playing = usePlayer((s) => s.playing);

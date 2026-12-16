@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, Piano, X } from "lucide-react";
-import { instrumentalParts, maxModeFactor, stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@runo/shared";
+import { instrumentalParts, maxModeFactor, stemLabels, stemTracks, tierInfo, type SongSummary, type StemTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import { useCreate } from "@/features/songs/use-songs";
 import { useSettings } from "@/features/setup/use-setup";
 import { useStemModels } from "./use-stem-models";
 
-type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
 
 const choices = stemTracks.filter((t) => t !== "vocals" && t !== "backing_vocals");
 

@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowDown, ArrowUp, ChevronLeft, ListMusic, MoreHorizontal, Pencil, Play, Shuffle, Trash2, X } from "lucide-react";
-import type { Song } from "@runo/shared";
+import type { SongSummary as Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { EmptyState } from "@/components/ui/panel";

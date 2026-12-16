@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { Song } from "@runo/shared";
+import { isFullSong, toSongSummary, type SongSummary as Song } from "@runo/shared";
+
+const slimSong = (song: Song) => (isFullSong(song) ? toSongSummary(song) : song);
 
 export type RepeatMode = "off" | "all" | "one";
 
@@ -54,23 +56,13 @@ const pick = (queue: Song[], index: number, shuffle: boolean, repeat: RepeatMode
   return -1;
 };
 
-const slim = (value: string) => {
-  const saved = JSON.parse(value) as { state?: { queue?: Song[] } };
-  if (saved.state?.queue) saved.state.queue = saved.state.queue.map((song) => ({ ...song, requestJson: "" }));
-  return JSON.stringify(saved);
-};
-
 const safeStorage = {
   getItem: (key: string) => localStorage.getItem(key),
   setItem: (key: string, value: string) => {
     try {
       localStorage.setItem(key, value);
     } catch {
-      try {
-        localStorage.setItem(key, slim(value));
-      } catch {
-        return;
-      }
+      return;
     }
   },
   removeItem: (key: string) => localStorage.removeItem(key),
@@ -92,11 +84,11 @@ export const usePlayer = create<PlayerState>()(
       stream: null,
       current: () => get().queue[get().index] ?? null,
       play: (song, queue) => {
-        const list = queue ?? (get().queue.some((s) => s.id === song.id) ? get().queue : [...get().queue, song]);
+        const list = queue ? queue.map(slimSong) : get().queue.some((s) => s.id === song.id) ? get().queue : [...get().queue, slimSong(song)];
         const index = list.findIndex((s) => s.id === song.id);
         set({ queue: list, index, playing: true, position: 0, seekTo: 0 });
       },
-      playQueue: (queue, index = 0) => set({ queue, index, playing: queue.length > 0, position: 0, seekTo: 0 }),
+      playQueue: (queue, index = 0) => set({ queue: queue.map(slimSong), index, playing: queue.length > 0, position: 0, seekTo: 0 }),
       toggle: () => set((s) => ({ playing: s.index >= 0 ? !s.playing : false })),
       setPlaying: (playing) => set({ playing }),
       next: () => {
@@ -121,12 +113,12 @@ export const usePlayer = create<PlayerState>()(
       toggleMute: () => set((s) => ({ muted: !s.muted })),
       toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
       cycleRepeat: () => set((s) => ({ repeat: s.repeat === "off" ? "all" : s.repeat === "all" ? "one" : "off" })),
-      enqueue: (song) => set((s) => (s.queue.some((q) => q.id === song.id) ? {} : { queue: [...s.queue, song], index: s.index < 0 ? 0 : s.index })),
+      enqueue: (song) => set((s) => (s.queue.some((q) => q.id === song.id) ? {} : { queue: [...s.queue, slimSong(song)], index: s.index < 0 ? 0 : s.index })),
       playNext: (song) =>
         set((s) => {
           const queue = s.queue.filter((q) => q.id !== song.id);
           const at = Math.min(queue.length, Math.max(0, s.index + 1));
-          queue.splice(at, 0, song);
+          queue.splice(at, 0, slimSong(song));
           return { queue, index: s.index < 0 ? 0 : s.index };
         }),
       removeFromQueue: (index) =>
@@ -135,7 +127,7 @@ export const usePlayer = create<PlayerState>()(
           const current = s.index === index ? Math.min(index, queue.length - 1) : s.index > index ? s.index - 1 : s.index;
           return { queue, index: current, playing: queue.length ? s.playing : false };
         }),
-      updateSong: (song) => set((s) => ({ queue: s.queue.map((q) => (q.id === song.id ? song : q)) })),
+      updateSong: (song) => set((s) => (s.queue.some((q) => q.id === song.id) ? { queue: s.queue.map((q) => (q.id === song.id ? slimSong(song) : q)) } : {})),
       removeSong: (id) => {
         const i = get().queue.findIndex((q) => q.id === id);
         if (i >= 0) get().removeFromQueue(i);
@@ -146,6 +138,14 @@ export const usePlayer = create<PlayerState>()(
       name: "runo-player",
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({ volume: s.volume, muted: s.muted, shuffle: s.shuffle, repeat: s.repeat, queue: s.queue, index: s.index }),
+      merge: (saved, current) => {
+        const state = (saved ?? {}) as Partial<PlayerState>;
+        const queue = (state.queue ?? []).map((song) => {
+          const { lyrics: _lyrics, requestJson: _request, ...rest } = song as Song & { lyrics?: string; requestJson?: string };
+          return rest;
+        });
+        return { ...current, ...state, queue };
+      },
     },
   ),
 );

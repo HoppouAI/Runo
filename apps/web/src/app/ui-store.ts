@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Song } from "@runo/shared";
+import type { SongSummary as Song } from "@runo/shared";
 
 const narrow = () => window.matchMedia("(max-width: 1199px)").matches;
 

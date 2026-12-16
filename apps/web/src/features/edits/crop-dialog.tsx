@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { cropMinSeconds, type Song } from "@runo/shared";
+import { cropMinSeconds, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -9,7 +9,7 @@ import { useSongPeaks } from "@/features/create/use-audio-source";
 import { useClipPlayer } from "@/features/voices/use-clip-player";
 import { useSongEdit } from "./audio-edit-dialog";
 
-type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
 
 const tenth = (t: number) => Math.floor(t * 10) / 10;
 

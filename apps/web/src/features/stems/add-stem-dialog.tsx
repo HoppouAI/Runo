@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Check, ListPlus, X } from "lucide-react";
-import { stemLabels, stemTracks, tierInfo, type Song, type StemTrack } from "@runo/shared";
+import { stemLabels, stemTracks, tierInfo, type SongSummary, type StemTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/input";
@@ -12,7 +12,7 @@ import { songArtUrl } from "@/lib/format";
 import { useCreate } from "@/features/songs/use-songs";
 import { useStemModels } from "./use-stem-models";
 
-type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
 
 const ideas: Partial<Record<StemTrack, string>> = {
   vocals: "soft female lead vocal, close and breathy, sits on top of the mix",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Check } from "lucide-react";
-import { stemLabels, stemTracks, type Song, type StemTrack } from "@runo/shared";
+import { stemLabels, stemTracks, type SongSummary, type StemTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -11,7 +11,7 @@ import { useStemModels } from "./use-stem-models";
 
 const starting: StemTrack[] = ["vocals", "drums", "bass", "guitar", "keyboard"];
 
-export function StudioExtract({ song, onDone }: { song: Song; onDone: () => void }) {
+export function StudioExtract({ song, onDone }: { song: SongSummary; onDone: () => void }) {
   const [tracks, setTracks] = useState<StemTrack[]>(starting);
   const [pick, setPick] = useState<string | null>(null);
   const { models, preferred, loading } = useStemModels({ extract: true });

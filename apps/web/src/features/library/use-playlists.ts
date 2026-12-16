@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { BulkSongBody, Playlist, Song } from "@runo/shared";
+import type { BulkSongBody, Playlist, SongSummary as Song } from "@runo/shared";
 import { api } from "@/lib/api";
 import { songKeys } from "@/features/songs/use-songs";
 

@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Download, Loader2, Pause, Play } from "lucide-react";
-import { stemLabel, stemRank, type Song } from "@runo/shared";
+import { stemLabel, stemRank, type SongSummary as Song } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";

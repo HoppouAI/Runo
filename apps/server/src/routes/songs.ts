@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -63,7 +63,7 @@ export function songRoutes(ctx: AppContext) {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
     const parent = song.parentId ? ctx.songs.get(song.parentId) : null;
-    return c.json({ song, parent, children: ctx.songs.children(song.id) });
+    return c.json({ song, parent: parent && toSongSummary(parent), children: ctx.songs.children(song.id).map(toSongSummary) });
   });
 
   app.post("/:id/separate", async (c) => {

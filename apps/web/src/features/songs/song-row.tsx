@@ -1,9 +1,10 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { coverLabel, type Song } from "@runo/shared";
+import { songLabel, type Song, type SongSummary } from "@runo/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
+import { toast } from "@/components/ui/toaster";
 import { ShinyText } from "@/components/ui/shiny-text";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
@@ -11,7 +12,7 @@ import { useUi } from "@/app/ui-store";
 import { usePlayer } from "@/features/player/player-store";
 import { useSongStream } from "@/features/player/stream-store";
 import { VoiceChip } from "@/features/voices/voice-chip";
-import { useCancelJob, usePatchSong } from "./use-songs";
+import { loadSong, useCancelJob, usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
 import { guardedAttach } from "@/features/create/overwrite-guard";
@@ -19,7 +20,7 @@ import { useJobEta } from "@/features/engine/progress-store";
 import { ProgressRing, statusLine } from "./song-progress";
 import { isMobile } from "@/lib/use-mobile";
 
-type Props = { song: Song; queue: Song[] | (() => Song[]) };
+type Props = { song: SongSummary; queue: SongSummary[] | (() => SongSummary[]) };
 
 const statusLabel: Record<Song["status"], string> = {
   queued: "Waiting in line",
@@ -116,8 +117,13 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   };
 
   const remix = () => {
-    guardedAttach(song, "cover");
-    void navigate("/create");
+    void loadSong(song).then(
+      (full) => {
+        guardedAttach(full, "cover");
+        void navigate("/create");
+      },
+      (err: Error) => toast.error(err.message),
+    );
   };
 
   return (
@@ -179,7 +185,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
               </div>
             )}
             {song.modelTier && <span className="shrink-0 font-mono text-[10px] uppercase text-foreground-primary @max-xl:hidden">{tierLabel[song.modelTier] ?? song.modelTier}</span>}
-            {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{coverLabel(song) ?? kindLabel[song.kind]}</span>}
+            {kindLabel[song.kind] && <span className="shrink-0 rounded-[0.5em] bg-background-fog-thin px-1 text-xs text-foreground-tertiary ring-1 ring-current/40 ring-inset">{songLabel(song) ?? kindLabel[song.kind]}</span>}
           </div>
           <p className={cn("truncate pr-1 text-xs leading-3.5", song.status === "failed" ? "text-accent-error" : "text-foreground-inactive")}>
             {ready ? song.caption || (song.kind === "upload" ? "Imported audio" : "") : song.status === "failed" && song.error ? song.error : (live ? [`${formatDuration(live.seconds)} ready to play`, statusLine(song, eta)].filter(Boolean).join(", ") : null) ?? statusLine(song, eta) ?? (song.kind === "upload" ? uploadStatusLabel : statusLabel)[song.status]}

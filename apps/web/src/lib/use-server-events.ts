@@ -5,6 +5,8 @@ import { engineKeys } from "@/features/engine/use-engine";
 import { useProgress } from "@/features/engine/progress-store";
 import { useStreams } from "@/features/player/stream-store";
 import { api } from "@/lib/api";
+import { markEventsSeen } from "@/lib/event-health";
+import { applySongEvent, applySongRemoved } from "@/features/songs/use-songs";
 import { ServerEvent, type Progress, type QueueSnapshot, type SongStream } from "@runo/shared";
 
 type Handler = (event: ServerEvent) => void;
@@ -57,10 +59,14 @@ export function useServerEvents() {
           .catch(() => undefined);
       };
       source.onmessage = () => undefined;
-      for (const type of ["hello", "ping"]) source.addEventListener(type, () => void (lastSeen = Date.now()));
+      const seen = () => {
+        lastSeen = Date.now();
+        markEventsSeen();
+      };
+      for (const type of ["hello", "ping"]) source.addEventListener(type, seen);
       for (const type of eventTypes) {
         source.addEventListener(type, (raw) => {
-          lastSeen = Date.now();
+          seen();
           const event = JSON.parse((raw as MessageEvent).data) as ServerEvent;
           dispatch(event);
         });
@@ -88,13 +94,14 @@ export function useServerEvents() {
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);
       if (event.type === "queue") useProgress.getState().setQueue(event.queue);
       if (event.type === "maintenance") void client.invalidateQueries({ queryKey: ["settings"] });
-      if (event.type === "song" || event.type === "songRemoved") {
-        void client.invalidateQueries({ queryKey: ["songs"] });
-        void client.invalidateQueries({ queryKey: ["playlists"] });
-      }
+      if (event.type === "song") applySongEvent(event.song);
+      if (event.type === "songRemoved") applySongRemoved(event.id);
       if (event.type === "job") {
         void client.invalidateQueries({ queryKey: ["jobs"] });
-        if (event.job.stage === "done" || event.job.stage === "failed" || event.job.stage === "cancelled") void client.invalidateQueries({ queryKey: ["songs"] });
+        if (event.job.stage === "done" || event.job.stage === "failed" || event.job.stage === "cancelled") {
+          void client.invalidateQueries({ queryKey: ["songs", "list"] });
+          void client.invalidateQueries({ queryKey: ["songs", "feed"] });
+        }
       }
       handlers.forEach((h) => h(event));
     };

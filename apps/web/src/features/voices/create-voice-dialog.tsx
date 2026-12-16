@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ListMusic, Loader2, Upload } from "lucide-react";
-import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type Song, type Voice, type VoiceRange } from "@runo/shared";
+import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type SongSummary, type Voice, type VoiceRange } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import { defaultVoiceRanges } from "./voice-range-math";
 import { useClipPlayer } from "./use-clip-player";
 import { useVoiceMutations } from "./use-voices";
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; onCreated?: (voice: Voice) => void; song?: Song | null };
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; onCreated?: (voice: Voice) => void; song?: SongSummary | null };
 
 const tips = [
   ["Sing in the style and language you want", "Pop, rock, rap or whatever you like."],
@@ -37,7 +37,7 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
   const [browse, setBrowse] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
-  const [source, setSource] = useState<Song | null>(null);
+  const [source, setSource] = useState<SongSummary | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [ranges, setRanges] = useState<VoiceRange[]>([]);

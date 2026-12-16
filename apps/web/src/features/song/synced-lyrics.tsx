@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Captions, Download, FileText, RefreshCw } from "lucide-react";
-import { activeLine, isTagLine, toLrc, toSrt, type LyricSync, type Song } from "@runo/shared";
+import { activeLine, isTagLine, songHasLyrics, toLrc, toSrt, type LyricSync, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -13,9 +13,8 @@ export type LyricsFormat = "srt" | "lrc";
 
 const syncKey = (id: string) => ["songs", "lyric-sync", id] as const;
 
-export function canSyncLyrics(song: Song) {
-  const text = song.lyrics.trim();
-  return song.status === "done" && song.hasLatent && song.modelTier !== "yue2" && !song.instrumental && !!text && text !== "[Instrumental]";
+export function canSyncLyrics(song: SongSummary | Song) {
+  return song.status === "done" && song.hasLatent && song.modelTier !== "yue2" && !song.instrumental && songHasLyrics(song);
 }
 
 async function fetchSync(client: QueryClient, id: string, fresh = false) {
@@ -35,7 +34,7 @@ function saveFile(name: string, text: string, type: string) {
 
 export function useLyricsDownload() {
   const client = useQueryClient();
-  return (song: Song, format: LyricsFormat) => {
+  return (song: SongSummary | Song, format: LyricsFormat) => {
     const cached = client.getQueryData<LyricSync | null>(syncKey(song.id));
     if (!cached) toast.info("Syncing the lyrics to the song, the download starts when it is ready");
     void (cached ? Promise.resolve(cached) : fetchSync(client, song.id)).then(

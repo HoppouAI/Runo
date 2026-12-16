@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Drum, Flame, Loader2, Pause, Play, Scale, Sun, Replace, Music2 } from "lucide-react";
-import { masterIntensities, masterIntensityInfo, masterPresets, masterStyleInfo, type MasterIntensity, type MasterPreset, type MasterStyle, type Song } from "@runo/shared";
+import { masterIntensities, masterIntensityInfo, masterPresets, masterStyleInfo, type MasterIntensity, type MasterPreset, type MasterStyle, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { SlideTabs } from "@/components/ui/slide-tabs";
@@ -12,7 +12,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { LibraryPicker } from "@/features/create/library-picker";
 import { useSongEdit } from "./audio-edit-dialog";
 
-type Props = { song: Song; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
 type Mode = "presets" | "match";
 type Side = "original" | "mastered";
 
@@ -151,7 +151,7 @@ function PresetCard({ preset, selected, onSelect }: { preset: MasterPreset; sele
   );
 }
 
-function ReferenceCard({ reference, onPick }: { reference: Song | null; onPick: () => void }) {
+function ReferenceCard({ reference, onPick }: { reference: SongSummary | null; onPick: () => void }) {
   if (!reference)
     return (
       <button type="button" onClick={onPick} className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border-primary px-4 py-7 text-center transition-colors hover:bg-background-glass-thin">
@@ -181,7 +181,7 @@ export function MasterDialog({ song, open, onOpenChange }: Props) {
   const [mode, setMode] = useState<Mode>("presets");
   const [preset, setPreset] = useState<MasterPreset>("balanced");
   const [intensity, setIntensity] = useState<MasterIntensity>("normal");
-  const [reference, setReference] = useState<Song | null>(null);
+  const [reference, setReference] = useState<SongSummary | null>(null);
   const [picking, setPicking] = useState(false);
   const edit = useSongEdit();
   const style: MasterStyle = mode === "match" ? "match" : preset;

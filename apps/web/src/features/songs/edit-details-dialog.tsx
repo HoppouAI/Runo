@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Loader2, RefreshCw, Sparkles, Wand2 } from "lucide-react";
-import type { Song, SongPatch } from "@runo/shared";
+import type { Song, SongPatch, SongSummary } from "@runo/shared";
 import { canReencode, captionWriter, transcriptionProvider } from "@runo/shared";
 import { vaeTitle } from "@/features/settings/vae-section";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Field, Input, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
-import { useDescribeSong, usePatchSong, useReencodeSong, useTranscribeSong } from "./use-songs";
+import { useDescribeSong, useFullSong, usePatchSong, useReencodeSong, useTranscribeSong } from "./use-songs";
 
 type Form = {
   title: string;
@@ -54,7 +54,12 @@ function toPatch(form: Form, song: Song): SongPatch {
   return patch;
 }
 
-export function EditDetailsDialog({ song, open, onOpenChange }: { song: Song; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function EditDetailsDialog({ song, open, onOpenChange }: { song: SongSummary | Song; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const full = useFullSong(song, open);
+  return full ? <EditDetailsForm song={full} open={open} onOpenChange={onOpenChange} /> : null;
+}
+
+function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boolean; onOpenChange: (open: boolean) => void }) {
   const save = usePatchSong();
   const transcribe = useTranscribeSong();
   const describe = useDescribeSong();

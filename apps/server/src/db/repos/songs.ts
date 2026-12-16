@@ -1,4 +1,4 @@
-import { Song, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@runo/shared";
+import { Song, toSongSummary, type SongFlag, type SongQuery, type SongPage, type SongStatus } from "@runo/shared";
 import { bool, nowIso, num, str, type Db, type Row } from "../database";
 import { refreshSearch, searchClauses, searchColumns } from "../search";
 import { currentUserId } from "../../auth/scope";
@@ -183,7 +183,7 @@ export class SongsRepo {
     const rows = this.db
       .prepare(`SELECT songs.* FROM ${from} WHERE ${clause} ORDER BY ${order} LIMIT $limit OFFSET $offset`)
       .all({ ...(ranked ? search.rankParams : params), limit: query.pageSize, offset: (query.page - 1) * query.pageSize }) as Row[];
-    return { items: rows.map(rowToSong), total, page: query.page, pageSize: query.pageSize };
+    return { items: rows.map((row) => toSongSummary(rowToSong(row))), total, page: query.page, pageSize: query.pageSize };
   }
 
   byJob(jobId: string): Song[] {

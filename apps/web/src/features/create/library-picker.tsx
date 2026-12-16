@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { LayoutList, Loader2, Pause, Play, ThumbsUp } from "lucide-react";
-import { coverLabel, type Song } from "@runo/shared";
+import { songLabel, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toaster";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -12,7 +13,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { FilterMenu } from "@/features/songs/filter-menu";
 import { kindLabel, tierLabel } from "@/features/songs/song-row";
 import { SearchBox, sortOptions, toggleFlag, useSongListState } from "@/features/songs/song-toolbar";
-import { usePatchSong, useSongFeed } from "@/features/songs/use-songs";
+import { loadSong, usePatchSong, useSongFeed } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string; audioOnly?: boolean; excludeId?: string };
@@ -24,14 +25,14 @@ const scopeTabs: { value: Scope; label: string }[] = [
   { value: "everything", label: "Everything" },
 ];
 
-function PickRow({ song, onPick, audioOnly }: { song: Song; onPick: () => void; audioOnly?: boolean }) {
+function PickRow({ song, onPick, audioOnly }: { song: SongSummary; onPick: () => void; audioOnly?: boolean }) {
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
   const patch = usePatchSong();
   const ready = song.status === "done" && (audioOnly || song.hasLatent);
-  const label = kindLabel[song.kind] ? (coverLabel(song) ?? kindLabel[song.kind]) : null;
+  const label = kindLabel[song.kind] ? (songLabel(song) ?? kindLabel[song.kind]) : null;
   return (
     <div className={cn("flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-background-glass-thin", song.disliked && "opacity-60")}>
       <button type="button" disabled={song.status !== "done"} onClick={() => (current ? toggle() : play(song))} aria-label={current && playing ? `Pause ${song.title}` : `Play ${song.title}`} className="group relative size-12 shrink-0 overflow-hidden rounded-lg">
@@ -104,7 +105,7 @@ export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song 
             song={song}
             audioOnly={audioOnly}
             onPick={() => {
-              onPick(song);
+              void loadSong(song).then(onPick, (err: Error) => toast.error(err.message));
               onOpenChange(false);
             }}
           />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { defaultShareOptions, type ShareOptions, type Song } from "@runo/shared";
+import { defaultShareOptions, type ShareOptions, type SongSummary } from "@runo/shared";
 import { Copy, Link2, RefreshCw } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ const rows: { key: keyof ShareOptions; title: string; body: string }[] = [
   { key: "showOrigin", title: "Show remix origin", body: "Shows the song this one was made from, linked if that one is shared too" },
 ];
 
-export function ShareDialog({ song, open, onOpenChange }: { song: Song; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ShareDialog({ song, open, onOpenChange }: { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void }) {
   const share = useSongShare(song.id, open);
   const save = useSaveShare(song.id);
   const reset = useResetShare(song.id);

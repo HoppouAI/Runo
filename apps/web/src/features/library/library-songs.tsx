@@ -14,7 +14,7 @@ export function LibrarySongs({ trash = false }: { trash?: boolean }) {
   const workspaces = useWorkspaces();
   const [workspaceId, setWorkspaceId] = useState("all");
   const query = { ...state, workspaceId: workspaceId === "all" ? undefined : workspaceId, pageSize: 50 };
-  const list = useSongs(query);
+  const trashCount = useSongs({ filter: "trash", workspaceId: query.workspaceId, page: 1, pageSize: 1 }, trash);
   const empty = useEmptyTrash();
   const workspaceOptions = [{ value: "all", label: "All workspaces" }, ...(workspaces.data ?? []).map((w) => ({ value: w.id, label: w.name }))];
 
@@ -30,7 +30,7 @@ export function LibrarySongs({ trash = false }: { trash?: boolean }) {
       {trash && (
         <div className="flex h-12 shrink-0 items-center justify-between px-6 pt-2">
           <p className="text-sm text-foreground-tertiary">Songs in the trash stay here until you delete them forever or restore them.</p>
-          <Button variant="danger" size="sm" onClick={emptyAll} disabled={!list.data?.items.length || empty.isPending}>
+          <Button variant="danger" size="sm" onClick={emptyAll} disabled={!trashCount.data?.total || empty.isPending}>
             Empty trash
           </Button>
         </div>

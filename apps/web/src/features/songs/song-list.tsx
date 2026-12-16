@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
-import type { Song, SongQuery } from "@runo/shared";
+import type { SongQuery, SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
@@ -32,7 +32,7 @@ export function SongList({ query, extra = 0, onLoadMore, emptyTitle = "No songs 
 
   const items = useMemo(() => {
     const seen = new Set<string>();
-    const out: Song[] = [];
+    const out: SongSummary[] = [];
     for (const page of data?.pages ?? []) {
       for (const song of page.items) {
         if (seen.has(song.id)) continue;
