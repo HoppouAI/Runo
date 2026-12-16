@@ -201,8 +201,8 @@ export function SetupPage() {
       <div key={step} className="mx-auto flex w-full max-w-4xl flex-1 animate-fade-in flex-col gap-8 px-4 pt-8 pb-12 sm:px-6">
         {step === "welcome" && (
           <>
-            <div className="flex flex-col gap-4">
-              <RunoLogoAnimated className="block h-20 w-auto self-center" />
+            <div className="flex flex-col items-center gap-4 text-center">
+              <RunoLogoAnimated className="block h-20 w-auto" />
               <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-foreground-primary sm:text-5xl">{already ? "Add models or change hardware" : "Make music on your own machine"}</h1>
               <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">
                 {already
@@ -216,8 +216,8 @@ export function SetupPage() {
                 { icon: <HardDrive />, title: "Download models", body: "A few GB, once. Downloads resume if they get interrupted." },
                 { icon: <Sparkles />, title: "Make a song", body: "The engine starts on its own, your first song is a click away." },
               ].map((c, i) => (
-                <div key={c.title} className="flex flex-col gap-2 rounded-2xl border border-border-primary bg-background-glass-thin p-4">
-                  <span className="flex items-center gap-2 text-foreground-tertiary [&>svg]:size-4">
+                <div key={c.title} className="flex flex-col items-center gap-2 rounded-2xl border border-border-primary bg-background-glass-thin p-4 text-center">
+                  <span className="flex items-center justify-center gap-2 text-foreground-tertiary [&>svg]:size-4">
                     {c.icon}
                     <span className="text-[11px] font-medium tabular-nums">Step {i + 1}</span>
                   </span>
@@ -226,7 +226,7 @@ export function SetupPage() {
                 </div>
               ))}
             </div>
-            <p className="text-xs text-foreground-tertiary">
+            <p className="text-center text-xs text-foreground-tertiary">
               Songs render on another computer?{" "}
               <Link to="/settings/ace" onClick={() => sessionStorage.setItem(skipSetupKey, "1")} className="text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
                 Connect to it in Settings
