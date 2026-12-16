@@ -77,7 +77,7 @@ export function EngineBadge({ collapsed }: { collapsed: boolean }) {
   const { mine, others } = useMyQueue();
   const state = isError ? "error" : (data?.state ?? "stopped");
   const staff = useIsStaff();
-  const to = state === "missing" ? "/setup" : "/settings/engine";
+  const to = state === "missing" ? "/setup" : "/settings/ace";
   const alive = state === "ready" || state === "busy";
   const line = lineFor(state, mine, others);
   const tip = line.note ? `${line.title}, ${line.note}` : line.title;

@@ -1,29 +1,30 @@
-import { Boxes, Cpu, Disc3, Globe, HardDrive, KeyRound, ListChecks, Server, SlidersHorizontal, Sparkles, Users, Wand2, type LucideIcon } from "lucide-react";
+import { AudioWaveform, Disc3, Globe, HardDrive, KeyRound, ListChecks, Monitor, Music4, Server, Sparkles, Users, Wand2, Zap, type LucideIcon } from "lucide-react";
 import type { Settings } from "@runo/shared";
 
 export type SettingsScope = "you" | "server";
 
 export type TabProps = { settings: Settings; update: (patch: Partial<Settings>) => void; pending: boolean };
 
-type TabDef = { id: string; label: string; blurb: string; icon: LucideIcon; scope: SettingsScope };
+type TabDef = { id: string; label: string; blurb: string; icon: LucideIcon; scope: SettingsScope; group: string };
 
 export const settingsTabs = [
-  { id: "general", label: "General", icon: Sparkles, scope: "you", blurb: "Defaults for the Create page and for audio you bring in." },
-  { id: "covers", label: "Covers and YuE2", icon: Disc3, scope: "you", blurb: "What covers borrow from the original, and how YuE2 plans your songs." },
-  { id: "models", label: "Models", icon: Boxes, scope: "server", blurb: "Download and pick the sound model, composer and decoder this server renders with." },
-  { id: "generation", label: "Generation", icon: SlidersHorizontal, scope: "server", blurb: "Fixed values for the sampler and the composer on every song anyone makes on this server." },
-  { id: "picker", label: "Model picker", icon: ListChecks, scope: "server", blurb: "Choose which models people can pick on Create and what the picker says about each one." },
-  { id: "engine", label: "Engine", icon: Cpu, scope: "server", blurb: "Start, stop and tune the engines that render songs." },
-  { id: "servers", label: "Servers", icon: Server, scope: "server", blurb: "Other computers that make songs for this one, and how the queue is shared between them." },
-  { id: "helpers", label: "AI helpers", icon: Wand2, scope: "server", blurb: "Who listens to imported songs, and who writes styles and lyrics when someone asks." },
-  { id: "connections", label: "Connections", icon: KeyRound, scope: "server", blurb: "API keys, servers and local models the AI helpers can use." },
-  { id: "storage", label: "Storage", icon: HardDrive, scope: "server", blurb: "What takes up space on this computer, and where models and LoRAs live." },
-  { id: "site", label: "Site and sign in", icon: Globe, scope: "server", blurb: "The site name and icon, the public address and Discord sign in." },
-  { id: "people", label: "People", icon: Users, scope: "server", blurb: "Roles and limits for everyone who uses this server." },
+  { id: "general", group: "Personal", label: "General", icon: Sparkles, scope: "you", blurb: "Defaults for the Create page and for audio you bring in." },
+  { id: "covers", group: "Personal", label: "Covers and YuE2", icon: Disc3, scope: "you", blurb: "What covers borrow from the original, and how YuE2 plans your songs." },
+  { id: "ace", group: "Engines", label: "ACE-Step", icon: AudioWaveform, scope: "server", blurb: "The main engine: its models, the values every song uses, and how it uses the graphics card." },
+  { id: "yue2", group: "Engines", label: "YuE2", icon: Music4, scope: "server", blurb: "The engine that writes a lead sheet before it sings: its parts, defaults and memory." },
+  { id: "flash", group: "Engines", label: "ACE Music Flash", icon: Zap, scope: "server", blurb: "Flash's language model, how it writes songs, and how covers hear the original." },
+  { id: "picker", group: "Engines", label: "Model picker", icon: ListChecks, scope: "server", blurb: "The default model, and which models people can pick on Create." },
+  { id: "system", group: "Server", label: "Hardware", icon: Monitor, scope: "server", blurb: "The graphics backend every engine uses, extra features and the engine log." },
+  { id: "servers", group: "Server", label: "Servers", icon: Server, scope: "server", blurb: "Other computers that make songs for this one, and how the queue is shared between them." },
+  { id: "storage", group: "Server", label: "Storage", icon: HardDrive, scope: "server", blurb: "What takes up space on this computer, and where models and LoRAs live." },
+  { id: "helpers", group: "AI", label: "AI helpers", icon: Wand2, scope: "server", blurb: "Who listens to imported songs, and who writes styles and lyrics when someone asks." },
+  { id: "connections", group: "AI", label: "Connections", icon: KeyRound, scope: "server", blurb: "API keys, servers and local models the AI helpers can use." },
+  { id: "site", group: "Access", label: "Site and sign in", icon: Globe, scope: "server", blurb: "The site name and icon, the public address and Discord sign in." },
+  { id: "people", group: "Access", label: "People", icon: Users, scope: "server", blurb: "Roles and limits for everyone who uses this server." },
 ] as const satisfies readonly TabDef[];
 
 export type SettingsTabId = (typeof settingsTabs)[number]["id"];
 
-export const tabAliases: Record<string, SettingsTabId> = { advanced: "generation", integrations: "helpers", accounts: "people", offload: "servers" };
+export const tabAliases: Record<string, SettingsTabId> = { advanced: "ace", models: "ace", generation: "ace", engine: "ace", integrations: "helpers", accounts: "people", offload: "servers" };
 
 export const tabPath = (id: SettingsTabId) => (id === "general" ? "/settings" : `/settings/${id}`);

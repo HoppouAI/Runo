@@ -5,35 +5,36 @@ import type { Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { PageTitle, Panel } from "@/components/ui/panel";
-import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { usePageTitle } from "@/lib/use-page-title";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useAuth } from "@/features/auth/use-auth";
+import { AceTab } from "./ace-tab";
 import { ConnectionsTab } from "./connections-tab";
 import { CoversTab } from "./covers-tab";
-import { EngineTab } from "./engine-tab";
+import { FlashTab } from "./flash-tab";
 import { GeneralTab } from "./general-tab";
-import { GenerationTab } from "./generation-tab";
 import { HelpersTab } from "./helpers-tab";
-import { ModelsTab } from "./models-tab";
 import { PeopleTab } from "./people-tab";
 import { PickerSection } from "./picker-section";
 import { ServersTab } from "./servers-section";
 import { restartNotice, type RestartNotice } from "./restart-notice";
 import { SettingsNav } from "./settings-nav";
-import { settingsTabs, tabAliases, tabPath, type SettingsScope, type SettingsTabId, type TabProps } from "./settings-tabs";
+import { settingsTabs, tabAliases, tabPath, type SettingsTabId, type TabProps } from "./settings-tabs";
 import { SiteTab } from "./site-tab";
 import { StorageTab } from "./storage-tab";
+import { SystemTab } from "./system-tab";
+import { Yue2Tab } from "./yue2-tab";
 
 const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   general: GeneralTab,
-  generation: GenerationTab,
   covers: CoversTab,
-  models: ModelsTab,
+  ace: AceTab,
+  yue2: Yue2Tab,
+  flash: FlashTab,
   picker: PickerSection,
-  engine: EngineTab,
+  system: SystemTab,
   servers: ServersTab,
   helpers: HelpersTab,
   connections: ConnectionsTab,
@@ -41,11 +42,6 @@ const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   site: SiteTab,
   people: PeopleTab,
 };
-
-const scopes: { value: SettingsScope; label: string }[] = [
-  { value: "you", label: "Your settings" },
-  { value: "server", label: "Server" },
-];
 
 export function SettingsPage() {
   const params = useParams<{ tab?: string }>();
@@ -102,12 +98,6 @@ export function SettingsPage() {
     setAsking(false);
   };
 
-  const pickScope = (scope: SettingsScope) => {
-    if (scope === active.scope) return;
-    const first = settingsTabs.find((t) => t.scope === scope);
-    if (first) void navigate(tabPath(first.id));
-  };
-
   return (
     <Panel className="h-full overflow-y-auto">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -122,11 +112,10 @@ export function SettingsPage() {
               </span>
             </p>
           </div>
-          {staff && <SegmentedTabs ariaLabel="Settings for" value={active.scope} onChange={pickScope} tabs={scopes} className="w-full sm:w-72" />}
         </header>
 
         <div className="flex flex-col gap-6 md:grid md:grid-cols-[12.5rem_minmax(0,1fr)] md:gap-10">
-          <SettingsNav scope={active.scope} active={active.id} staff={staff} />
+          <SettingsNav active={active.id} staff={staff} />
           <div key={active.id} className="flex min-w-0 animate-fade-in flex-col gap-8 pb-10">
             <div className="flex flex-col gap-1.5">
               <h2 className="font-display text-2xl leading-tight font-bold text-foreground-primary">{active.label}</h2>

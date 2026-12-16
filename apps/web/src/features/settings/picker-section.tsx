@@ -5,8 +5,9 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useCustomModels } from "@/features/create/use-custom-models";
+import { Select } from "@/components/ui/select";
 import { TextSetting } from "./setting-input";
-import { SettingsSection } from "./settings-section";
+import { SettingsRow, SettingsSection } from "./settings-section";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
@@ -98,7 +99,23 @@ export function PickerSection({ settings, update }: Props) {
   const showAll = () => update({ pickerModels: tidy(Object.fromEntries(Object.entries(picks).map(([k, v]) => [k, { ...v, off: false }]))) });
   const row = (e: Entry) => <Row key={e.key} entry={e} model={picks[e.key]} lastOn={shown.length <= 1} onChange={(next) => change(e.key, next)} />;
 
+  const current = all.find((e) => e.selected);
+  const pickDefault = (key: string) => {
+    const custom = customs.find((m) => pickerCustomKey(m.file) === key);
+    if (custom) return update({ modelTier: custom.tier, customModel: custom.file });
+    const tier = installed.find((t) => pickerTierKey(t) === key);
+    if (tier) update({ modelTier: tier, customModel: "" });
+  };
+
   return (
+    <>
+    {all.length > 0 && (
+      <SettingsSection title="Default model" body="What Create starts on for new songs. Picking a model on Create changes this too.">
+        <SettingsRow title="Model" body={current ? (current.meta[0] ?? "") : "The current default is not installed, so Create falls back to the first model it finds."}>
+          <Select ariaLabel="Default model" value={current?.key ?? ""} onChange={pickDefault} options={all.map((e) => ({ value: e.key, label: pickerName(picks, e.key, e.name), description: e.meta.join(", ") }))} />
+        </SettingsRow>
+      </SettingsSection>
+    )}
     <SettingsSection
       plain
       title="Installed models"
@@ -152,5 +169,6 @@ export function PickerSection({ settings, update }: Props) {
         </div>
       )}
     </SettingsSection>
+    </>
   );
 }

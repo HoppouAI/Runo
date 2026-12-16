@@ -1,0 +1,148 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Check, Loader2, Minus, Square } from "lucide-react";
+import { flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceHides, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts, flashSamplerInfo, flashSamplers, Settings, type FlashLoopDepth, type FlashReferenceHide, type FlashReferenceSeconds, type FlashStatus } from "@runo/shared";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/toaster";
+import { cn } from "@/lib/cn";
+import { api } from "@/lib/api";
+import { engineKeys, useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
+import { ResetButton } from "./reset-button";
+import { Chip, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import type { TabProps } from "./settings-tabs";
+import { stateDot, StatusCard } from "./status-card";
+
+const humanState: Record<string, string> = {
+  ready: "Running and ready",
+  busy: "Generating",
+  starting: "Starting",
+  stopped: "Stopped, starts on the first Flash song",
+  missing: "Not installed",
+  error: "Something went wrong",
+};
+
+function Part({ on, children }: { on: boolean; children: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-xs", on ? "text-foreground-secondary" : "text-foreground-tertiary line-through decoration-foreground-inactive")}>
+      {on ? <Check size={13} strokeWidth={2.25} className="text-accent-success" /> : <Minus size={13} strokeWidth={2.25} />}
+      {children}
+    </span>
+  );
+}
+
+function FlashStatusCard() {
+  const flash = useFlashStatus();
+  const yue2 = useYue2Status();
+  const client = useQueryClient();
+  const stop = useMutation({ mutationFn: () => api.post<FlashStatus>("/engine/flash/stop"), onSuccess: (s) => client.setQueryData(engineKeys.flash, s) });
+  const s = flash.data;
+  const state = s?.state ?? "stopped";
+  const have = s?.installed;
+  const running = state === "ready" || state === "busy" || state === "starting";
+
+  const chips = s && running && (
+    <>
+      <Chip mono>{s.device || "gpu"}</Chip>
+      <Chip mono>port {s.port}</Chip>
+      {s.precision && <Chip mono>{s.precision}</Chip>}
+      <Chip mono>{s.loops} loops</Chip>
+      {s.model !== "stock" && <Chip mono>{flashLmModelInfo[s.model].label}</Chip>}
+      {s.drafter && <Chip mono>drafter</Chip>}
+    </>
+  );
+
+  return (
+    <StatusCard
+      dot={stateDot[state] ?? "bg-foreground-inactive"}
+      title={`Flash: ${humanState[state] ?? state}`}
+      message={s?.message}
+      chips={chips || undefined}
+      actions={
+        running && (
+          <Button size="sm" disabled={stop.isPending} onClick={() => stop.mutate()} className="gap-1.5">
+            {stop.isPending ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />}
+            Stop
+          </Button>
+        )
+      }
+    >
+      {have && (
+        <div className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border-primary pt-3">
+          <Part on={have.engine}>flash-server</Part>
+          <Part on={have.lm.length > 0}>{have.lm.length ? `language model, ${have.lm.join(" and ")} bit` : "language model"}</Part>
+          <Part on={have.dit}>renderer</Part>
+          <Part on={have.decoder}>decoder</Part>
+          <Part on={have.drafter}>drafter</Part>
+          <Part on={have.audiotok}>language model tokenizer</Part>
+          <Part on={!!yue2.data?.installed.tokenizerFlash}>Flash audio tokenizer</Part>
+          <Part on={have.translator}>latent translator</Part>
+        </div>
+      )}
+    </StatusCard>
+  );
+}
+
+export function FlashTab({ settings, update, pending }: TabProps) {
+  const status = useFlashStatus().data;
+  const f = settings.flash;
+  const set = (patch: Partial<Settings["flash"]>) => update({ flash: { ...f, ...patch } });
+  const installed = status?.installed;
+  const trigger = flashLmModelInfo[f.model].trigger;
+
+  const reset = () => {
+    const d = Settings.parse({}).flash;
+    update({ flash: { ...d, model: f.model, bits: f.bits } });
+    toast.success("Reset Flash settings");
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <FlashStatusCard />
+
+      <SettingsSection title="Language model" body="The model that writes the plan, score and music. The renderer that turns it into sound stays the same whatever you pick here.">
+        <SettingsRow title="Fine-tune" tag="Restarts Flash" body="Stock is the release. A fine-tune only changes what gets written. Flash songs made with one say so in their details.">
+          <Select ariaLabel="Flash fine-tune" value={f.model} onChange={(model) => set({ model })} options={flashLmModels.map((m) => ({ value: m, label: flashLmModelInfo[m].label, description: (installed?.models[m] ?? []).length ? flashLmModelInfo[m].hint : "Not installed" }))} />
+        </SettingsRow>
+        {trigger && <ToggleRow title="Trigger word" body={`This fine-tune was trained with "${trigger.trim()}" at the start of every style prompt. On adds it for every Flash song without showing it in the prompt. Off sends prompts as written, which still works and sounds different.`} label="Add the fine-tune's trigger word" checked={f.trigger} onChange={(v) => set({ trigger: v })} />}
+        <SettingsRow title="Precision" tag="Restarts Flash" body="16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little.">
+          <Select ariaLabel="Flash language model" value={f.bits} onChange={(bits) => set({ bits })} options={flashLmPrecisions.map((p) => ({ value: p, label: `${p} bit`, description: (installed?.models[f.model] ?? installed?.lm ?? []).includes(p) ? undefined : "Not installed" }))} />
+        </SettingsRow>
+        <SettingsRow title="Loops" tag="Restarts Flash" body="How many times the model runs its middle layers for every token. 2 is the default it ships with. 3 scored best on SongBench and is about a quarter slower to compose, 1 is fastest and scored best on production quality.">
+          <Select ariaLabel="Flash loops" value={String(f.loops)} onChange={(v) => set({ loops: Number(v) as FlashLoopDepth })} options={flashLoopDepths.map((d) => ({ value: String(d), label: d === 2 ? "2, default" : String(d) }))} />
+        </SettingsRow>
+        <ToggleRow title="Drafter" tag="Restarts Flash" body="A small helper model that guesses the next few plan and score tokens, so those stages write about twice as fast. The music itself is the same with it off. Songs with Style Influence off the middle skip it." label="Use the Flash drafter" checked={f.drafter} disabled={!installed?.drafter} onChange={(drafter) => set({ drafter })} />
+      </SettingsSection>
+
+      <SettingsSection title="Writing and rendering" body="Defaults for every Flash song, More Options on the Create page can change both per song.">
+        <ToggleRow title="Write a score first" body="Flash writes a lead sheet before the music by default, the recipe it scored best with. Off goes straight to the music." label="Flash writes a score first" checked={f.score} onChange={(score) => set({ score })} />
+        <SettingsRow title="Sampler" body="How the renderer steps from noise to sound.">
+          <Select ariaLabel="Flash sampler" value={f.sampler} onChange={(sampler) => set({ sampler })} options={flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label, description: flashSamplerInfo[v].hint }))} />
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection title="Hearing other songs" body="How covers, Extend and Audio Influence hear a source song.">
+        <ToggleRow title="Language model tokenizer" body="Covers, Audio Influence and Extend hear the source song through a copy of Flash's language model trained to read audio, with the song's style and lyrics in front of it. Off uses the separate Flash audio tokenizer. Needs its two model files in the Flash models folder." label="Flash hears songs through its language model" checked={f.audiotok} disabled={!installed?.audiotok} onChange={(audiotok) => set({ audiotok })} />
+        <ToggleRow title="Voice and sound from a song" body="Adds a Voice and sound from a song button to the Create page on Flash. Flash listens to about half a minute of the picked song and writes the new song on from it, so the singer and the sound carry over, then that part is cut off. Off hides the button for everyone. Needs the latent translator." label="Flash can borrow a voice and sound from a song" checked={f.voicePick} disabled={!installed?.translator} onChange={(voicePick) => set({ voicePick })} />
+        <ToggleRow title="Audio Influence on covers" body="Flash covers hear the source recording next to its score, and the Audio Influence slider under More Options, Advanced sets how hard they lean on it. Off hides the slider for everyone and covers only follow the score, which also starts them a few seconds sooner." label="Flash covers hear the source" checked={f.audioInfluence} onChange={(audioInfluence) => set({ audioInfluence })} />
+        {f.audioInfluence && (
+          <SettingsRow title="Reference length" body="How much of the source Audio Influence plays to Flash. Short clips give the sound without a whole performance to copy, the full song follows the original closest and takes the longest to prepare and compose.">
+            <Select ariaLabel="Flash reference length" value={String(f.referenceSeconds)} onChange={(v) => set({ referenceSeconds: Number(v) as FlashReferenceSeconds })} options={flashReferenceLengths.map((d) => ({ value: String(d), label: d === 0 ? "Full song" : d === 40 ? "40 seconds, default" : `${d} seconds` }))} />
+          </SettingsRow>
+        )}
+        {f.audioInfluence && f.referenceSeconds === 0 && (
+          <SettingsRow title="Hide the matching moment" body="With the full song as the reference, Flash can hear the exact moment it is writing. This keeps that stretch of the source out of earshot while the music is written, so the cover picks up the sound of the song without tracing it bar for bar. The number is how far each side of the moment is hidden.">
+            <Select ariaLabel="Flash reference hide" value={String(f.referenceHide)} onChange={(v) => set({ referenceHide: Number(v) as FlashReferenceHide })} options={flashReferenceHides.map((d) => ({ value: String(d), label: d === 0 ? "Off, default" : `${d} seconds` }))} />
+          </SettingsRow>
+        )}
+        {f.audioInfluence && f.referenceSeconds !== 0 && (
+          <SettingsRow title="Reference part" body="Which part of the source the clip is cut from. The first chorus and first verse come from the song's transcribed sections, and fall back to a quarter of the way in when it has none.">
+            <Select ariaLabel="Flash reference part" value={f.referencePart} onChange={(referencePart) => set({ referencePart })} options={flashReferenceParts.map((v) => ({ value: v, label: flashReferencePartInfo[v].label, description: flashReferencePartInfo[v].hint }))} />
+          </SettingsRow>
+        )}
+        {f.audioInfluence && <ToggleRow title="Keep the vocals in the reference" body="Off takes the vocals out of the clip first, so Flash only picks up the instruments, groove and mix. On plays it the clip as it is, singer included, which carries more of the original performance into the cover and skips the vocal removal step." label="Flash reference keeps its vocals" checked={f.referenceVocals} onChange={(referenceVocals) => set({ referenceVocals })} />}
+      </SettingsSection>
+
+      <ResetButton title="Reset Flash settings?" description="This puts every Flash setting on this page back to its default except the fine-tune and precision you picked." onReset={reset} disabled={pending} />
+    </div>
+  );
+}
