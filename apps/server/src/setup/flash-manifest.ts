@@ -2,6 +2,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { flashFiles, flashLmFile, flashLmModels, flashLmPrecisions, type FlashLmModel, type FlashLmPrecision } from "@runo/shared";
 import { paths } from "../config";
+import { unifiedEngines } from "./runo-manifest";
 
 const onWindows = process.platform === "win32";
 
@@ -10,6 +11,7 @@ export function flashBinary() {
 }
 
 export function flashEngineInstalled() {
+  if (unifiedEngines()) return true;
   if (!existsSync(flashBinary())) return false;
   if (onWindows) return true;
   return readdirSync(paths.flashEngine).length > 0;

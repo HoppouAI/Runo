@@ -111,7 +111,7 @@ export function startServerMode(ctx: AppContext) {
     const problem = target === "flash" ? (work ? await readyFlash(c.req.header(serverFlashHeader), swap) : "") : await readyAce(swap);
     if (problem) return c.json({ error: problem }, 503);
     if (work || path === "/job") used[target] = Date.now();
-    const base = target === "flash" ? `http://127.0.0.1:${config.flashPort}` : ctx.engine.baseUrl();
+    const base = target === "flash" ? ctx.flash.baseUrl() : ctx.engine.baseUrl();
     const search = new URL(c.req.url).search;
     const type = c.req.header("content-type");
     let res: Response;

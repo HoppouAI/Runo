@@ -2,6 +2,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ditFile, yue2BackboneFiles, yue2Bytes, yue2Files, yue2Qualities, type ModelQuality, type Yue2Backbone } from "@runo/shared";
 import { paths } from "../config";
+import { unifiedEngines } from "./runo-manifest";
 
 const onWindows = process.platform === "win32";
 
@@ -10,6 +11,7 @@ export function yue2Binary() {
 }
 
 export function yue2EngineInstalled() {
+  if (unifiedEngines()) return true;
   if (!existsSync(yue2Binary())) return false;
   if (onWindows) return existsSync(resolve(paths.yue2Engine, "ggml.dll"));
   return readdirSync(paths.yue2Engine).some((file) => file.startsWith("libggml"));

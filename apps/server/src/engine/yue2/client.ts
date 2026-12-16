@@ -25,9 +25,13 @@ function tracksFrom(parts: MultipartPart[], suffix: string): Yue2Tracks {
 
 export class Yue2Client {
   constructor(
-    private baseUrl: string,
+    private base: string | (() => string),
     readonly transcriberModel: () => string = () => "",
   ) {}
+
+  private get baseUrl() {
+    return typeof this.base === "string" ? this.base : this.base();
+  }
 
   async health(signal?: AbortSignal) {
     const res = await fetch(`${this.baseUrl}/health`, { signal });

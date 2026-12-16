@@ -24,7 +24,11 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
     private settings: SettingsRepo,
   ) {
     super(events, ring, "yue2.log", "YuE2", "[YuE2] ");
-    this.client = new Yue2Client(`http://127.0.0.1:${config.yue2Port}`, () => yue2TranscriberFile(this.settings.get().yue2.transcriber, yue2Installed()));
+    this.hostName = "yue2";
+    this.client = new Yue2Client(
+      () => (this.host?.active() ? this.host.url("yue2") : `http://127.0.0.1:${config.yue2Port}`),
+      () => yue2TranscriberFile(this.settings.get().yue2.transcriber, yue2Installed()),
+    );
     this.refreshInstallState();
   }
 
@@ -63,6 +67,10 @@ export class Yue2Supervisor extends EngineProcess<Yue2Status> {
     const yue2 = this.settings.get().yue2;
     if (yue2.kvQ8) args.push("--kv-type", "q8_0");
     if (this.settings.get().modelMemory === "all") args.push("--keep-loaded");
+    if (this.host?.active()) {
+      if (this.settings.get().backend === "cpu") args.push("--device", "CPU");
+      else if (config.yue2Gpu) args.push("--gpu", config.yue2Gpu);
+    }
     return args;
   }
 

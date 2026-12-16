@@ -15,6 +15,7 @@ import { EngineSupervisor } from "./engine/supervisor";
 import { LogRing } from "./engine/process";
 import { Yue2Supervisor } from "./engine/yue2/supervisor";
 import { FlashSupervisor } from "./engine/flash/supervisor";
+import { RunoHost } from "./engine/runo-host";
 import { ScoreTasks } from "./engine/yue2/tasks";
 import { RevisionsRepo } from "./db/repos/revisions";
 import { Pipeline } from "./engine/pipeline";
@@ -46,6 +47,7 @@ export type AppContext = {
   engine: EngineSupervisor;
   yue2: Yue2Supervisor;
   flash: FlashSupervisor;
+  runo: RunoHost;
   progress: ProgressTracker;
   pipeline: Pipeline;
   ingest: Ingest;
@@ -79,6 +81,11 @@ export function createContext(): AppContext {
   const engine = new EngineSupervisor(events, ring, settings, progress);
   const yue2 = new Yue2Supervisor(events, ring, settings);
   const flash = new FlashSupervisor(events, ring, settings);
+  const runo = new RunoHost(events, ring);
+  for (const sup of [engine, yue2, flash]) {
+    sup.host = runo;
+    runo.attach(sup);
+  }
   engine.servers = new Servers(settings, engine, () => pipeline.serversChanged());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local);
@@ -103,5 +110,5 @@ export function createContext(): AppContext {
   startEndedSweep(songs, events, auth);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, engine, yue2, flash, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks };
+  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks };
 }

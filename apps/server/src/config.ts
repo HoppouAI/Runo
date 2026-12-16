@@ -42,6 +42,7 @@ export const config = {
   flashPort: Number(env.FLASH_PORT ?? 8095),
   flashGpu: env.RUNO_FLASH_GPU ?? "",
   flashDecoderGpu: env.RUNO_FLASH_DECODER_GPU ?? "",
+  runoPort: Number(env.RUNO_CPP_PORT ?? 8084),
   offload: env.RUNO_SERVER === "1" || env.RUNO_OFFLOAD === "1" || process.argv.includes("--server") || process.argv.includes("--offload"),
   offloadPort: Number(env.RUNO_SERVER_PORT ?? env.RUNO_OFFLOAD_PORT ?? 8788),
   dataDir: resolve(env.RUNO_DATA ?? resolve(root, "data")),
@@ -71,6 +72,7 @@ export const paths = {
     return resolve(env.RUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
   },
   flashEngine: resolve(env.RUNO_FLASH_ENGINE ?? resolve(config.binDir, "flash")),
+  runoEngine: resolve(env.RUNO_CPP_ENGINE ?? resolve(config.binDir, "runo")),
   get flashModels() {
     return resolve(env.RUNO_FLASH_MODELS ?? resolve(config.modelsDir, "flash"));
   },

@@ -25,6 +25,7 @@ import {
   type SetupPlan,
 } from "@runo/shared";
 import { config, paths } from "../config";
+import { unifiedEngines } from "./runo-manifest";
 import { fileBytes } from "./availability";
 import { yue2InstalledQualities, yue2Ready } from "./yue2-manifest";
 import { flashReady } from "./flash-manifest";
@@ -172,6 +173,7 @@ export function coreModelsInstalled() {
 }
 
 export function engineInstalled() {
+  if (unifiedEngines()) return true;
   if (onWindows) return existsSync(resolve(paths.engine, "ace-server.exe")) && existsSync(resolve(paths.engine, "ggml.dll"));
   if (!existsSync(engineBinary())) return false;
   return readdirSync(paths.engine).some((file) => file.startsWith("libggml"));

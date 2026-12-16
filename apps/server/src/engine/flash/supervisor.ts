@@ -23,12 +23,17 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
     private settings: SettingsRepo,
   ) {
     super(events, ring, "flash.log", "ACE Music Flash", "[Flash] ");
-    this.client = new FlashClient(`http://127.0.0.1:${config.flashPort}`);
+    this.hostName = "flash";
+    this.client = new FlashClient(() => this.baseUrl());
     this.refreshInstallState();
   }
 
   status(): FlashStatus {
     return { state: this.state, message: this.message, port: config.flashPort, device: this.device, precision: this.precision, model: this.model, loops: this.loops, drafter: this.drafter, installed: flashInstalled() };
+  }
+
+  baseUrl() {
+    return this.host?.active() ? this.host.url("flash") : `http://127.0.0.1:${config.flashPort}`;
   }
 
   lmModel() {
@@ -56,7 +61,10 @@ export class FlashSupervisor extends EngineProcess<FlashStatus> {
     args.push("--bits", bits, "--loop-depth", String(flash.loops));
     if (this.model !== "stock") args.push("--lm", `${flashLmFile(this.model, have.includes(bits) ? bits : (have[0] ?? bits))}.gguf`);
     if (!flash.drafter || process.env.RUNO_FLASH_DRAFTER === "0") args.push("--no-drafter");
-    if (config.flashDecoderGpu) args.push("--device", "CUDA0", "--decoder-device", "CUDA1");
+    const hosted = this.host?.active();
+    if (config.flashDecoderGpu) args.push("--device", hosted ? `CUDA${config.flashGpu || 0}` : "CUDA0", "--decoder-device", hosted ? `CUDA${config.flashDecoderGpu}` : "CUDA1");
+    else if (hosted && config.flashGpu) args.push("--gpu", config.flashGpu);
+    else if (hosted && this.settings.get().backend === "cpu") args.push("--device", "CPU");
     args.push(...(process.env.RUNO_FLASH_ARGS ?? "").split(/\s+/).filter(Boolean));
     return args;
   }

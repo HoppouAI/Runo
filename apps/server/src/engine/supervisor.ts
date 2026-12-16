@@ -8,6 +8,7 @@ import { coreModelsInstalled, engineBinary, engineInstalled, installedLmSizes, i
 import { findCustomLm } from "../setup/custom-models";
 import { yue2Ready } from "../setup/yue2-manifest";
 import { flashReady } from "../setup/flash-manifest";
+import { runoBinary } from "../setup/runo-manifest";
 import { AceClient } from "./client";
 import { missingSepModels } from "./separate";
 import { EngineProcess, type LogRing } from "./process";
@@ -50,6 +51,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     private progress: ProgressTracker,
   ) {
     super(events, ring, "engine.log", "the engine");
+    this.hostName = "ace";
     this.client = new AceClient(() => this.baseUrl(), () => this.vaeModel());
     this.refreshInstallState();
     setInterval(() => void (this.isRemote() ? this.checkRemote() : this.syncModels()), 30000).unref();
@@ -62,7 +64,8 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
   servers!: Servers;
 
   baseUrl() {
-    return this.isRemote() ? cleanEngineUrl(this.settings.server().engineUrl) : `http://127.0.0.1:${config.enginePort}`;
+    if (this.isRemote()) return cleanEngineUrl(this.settings.server().engineUrl);
+    return this.host?.active() ? this.host.url("ace") : `http://127.0.0.1:${config.enginePort}`;
   }
 
   vaeModel() {
@@ -217,7 +220,7 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
 
   features(): EngineFeatures {
     if (this.isRemote()) return remoteFeatures(this.remoteDefaults);
-    const bin = engineBinary();
+    const bin = this.host?.active() ? runoBinary() : engineBinary();
     try {
       const st = statSync(bin);
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
@@ -247,6 +250,8 @@ export class EngineSupervisor extends EngineProcess<EngineStatus> {
     if (s.idleUnload && s.modelMemory !== "unload" && this.features().idleUnload) args.push("--idle-unload", String(s.idleUnload * 60));
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));
+    const forced = backendEnv[s.backend];
+    if (this.host?.active() && forced) args.push("--device", forced);
     return args;
   }
 
