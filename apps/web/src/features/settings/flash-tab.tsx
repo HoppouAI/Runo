@@ -1,25 +1,12 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, Minus, Square } from "lucide-react";
-import { flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceHides, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts, flashSamplerInfo, flashSamplers, Settings, type FlashLoopDepth, type FlashReferenceHide, type FlashReferenceSeconds, type FlashStatus } from "@runo/shared";
-import { Button } from "@/components/ui/button";
+import { Check, Minus } from "lucide-react";
+import { flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceHides, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts, flashSamplerInfo, flashSamplers, Settings, type FlashLoopDepth, type FlashReferenceHide, type FlashReferenceSeconds } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { api } from "@/lib/api";
-import { engineKeys, useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
+import { useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
 import { ResetButton } from "./reset-button";
-import { Chip, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
-import { stateDot, StatusCard } from "./status-card";
-
-const humanState: Record<string, string> = {
-  ready: "Running and ready",
-  busy: "Generating",
-  starting: "Starting",
-  stopped: "Stopped, starts on the first Flash song",
-  missing: "Not installed",
-  error: "Something went wrong",
-};
 
 function Part({ on, name, note }: { on: boolean; name: string; note: string }) {
   return (
@@ -35,55 +22,24 @@ function Part({ on, name, note }: { on: boolean; name: string; note: string }) {
   );
 }
 
-function FlashStatusCard() {
+function FlashParts() {
   const flash = useFlashStatus();
   const yue2 = useYue2Status();
-  const client = useQueryClient();
-  const stop = useMutation({ mutationFn: () => api.post<FlashStatus>("/engine/flash/stop"), onSuccess: (s) => client.setQueryData(engineKeys.flash, s) });
-  const s = flash.data;
-  const state = s?.state ?? "stopped";
-  const have = s?.installed;
-  const running = state === "ready" || state === "busy" || state === "starting";
-
-  const chips = s && running && (
-    <>
-      <Chip mono>{s.device || "gpu"}</Chip>
-      <Chip mono>port {s.port}</Chip>
-      {s.precision && <Chip mono>{s.precision}</Chip>}
-      <Chip mono>{s.loops} loops</Chip>
-      {s.model !== "stock" && <Chip mono>{flashLmModelInfo[s.model].label}</Chip>}
-      {s.drafter && <Chip mono>drafter</Chip>}
-    </>
-  );
-
+  const have = flash.data?.installed;
+  if (!have) return null;
   return (
-    <StatusCard
-      dot={stateDot[state] ?? "bg-foreground-inactive"}
-      title={humanState[state] ?? state}
-      message={s?.message}
-      chips={chips || undefined}
-      actions={
-        running && (
-          <Button size="sm" disabled={stop.isPending} onClick={() => stop.mutate()} className="gap-1.5">
-            {stop.isPending ? <Loader2 size={14} className="animate-spin" /> : <Square size={14} />}
-            Stop
-          </Button>
-        )
-      }
-    >
-      {have && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <Part on={have.engine} name="Engine" note="flash-server" />
-          <Part on={have.lm.length > 0} name="Language model" note={`${have.lm.join(" and ")} bit`} />
-          <Part on={have.dit} name="Renderer" note="Turns the plan into sound" />
-          <Part on={have.decoder} name="Decoder" note="Latents to audio" />
-          <Part on={have.drafter} name="Drafter" note="Faster plans and scores" />
-          <Part on={have.audiotok} name="Language model tokenizer" note="Hears songs for covers" />
-          <Part on={!!yue2.data?.installed.tokenizerFlash} name="Flash audio tokenizer" note="Audio Influence fallback" />
-          <Part on={have.translator} name="Latent translator" note="Voice and sound from a song" />
-        </div>
-      )}
-    </StatusCard>
+    <SettingsSection plain title="Installed parts" body="What Flash found in its models folder. Setup downloads all of them.">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <Part on={have.lm.length > 0} name="Language model" note={`${have.lm.join(" and ")} bit`} />
+        <Part on={have.dit} name="Renderer" note="Turns the plan into sound" />
+        <Part on={have.decoder} name="Decoder" note="Latents to audio" />
+        <Part on={have.drafter} name="Drafter" note="Faster plans and scores" />
+        <Part on={have.audiotok} name="Language model tokenizer" note="Hears songs for covers" />
+        <Part on={!!yue2.data?.installed.tokenizerFlash} name="Flash audio tokenizer" note="Audio Influence fallback" />
+        <Part on={have.encoder || have.translator} name="Audio encoder" note="Voice and sound from a song" />
+        <Part on={!!yue2.data?.installed.transcriberRefined || !!yue2.data?.installed.transcriber} name="Melody transcriber" note="Scores for covers" />
+      </div>
+    </SettingsSection>
   );
 }
 
@@ -102,7 +58,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <FlashStatusCard />
+      <FlashParts />
 
       <SettingsSection title="Language model" body="The model that writes the plan, score and music. The renderer that turns it into sound stays the same whatever you pick here.">
         <SettingsRow title="Fine-tune" tag="Restarts Flash" body="Stock is the release. A fine-tune only changes what gets written. Flash songs made with one say so in their details.">

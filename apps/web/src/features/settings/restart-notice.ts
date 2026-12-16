@@ -6,21 +6,12 @@ const cutOff = "Anything rendering right now gets cut off and has to be made aga
 
 export function restartNotice(patch: Partial<Settings>, current: Settings): RestartNotice | null {
   const changed = <K extends keyof Settings>(key: K) => patch[key] !== undefined && patch[key] !== current[key];
-  const mode = patch.engineMode ?? current.engineMode;
 
-  if (changed("engineMode")) {
-    return mode === "remote"
-      ? { title: "Render on another server?", body: `Runo stops the engine on this computer and sends songs to the server address instead. ${cutOff}`, action: "Switch servers" }
-      : { title: "Render on this computer?", body: `Runo disconnects from the other server and starts its own engine here. ${cutOff}`, action: "Switch to this computer" };
-  }
-  if (mode === "remote" && changed("engineUrl")) {
-    return { title: "Connect to the new address?", body: `Runo drops the current server and reconnects to this one. ${cutOff}`, action: "Reconnect" };
-  }
   if (changed("backend")) {
-    return { title: "Restart the engines?", body: `Switching the hardware restarts the music engine and YuE2 if they are running. ${cutOff}`, action: "Change and restart" };
+    return { title: "Restart the engine?", body: `Switching the hardware restarts the Runo engine and every model running in it. ${cutOff}`, action: "Change and restart" };
   }
-  if (mode === "local" && (changed("modelMemory") || changed("decodeTile") || changed("idleUnload"))) {
-    return { title: "Restart the engine?", body: `The engine and YuE2 restart to pick this up if they are running. ${cutOff}`, action: "Change and restart" };
+  if (changed("modelMemory") || changed("decodeTile") || changed("idleUnload")) {
+    return { title: "Restart ACE-Step and YuE2?", body: `ACE-Step and YuE2 restart to pick this up if they are running. ${cutOff}`, action: "Change and restart" };
   }
   if (patch.yue2 && patch.yue2.kvQ8 !== current.yue2.kvQ8) {
     return { title: "Restart YuE2?", body: `YuE2 restarts to pick this up if it is running. ${cutOff}`, action: "Change and restart" };

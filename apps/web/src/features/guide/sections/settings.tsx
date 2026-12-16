@@ -32,11 +32,9 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="ACE-Step" body="Staff only. The main engine, top to bottom: status, where it renders, models, the values every song uses, then memory.">
+      <GuideSection title="ACE-Step" body="Staff only. Top to bottom: models, the values every song uses, then memory.">
         <Terms
           rows={[
-            { term: "Status card", body: "Running and ready, Generating, Starting, Stopped, Not installed or Something went wrong, with Start, Stop and Restart buttons. The chips underneath show the hardware backend, port and how many models are loaded." },
-            { term: "Where songs render", body: "This computer is the default, Runo starts its own engine from the bin folder. Another server sends the rendering to an ace-server you started somewhere else, like a second PC or a rented GPU, and leaves the local engine off. Paste its address, for example http://192.168.1.20:8085, and the status card shows Connected once it answers. The Create picker then only lists the sound models that server has, and a LoRA has to sit in the adapters folder on that server too. Progress still shows live, the engine log only shows the connection. Runo has to be able to reach the address itself, so a link that needs a browser sign in will not work." },
             { term: "Sound models", body: "Installed cards are ready, others have a download button. Clicking a card makes it the default on Create. The Quality chips pick the file size (Q4_K_M up to BF16, Q8_0 by default) and the cards update their size and installed state to match. Covered in detail in the Models section." },
             { term: "Composer and Decoder", body: "The composer cards pick the language model size, custom composers from the models folder show up under them. The decoder cards only appear once a second decoder sits in the models folder." },
           ]}
@@ -70,11 +68,10 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="YuE2" body="Staff only. The second engine, same layout as ACE-Step.">
+      <GuideSection title="YuE2" body="Staff only. Same layout as ACE-Step.">
         <Terms
           rows={[
-            { term: "Status card", body: "It stays stopped until the first YuE2 song and keeps its weights loaded afterwards. The chips show the device, port and which of its models are in memory." },
-            { term: "Parts", body: "What YuE2 needs (model, codec, transcriber, tokenizer, engine) with install state and sizes, where to put the files since they are not downloadable from the app yet, and which model, decoder, transcriber and tokenizer it uses." },
+            { term: "Parts", body: "What YuE2 needs (model, codec, transcriber, tokenizer) with install state and sizes, and which model, decoder, transcriber and tokenizer it uses. Missing parts come from Setup. YuE2 stays unloaded until the first YuE2 song and keeps its weights loaded afterwards." },
             { term: "Render quality", body: "Fast is 16 flow matching steps, Quality is 32. Only the final render phase changes. The Render Quality row under More Options still picks per song." },
             { term: "Covers and scores", body: "The reference clip that Audio Influence controls, and the Score writer that lets a chat model write the score YuE2 sings." },
             { term: "Compact memory", body: "Stores YuE2's working memory in a smaller format, halving what long songs need while composing. Asks first, then restarts YuE2." },
@@ -82,19 +79,20 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="ACE Music Flash" body="Staff only. Flash's own engine, started by the first Flash song.">
-        <P>The status card lists every Flash part and whether it is installed. Language model picks the fine-tune, precision, loops and the drafter, rows tagged Restarts Flash reload it. Writing and rendering holds the score first switch and the sampler. Hearing other songs is how covers, Extend and Audio Influence listen to a source song, plus the Voice and sound from a song button.</P>
+      <GuideSection title="ACE Music Flash" body="Staff only. Loaded inside the Runo engine by the first Flash song.">
+        <P>Installed parts lists every Flash file and whether it is there. Language model picks the fine-tune, precision, loops and the drafter, rows tagged Restarts Flash reload it. Writing and rendering holds the score first switch and the sampler. Hearing other songs is how covers, Extend and Audio Influence listen to a source song, plus the Voice and sound from a song button.</P>
       </GuideSection>
 
       <GuideSection title="Model picker" body="Staff only. The default model and what the model picker on Create offers.">
         <P>Installed models are grouped by engine. Make default sets what Create starts on, the current one wears a Default tag. Every installed model has a switch. Turning one off hides it from the picker on Create, it stays installed and Studio tools keep using it. The pencil opens a name and description box that replaces what the picker shows, leave them empty for the default. The preview next to the list shows exactly what people will see.</P>
       </GuideSection>
 
-      <GuideSection title="Hardware and Servers" body="Staff only. What every engine shares.">
+      <GuideSection title="Engine and Servers" body="Staff only. What every model shares.">
         <Terms
           rows={[
-            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it asks first, then restarts the engines. YuE2 always runs on Vulkan unless CPU is picked." },
-            { term: "Engine log", body: "On the Hardware page. Live output from the engines, YuE2 lines are tagged. This is where errors explain themselves. Copy it into a bug report." },
+            { term: "Runo engine", body: "ACE-Step, YuE2 and ACE Music Flash all run inside one Runo engine. The card on the Engine page shows whether it is running, which models are loaded, and has Start, Stop and Restart buttons. Each model starts on its own the first time a song needs it." },
+            { term: "Hardware", body: "Auto picks CUDA on Nvidia, Vulkan elsewhere. Force one if Auto guesses wrong. Changing it asks first, then restarts the Runo engine." },
+            { term: "Engine log", body: "On the Engine page. Live output from the Runo engine, each model's lines are tagged. This is where errors explain themselves. Copy it into a bug report." },
             { term: "Servers", body: "Other computers can make songs and do side work for this one. On each of them install Runo with its models as usual, then start it with run.bat server. It prints an address like http://192.168.1.20:8788 and a key, and its own Servers settings show them too with copy buttons. Under Settings, Servers on the main Runo, pick Add a server and paste both, then choose what that server takes: Song generation, Encoding and decoding, Song analysis, Lyric sync and Stem separation. The queue hands every waiting song to whichever machine is free and has its models, this computer included unless you turn that off, so several songs generate at once. A server makes one ACE-Step song and one Flash song at a time, YuE2 songs always stay here. Anything a server cannot do, or everything while it is offline, runs somewhere else like before. Windows may ask to let Node through the firewall the first time, allow it on private networks." },
           ]}
         />

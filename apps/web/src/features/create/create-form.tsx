@@ -62,7 +62,7 @@ export function CreateForm() {
       return;
     }
     if (engineMissing) {
-      if (staff) void navigate(yue2 ? "/settings/yue2" : "/setup");
+      if (staff) void navigate("/setup");
       else toast.error("That model is not installed on this server yet, ask staff to set it up");
       return;
     }

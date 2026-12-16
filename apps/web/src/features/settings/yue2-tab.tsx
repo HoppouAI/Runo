@@ -4,7 +4,6 @@ import { toast } from "@/components/ui/toaster";
 import { ResetButton } from "./reset-button";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
-import { Yue2EngineCard } from "./yue2-engine-card";
 import { Yue2Models } from "./yue2-models";
 
 const yue2SolverOptions: { value: Yue2Solver; label: string; description: string }[] = [
@@ -28,7 +27,6 @@ const stepOptions = [
 export function Yue2Tab({ settings, update, pending }: TabProps) {
   const yue2 = settings.yue2;
   const set = (patch: Partial<Settings["yue2"]>) => update({ yue2: { ...yue2, ...patch } });
-  const remote = settings.engineMode === "remote";
   const steps = stepOptions.some((o) => o.value === String(yue2.steps)) ? String(yue2.steps) : String(yue2Steps.fast);
 
   const reset = () => {
@@ -39,8 +37,6 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <Yue2EngineCard />
-
       <Yue2Models settings={settings} update={update} />
 
       <SettingsSection title="Rendering" body="Defaults for every YuE2 song. Render Quality on the Create page can still pick the other step count per song.">
@@ -89,10 +85,9 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
       <SettingsSection title="Memory" body="YuE2 keeps its weights in video memory once it has rendered something.">
         <ToggleRow
           title="Run alongside ACE-Step"
-          body={remote ? "Always on while ACE-Step renders on another server, the two never share a card then." : "YuE2 songs get their own queue and both engines stay loaded, so a long YuE2 song never holds up ACE-Step songs. Needs room for both on the card, about 8 GB on top of ACE-Step. Off, they take turns and each one unloads the other."}
+          body="YuE2 songs get their own queue and both engines stay loaded, so a long YuE2 song never holds up ACE-Step songs. Needs room for both on the card, about 8 GB on top of ACE-Step. Off, they take turns and each one unloads the other."
           label="Run YuE2 alongside ACE-Step"
-          checked={yue2.parallel || remote}
-          disabled={remote}
+          checked={yue2.parallel}
           onChange={(parallel) => set({ parallel })}
         />
         <ToggleRow

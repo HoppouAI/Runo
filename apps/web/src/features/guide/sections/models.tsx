@@ -75,7 +75,7 @@ export function ModelsSection() {
             { term: "Revise", body: "A YuE2 song's details panel has a Score card with the sheet, downloads (the ABC file, or MIDI with the vocal line, the instrument line and the chords), Use in Create and Revise. Revise opens a page where you tell the score agent what to change, like new chords, a solo, another genre or other words. It rewrites the score, style and lyrics, you look them over and edit them, and Render makes the next version. Every version stays listed, so you can compare them or start the next edit from an older one." },
             { term: "Score agent", body: "The model that does the rewriting on Revise. Staff set it under Settings, Connections, Score agent, any server that speaks the OpenAI API works. Nothing renders until you press Render, and the seed of the version you started from is kept unless you untick it, so you hear the change and not a new take." },
             { term: "Render quality", body: "Also under More Options and, for staff, under Settings, YuE2. Fast is 16 steps and fine for auditioning, Quality is 32 and the model's default. Only the last render phase changes, composing takes the same time either way." },
-            { term: "Files", body: "Not downloadable from the app yet. The engine (yue2-server with its ggml libraries) goes in the yue2 folder inside bin, the three GGUF files (3B model in Q8_0 or BF16, audio codec, SheetSage2 transcriber) in the yue2 folder inside models, plus the audio tokenizer if you want Audio Influence on YuE2 covers. Settings, YuE2 shows which parts are found. The tier appears in the picker once the engine, the model and the codec are there." },
+            { term: "Files", body: "Pick YuE2 in Setup and it downloads the model (3B or FTW 4.6B), the audio codec, the melody transcriber and the audio tokenizer. Settings, YuE2 shows which parts are found. The tier appears in the picker once the model and the codec are there." },
           ]}
         />
         <Bullets
@@ -92,9 +92,9 @@ export function ModelsSection() {
         <Terms
           rows={[
             { term: "What it needs", body: "Style and lyrics, like YuE2. Leave Duration at 0 and the model picks the length itself, anywhere from 30 seconds to 10 minutes. BPM, key and time signature are written into its plan when you set them." },
-            { term: "Covers", body: "A cover transcribes the source melody with the YuE2 transcriber (it needs the SheetSage2 file in the yue2 models folder), then Flash plays that score in your new style. An edited score in the Score card is used as it is." },
+            { term: "Covers", body: "A cover transcribes the source melody with the melody transcriber Setup downloads with Flash, then Flash plays that score in your new style. An edited score in the Score card is used as it is." },
             { term: "Streaming", body: "The Streaming row under More Options works here too, the first seconds play while the rest is still being composed." },
-            { term: "Files", body: "The engine (flash-server) goes in the flash folder inside bin, the converted lm, dit and decoder GGUF files in the flash folder inside models, plus drafter.gguf for faster planning." },
+            { term: "Files", body: "Pick ACE Music Flash in Setup and choose the composer size (16, 8 or 4 bit). It downloads the composer, the music and decoder models, the drafter for faster planning, and the encoder, transcriber and tokenizer that covers use." },
           ]}
         />
         <P>

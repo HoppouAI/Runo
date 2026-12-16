@@ -3,7 +3,8 @@ import { Check, X } from "lucide-react";
 import { NavLink } from "react-router";
 import { cn } from "@/lib/cn";
 import { sidebarFade } from "@/lib/sidebar-fade";
-import { useEngineStatus } from "./use-engine";
+import type { RunoStatus } from "@runo/shared";
+import { useRunoStatus } from "./use-engine";
 import { shortTime, useMyQueue, type MyQueue } from "./my-queue";
 import { useIsStaff } from "@/features/auth/use-auth";
 
@@ -72,12 +73,20 @@ function stateRing(state: string, mine: MyQueue | null) {
   return <Ring center={<X size={11} strokeWidth={3} className={state === "error" ? "text-accent-error" : "text-foreground-tertiary"} />} />;
 }
 
+function runoState(s: RunoStatus | undefined) {
+  if (!s) return "stopped";
+  if (s.state === "missing" || s.state === "error") return s.state;
+  if (s.engines.some((e) => e.state === "busy")) return "busy";
+  if (s.state === "starting" || s.engines.some((e) => e.state === "starting")) return "starting";
+  return "ready";
+}
+
 export function EngineBadge({ collapsed }: { collapsed: boolean }) {
-  const { data, isError } = useEngineStatus();
+  const { data, isError } = useRunoStatus();
   const { mine, others } = useMyQueue();
-  const state = isError ? "error" : (data?.state ?? "stopped");
+  const state = isError ? "error" : runoState(data);
   const staff = useIsStaff();
-  const to = state === "missing" ? "/setup" : "/settings/ace";
+  const to = state === "missing" ? "/setup" : "/settings/system";
   const alive = state === "ready" || state === "busy";
   const line = lineFor(state, mine, others);
   const tip = line.note ? `${line.title}, ${line.note}` : line.title;

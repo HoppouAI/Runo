@@ -1,42 +1,20 @@
-import { aceTiers, ditQualities, fastStudioSteps, lmQualities, resolveQuality, Settings, tierInfo, timestepsPattern, decodeTiles, idleUnloads, type DcwMode, type DecodeTile, type EngineMode, type IdleUnload, type LmSize, type ModelMemory, type ModelTier, type Solver } from "@runo/shared";
-import { Loader2, Play, RotateCw, Square, X } from "lucide-react";
+import { aceTiers, ditQualities, fastStudioSteps, lmQualities, resolveQuality, Settings, tierInfo, timestepsPattern, decodeTiles, idleUnloads, type DcwMode, type DecodeTile, type IdleUnload, type LmSize, type ModelMemory, type ModelTier, type Solver } from "@runo/shared";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
-import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useCustomLms } from "@/features/create/use-custom-models";
 import { lmOptions } from "@/features/setup/choices";
-import { useCancelDownloads, useDownloadModels, useEngineAction, useSetupState } from "@/features/setup/use-setup";
+import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
 import { CardGrid, ModelCard } from "./model-card";
 import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
 import { NumberSetting, TextSetting } from "./setting-input";
-import { Chip, Segmented, SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
+import { Chip, Segmented, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
-import { stateDot, StatusCard } from "./status-card";
 import { VaeSection } from "./vae-section";
-
-const humanState: Record<string, string> = {
-  ready: "Running and ready",
-  busy: "Generating",
-  starting: "Starting",
-  stopped: "Stopped",
-  missing: "Not installed",
-  error: "Something went wrong",
-};
-
-const remoteState: Record<string, string> = {
-  ready: "Connected and ready",
-  starting: "Connecting",
-  stopped: "Disconnected",
-};
-
-const modeOptions: { value: EngineMode; label: string; description: string }[] = [
-  { value: "local", label: "This computer", description: "Runo starts and manages its own engine here." },
-  { value: "remote", label: "Another server", description: "An ace-server you started somewhere else does the rendering." },
-];
 
 const tileOptions: { value: string; label: string; description: string }[] = [
   { value: "0", label: "Auto", description: "Large on CUDA and CPU, Medium on Vulkan" },
@@ -78,65 +56,6 @@ const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
 
 const toTile = (v: string): DecodeTile => decodeTiles.find((t) => t === Number(v)) ?? 0;
 const toIdle = (v: string): IdleUnload => idleUnloads.find((t) => t === Number(v)) ?? 0;
-
-function AceStatus({ settings, update }: Omit<TabProps, "pending">) {
-  const engine = useEngineStatus();
-  const remote = settings.engineMode === "remote";
-  const start = useEngineAction("start");
-  const stop = useEngineAction("stop");
-  const restart = useEngineAction("restart");
-  const state = engine.data?.state ?? "stopped";
-  const busy = start.isPending || stop.isPending || restart.isPending || state === "starting";
-  const loaded = (engine.data?.models.dit.length ?? 0) + (engine.data?.models.lm.length ?? 0);
-  const loras = engine.data?.adapters.length ?? 0;
-
-  const actions = (
-    <>
-      {state === "stopped" || state === "error" ? (
-        <Button size="sm" disabled={busy} onClick={() => start.mutate()} className="gap-1.5">
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-          {remote ? "Connect" : "Start"}
-        </Button>
-      ) : (
-        <Button size="sm" disabled={busy || state === "missing"} onClick={() => stop.mutate()} className="gap-1.5">
-          <Square size={14} />
-          {remote ? "Disconnect" : "Stop"}
-        </Button>
-      )}
-      <Button size="sm" variant="tertiary" disabled={busy || state === "missing"} onClick={() => restart.mutate()} className="gap-1.5">
-        <RotateCw size={14} className={cn(busy && "animate-spin")} />
-        {remote ? "Reconnect" : "Restart"}
-      </Button>
-    </>
-  );
-
-  const chips = (
-    <>
-      {remote ? <Chip mono>remote server</Chip> : <Chip mono>{engine.data?.backend ?? settings.backend}</Chip>}
-      {!remote && <Chip mono>port {engine.data?.port ?? 8085}</Chip>}
-      <Chip mono>
-        {loaded} {loaded === 1 ? "model" : "models"} {remote ? "on the server" : "loaded"}
-      </Chip>
-      {remote && <Chip mono>{loras} {loras === 1 ? "LoRA" : "LoRAs"}</Chip>}
-    </>
-  );
-
-  return (
-    <>
-      <StatusCard dot={stateDot[state] ?? "bg-foreground-inactive"} title={(remote && remoteState[state]) || humanState[state] || state} message={engine.data?.message} actions={actions} chips={chips} />
-      <SettingsSection title="Where songs render" body="ACE-Step songs can render on this computer or on an ace-server somewhere else, like a second PC or a rented GPU. YuE2 and Flash always run here.">
-        <SettingsRow title="Engine" tag="Reconnects" body={remote ? "Runo sends the work to the server below and leaves the local engine off." : "The engine in the bin folder, started and stopped by Runo."}>
-          <Select ariaLabel="Where the engine runs" value={settings.engineMode} onChange={(engineMode) => update({ engineMode })} options={modeOptions} />
-        </SettingsRow>
-        {remote && (
-          <SettingsRow title="Server address" tag="Reconnects" body="Like http://192.168.1.20:8085. The server uses its own models and LoRAs, and anyone who knows the address can use it, so keep it private.">
-            <TextSetting ariaLabel="Engine server address" maxLength={300} placeholder="http://192.168.1.20:8085" className="w-72 text-left font-mono text-xs" value={settings.engineUrl} onCommit={(engineUrl) => update({ engineUrl })} />
-          </SettingsRow>
-        )}
-      </SettingsSection>
-    </>
-  );
-}
 
 function AceModels({ settings, update }: Omit<TabProps, "pending">) {
   const setup = useSetupState();
@@ -211,7 +130,7 @@ function AceModels({ settings, update }: Omit<TabProps, "pending">) {
         action={<Segmented label="Sound model quality" value={ditQuality} onChange={(v) => update({ modelQuality: v })} options={ditQualities[aceTier]} />}
       >
         <CardGrid>
-          {aceTiers.filter((t) => !tierInfo[t].merge || (installedQualities[t] ?? []).length > 0).map((t) => {
+          {aceTiers.map((t) => {
             const info = tierInfo[t];
             const quality = resolveQuality(ditQualities[t], settings.modelQuality);
             const have = installedQualities[t] ?? [];
@@ -228,7 +147,7 @@ function AceModels({ settings, update }: Omit<TabProps, "pending">) {
                 otherInstalled={have.filter((q) => q !== quality)}
                 tag={info.merge ? <Chip>merge</Chip> : undefined}
                 onClick={() => update({ modelTier: t })}
-                onDownload={info.merge ? undefined : () => handleDownloadTier(t)}
+                onDownload={() => handleDownloadTier(t)}
                 download={download}
               />
             );
@@ -328,27 +247,22 @@ function AceDefaults({ settings, update }: Omit<TabProps, "pending">) {
 
 function AceMemory({ settings, update }: Omit<TabProps, "pending">) {
   const engine = useEngineStatus();
-  const remote = settings.engineMode === "remote";
   const vramBudget = engine.data?.features?.vramBudget ?? true;
   const idleUnload = engine.data?.features?.idleUnload ?? true;
   return (
-    <SettingsSection title="Memory and speed" body={remote ? "The remote server has its own memory and decode settings, set them where you start it." : "How ACE-Step uses your graphics card. The hardware backend is on the Hardware page."}>
-      {!remote && (
-        <>
-          <SettingsRow title="Decode tile" tag="Restarts engine" body="How much audio the codec turns into sound at once. Smaller tiles need less video memory and take a little longer. Pick a smaller one if the engine dies while Decoding audio.">
-            <Select ariaLabel="Decode tile" value={String(settings.decodeTile)} onChange={(v) => update({ decodeTile: toTile(v) })} options={tileOptions} />
-          </SettingsRow>
-          <SettingsRow title="Model memory" tag="Restarts engine" body="What stays in video memory between songs. Keep what fits skips most reloading on a 12 GB card. Pick Unload after each step if you get out of memory errors.">
-            <Select ariaLabel="Model memory" value={settings.modelMemory} onChange={(v) => update({ modelMemory: v })} options={vramBudget ? memoryOptions : memoryOptions.map((o) => (o.value === "fit" ? { ...o, description: "Needs a newer engine build, works like Unload after each step until then" } : o))} />
-          </SettingsRow>
-          {settings.modelMemory !== "unload" && (
-            <SettingsRow title="Free memory when idle" tag="Restarts engine" body={idleUnload ? "Unloads every model once nobody has made a song for this long, so games and other apps get the card back. The next song loads them again, which adds a few seconds." : "Needs a newer engine build. Until then models stay loaded."}>
-              <Select ariaLabel="Free memory when idle" value={String(settings.idleUnload)} onChange={(v) => update({ idleUnload: toIdle(v) })} options={idleOptions} />
-            </SettingsRow>
-          )}
-          <ToggleRow title="Start the engine with Runo" body="Otherwise it starts the first time someone hits Create." label="Auto start engine" checked={settings.autoStartEngine} onChange={(v) => update({ autoStartEngine: v })} />
-        </>
+    <SettingsSection title="Memory and speed" body="How ACE-Step uses your graphics card. The graphics card itself is picked on the Engine page.">
+      <SettingsRow title="Decode tile" tag="Restarts ACE-Step" body="How much audio the codec turns into sound at once. Smaller tiles need less video memory and take a little longer. Pick a smaller one if songs fail while Decoding audio.">
+        <Select ariaLabel="Decode tile" value={String(settings.decodeTile)} onChange={(v) => update({ decodeTile: toTile(v) })} options={tileOptions} />
+      </SettingsRow>
+      <SettingsRow title="Model memory" tag="Restarts ACE-Step" body="What stays in video memory between songs. Keep what fits skips most reloading on a 12 GB card. Pick Unload after each step if you get out of memory errors.">
+        <Select ariaLabel="Model memory" value={settings.modelMemory} onChange={(v) => update({ modelMemory: v })} options={vramBudget ? memoryOptions : memoryOptions.map((o) => (o.value === "fit" ? { ...o, description: "Needs a newer engine build, works like Unload after each step until then" } : o))} />
+      </SettingsRow>
+      {settings.modelMemory !== "unload" && (
+        <SettingsRow title="Free memory when idle" tag="Restarts ACE-Step" body={idleUnload ? "Unloads every model once nobody has made a song for this long, so games and other apps get the card back. The next song loads them again, which adds a few seconds." : "Needs a newer engine build. Until then models stay loaded."}>
+          <Select ariaLabel="Free memory when idle" value={String(settings.idleUnload)} onChange={(v) => update({ idleUnload: toIdle(v) })} options={idleOptions} />
+        </SettingsRow>
       )}
+      <ToggleRow title="Start ACE-Step with Runo" body="Otherwise it starts the first time someone makes an ACE-Step song." label="Auto start ACE-Step" checked={settings.autoStartEngine} onChange={(v) => update({ autoStartEngine: v })} />
       <ToggleRow
         title={`${fastStudioSteps} step Studio`}
         body={`Runs Studio and XL Studio at ${fastStudioSteps} steps instead of 50 for everyone on this server. Much faster, may sound rougher. A Diffusion steps value above still wins.`}
@@ -368,8 +282,6 @@ function AceMemory({ settings, update }: Omit<TabProps, "pending">) {
 }
 
 export function AceTab({ settings, update, pending }: TabProps) {
-  const remote = useEngineStatus().data?.remote ?? false;
-
   const reset = () => {
     const d = Settings.parse({});
     const adv = settings.advanced;
@@ -385,7 +297,6 @@ export function AceTab({ settings, update, pending }: TabProps) {
       modelMemory: d.modelMemory,
       idleUnload: d.idleUnload,
       autoStartEngine: d.autoStartEngine,
-      engineMode: d.engineMode,
       fastStudio: d.fastStudio,
       ditBatch: d.ditBatch,
     });
@@ -394,14 +305,12 @@ export function AceTab({ settings, update, pending }: TabProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <AceStatus settings={settings} update={update} />
-      {remote && <SettingsNote tone="warning">Songs render on another server right now, so they use the models that server has. The models below are for the engine on this computer.</SettingsNote>}
       <AceModels settings={settings} update={update} />
       <AceDefaults settings={settings} update={update} />
       <AceMemory settings={settings} update={update} />
       <ResetButton
         title="Reset ACE-Step settings?"
-        description={`This puts the ACE-Step models, qualities, decoder, every value under Steps and guidance, Composer writing and Sampler tuning, where songs render, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio and rendering clips together back to their defaults.`}
+        description={`This puts the ACE-Step models, qualities, decoder, every value under Steps and guidance, Composer writing and Sampler tuning, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio and rendering clips together back to their defaults.`}
         onReset={reset}
         disabled={pending}
       />

@@ -4,6 +4,7 @@ import { toast } from "@/components/ui/toaster";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { backendOptions } from "@/features/setup/choices";
 import { EngineLog } from "./engine-log";
+import { RunoEngineCard } from "./runo-engine-card";
 import { ResetButton } from "./reset-button";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
@@ -19,8 +20,10 @@ export function SystemTab({ settings, update, pending }: TabProps) {
 
   return (
     <div className="flex flex-col gap-8">
-      <SettingsSection title="Graphics card" body="Shared by every engine on this computer. Memory settings for each engine live on its own page.">
-        <SettingsRow title="Hardware" tag="Restarts engines" body="ACE-Step uses it as picked. YuE2 uses Vulkan, or the CPU when CPU is picked. Flash always runs on CUDA.">
+      <RunoEngineCard />
+
+      <SettingsSection title="Graphics card" body="ACE-Step, YuE2 and Flash all run inside the Runo engine and share this card. Memory settings for each model live on its own page.">
+        <SettingsRow title="Hardware" tag="Restarts the engine" body="Every model runs on what is picked here. Auto takes the fastest card it finds.">
           <Select ariaLabel="Hardware backend" value={settings.backend} onChange={(v) => update({ backend: v })} options={backendOptions.map((o) => ({ value: o.value, label: o.label, description: o.body }))} />
         </SettingsRow>
       </SettingsSection>

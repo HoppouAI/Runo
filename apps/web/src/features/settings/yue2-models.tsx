@@ -1,4 +1,5 @@
 import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Transcriber, type Yue2Vae } from "@runo/shared";
+import { Link } from "react-router";
 import { Select } from "@/components/ui/select";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { useSetupState } from "@/features/setup/use-setup";
@@ -15,7 +16,7 @@ export function Yue2Models({ settings, update }: Props) {
   const installed = status.data?.installed;
   const quality = resolveQuality(ditQualities.yue2, settings.modelQuality);
   const have = setup.data?.installedQualities.yue2 ?? installed?.lm ?? [];
-  const complete = !!installed && installed.engine && installed.lm.length > 0 && installed.vae;
+  const complete = !!installed && installed.engine && (installed.lm.length > 0 || installed.ftw) && installed.vae;
 
   return (
     <>
@@ -62,16 +63,16 @@ export function Yue2Models({ settings, update }: Props) {
           installed={!!(installed?.tokenizerWannabe || installed?.tokenizer)}
         />
         <ModelCard
-          title="YuE2 engine"
-          blurb="The yue2-server build with its ggml libraries. Vulkan runs on any recent GPU."
-          meta={status.data?.device ? `Running on ${status.data.device}` : status.data?.state === "missing" ? "Not found" : "Starts on the first YuE2 song"}
+          title="Runo engine"
+          blurb="YuE2 runs inside the Runo engine with ACE-Step and Flash."
+          meta={status.data?.device ? `Running on ${status.data.device}` : !installed?.engine ? "Not found" : "Starts on the first YuE2 song"}
           selected={false}
           installed={!!installed?.engine}
         />
       </CardGrid>
       {!complete && (
         <SettingsNote>
-          To install: build or download the YuE2-3B.cpp server and copy yue2-server with its ggml libraries into the yue2 folder inside the bin folder, then run the project's setup script and put yue2-3b-q8_0.gguf, yue2-vae-f16.gguf and sheetsage2-f16.gguf into the yue2 folder inside the models folder. Add yue2-audiotok-wannabe-v3-f16.gguf (or the older yue2-audiotok-f16.gguf) too if you want Audio Influence on YuE2 covers. The Storage page shows both folder paths. YuE2 shows up in the model picker on Create as soon as the engine, the 3B model and the codec are in place.
+          YuE2 is not fully installed. <Link to="/setup" className="text-foreground-primary underline-offset-2 hover:underline">Run Setup</Link> and pick YuE2 to download the model, its audio codec, the melody transcriber and the audio tokenizer.
         </SettingsNote>
       )}
     </SettingsSection>
