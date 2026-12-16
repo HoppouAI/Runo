@@ -132,7 +132,7 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
                 onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}
                 className={cn(
                   "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
-                  on ? "bg-background-base text-foreground-primary" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
+                  on ? "bg-background-button-primary text-foreground-button-primary hover:bg-ink-800" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
                 )}
               >
                 {f.label}
