@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { Ban, RotateCcw, X } from "lucide-react";
 import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
@@ -185,11 +184,17 @@ function DurationRow({ value, onChange, hint }: { value: number; onChange: (v: n
   );
 }
 
-function ExcludeRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function ExcludeBox({ value, onChange, hint }: { value: string; onChange: (v: string) => void; hint: string }) {
   return (
-    <Row label="Exclude Styles" hint="Styles the composer should steer away from, like autotune, trap drums or a sad mood. It shapes the melody, structure and arrangement the composer writes, the sound itself still follows your Styles" onReset={value === "" ? undefined : () => onChange("")}>
-      <Input value={value} maxLength={500} onChange={(e) => onChange(e.target.value)} placeholder="autotune, trap drums" aria-label="Exclude styles" className="h-9 flex-1 text-xs" />
-    </Row>
+    <label title={hint} className="flex min-h-13 cursor-text items-center gap-2.5 rounded-xl bg-background-primary px-4 text-xs text-foreground-primary">
+      <Ban size={14} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
+      <input value={value} maxLength={500} onChange={(e) => onChange(e.target.value)} placeholder="Exclude styles" aria-label="Exclude styles" className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-foreground-inactive" />
+      {value && (
+        <button type="button" aria-label="Clear exclude styles" title="Clear" onClick={() => onChange("")} className="grid size-5 shrink-0 place-items-center rounded-full text-foreground-tertiary transition-colors hover:text-foreground-primary">
+          <X size={13} strokeWidth={2} />
+        </button>
+      )}
+    </label>
   );
 }
 
@@ -291,6 +296,10 @@ export function MoreOptionsCard() {
     ? "Start listening while the rest is still being made, the first 20 seconds play once Flash has written about 30 seconds of music. New audio follows every 20 seconds of song and the finished song takes over when it is done. Off renders the whole song in one pass at the end"
     : "Start listening about 10 seconds in while the rest of the song is still being made. New audio arrives every 20 seconds or so, and the finished song takes over when it is done";
   const streaming = (yue2 || flash) && <ChoiceRow label="Streaming" hint={streamHint} value={s.yue2Stream ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Stream: v === "on" })} />;
+  const excludeHint = flash
+    ? "Styles to keep out of the song, like vocal reverb, layered vocals or trap drums. Flash steers away from them while it plans, writes the score and composes. It turns Style Influence on a little if it is at the middle"
+    : "Styles the composer should steer away from, like autotune, trap drums or a sad mood. It shapes the melody, structure and arrangement the composer writes, the sound itself still follows your Styles";
+  const exclude = (composes || flash) && <ExcludeBox value={s.excludeStyles} onChange={(v) => s.set({ excludeStyles: v })} hint={excludeHint} />;
   const writerName = settings ? yue2WriterLabels[settings.yue2.writerProvider] : "";
   const writer = writerOn && <ChoiceRow label="Score Writer" hint={`${writerName} writes the score before YuE2 sings it. It reads your style and lyrics, and for covers, mashups and continuations it also reads the transcribed score of the source songs and reworks it. Off lets YuE2 plan the score itself. A score you edited by hand is kept as it is`} value={s.yue2Writer ? "on" : "off"} options={onOff} onChange={(v) => s.set({ yue2Writer: v === "on" })} />;
 
@@ -310,6 +319,7 @@ export function MoreOptionsCard() {
     >
       {!advanced ? (
         <div className="flex flex-col gap-2 px-3 pb-3">
+          {exclude}
           {feel}
           {simpleRetention && <SourceRetentionRow />}
           {duration}
@@ -324,6 +334,7 @@ export function MoreOptionsCard() {
         </div>
       ) : (
         <div className="flex flex-col gap-4 px-3 pb-3">
+          {exclude}
           <Group title="Sound">
             {feel}
             {remixScore}
@@ -345,7 +356,6 @@ export function MoreOptionsCard() {
             {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
             {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}
             <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />
-            {composes && <ExcludeRow value={s.excludeStyles} onChange={(v) => s.set({ excludeStyles: v })} />}
           </Group>
           <Group title="Render">
             {max}

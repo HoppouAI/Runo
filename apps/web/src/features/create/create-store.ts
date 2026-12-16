@@ -249,5 +249,5 @@ export function optionsDirty(s: Fields) {
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.excludeStyles !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSkipScore || s.flashRemix || s.flashRemixLyrics || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSkipScore || s.flashRemix || s.flashRemixLyrics || coverDirty(cover);
 }

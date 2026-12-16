@@ -144,6 +144,7 @@ export const FlashRequestInput = z.object({
   master: z.boolean().optional(),
   music: z.boolean().optional(),
   guidance: z.number().optional(),
+  guidance_exclude: z.string().optional(),
   reference_guidance: z.number().optional(),
   reference_hide: z.number().optional(),
   reference: z.string().optional(),

@@ -30,6 +30,17 @@ function keepFor(req: CreateRequest, settings: Settings, source: Song | null, re
   return null;
 }
 
+function applyStyle(flash: FlashRequestInput, req: CreateRequest) {
+  const influence = req.styleInfluence / 100;
+  if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
+  const exclude = req.excludeStyles.trim();
+  if (!exclude) return;
+  flash.guidance_exclude = exclude;
+  flash.guidance = Math.max(flash.guidance ?? 1, excludeGuidance);
+}
+
+const excludeGuidance = 1.5;
+
 function applyLora(flash: FlashRequestInput, req: CreateRequest, lora: LoraRef | null) {
   if (!req.lora || !lora) return;
   if (lora.family !== "flash") throw new PlanError(`${loraDisplayName(lora.id)} was made for the ${loraFamilyLabels[lora.family]} sound models, not ACE Music Flash, drop the LoRA or pick another model`);
@@ -88,8 +99,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
     if (!flash.duration) flash.duration = round4(source.duration);
   }
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
-  const influence = req.styleInfluence / 100;
-  if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
+  applyStyle(flash, req);
   if (mode === "cover" && req.audioInfluence > 0 && settings.flash.audioInfluence && (scoreFree || !(req.flash.rewrite && !supplied))) {
     flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
     const sung = source?.instrumental ? "[Instrumental]" : (source?.lyrics.trim() ?? "");
@@ -134,8 +144,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
 function keepPlan(req: CreateRequest, settings: Settings, tier: ModelTier, keep: FlashKeep, flash: FlashRequestInput, source: Song | null, clips: number, needsLyrics: boolean): Plan {
   const weird = req.weirdness / 100;
   if (Math.abs(weird - 0.5) > 0.001) flash.sampling = { music: { temperature: round4(0.85 + 0.3 * weird) } };
-  const influence = req.styleInfluence / 100;
-  if (Math.abs(influence - 0.5) > 0.001) flash.guidance = round4(influence > 0.5 ? 1 + 3 * (influence - 0.5) : 0.5 + influence);
+  applyStyle(flash, req);
   if (req.audioInfluence > 0 && settings.flash.audioInfluence) flash.reference_guidance = flashReferenceWeight(req.audioInfluence);
   if (keep.mode === "sample") {
     flash.abc = true;
