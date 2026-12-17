@@ -75,5 +75,6 @@ const jingles: Jingle[] = [
 
 export function prefillFirstSong() {
   const pick = jingles[Math.floor(Math.random() * jingles.length)]!;
-  useCreateStore.getState().set({ mode: "advanced", title: pick.title, styles: pick.styles, lyrics: typeof pick.lyrics === "string" ? pick.lyrics : pick.lyrics(new Date()), instrumental: false, audio: null, reference: null, voiceId: null });
+  const lyrics = typeof pick.lyrics === "string" ? pick.lyrics : pick.lyrics(new Date());
+  useCreateStore.getState().set({ mode: "advanced", title: pick.title, styles: pick.styles, lyrics: `[Intro]\n\n${lyrics}`, instrumental: false, audio: null, reference: null, voiceId: null });
 }
