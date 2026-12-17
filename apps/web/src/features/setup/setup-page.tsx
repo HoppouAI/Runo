@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { aceTiers, ditQualities, lmQualities, modelQualities, resolveQuality, tierInfo, type FlashLmPrecision, type GpuBackend, type LmSize, type ModelEngine, type ModelQuality, type ModelTier, type SetupState, type Yue2SetupModel } from "@runo/shared";
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Check, Cpu, HardDrive, Loader2, MemoryStick, MonitorSmartphone, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Cpu, HardDrive, Loader2, MemoryStick, MonitorSmartphone, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { toast } from "@/components/ui/toaster";
@@ -14,6 +14,7 @@ import { backendOptions, lmOptions } from "./choices";
 import { useSaveLocations } from "@/features/settings/use-storage";
 import { DownloadList } from "./download-list";
 import { driveOf, StorageStep, useStorageDraft } from "./storage-step";
+import { ReadyStep } from "./ready-step";
 import { Choice, EngineChoice, Fact, gb, Recommended, Stepper, type Step } from "./setup-parts";
 import {
   bestVram,
@@ -396,33 +397,14 @@ export function SetupPage() {
         )}
 
         {step === "ready" && (
-          <>
-            <div className="flex flex-col items-start gap-4">
-              <span className="flex size-14 items-center justify-center rounded-full bg-accent-success/15 text-accent-success">
-                <Check size={28} strokeWidth={2.5} />
-              </span>
-              <h1 className="font-display text-4xl font-bold tracking-tight text-foreground-primary">You are all set</h1>
-              <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">{nothingNew ? "Nothing new to download, everything you picked was already here. Your settings are saved." : "Everything is downloaded. The engine loads a model the first time you use it, so your first song takes a little longer."}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <Fact icon={!finish.data ? <Loader2 className="animate-spin" /> : finish.data.engineInstalled ? <Check /> : <AlertTriangle />} label="Engine" value={!finish.data ? "Checking" : finish.data.engineInstalled ? "Installed" : "Missing"} warn={!!finish.data && !finish.data.engineInstalled} />
-              {picked.map((e) => (
-                <Fact key={e} icon={ready?.[e] ? <Check /> : <AlertTriangle />} label={e === primary ? `${engineLabel[e]}, default` : engineLabel[e]} value={ready?.[e] ? "Ready" : "Not complete"} warn={!ready?.[e]} />
-              ))}
-              <Fact icon={<Cpu />} label="Runs on" value={backendOptions.find((o) => o.value === (settings.data?.backend ?? backend))?.label ?? backend} />
-            </div>
-            {finish.data && !finish.data.engineInstalled && <SettingsNote tone="warning">The Runo engine is missing. The Engine page in Settings has the log and a start button.</SettingsNote>}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="aura" size="lg" onClick={() => void navigate("/create")} className="gap-2">
-                <Sparkles size={16} />
-                Make your first song
-              </Button>
-              <Button variant="standard" size="lg" onClick={() => void navigate("/guide")} className="gap-2">
-                <BookOpen size={16} />
-                Read the guide
-              </Button>
-            </div>
-          </>
+          <ReadyStep
+            finished={finish.data}
+            engines={picked}
+            primary={primary}
+            runsOn={backendOptions.find((o) => o.value === (settings.data?.backend ?? backend))?.label ?? backend}
+            nothingNew={nothingNew}
+            versions={{ yue2: settings.data ? { stock: "3B", "rs-tw": "RS-TW 3B", ftw: "FTW 4.6B" }[settings.data.yue2.backbone] : undefined, flash: settings.data ? `v1, ${settings.data.flash.bits} bit` : undefined }}
+          />
         )}
       </div>
 

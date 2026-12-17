@@ -1,3 +1,4 @@
+import { ArrowRightToLine, AudioLines, Combine, Disc3, FileMusic, Layers, ListPlus, Puzzle, Radio, Scissors, Shuffle, type LucideIcon } from "lucide-react";
 import type { FlashLmPrecision, HardwareInfo, LmSize, ModelEngine, ModelQuality, ModelTier, Yue2SetupModel } from "@runo/shared";
 
 export const skipSetupKey = "runo-setup-skipped";
@@ -30,7 +31,25 @@ export function recommendedQuality(hw: HardwareInfo | undefined): ModelQuality {
   return vram >= 6 ? "Q6_K" : "Q5_K_M";
 }
 
-export type EngineCard = { id: ModelEngine; label: string; version: string; body: string; strengths: string[]; needs: number };
+export type EngineFeature = { label: string; icon: LucideIcon };
+
+export type EngineCard = { id: ModelEngine; label: string; version: string; body: string; strengths: string[]; features: EngineFeature[]; needs: number };
+
+const feature = {
+  stream: { label: "Live streaming", icon: Radio },
+  covers: { label: "Covers", icon: Disc3 },
+  melodyCovers: { label: "Melody covers", icon: Disc3 },
+  remix: { label: "Remix", icon: Shuffle },
+  mashup: { label: "Mashup", icon: Combine },
+  extend: { label: "Extend", icon: ArrowRightToLine },
+  continueMelody: { label: "Continue melody", icon: ArrowRightToLine },
+  sample: { label: "Sample", icon: AudioLines },
+  replace: { label: "Replace section", icon: Scissors },
+  stems: { label: "Stems", icon: Layers },
+  addParts: { label: "Add parts", icon: ListPlus },
+  loras: { label: "LoRAs", icon: Puzzle },
+  score: { label: "Writes a score", icon: FileMusic },
+} satisfies Record<string, EngineFeature>;
 
 export const engineCards: EngineCard[] = [
   {
@@ -38,7 +57,8 @@ export const engineCards: EngineCard[] = [
     label: "ACE Music Flash",
     version: "v1",
     body: "Plans the song, writes a score, then the music. Covers follow the source melody and can carry over its voice and sound.",
-    strengths: ["Best covers", "Plans whole songs", "Remix and extend"],
+    strengths: ["Best covers", "Plans whole songs"],
+    features: [feature.stream, feature.covers, feature.remix, feature.mashup, feature.extend, feature.sample, feature.replace, feature.loras],
     needs: 10,
   },
   {
@@ -46,7 +66,8 @@ export const engineCards: EngineCard[] = [
     label: "ACE-Step",
     version: "v1.5",
     body: "Renders a full song in seconds and does the most: covers, extend, stems, adding parts and LoRAs.",
-    strengths: ["Fastest", "Most features", "Runs on 6 GB"],
+    strengths: ["Fastest", "Runs on 6 GB"],
+    features: [feature.covers, feature.remix, feature.mashup, feature.extend, feature.sample, feature.replace, feature.stems, feature.addParts, feature.loras],
     needs: 6,
   },
   {
@@ -54,7 +75,8 @@ export const engineCards: EngineCard[] = [
     label: "YuE2",
     version: "3B",
     body: "Writes a lead sheet first and then sings it. Covers sing the original melody with new words or a new style.",
-    strengths: ["Strong vocals", "Melody covers", "Live streaming"],
+    strengths: ["Strong vocals", "Keeps the tune"],
+    features: [feature.stream, feature.melodyCovers, feature.mashup, feature.continueMelody, feature.score],
     needs: 8,
   },
 ];

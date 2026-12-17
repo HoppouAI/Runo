@@ -105,10 +105,18 @@ export function EngineChoice({ id, version, selected, primary, many, size, needs
           </span>
           <Tick on={selected} />
         </span>
-        <span className="text-xs leading-5 text-foreground-secondary">{card.body}</span>
-        <span className="mt-auto flex flex-wrap gap-1.5">
+        <span className="flex flex-wrap gap-1.5">
           {card.strengths.map((s) => (
             <Chip key={s}>{s}</Chip>
+          ))}
+        </span>
+        <span className="text-xs leading-5 text-foreground-secondary">{card.body}</span>
+        <span className="mt-auto flex flex-wrap gap-x-3 gap-y-1.5 border-t border-border-primary pt-3">
+          {card.features.map((f) => (
+            <span key={f.label} className="inline-flex items-center gap-1 text-[11px] text-foreground-tertiary">
+              <f.icon size={12} strokeWidth={1.75} className="shrink-0" />
+              {f.label}
+            </span>
           ))}
         </span>
       </button>
