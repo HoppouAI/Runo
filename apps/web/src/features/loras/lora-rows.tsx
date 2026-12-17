@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Blend, ChevronDown, X } from "lucide-react";
 import { Link } from "react-router";
 import { bakedLoraClash, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierInfo, type Lora } from "@runo/shared";
@@ -36,6 +36,9 @@ export function LoraRows() {
   const old = picked?.family === "v1";
   const wrong = !!picked && !old && picked.family !== "unknown" && family !== "none" && picked.family !== family;
   const familyName = family === "none" ? "" : loraFamilyLabels[family];
+  useEffect(() => {
+    if (missing) set({ lora: null });
+  }, [missing, set]);
 
   const choose = (l: Lora) => {
     set({ lora: { id: l.id, scale: lora?.scale ?? loraScaleDefault } });
@@ -62,7 +65,6 @@ export function LoraRows() {
           )}
         </div>
       </Row>
-      {missing && <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">That LoRA is gone from the folder, pick another one or remove it.</p>}
       {old && picked && <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">{picked.name} was made for ACE-Step 1.0 and the engine only runs 1.5 models. Pick another LoRA before creating.</p>}
       {wrong && picked && <p className="-mt-1 px-1 text-xs wrap-anywhere text-accent-warning">{picked.name} was made for the {loraFamilyLabels[picked.family]} models, the picked sound model is {familyName}. Switch the model or the LoRA before creating.</p>}
       {baked && custom && (

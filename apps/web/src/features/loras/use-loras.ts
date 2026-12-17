@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { uploadChunked, type Transfer } from "@/lib/chunked-upload";
 import { onServerEvent } from "@/lib/use-server-events";
 import { useSetupState } from "@/features/setup/use-setup";
+import { useCreateStore } from "@/features/create/create-store";
 
 export const loraKeys = { all: ["loras"] as const };
 
@@ -38,7 +39,14 @@ export function useLoraMutations() {
   const upload = useMutation({ mutationFn: uploadFile, onSuccess: invalidate });
   const fetchLora = useMutation({ mutationFn: (source: string) => api.post<{ items: DownloadItem[] }>("/loras/fetch", { source }), onSuccess: () => void client.invalidateQueries({ queryKey: ["setup", "state"] }) });
   const patch = useMutation({ mutationFn: ({ id, ...body }: LoraPatch & { id: string }) => api.patch(`/loras/${encodeURIComponent(id)}`, body), onSuccess: invalidate });
-  const remove = useMutation({ mutationFn: (id: string) => api.del(`/loras/${encodeURIComponent(id)}`), onSuccess: invalidate });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.del(`/loras/${encodeURIComponent(id)}`),
+    onSuccess: (_data, id) => {
+      const create = useCreateStore.getState();
+      if (create.lora?.id === id) create.set({ lora: null });
+      return invalidate();
+    },
+  });
   const merge = useMutation({ mutationFn: (body: LoraMergeRequest) => api.post<LoraMergeResult & LoraList>("/loras/merge", body), onSuccess: invalidate });
   return { rescan, upload, fetchLora, patch, remove, merge };
 }
