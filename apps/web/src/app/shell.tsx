@@ -20,6 +20,7 @@ import { useIsMobile } from "@/lib/use-mobile";
 import { MaintenanceBanner } from "@/features/maintenance/maintenance-banner";
 import { MobileNav, MoreSheet } from "./mobile-nav";
 import { SetupRedirect } from "@/features/setup/setup-redirect";
+import { KeptCreatePage } from "@/features/create/create-page";
 
 export function Shell() {
   return (
@@ -42,6 +43,7 @@ function SignedInShell() {
       <div className="relative flex min-h-0 flex-1">
         <Sidebar />
         <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <KeptCreatePage />
           <Outlet />
         </main>
         <QueuePanel />
@@ -68,6 +70,7 @@ function MobileShell() {
       <SetupRedirect />
       <MaintenanceBanner />
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <KeptCreatePage />
         <Outlet />
       </main>
       <MiniPlayer />

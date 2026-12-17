@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { SplitPane } from "@/components/ui/split-pane";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -28,9 +28,28 @@ function GatedForm() {
   );
 }
 
-export function CreatePage() {
-  const workspaceId = useCreateStore((s) => s.workspaceId);
+function CreateTitle() {
   usePageTitle("Create");
+  return null;
+}
+
+export function KeptCreatePage() {
+  const here = useLocation().pathname === "/create";
+  const [seen, setSeen] = useState(here);
+  useEffect(() => {
+    if (here) setSeen(true);
+  }, [here]);
+  if (!seen && !here) return null;
+  return (
+    <div className={cn("flex min-h-0 flex-1 flex-col", !here && "hidden")}>
+      {here && <CreateTitle />}
+      <CreatePage />
+    </div>
+  );
+}
+
+function CreatePage() {
+  const workspaceId = useCreateStore((s) => s.workspaceId);
   const width = useUi((s) => s.createFormWidth);
   const setWidth = useUi((s) => s.setCreateFormWidth);
   const view = useUi((s) => s.createView);
