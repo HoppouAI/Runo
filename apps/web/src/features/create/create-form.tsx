@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
 import { bakedLoraClash, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,6 @@ const modeTabs: { value: CreateMode; label: string }[] = [
 
 export function CreateForm() {
   const s = useCreateStore();
-  const navigate = useNavigate();
   const staff = useIsStaff();
   const settings = useSettings();
   const engine = useEngineStatus();

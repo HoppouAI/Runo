@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { ChevronDown, Info, ListMusic, MoreHorizontal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import type { SongSummary as Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,6 @@ export function Sheet({ title, onClose, actions, children, className }: { title:
 }
 
 function SongDotsMenu({ song }: { song: Song }) {
-  const navigate = useNavigate();
   const close = useUi((s) => s.setMobileSheet);
   const { items, dialogs } = useSongMenu(song, () => {
     close(null);

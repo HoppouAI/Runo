@@ -1,10 +1,9 @@
-import { useNavigate } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { useCreateStore } from "@/features/create/create-store";
 import { VoiceArt } from "./voice-art";
 import { useVoice } from "./use-voices";
 
 export function VoiceChip({ voiceId }: { voiceId: string | null }) {
-  const navigate = useNavigate();
   const set = useCreateStore((s) => s.set);
   const { voice } = useVoice(voiceId);
   if (!voice) return null;

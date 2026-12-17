@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { Info, ListMusic, MoreHorizontal, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, ThumbsDown, ThumbsUp, Volume1, Volume2, VolumeX } from "lucide-react";
 import type { SongSummary as Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,6 @@ const dotsButton = (disabled: boolean) => (
 );
 
 function PlayerBarMenu({ song }: { song: Song }) {
-  const navigate = useNavigate();
   const { items, dialogs } = useSongMenu(song, () => void navigate(`/song/${song.id}`));
   return (
     <>

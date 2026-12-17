@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { Pause, Play } from "lucide-react";
 import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashLmModelInfo, flashReferenceInfluence, flashRemixInfluence, flashSamplerFor, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashLmModel, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
@@ -195,7 +196,6 @@ export function SourceCard({ song }: { song: Song }) {
 }
 
 function SourceRow({ id }: { id: string }) {
-  const navigate = useNavigate();
   const parent = useSong(id).data?.song ?? null;
   const current = usePlayer((s) => (parent ? s.queue[s.index]?.id === parent.id : false));
   const playing = usePlayer((s) => s.playing);

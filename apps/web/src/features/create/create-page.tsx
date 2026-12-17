@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { SplitPane } from "@/components/ui/split-pane";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -34,11 +34,16 @@ function CreateTitle() {
 }
 
 export function KeptCreatePage() {
-  const here = useLocation().pathname === "/create";
+  const location = useLocation();
+  const here = location.pathname === "/create";
   const [seen, setSeen] = useState(here);
+  const setView = useUi((s) => s.setCreateView);
   useEffect(() => {
     if (here) setSeen(true);
   }, [here]);
+  useEffect(() => {
+    if (here) setView("form");
+  }, [here, location.key, setView]);
   if (!seen && !here) return null;
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", !here && "hidden")}>
@@ -48,7 +53,7 @@ export function KeptCreatePage() {
   );
 }
 
-function CreatePage() {
+const CreatePage = memo(function CreatePage() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const width = useUi((s) => s.createFormWidth);
   const setWidth = useUi((s) => s.setCreateFormWidth);
@@ -56,12 +61,10 @@ function CreatePage() {
   const setView = useUi((s) => s.setCreateView);
   const setTabbed = useUi((s) => s.setCreateTabbed);
   const mobile = useIsMobile();
-  const location = useLocation();
   const box = useRef<HTMLDivElement>(null);
   const room = useElementWidth(box);
   const tabbed = mobile || (room > 0 && room < minForm + minSongs);
   const formWidth = room > 0 ? Math.max(minForm, Math.min(width, room - minSongs)) : width;
-  useEffect(() => setView("form"), [location.key, setView]);
   useEffect(() => setTabbed(tabbed), [tabbed, setTabbed]);
 
   return (
@@ -76,4 +79,4 @@ function CreatePage() {
       )}
     </div>
   );
-}
+});

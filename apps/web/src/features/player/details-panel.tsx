@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { flashAttribution, latentReady, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,6 @@ function ActionButton({ icon: Icon, label, active, onClick, disabled }: { icon: 
 }
 
 export function Details({ song }: { song: SongSummary | Song }) {
-  const navigate = useNavigate();
   const patch = usePatchSong();
   const full = useFullSong(song);
   const [stylesOpen, setStylesOpen] = useState(false);

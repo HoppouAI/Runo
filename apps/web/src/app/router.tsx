@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router";
+import { bindNavigate } from "@/lib/navigate";
 import { Shell } from "./shell";
 import { LibraryPage } from "@/features/library/library-page";
 import { GuidePage } from "@/features/guide/guide-page";
@@ -42,3 +43,5 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
+
+bindNavigate((to, options) => (typeof to === "number" ? router.navigate(to) : router.navigate(to, options)));
