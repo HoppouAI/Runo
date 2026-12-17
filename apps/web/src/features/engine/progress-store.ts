@@ -87,6 +87,13 @@ function perClipEta(run: Running, p: Progress, inPhase: number, clipElapsed: num
   return { job, clip: { remaining: clip, fraction: Math.min(0.99, clipElapsed / Math.max(0.1, clipElapsed + clip)) } };
 }
 
+function phaseShare(p: Progress) {
+  const own = Math.min(1, p.step / p.total);
+  if (p.clips <= 1) return own;
+  const others = Object.values(p.side ?? {}).reduce((sum, s) => sum + (s.total > 0 ? Math.min(1, s.step / s.total) : 0), 0);
+  return Math.min(1, (Math.max(0, p.clip - 1) + own + others) / p.clips);
+}
+
 function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now: number): { remaining: number; elapsed: number; clip?: ClipEta } {
   const elapsed = run.elapsed + (now - queueAt) / 1000;
   const p = tracked?.progress ?? null;
@@ -108,7 +115,7 @@ function runningEta(run: Running, queueAt: number, tracked: Tracked | null, now:
   const current = run.phases[index];
   const later = run.phases.slice(index + 1).reduce((t, ph) => t + ph.estimate, 0);
   const inPhase = p && tracked ? p.phaseElapsed + since : elapsed;
-  const within = p && p.total > 0 && p.clips <= 1 ? Math.min(1, p.step / p.total) : null;
+  const within = p && p.total > 0 ? phaseShare(p) : null;
   let currentLeft = Math.max(0, (current?.estimate ?? 0) - inPhase);
   if (within !== null && current && within > 0.05) {
     const atUpdate = inPhase - since;
