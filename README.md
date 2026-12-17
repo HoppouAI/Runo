@@ -2,15 +2,15 @@
 
 ![Runo](.github/runo-banner.png)
 
-Open source AI music generation you run yourself, on your own GPU. Runo puts three music models behind one app: **ACE Music v1 Flash**, **ACE-Step 1.5** and **YuE2**. They all run inside one native C++ engine, [runo.cpp](https://github.com/HoppouAI/runo.cpp), so there is no Python environment to babysit and no pile of separate servers to keep alive. The UI has a familiar feel if you've used Suno around late 2025 and early 2026, so you can get going without learning a whole new layout.
+Open source AI music generation you run yourself, on your own GPU. Runo puts three music models behind one app: **[ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash)**, **[ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)** and **[YuE2](https://huggingface.co/m-a-p/YuE2-3B)**. They all run inside one native C++ engine, [runo.cpp](https://github.com/HoppouAI/runo.cpp), so there is no Python environment to babysit and no pile of separate servers to keep alive. The UI has a familiar feel if you've used Suno around late 2025 and early 2026, so you can get going without learning a whole new layout.
 
 Status: early development, expect rough edges. See [ROADMAP.md](ROADMAP.md) for what is done and what is next.
 
 ## The models
 
-- **ACE Music v1 Flash** is the main one. It plans the whole song before it makes any music, so songs hold together better and covers follow the original. Streams while it works, so you can start listening before the song is done.
-- **ACE-Step 1.5** is the classic model. Fastest of the three, runs on smaller cards and has the most editing tools, such as stems and adding parts.
-- **YuE2** writes a lead sheet and then sings it. Its covers keep the original tune and swap in new words or a new style.
+- **[ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash)** is the main one. It plans the whole song before it makes any music, so songs hold together better and covers follow the original. Streams while it works, so you can start listening before the song is done.
+- **[ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5)** is the classic model. Fastest of the three, runs on smaller cards and has the most editing tools, such as stems and adding parts.
+- **[YuE2](https://huggingface.co/m-a-p/YuE2-3B)** writes a lead sheet and then sings it. Its covers keep the original tune and swap in new words or a new style.
 
 You pick which ones to install during setup and switch between them on the Create page. They share one GPU, the engine loads and unloads models as you go so they don't fight over video memory.
 
