@@ -23,7 +23,7 @@ export function flashInstalled() {
     decoder: flashModelInstalled(flashFiles.decoder),
     drafter: flashModelInstalled(flashFiles.drafter) || flashModelInstalled(`${flashFiles.drafter}-Q8_0`),
     translator: flashModelInstalled(flashFiles.translator),
-    encoder: flashModelInstalled(flashFiles.encoder),
+    encoder: flashModelInstalled(flashFiles.encoder) || flashModelInstalled(flashFiles.encoderMs2),
     audiotok: flashModelInstalled(flashFiles.audiotok) && flashModelInstalled(flashFiles.audiotokProjector),
   };
 }

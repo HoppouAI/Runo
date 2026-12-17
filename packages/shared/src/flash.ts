@@ -14,6 +14,7 @@ export const flashFiles = {
   drafter: "drafter",
   translator: "translator",
   encoder: "encoder",
+  encoderMs2: "encoder-ms2",
   audiotok: "lm-audiotok",
   audiotokProjector: "audiotok-proj",
 } as const;

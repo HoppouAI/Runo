@@ -137,7 +137,7 @@ export async function keptAudio(deps: PipelineDeps, jobId: string, keep: FlashKe
   if (!song || song.status !== "done") throw new Error("The song to continue from is gone, pick it again");
   const say = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing" });
   if (keep.mode === "replace") {
-    if (!encoder) throw new Error("Replacing a section on Flash needs its song encoder, put encoder.gguf in the models/flash folder");
+    if (!encoder) throw new Error("Replacing a section on Flash needs its song encoder, put encoder-ms2.gguf or encoder.gguf in the models/flash folder");
     const heard = await listen(deps, song, say, signal, true, flash);
     const a = Math.round(keep.start * latentHz);
     const b = Math.round(keep.end * latentHz);
