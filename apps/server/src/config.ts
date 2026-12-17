@@ -6,7 +6,7 @@ const env = process.env;
 
 for (const [key, value] of Object.entries(env)) if (key.startsWith("OPENSUNO_") && env[`RUNO_${key.slice(9)}`] === undefined) env[`RUNO_${key.slice(9)}`] = value;
 
-export const foldersFile = resolve(root, "folders.json");
+export const foldersFile = resolve(env.RUNO_FOLDERS ?? resolve(root, "folders.json"));
 
 export const folderSources = {
   models: { env: "RUNO_MODELS", fallback: resolve(root, "models") },
