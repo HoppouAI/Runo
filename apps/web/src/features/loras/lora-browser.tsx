@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { AddLoraDialog } from "./add-lora-dialog";
+import { inCatalog } from "./catalog";
 import { LoraCard } from "./lora-card";
 import { LoraCatalog } from "./lora-catalog";
 import { useLoraDownloads, useLoraMutations, useLoras } from "./use-loras";
@@ -55,6 +56,7 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
   const hidden = onlyFitting && !showAll ? matching.length - fitting.length : 0;
   const shown = hidden ? fitting : matching;
   const modelName = family ? loraFamilyLabels[family] : "this model";
+  const strip = tab === "browse" ? downloads.filter((d) => !inCatalog(d)) : downloads;
 
   const doRescan = () =>
     rescan.mutate(undefined, {
@@ -94,9 +96,9 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
         </div>
       </div>
       <div className={cn("flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4", listClassName)}>
-        {downloads.length > 0 && (
+        {strip.length > 0 && (
           <div className="flex flex-col gap-2 rounded-2xl bg-background-glass-thin p-3">
-            {downloads.map((d) => {
+            {strip.map((d) => {
               const pct = d.bytes ? Math.min(100, Math.round((d.received / d.bytes) * 100)) : 0;
               return (
                 <div key={d.id} className="flex flex-col gap-1">

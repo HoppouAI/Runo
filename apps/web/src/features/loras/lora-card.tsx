@@ -70,7 +70,6 @@ export function LoraCard({ lora, selected, disabledReason, onSelect, extraItems,
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick())}
             className={cn(
               "group relative flex cursor-pointer flex-col gap-2 rounded-2xl border border-border-primary bg-background-glass-thin p-3 transition-colors duration-150 outline-none hover:bg-background-glass-thick focus-visible:ring-2 focus-visible:ring-border-focus/60",
-              selected && "border-accent-brand/60 bg-accent-brand/5 ring-2 ring-accent-brand",
               disabledReason && "opacity-45 hover:bg-background-glass-thin",
             )}
           />
@@ -81,7 +80,7 @@ export function LoraCard({ lora, selected, disabledReason, onSelect, extraItems,
             {selected ? <Check size={18} strokeWidth={2.25} /> : <Blend size={18} strokeWidth={1.75} />}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className={cn("truncate text-sm font-medium", selected ? "text-accent-brand" : "text-foreground-primary")}>{lora.name}</span>
+            <span className="truncate text-sm font-medium text-foreground-primary">{lora.name}</span>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-foreground-tertiary">
               <FamilyBadge family={lora.family} />
               {lora.rank > 0 && <span className="tabular-nums">rank {lora.rank}</span>}

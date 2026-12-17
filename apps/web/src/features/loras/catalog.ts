@@ -1,4 +1,4 @@
-import type { LoraFamily } from "@runo/shared";
+import type { DownloadItem, LoraFamily } from "@runo/shared";
 
 export type CatalogEntry = {
   key: string;
@@ -43,3 +43,9 @@ export const loraCatalog: CatalogEntry[] = [
   { key: "xl-drums", name: "Drums Boost", author: "rtikw", family: "xl", about: "Differential LoRA from DiffSynth-Studio that brings the drums and percussion forward. Trained on XL Quality.", source: "rtikw/acestep15xlsft-lora-drums", ids: ["acestep15xlsft-lora-drums.safetensors"], mb: 304 },
   { key: "xl-guitar", name: "Guitar Boost", author: "rtikw", family: "xl", about: "Differential LoRA from DiffSynth-Studio that brings guitar and electric guitar forward. Trained on XL Quality.", source: "rtikw/acestep15xlsft-lora-guitar", ids: ["acestep15xlsft-lora-guitar.safetensors"], mb: 304 },
 ];
+
+const owns = (entry: CatalogEntry, d: DownloadItem) => entry.ids.some((id) => d.id.startsWith(`lora:${id}`));
+
+export const entryDownloads = (entry: CatalogEntry, downloads: DownloadItem[]) => downloads.filter((d) => owns(entry, d));
+
+export const inCatalog = (d: DownloadItem) => loraCatalog.some((e) => owns(e, d));

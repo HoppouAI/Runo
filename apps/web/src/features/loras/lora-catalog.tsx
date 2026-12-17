@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { Check, Download, Loader2 } from "lucide-react";
+import { Check, Download, Loader2, RotateCw } from "lucide-react";
 import { tierInfo, type DownloadItem, type Lora, type LoraFamily } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
-import { loraCatalog, type CatalogEntry } from "./catalog";
+import { entryDownloads, loraCatalog, type CatalogEntry } from "./catalog";
 import { FamilyBadge } from "./lora-card";
 import { useSettings } from "@/features/setup/use-setup";
 import { useLoraMutations } from "./use-loras";
@@ -24,12 +24,20 @@ type Props = {
   columns?: string;
 };
 
-type State = "installed" | "downloading" | "missing";
+type State = "installed" | "downloading" | "failed" | "missing";
 
-function stateFor(entry: CatalogEntry, ids: Set<string>, downloads: DownloadItem[]): State {
+function stateFor(entry: CatalogEntry, ids: Set<string>, mine: DownloadItem[]): State {
   if (entry.ids.every((id) => ids.has(id))) return "installed";
-  if (downloads.some((d) => d.state !== "error" && entry.ids.some((id) => d.id.startsWith(`lora:${id}`)))) return "downloading";
+  if (mine.some((d) => d.state !== "error")) return "downloading";
+  if (mine.some((d) => d.state === "error")) return "failed";
   return "missing";
+}
+
+function progressOf(mine: DownloadItem[]) {
+  const live = mine.filter((d) => d.state !== "error");
+  const bytes = live.reduce((n, d) => n + d.bytes, 0);
+  const received = live.reduce((n, d) => n + d.received, 0);
+  return { bytes, received, pct: bytes ? Math.min(100, Math.round((received / bytes) * 100)) : 0 };
 }
 
 const asShelf = (f: string | undefined): Shelf | null => (shelves as string[]).includes(f ?? "") ? (f as Shelf) : null;
@@ -75,9 +83,12 @@ export function LoraCatalog({ query, family, tierLabel, installed, downloads, co
       {shown.length > 0 ? (
         <div className={cn("grid gap-2", columns)}>
           {shown.map((entry) => {
-            const state = stateFor(entry, ids, downloads);
+            const mine = entryDownloads(entry, downloads);
+            const state = stateFor(entry, ids, mine);
+            const progress = progressOf(mine);
+            const failure = mine.find((d) => d.state === "error")?.error;
             return (
-              <div key={entry.key} className={cn("flex flex-col gap-2 rounded-2xl bg-background-glass-thin p-3", entry.ours && "ring-1 ring-accent-brand/40")}>
+              <div key={entry.key} className={cn("relative flex flex-col gap-2 overflow-hidden rounded-2xl bg-background-glass-thin p-3", entry.ours && "ring-1 ring-accent-brand/40")}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium text-foreground-primary">{entry.name}</span>
@@ -96,10 +107,19 @@ export function LoraCatalog({ query, family, tierLabel, installed, downloads, co
                     {entry.strength && <span>Author's strength: {entry.strength}</span>}
                   </div>
                 )}
-                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                {state === "failed" && failure && <p className="text-xs wrap-anywhere text-accent-warning">{failure}</p>}
+                <div className="mt-auto flex min-h-7 items-center justify-between gap-2 pt-1">
                   <span className="text-xs tabular-nums text-foreground-tertiary">
-                    {formatBytes(entry.mb * 1024 * 1024)}
-                    {entry.ids.length > 1 ? `, ${entry.ids.length} files` : ""}
+                    {state === "downloading" && progress.bytes ? (
+                      <>
+                        <span className="text-foreground-secondary">{formatBytes(progress.received)}</span> of {formatBytes(progress.bytes)}
+                      </>
+                    ) : (
+                      <>
+                        {formatBytes(entry.mb * 1024 * 1024)}
+                        {entry.ids.length > 1 ? `, ${entry.ids.length} files` : ""}
+                      </>
+                    )}
                   </span>
                   {state === "installed" ? (
                     <span className="flex items-center gap-1 text-xs text-accent-success">
@@ -107,17 +127,22 @@ export function LoraCatalog({ query, family, tierLabel, installed, downloads, co
                       Installed
                     </span>
                   ) : state === "downloading" ? (
-                    <span className="flex items-center gap-1 text-xs text-foreground-secondary">
-                      <Loader2 size={14} className="animate-spin text-accent-brand" />
-                      Downloading
+                    <span className="flex items-center gap-1.5 text-xs tabular-nums text-foreground-secondary">
+                      <Loader2 size={13} className="animate-spin text-accent-brand" />
+                      {progress.bytes ? `${progress.pct}%` : "Starting"}
                     </span>
                   ) : (
                     <Button variant="standard" size="xs" onClick={() => download(entry)} disabled={fetchLora.isPending}>
-                      <Download size={14} strokeWidth={2} />
-                      Download
+                      {state === "failed" ? <RotateCw size={14} strokeWidth={2} /> : <Download size={14} strokeWidth={2} />}
+                      {state === "failed" ? "Retry" : "Download"}
                     </Button>
                   )}
                 </div>
+                {state === "downloading" && (
+                  <div className="absolute inset-x-0 bottom-0 h-1 bg-background-glass-thick">
+                    <div style={{ width: `${Math.max(2, progress.pct)}%` }} className="h-full bg-accent-brand transition-[width] duration-500 ease-out" />
+                  </div>
+                )}
               </div>
             );
           })}
