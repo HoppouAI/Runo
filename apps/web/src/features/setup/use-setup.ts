@@ -82,7 +82,8 @@ export function useStartPlan() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (plan: SetupPlanInput) => api.post<{ items: DownloadItem[] }>("/setup/plan", plan),
-    onSuccess: () => {
+    onSuccess: (res) => {
+      client.setQueryData<SetupState>(setupKeys.state, (prev) => (prev ? { ...prev, downloads: res.items, downloading: res.items.some((d) => d.state === "pending" || d.state === "downloading") } : prev));
       void client.invalidateQueries({ queryKey: setupKeys.state });
       void client.invalidateQueries({ queryKey: settingsKeys.all });
     },

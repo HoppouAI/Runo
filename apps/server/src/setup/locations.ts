@@ -1,6 +1,7 @@
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
-import type { LocationKey, LocationsPatch, StorageLocation } from "@runo/shared";
+import { existsSync, mkdirSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { isAbsolute, parse, resolve } from "node:path";
+import type { LocationKey, LocationsPatch, StorageDrive, StorageLocation } from "@runo/shared";
 import { config, folderPath, folderSources, foldersFile, readSavedFolders } from "../config";
 
 const configKey: Record<LocationKey, "modelsDir" | "adaptersDir" | "assistModelsDir" | "whisperModelsDir"> = {
@@ -18,6 +19,22 @@ const labels: Record<LocationKey, { label: string; body: string }> = {
 };
 
 export class LocationError extends Error {}
+
+function driveInfo(root: string): StorageDrive | null {
+  try {
+    const s = statfsSync(root);
+    const total = s.blocks * s.bsize;
+    if (!total) return null;
+    return { root, freeGb: Math.round(((s.bavail * s.bsize) / 1e9) * 10) / 10, totalGb: Math.round((total / 1e9) * 10) / 10 };
+  } catch {
+    return null;
+  }
+}
+
+export function listDrives(): StorageDrive[] {
+  const roots = process.platform === "win32" ? [..."CDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => `${l}:\\`).filter((r) => existsSync(r)) : [...new Set(["/", parse(config.modelsDir).root, homedir()])];
+  return roots.map(driveInfo).filter((d): d is StorageDrive => !!d);
+}
 
 export function listLocations(): StorageLocation[] {
   const saved = readSavedFolders();

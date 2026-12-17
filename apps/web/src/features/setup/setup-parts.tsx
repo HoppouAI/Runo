@@ -5,12 +5,13 @@ import { cn } from "@/lib/cn";
 import { Chip } from "@/features/settings/settings-section";
 import { engineCards } from "./plans";
 
-export type Step = "welcome" | "hardware" | "models" | "download" | "ready";
+export type Step = "welcome" | "hardware" | "models" | "storage" | "download" | "ready";
 
 const steps: { id: Step; label: string }[] = [
   { id: "welcome", label: "Welcome" },
   { id: "hardware", label: "Hardware" },
   { id: "models", label: "Models" },
+  { id: "storage", label: "Storage" },
   { id: "download", label: "Download" },
   { id: "ready", label: "Ready" },
 ];

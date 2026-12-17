@@ -11,7 +11,9 @@ import { PreloadPicker } from "@/features/settings/memory-section";
 import { CardGrid, ModelCard } from "@/features/settings/model-card";
 import { Chip, Segmented, SettingsNote, SettingsSection } from "@/features/settings/settings-section";
 import { backendOptions, lmOptions } from "./choices";
+import { useSaveLocations } from "@/features/settings/use-storage";
 import { DownloadList } from "./download-list";
+import { driveOf, StorageStep, useStorageDraft } from "./storage-step";
 import { Choice, EngineChoice, Fact, gb, Recommended, Stepper, type Step } from "./setup-parts";
 import {
   bestVram,
@@ -56,6 +58,11 @@ export function SetupPage() {
   const [yue2Pick, setYue2] = useState<Yue2SetupModel | null>(null);
   const [flashPick, setFlash] = useState<FlashLmPrecision | null>(null);
   const [preloadPick, setPreload] = useState<ModelEngine[] | null>(null);
+  const [nothingNew, setNothingNew] = useState(false);
+  const storage = useStorageDraft();
+  const saveLocations = useSaveLocations();
+  const modelsMoved = storage.patch.models !== undefined;
+  const busy = startPlan.isPending || saveLocations.isPending;
 
   const s = setup.data;
   const backend = backendPick ?? hw?.backend ?? "auto";
@@ -115,7 +122,8 @@ export function SetupPage() {
   };
   const engineGb = s?.packGb.engine ?? 0;
   const totalGb = engineGb + engines.reduce((n, e) => n + packGb[e], 0);
-  const tooBig = !!hw && hw.freeDiskGb > 0 && totalGb + 1 > hw.freeDiskGb;
+  const freeGb = driveOf(storage.path("models"), storage.drives?.drives ?? [])?.freeGb ?? hw?.freeDiskGb ?? 0;
+  const tooBig = freeGb > 0 && totalGb + 1 > freeGb;
   const noEngine = !!hw && !hw.canDownloadEngine && !s?.engineInstalled;
   const needs = (e: ModelEngine) => (e === "yue2" ? (yue2Options.find((o) => o.value === yue2Model)?.needs ?? 8) : e === "flash" ? (flashOptions.find((o) => o.value === flashBits)?.needs ?? 10) : 6);
   const tight = (e: ModelEngine) => backend !== "cpu" && vram > 0 && vram < needs(e);
@@ -132,8 +140,26 @@ export function SetupPage() {
     if (engines.length > 1) setEngines(engines.filter((x) => x !== e));
   };
 
-  const begin = () =>
-    startPlan.mutate({ backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, preload }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
+  const begin = async () => {
+    if (Object.keys(storage.patch).length > 0) {
+      try {
+        await saveLocations.mutateAsync(storage.patch);
+        storage.reset();
+      } catch (e) {
+        return toast.error(e instanceof Error ? e.message : String(e));
+      }
+    }
+    startPlan.mutate(
+      { backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, preload },
+      {
+        onSuccess: (res) => {
+          setNothingNew(res.items.length === 0);
+          setStep(res.items.length === 0 ? "ready" : "download");
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    );
+  };
 
   const skip = () => {
     sessionStorage.setItem(skipSetupKey, "1");
@@ -351,9 +377,11 @@ export function SetupPage() {
                 {engines.filter(tight).length === 1 ? "wants" : "want"} more video memory than your card has. It can still work with smaller settings, but expect out of memory errors.
               </SettingsNote>
             )}
-            {tooBig && <SettingsNote tone="warning">This needs about {totalGb.toFixed(1)} GB and the models folder only has {hw?.freeDiskGb} GB free. Pick fewer models, a smaller quality, or move the models folder on the Storage page in Settings.</SettingsNote>}
+            {tooBig && <SettingsNote tone="warning">This needs about {totalGb.toFixed(1)} GB and the models folder only has {freeGb} GB free. Pick fewer models, a smaller quality, or a drive with more room on the next step.</SettingsNote>}
           </>
         )}
+
+        {step === "storage" && <StorageStep store={storage} needGb={totalGb} hadModels={already} />}
 
         {step === "download" && (
           <>
@@ -374,7 +402,7 @@ export function SetupPage() {
                 <Check size={28} strokeWidth={2.5} />
               </span>
               <h1 className="font-display text-4xl font-bold tracking-tight text-foreground-primary">You are all set</h1>
-              <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">Everything is downloaded. The engine loads a model the first time you use it, so your first song takes a little longer.</p>
+              <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">{nothingNew ? "Nothing new to download, everything you picked was already here. Your settings are saved." : "Everything is downloaded. The engine loads a model the first time you use it, so your first song takes a little longer."}</p>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <Fact icon={!finish.data ? <Loader2 className="animate-spin" /> : finish.data.engineInstalled ? <Check /> : <AlertTriangle />} label="Engine" value={!finish.data ? "Checking" : finish.data.engineInstalled ? "Installed" : "Missing"} warn={!!finish.data && !finish.data.engineInstalled} />
@@ -402,17 +430,17 @@ export function SetupPage() {
         <div className="sticky bottom-0 z-20 border-t border-border-primary bg-background-secondary/90 backdrop-blur-md">
           <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-2 text-xs text-foreground-tertiary">
-              {step === "models" && (
+              {(step === "models" || step === "storage") && (
                 <>
                   {tooBig && <AlertTriangle size={14} className="shrink-0 text-accent-warning" />}
-                  <span className="truncate tabular-nums">{totalGb < 0.1 ? "Everything here is already installed" : `About ${totalGb.toFixed(1)} GB to download${hw?.freeDiskGb ? `, ${hw.freeDiskGb} GB free` : ""}`}</span>
+                  <span className="truncate tabular-nums">{totalGb < 0.1 ? "Everything here is already installed" : `About ${totalGb.toFixed(1)} GB to download${freeGb ? `, ${freeGb} GB free` : ""}`}</span>
                 </>
               )}
               {step === "download" && failed.length > 0 && <span>{failed.length === 1 ? "1 file failed" : `${failed.length} files failed`}</span>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {(step === "hardware" || step === "models") && (
-                <Button variant="tertiary" onClick={() => setStep(step === "models" ? "hardware" : "welcome")} className="gap-1.5">
+              {(step === "hardware" || step === "models" || step === "storage") && (
+                <Button variant="tertiary" onClick={() => setStep(step === "storage" ? "models" : step === "models" ? "hardware" : "welcome")} className="gap-1.5">
                   <ArrowLeft size={16} />
                   Back
                 </Button>
@@ -430,9 +458,15 @@ export function SetupPage() {
                 </Button>
               )}
               {step === "models" && (
-                <Button variant="aura" disabled={(engines.includes("ace") && tiers.length === 0) || startPlan.isPending} onClick={begin} className="gap-1.5">
-                  {startPlan.isPending && <Loader2 size={16} className="animate-spin" />}
-                  {totalGb < 0.1 ? "Finish setup" : "Download and install"}
+                <Button variant="primary" disabled={engines.includes("ace") && tiers.length === 0} onClick={() => setStep("storage")} className="gap-1.5">
+                  Continue
+                  <ArrowRight size={16} />
+                </Button>
+              )}
+              {step === "storage" && (
+                <Button variant="aura" disabled={busy || !storage.locations} onClick={() => void begin()} className="gap-1.5">
+                  {busy && <Loader2 size={16} className="animate-spin" />}
+                  {totalGb < 0.1 && !modelsMoved ? "Finish setup" : "Download and install"}
                 </Button>
               )}
               {step === "download" && pending.length > 0 && (

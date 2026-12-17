@@ -1,11 +1,11 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { ClearStorageRequest, LocationsPatch, type StorageFolder, type StorageFolderKey, type StorageReport } from "@runo/shared";
+import { ClearStorageRequest, LocationsPatch, type StorageDrives, type StorageFolder, type StorageFolderKey, type StorageReport } from "@runo/shared";
 import type { AppContext } from "../context";
 import { config, paths } from "../config";
 import { usersRoot } from "../auth/folders";
-import { applyLocations, listLocations, LocationError } from "../setup/locations";
+import { applyLocations, listDrives, listLocations, LocationError } from "../setup/locations";
 import { badRequest, parseBody } from "./validate";
 
 type FolderSpec = Omit<StorageFolder, "bytes" | "files">;
@@ -97,6 +97,8 @@ export function storageRoutes(ctx: AppContext) {
   });
 
   app.get("/locations", (c) => c.json(listLocations()));
+
+  app.get("/drives", (c) => c.json({ drives: listDrives(), songs: paths.songs } satisfies StorageDrives));
 
   app.put("/locations", async (c) => {
     const patch = await parseBody(c, LocationsPatch);

@@ -37,6 +37,9 @@ export type StorageLocation = {
   locked: boolean;
 };
 
+export type StorageDrive = { root: string; freeGb: number; totalGb: number };
+export type StorageDrives = { drives: StorageDrive[]; songs: string };
+
 const locationPath = z.string().trim().max(400).optional();
 export const LocationsPatch = z.object({ models: locationPath, adapters: locationPath, assist: locationPath, whisper: locationPath });
 export type LocationsPatch = z.infer<typeof LocationsPatch>;

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { LocationKey, LocationsPatch, StorageFolderKey, StorageLocation, StorageReport } from "@runo/shared";
+import type { LocationKey, LocationsPatch, StorageFolderKey, StorageDrives, StorageLocation, StorageReport } from "@runo/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 
@@ -28,6 +28,10 @@ export function useClearStorage() {
 }
 
 export const locationKeys = { all: ["storage", "locations"] as const };
+
+export function useDrives() {
+  return useQuery({ queryKey: ["storage", "drives"], queryFn: () => api.get<StorageDrives>("/storage/drives"), staleTime: 10000 });
+}
 
 export function useLocations() {
   return useQuery({ queryKey: locationKeys.all, queryFn: () => api.get<StorageLocation[]>("/storage/locations") });
