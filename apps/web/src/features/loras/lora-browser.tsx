@@ -19,6 +19,7 @@ type Props = {
   onSelect?: (lora: Lora) => void;
   family?: LoraFamily;
   baked?: CustomModel | null;
+  onlyFitting?: boolean;
   columns?: string;
   className?: string;
   listClassName?: string;
@@ -31,23 +32,28 @@ function mismatch(lora: Lora, family?: LoraFamily, baked?: CustomModel | null) {
   return `Made for the ${loraFamilyLabels[lora.family]} models, the picked sound model is ${loraFamilyLabels[family]}`;
 }
 
-export function LoraBrowser({ selectedId, onSelect, family, baked, columns = "grid-cols-2", className, listClassName }: Props) {
+export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, columns = "grid-cols-2", className, listClassName }: Props) {
   const list = useLoras();
   const downloads = useLoraDownloads();
   const { rescan } = useLoraMutations();
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
   const [add, setAdd] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const loras = list.data?.loras ?? [];
   const folder = list.data?.folder ?? "";
 
-  const shown = useMemo(() => {
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase();
     return loras
       .filter((l) => (tab === "favorites" ? l.favorite : true))
       .filter((l) => !q || l.name.toLowerCase().includes(q) || l.id.toLowerCase().includes(q) || l.notes.toLowerCase().includes(q))
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name));
   }, [loras, tab, query]);
+  const fitting = matching.filter((l) => !mismatch(l, family, baked));
+  const hidden = onlyFitting && !showAll ? matching.length - fitting.length : 0;
+  const shown = hidden ? fitting : matching;
+  const modelName = family ? loraFamilyLabels[family] : "this model";
 
   const doRescan = () =>
     rescan.mutate(undefined, {
@@ -113,15 +119,29 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, columns = "gr
         {tab === "browse" ? (
           <LoraCatalog query={query} family={family} installed={loras} downloads={downloads} columns={columns} />
         ) : shown.length > 0 ? (
-          <div className={cn("grid gap-2", columns)}>
-            {shown.map((l) => (
-              <LoraCard key={l.id} lora={l} selected={selectedId === l.id} disabledReason={mismatch(l, family, baked)} onSelect={onSelect} />
-            ))}
-          </div>
+          <>
+            <div className={cn("grid gap-2", columns)}>
+              {shown.map((l) => (
+                <LoraCard key={l.id} lora={l} selected={selectedId === l.id} disabledReason={mismatch(l, family, baked)} onSelect={onSelect} />
+              ))}
+            </div>
+            {(hidden > 0 || (onlyFitting && showAll)) && (
+              <button type="button" onClick={() => setShowAll(!showAll)} className="self-center text-xs text-foreground-tertiary underline-offset-2 transition-colors hover:text-foreground-primary hover:underline">
+                {showAll ? `Only show LoRAs for ${modelName}` : `Show ${hidden} more made for other models`}
+              </button>
+            )}
+          </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center text-sm text-foreground-tertiary">
             {list.isLoading ? (
               "Loading LoRAs"
+            ) : hidden > 0 ? (
+              <>
+                <span>No LoRAs for {modelName} yet. Pick some from the Browse tab, or train one in LoRA Lab.</span>
+                <button type="button" onClick={() => setShowAll(true)} className="text-xs text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
+                  Show the {hidden} made for other models
+                </button>
+              </>
             ) : tab === "favorites" ? (
               "No favorite LoRAs yet, open a card's menu and pick Add to favorites"
             ) : query ? (

@@ -86,7 +86,7 @@ export function LoraRows() {
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
           <div className="flex flex-col">
             <h2 className="text-lg font-medium">Pick a LoRA</h2>
-            <p className="text-xs text-foreground-tertiary">Greyed cards do not fit the sound model picked on Create, hover one to see why.</p>
+            <p className="text-xs text-foreground-tertiary">{familyName ? `LoRAs made for ${familyName}, the sound model picked on Create.` : "LoRAs for the sound model picked on Create."}</p>
           </div>
           <div className="flex items-center gap-2">
             {lora && (
@@ -101,7 +101,7 @@ export function LoraRows() {
             <DialogClose />
           </div>
         </div>
-        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
+        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} onlyFitting columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
       </DialogShell>
     </>
   );
