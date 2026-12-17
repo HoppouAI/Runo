@@ -25,6 +25,7 @@ export function flashInstalled() {
     translator: flashModelInstalled(flashFiles.translator),
     encoder: flashModelInstalled(flashFiles.encoder) || flashModelInstalled(flashFiles.encoderMs2),
     audiotok: flashModelInstalled(flashFiles.audiotok) && flashModelInstalled(flashFiles.audiotokProjector),
+    hissy: flashModelInstalled(flashFiles.hissy),
   };
 }
 
@@ -38,6 +39,8 @@ const flashParts: [string, string][] = [
   [flashFiles.decoder, "Flash audio decoder"],
   [`${flashFiles.drafter}-Q8_0`, "Flash draft model"],
   [flashFiles.encoder, "Flash audio encoder"],
+  [flashFiles.encoderMs2, "Flash MS2 audio encoder"],
+  [flashFiles.hissy, "Flash hiss filter"],
   [flashFiles.translator, "Flash latent translator"],
   [flashFiles.audiotok, "Flash audio token composer"],
   [flashFiles.audiotokProjector, "Flash audio token projector"],

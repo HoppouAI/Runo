@@ -23,6 +23,8 @@ const runoModelBytes: Record<string, number> = {
   "flash/dit.gguf": 5930142496,
   "flash/drafter-Q8_0.gguf": 1188973824,
   "flash/encoder.gguf": 191639488,
+  "flash/encoder-ms2.gguf": 82113600,
+  "flash/hissyfilter.gguf": 950688,
   "flash/lm-Q4_K_M.gguf": 1547020160,
   "flash/lm-Q8_0.gguf": 2293199008,
   "flash/lm-audiotok.gguf": 4119343648,
