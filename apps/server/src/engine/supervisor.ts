@@ -121,9 +121,10 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
     if (s.modelMemory === "all") args.push("--keep-loaded");
     else if (s.modelMemory === "fit" && this.features().vramBudget) args.push("--vram-budget", "auto");
     if (s.idleUnload && s.modelMemory !== "unload" && this.features().idleUnload) args.push("--idle-unload", String(s.idleUnload * 60));
-    if (s.prewarm && tierInfo[s.modelTier].engine === "ace" && this.features().prewarm) {
+    const warmTier = tierInfo[s.modelTier].engine === "ace" ? s.modelTier : installedTiers().find((t) => tierInfo[t].engine === "ace");
+    if (s.preload.includes("ace") && warmTier && this.features().prewarm) {
       if (s.modelMemory !== "unload") args.push("--prewarm-lm", this.lmModel());
-      args.push("--prewarm-dit", this.resolveModel(`${ditFile(s.modelTier, s.modelQuality)}.gguf`));
+      args.push("--prewarm-dit", this.resolveModel(`${ditFile(warmTier, s.modelQuality)}.gguf`));
     }
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));

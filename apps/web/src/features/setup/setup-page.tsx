@@ -7,6 +7,7 @@ import { Panel } from "@/components/ui/panel";
 import { toast } from "@/components/ui/toaster";
 import { usePageTitle } from "@/lib/use-page-title";
 import { RunoLogoAnimated } from "@/app/logo";
+import { PreloadPicker } from "@/features/settings/memory-section";
 import { CardGrid, ModelCard } from "@/features/settings/model-card";
 import { Chip, Segmented, SettingsNote, SettingsSection } from "@/features/settings/settings-section";
 import { backendOptions, lmOptions } from "./choices";
@@ -54,6 +55,7 @@ export function SetupPage() {
   const [qualityPick, setQuality] = useState<ModelQuality | null>(null);
   const [yue2Pick, setYue2] = useState<Yue2SetupModel | null>(null);
   const [flashPick, setFlash] = useState<FlashLmPrecision | null>(null);
+  const [preloadPick, setPreload] = useState<ModelEngine[] | null>(null);
 
   const s = setup.data;
   const backend = backendPick ?? hw?.backend ?? "auto";
@@ -68,6 +70,8 @@ export function SetupPage() {
   const lmQuality = resolveQuality(lmQualities[lm], quality);
   const yue2Model = yue2Pick ?? recommendedYue2(hw);
   const flashBits = flashPick ?? recommendedFlashBits(hw);
+  const loadable = (Object.keys(engineLabel) as ModelEngine[]).filter((e) => engines.includes(e) || s?.ready[e]);
+  const preload = (preloadPick ?? (s?.engineInstalled && Object.values(s.ready).some(Boolean) && settings.data ? settings.data.preload : [primary])).filter((e) => loadable.includes(e));
 
   const installedQualities = s?.installedQualities ?? {};
   const qualityOptions = s?.qualityOptions;
@@ -129,7 +133,7 @@ export function SetupPage() {
   };
 
   const begin = () =>
-    startPlan.mutate({ backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
+    startPlan.mutate({ backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, preload }, { onSuccess: () => setStep("download"), onError: (e) => toast.error(e.message) });
 
   const skip = () => {
     sessionStorage.setItem(skipSetupKey, "1");
@@ -333,6 +337,10 @@ export function SetupPage() {
                 </div>
               </SettingsSection>
             )}
+
+            <SettingsSection plain title="Load at startup" body="Picked ones load as soon as Runo starts, so the first song does not wait. The rest load the first time you use them. Pick none to keep the graphics card free until you make something. You can change this later on the System page in Settings.">
+              <PreloadPicker value={preload} onChange={setPreload} only={loadable} />
+            </SettingsSection>
 
             {engines.some(tight) && (
               <SettingsNote tone="warning">

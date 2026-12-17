@@ -1,4 +1,4 @@
-import { isUserPrefKey, Settings, userAdvancedKeys, userYue2Keys, type SettingsPatch } from "@runo/shared";
+import { isUserPrefKey, ModelTier, Settings, tierInfo, userAdvancedKeys, userYue2Keys, type SettingsPatch } from "@runo/shared";
 import type { Db, Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 
@@ -11,6 +11,7 @@ function migrate(raw: unknown): unknown {
   const s = { ...(raw as Record<string, unknown>) };
   if (s.transcribeProvider === "local") s.transcribeProvider = "whisper";
   if (s.keepLoaded === true && s.modelMemory === undefined) s.modelMemory = "all";
+  if (!Array.isArray(s.preload)) s.preload = s.prewarm === false ? [] : [ModelTier.safeParse(s.modelTier).success ? tierInfo[s.modelTier as ModelTier].engine : "ace"];
   if (s.localMode === "external") {
     s.openaiMode = "custom";
     s.openaiEndpoint = s.localEndpoint;

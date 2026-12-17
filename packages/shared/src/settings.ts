@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GpuBackend, LmSize, ModelQuality, ModelTier } from "./engine";
+import { GpuBackend, LmSize, ModelEngine, ModelQuality, ModelTier } from "./engine";
 import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
 import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
@@ -70,6 +70,9 @@ export type PickerModel = z.infer<typeof PickerModel>;
 export const UploadAnalysis = z.enum(["ask", "full", "skip"]);
 export type UploadAnalysis = z.infer<typeof UploadAnalysis>;
 
+export const PreloadEngines = z.array(ModelEngine).max(3).transform((list) => [...new Set(list)]);
+export type PreloadEngines = z.infer<typeof PreloadEngines>;
+
 export const Settings = z.object({
   modelTier: ModelTier.default("fast"),
   lmSize: LmSize.default("1.7B"),
@@ -95,7 +98,7 @@ export const Settings = z.object({
   mp3Bitrate: z.number().int().min(96).max(320).default(320),
   modelMemory: ModelMemory.default("fit"),
   idleUnload: IdleUnload.default(0),
-  prewarm: z.boolean().default(true),
+  preload: PreloadEngines.default(["ace"]),
   extendSeconds: z.number().int().min(5).max(300).default(60),
   vocalLanguage: z.string().max(8).default("en"),
   autoStartEngine: z.boolean().default(true),
@@ -165,7 +168,7 @@ export const SettingsPatch = z.object({
   mp3Bitrate: z.number().int().min(96).max(320),
   modelMemory: ModelMemory,
   idleUnload: IdleUnload,
-  prewarm: z.boolean(),
+  preload: PreloadEngines,
   extendSeconds: z.number().int().min(5).max(300),
   vocalLanguage: z.string().max(8),
   autoStartEngine: z.boolean(),

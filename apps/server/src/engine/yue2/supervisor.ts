@@ -61,7 +61,7 @@ export class Yue2Supervisor extends HostedEngine<Yue2Status> {
     const s = this.settings.get();
     if (s.modelMemory === "all") args.push("--keep-loaded");
     if (s.idleUnload && s.modelMemory !== "unload") args.push("--idle-unload", String(s.idleUnload * 60));
-    if (s.prewarm && s.modelTier === "yue2") args.push("--preload");
+    if (s.preload.includes("yue2")) args.push("--preload");
     if (config.yue2Gpu && this.settings.get().backend !== "cpu") args.push("--gpu", config.yue2Gpu);
     return args;
   }

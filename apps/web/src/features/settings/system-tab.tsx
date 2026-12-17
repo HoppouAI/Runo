@@ -12,7 +12,7 @@ import type { TabProps } from "./settings-tabs";
 export function SystemTab({ settings, update, pending }: TabProps) {
   const reset = () => {
     const d = Settings.parse({});
-    update({ backend: d.backend, modelMemory: d.modelMemory, idleUnload: d.idleUnload, prewarm: d.prewarm });
+    update({ backend: d.backend, modelMemory: d.modelMemory, idleUnload: d.idleUnload, preload: d.preload });
     toast.success("Reset hardware settings");
   };
 

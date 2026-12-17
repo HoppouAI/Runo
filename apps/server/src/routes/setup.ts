@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { flashLmPrecisions, SetupPlan, yue2SetupModels, type DownloadItem, type ModelTier, type SetupState, type Settings } from "@runo/shared";
 import type { AppContext } from "../context";
+import { startPreloaded } from "../engine/preload";
 import { parseBody } from "./validate";
 import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, installedTiers, modelItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
@@ -51,6 +52,7 @@ export function setupRoutes(ctx: AppContext) {
     if (plan.engines.includes("ace")) Object.assign(patch, { lmSize: plan.lm, modelQuality: plan.modelQuality, lmQuality: plan.lmQuality });
     if (plan.engines.includes("yue2")) patch.yue2 = { ...current.yue2, backbone: plan.yue2Model === "ftw" ? "ftw" : "stock" };
     if (plan.engines.includes("flash")) patch.flash = { ...current.flash, bits: plan.flashBits };
+    if (plan.preload) patch.preload = [...new Set(plan.preload)];
     ctx.settings.updateServer(patch);
     return c.json({ items: ctx.downloader.items() });
   });
@@ -86,7 +88,9 @@ export function setupRoutes(ctx: AppContext) {
   app.post("/finish", async (c) => {
     for (const sup of [ctx.engine, ctx.yue2, ctx.flash]) sup.refreshInstallState();
     if (ctx.settings.get().autoStartEngine && aceReady()) void ctx.engine.start();
-    return c.json({ ready: { ace: aceReady(), yue2: yue2Ready(), flash: flashReady() }, engineInstalled: runoInstalled() });
+    const ready = { ace: aceReady(), yue2: yue2Ready(), flash: flashReady() };
+    startPreloaded(ctx, ctx.settings.server().preload.filter((e) => ready[e]));
+    return c.json({ ready, engineInstalled: runoInstalled() });
   });
 
   return app;

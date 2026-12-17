@@ -52,7 +52,7 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
     const s = this.settings.get();
     args.push("--memory", s.modelMemory === "all" ? "keep" : s.modelMemory === "unload" ? "low" : "fit");
     if (s.idleUnload && s.modelMemory !== "unload") args.push("--idle-unload", String(s.idleUnload * 60));
-    if (s.prewarm && s.modelTier === "flash") args.push("--prewarm");
+    if (s.preload.includes("flash")) args.push("--prewarm");
     if (config.flashDecoderGpu) args.push("--device", `CUDA${config.flashGpu || 0}`, "--decoder-device", `CUDA${config.flashDecoderGpu}`);
     else if (config.flashGpu && this.settings.get().backend !== "cpu") args.push("--gpu", config.flashGpu);
     args.push(...(process.env.RUNO_FLASH_ARGS ?? "").split(/\s+/).filter(Boolean));

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, Info, RotateCw } from "lucide-react";
+import { AlertTriangle, Check, Info, RotateCw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 
@@ -108,6 +108,33 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           {o}
         </button>
       ))}
+    </div>
+  );
+}
+
+export function MultiToggle<T extends string>({ value, options, onChange, label }: { value: readonly T[]; options: readonly { value: T; label: string; disabled?: boolean }[]; onChange: (v: T[]) => void; label: string }) {
+  const flip = (o: T) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o]);
+  return (
+    <div role="group" aria-label={label} className="flex h-9 w-fit items-center gap-0.5 rounded-full bg-background-tertiary p-1">
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            disabled={o.disabled}
+            onClick={() => flip(o.value)}
+            className={cn(
+              "flex h-full items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60 disabled:pointer-events-none disabled:opacity-40",
+              on ? "bg-background-button-primary text-foreground-button-primary" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
+            )}
+          >
+            {on && <Check size={12} strokeWidth={2.5} />}
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
