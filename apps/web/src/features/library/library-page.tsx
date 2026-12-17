@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,8 @@ const tabs = [
   { value: "history", label: "History" },
 ] as const;
 
+const KeptSongs = memo(() => <LibrarySongs />);
+
 type Tab = (typeof tabs)[number]["value"] | "trash";
 
 export function LibraryPage() {
@@ -36,6 +38,9 @@ export function LibraryPage() {
   const tab: Tab = tabs.some((t) => t.value === params.tab) || params.tab === "trash" ? (params.tab as Tab) : "songs";
   const go = (next: Tab) => void navigate(next === "songs" ? "/library" : `/library/${next}`);
   usePageTitle(tab === "songs" ? "Library" : tab === "trash" ? "Trash" : `${tabs.find((t) => t.value === tab)?.label ?? "Library"} | Library`);
+
+  const [songsSeen, setSongsSeen] = useState(tab === "songs");
+  if (tab === "songs" && !songsSeen) setSongsSeen(true);
 
   useEffect(() => {
     clear();
@@ -57,7 +62,11 @@ export function LibraryPage() {
         </div>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {tab === "songs" && <LibrarySongs />}
+        {songsSeen && (
+          <div className={cn("flex min-h-0 flex-1 flex-col", tab !== "songs" && "hidden")}>
+            <KeptSongs />
+          </div>
+        )}
         {tab === "trash" && <LibrarySongs trash />}
         {tab === "playlists" && <LibraryPlaylists />}
         {tab === "workspaces" && <LibraryWorkspaces />}
