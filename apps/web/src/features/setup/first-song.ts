@@ -23,54 +23,54 @@ function partOfDay(now: Date) {
 const jingles: Jingle[] = [
   {
     title: "Out The Speakers",
-    styles: "funky disco jingle, slap bass, tight horn stabs, four on the floor, male vocals, groovy, 118 bpm",
-    lyrics: "[Verse]\nGot a beat in my pocket and a tune in my head\nGave it to Runo and it sang it instead\n\n[Chorus]\nOut the speakers, out the speakers\nEvery sound is getting sweeter\nRuno, Runo, here we go\nThat's the first one, now you know\n\n[Outro]\nRuno, now you know",
+    styles: "funky disco, short jingle, slap bass, tight horn stabs, four on the floor, male vocals, groovy, 118 bpm",
+    lyrics: "[Verse]\nCoffee's cold and the cursor's blinking\nHummed a bassline I couldn't stop thinking\nGave it to Runo, gave it a name\nNow the kitchen don't feel the same\n\n[Chorus]\nOut the speakers, down the hall\nBass is shaking pictures on the wall\nOut the speakers, one more time\nRuno, run that groove of mine\n\n[Outro]\nRun that groove of mine",
   },
   {
     title: "Hello World",
-    styles: "hyperpop, glitchy bubblegum synths, pitched up female vocals, distorted 808s, bitcrushed drums, chaotic and catchy, 160 bpm",
+    styles: "japanese city pop, short jingle, glossy electric piano, slap bass, bright brass section, smooth female vocals, warm 80s production, 112 bpm",
     lyrics: (now) =>
-      `[Verse]\n${now.toLocaleDateString("en-US", { weekday: "long" })} ${partOfDay(now)}, ${spokenTime(now)}, and Runo is on\nPitch me up to the sky in a sugar rush song\n\n[Chorus]\nHello world, glitch it, flip it\nRuno on repeat and I can't quit it\nHello world, turn me up loud\nBubblegum static in a pixel cloud\n\n[Outro]\nHello world, it's Runo`,
+      `[Verse]\n${now.toLocaleDateString("en-US", { weekday: "long" })} ${partOfDay(now)}, ${spokenTime(now)}\nWindow open, the city humming low\nI typed a feeling into Runo\nAnd it played it back real slow\n\n[Chorus]\nHello world, it's me again\nSame old room and a different tune\nHello world, don't hang up yet\nI've got something for you soon\n\n[Outro]\nHello world`,
   },
   {
     title: "Lift Off",
-    styles: "melodic festival EDM, euphoric supersaw chords, big future bass drop, female vocal chops, sidechained pads, uplifting, 128 bpm",
-    lyrics: "[Verse]\nClose your eyes and feel it rise\nRuno lights the midnight skies\n\n[Pre-Chorus]\nHold on, hold on\n\n[Chorus]\nWe lift off, we lift off\nRuno, carry me higher\nWe lift off, into the light\nEverything is brighter\n\n[Drop]\n\n[Outro]\nRuno",
+    styles: "melodic festival edm, short jingle, euphoric supersaw chords, big future bass drop, female vocal chops, sidechained pads, 128 bpm",
+    lyrics: "[Verse]\nHands up on the barrier rail\nEvery light in the field goes pale\nRuno counts us in from four\n\n[Pre-Chorus]\nHold your breath\n\n[Chorus]\nAnd we lift off\nLike the ground forgot our names\nWe lift off\nNothing after this the same\n\n[Drop]\n\n[Outro]\nLift off",
   },
   {
-    title: "Drift",
-    styles: "drift phonk, cowbell melody, heavily distorted 808 bass, memphis style chopped vocals, dark and aggressive, 130 bpm",
-    lyrics: "[Verse]\nRuno in the night, low and slow\nSmoke off the tires, watch it go\n\n[Chorus]\nDrift, drift, Runo on the beat\nCowbell ringing down the street\nDrift, drift, never stop\nRun it back and let it drop\n\n[Outro]\nRuno, drift",
+    title: "Last Train",
+    styles: "uk garage, short jingle, 2 step shuffled drums, chopped vocal samples, warm sub bass, organ stabs, smooth male vocals, 132 bpm",
+    lyrics: "[Verse]\nLast train home and I missed it again\nHeadphones on with a two step in my head\nRuno playing back what I made today\n\n[Chorus]\nLast train, let it go\nI'll walk it home to the radio\nLast train, let it run\nI've got a song and the night's not done\n\n[Outro]\nLet it run",
   },
   {
     title: "Run It Back",
-    styles: "hard trap, booming 808 slides, rapid hi hat rolls, dark bell melody, confident melodic rap vocals, 145 bpm",
-    lyrics: "[Verse]\nCooked it up in a minute, now it's hitting different\nRuno on the track and the whole block listening\n\n[Chorus]\nTurn it up, let it knock\n808 rattling the whole block\nRuno, Runo, run it back\nStarted from a single track\n\n[Outro]\nRuno, run it back",
+    styles: "hard trap, short jingle, booming 808 slides, rapid hi hat rolls, dark bell melody, confident melodic rap vocals, 145 bpm",
+    lyrics: "[Verse]\nStarted with a hum in the passenger seat\nRuno put some weight on it, gave it a beat\n\n[Chorus]\nRun it back, let it knock\nRattle all the windows on the block\nRun it back, one more time\nEvery bar of it is mine\n\n[Outro]\nRun it back",
   },
   {
-    title: "Rush",
-    styles: "liquid drum and bass, rolling breakbeats, deep reese bass, lush pads, ethereal female vocals, night city energy, 174 bpm",
-    lyrics: "[Verse]\nCity rain on the window pane\nRuno rolling through my veins\n\n[Chorus]\nFeel the rush, feel the rush\nBreaking through the midnight hush\nRuno, Runo, keep it rolling\nEvery beat is overflowing\n\n[Outro]\nFeel the rush",
+    title: "Overpass",
+    styles: "liquid drum and bass, short jingle, rolling breakbeats, deep reese bass, lush pads, airy female vocals, rainy night, 174 bpm",
+    lyrics: "[Verse]\nRain on the overpass, headlights in a line\nRuno in my headphones keeping time\n\n[Chorus]\nAnd it rolls, and it rolls\nLike a river under the city\nAnd it rolls, and it rolls\nCarry me home\n\n[Outro]\nCarry me home",
   },
   {
     title: "Neon Drive",
-    styles: "synthwave jingle, retro 80s synth bass, gated reverb drums, shimmering arpeggios, male vocals, night drive, 105 bpm",
-    lyrics: "[Verse]\nCity lights in the rear view glass\nRuno on the stereo as the hours pass\n\n[Chorus]\nNeon drive, neon drive\nRuno brings the night alive\nNeon drive, into the night\nEverything is sounding right\n\n[Outro]\nRuno, neon drive",
+    styles: "synthwave, short jingle, retro 80s synth bass, gated reverb drums, shimmering arpeggios, male vocals, night drive, 105 bpm",
+    lyrics: "[Verse]\nDashboard glow on an empty road\nEvery mile marker counting slow\nRuno on the stereo, windows down\nLeaving the lights of a sleeping town\n\n[Chorus]\nNeon drive\nChrome and heat and summer air\nNeon drive\nTake me anywhere\n\n[Outro]\nNeon drive",
   },
   {
     title: "Midnight Render",
-    styles: "lofi hip hop jingle, dusty piano chords, vinyl crackle, laid back boom bap drums, soft female vocals, chill, 85 bpm",
-    lyrics: "[Verse]\nLate at night with the screen aglow\nHumming along with Runo, soft and slow\n\n[Chorus]\nMidnight render, take your time\nRuno makes it fall in line\nMidnight render, nice and low\nThis is how the good ones go\n\n[Outro]\nNice and low, Runo",
+    styles: "lofi hip hop, short jingle, dusty piano chords, vinyl crackle, laid back boom bap drums, soft female vocals, 85 bpm",
+    lyrics: "[Verse]\nTea gone cold beside the keys\nRain keeps time against the trees\nRuno hums the chords back to me\n\n[Chorus]\nMidnight render, take your time\nNobody's waiting on this rhyme\nMidnight render, soft and low\nLet the good ones finish slow\n\n[Outro]\nSoft and low",
   },
   {
     title: "Press Play",
-    styles: "upbeat synth pop jingle, bright analog synths, punchy drums, catchy hook, female vocals, 120 bpm, feel good",
-    lyrics: "[Verse]\nFresh install and the fans are spinning\nOpened up Runo, this is the beginning\n\n[Chorus]\nPress play, press play\nRuno made a song today\nPress play, press play\nTurn it up and let it stay\n\n[Outro]\nRuno, press play",
+    styles: "synth pop, short jingle, bright analog synths, punchy drums, catchy hook, female vocals, 120 bpm",
+    lyrics: "[Verse]\nFresh install and the fans start spinning\nOne line down, that's a beginning\nRuno fills in the rest of the room\n\n[Chorus]\nPress play\nAnd the bedroom turns into a stage\nPress play\nLittle song on a blank page\n\n[Outro]\nPress play",
   },
   {
-    title: "Brand New Sound",
-    styles: "indie rock jingle, jangly electric guitars, live drums, handclaps, gang vocals, energetic, 140 bpm",
-    lyrics: "[Verse]\nPlugged it in and the lights came on\nRuno's cooking up a brand new song\n\n[Chorus]\nHey hey, Runo sound\nShake the walls and shake the ground\nHey hey, turn it loud\nPlay it back for the whole crowd\n\n[Outro]\nHey hey, Runo",
+    title: "Garage Door",
+    styles: "indie rock, short jingle, jangly electric guitars, live drums, handclaps, gang vocals, scrappy and bright, 140 bpm",
+    lyrics: "[Verse]\nBorrowed amp and a cable that hums\nRuno counting the band in on drums\n\n[Chorus]\nHey, hey, leave the garage door wide\nLet the whole street hear it from outside\nHey, hey, play it through\nSomething old made something new\n\n[Outro]\nHey, hey",
   },
 ];
 
