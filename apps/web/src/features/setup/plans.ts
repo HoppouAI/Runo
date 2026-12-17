@@ -34,6 +34,14 @@ export type EngineCard = { id: ModelEngine; label: string; version: string; body
 
 export const engineCards: EngineCard[] = [
   {
+    id: "flash",
+    label: "ACE Music Flash",
+    version: "v1",
+    body: "Plans the song, writes a score, then the music. Covers follow the source melody and can carry over its voice and sound.",
+    strengths: ["Best covers", "Plans whole songs", "Remix and extend"],
+    needs: 10,
+  },
+  {
     id: "ace",
     label: "ACE-Step",
     version: "v1.5",
@@ -48,14 +56,6 @@ export const engineCards: EngineCard[] = [
     body: "Writes a lead sheet first and then sings it. Covers sing the original melody with new words or a new style.",
     strengths: ["Strong vocals", "Melody covers", "Live streaming"],
     needs: 8,
-  },
-  {
-    id: "flash",
-    label: "ACE Music Flash",
-    version: "v1",
-    body: "Plans the song, writes a score, then the music. Covers follow the source melody and can carry over its voice and sound.",
-    strengths: ["Best covers", "Plans whole songs", "Remix and extend"],
-    needs: 10,
   },
 ];
 
@@ -72,7 +72,7 @@ export const flashOptions: { value: FlashLmPrecision; label: string; needs: numb
 
 export function recommendedEngine(hw: HardwareInfo | undefined): ModelEngine {
   const vram = bestVram(hw);
-  return !hw || hw.backend === "cpu" || vram < 16 ? "ace" : "flash";
+  return !hw || hw.backend === "cpu" || vram < 10 ? "ace" : "flash";
 }
 
 export function recommendedFlashBits(hw: HardwareInfo | undefined): FlashLmPrecision {

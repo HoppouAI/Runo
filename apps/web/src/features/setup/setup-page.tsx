@@ -60,7 +60,7 @@ export function SetupPage() {
   const s = setup.data;
   const backend = backendPick ?? hw?.backend ?? "auto";
   const engines = enginesPick ?? [recommendedEngine(hw)];
-  const primary = primaryPick && engines.includes(primaryPick) ? primaryPick : engines[0]!;
+  const primary = primaryPick && engines.includes(primaryPick) ? primaryPick : engines.includes("flash") ? "flash" : engines[0]!;
   const preset = presetPick ?? recommendedPreset(hw);
   const presetList = presets(vram);
   const chosen = presetList.find((p) => p.id === preset);
