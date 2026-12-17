@@ -1,5 +1,7 @@
 import { keepsLyricWords, restoreLyricLines, type EnhanceRequest, type EnhanceResult, type LyricsRequest, type LyricsResult } from "@runo/shared";
 import type { EngineSupervisor } from "../engine/supervisor";
+import type { FlashSupervisor } from "../engine/flash/supervisor";
+import { flashEnhance } from "./flash";
 import type { SettingsRepo } from "../db/repos/settings";
 import { engineEnhance, engineLyrics } from "./engine";
 import { geminiEnhance, geminiLyrics } from "./gemini";
@@ -17,6 +19,7 @@ export class Assist {
     private engine: EngineSupervisor,
     private settings: SettingsRepo,
     private local: LocalLlama,
+    private flash: FlashSupervisor,
   ) {}
 
   sliceWords(input: { source: string; start: number; end: number; title: string; caption: string; signal?: AbortSignal }) {
@@ -29,7 +32,8 @@ export class Assist {
     if (settings.enhanceProvider === "local") return localEnhance(input, settings, this.local, signal);
     if (settings.enhanceProvider === "openai") return openaiEnhance(input, settings, signal);
     if (settings.enhanceProvider === "anthropic") return anthropicEnhance(input, settings, signal);
-    return engineEnhance(input, settings, this.engine, signal);
+    const flash = await flashEnhance(input, this.flash, signal).catch(() => null);
+    return flash ?? engineEnhance(input, settings, this.engine, signal);
   }
 
   async lyrics(input: LyricsRequest, signal?: AbortSignal): Promise<LyricsResult> {

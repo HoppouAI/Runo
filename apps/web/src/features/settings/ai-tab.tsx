@@ -20,8 +20,8 @@ type Readiness = { gemini: boolean; local: boolean; openai: boolean; whisper: bo
 
 const needs = (what: string) => `Set up ${what} under Services below first.`;
 
-const providerOptions = (r: Readiness) => [
-  { value: "engine" as AssistProvider, label: "Built in composer", description: "Runs on your GPU with the ACE-Step composer, no account needed." },
+const providerOptions = (r: Readiness, builtIn = "Runs on your GPU with the ACE-Step composer, no account needed.") => [
+  { value: "engine" as AssistProvider, label: "Built in composer", description: builtIn },
   { value: "gemini" as AssistProvider, label: "Gemini", description: r.gemini ? "Follows your request much more closely." : needs("Gemini"), disabled: !r.gemini },
   { value: "openai" as AssistProvider, label: "OpenAI", description: r.openai ? "OpenAI in the cloud, or your own server." : needs("OpenAI"), disabled: !r.openai },
   { value: "anthropic" as AssistProvider, label: "Claude", description: r.claude ? "Anthropic's Claude in the cloud, with your own API key." : needs("Claude"), disabled: !r.claude },
@@ -161,7 +161,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
 
       <SettingsSection title="Writing helpers" body="Who writes when someone presses Enhance on the Styles box or Write lyrics on the Lyrics box.">
         <SettingsRow title="Enhance style prompt" body="Turns a few words of style into a full description of the sound.">
-          <Select ariaLabel="Enhance style prompt provider" value={settings.enhanceProvider} onChange={(enhanceProvider) => update({ enhanceProvider })} options={providerOptions(r)} />
+          <Select ariaLabel="Enhance style prompt provider" value={settings.enhanceProvider} onChange={(enhanceProvider) => update({ enhanceProvider })} options={providerOptions(r, "Runs on your GPU with v1 Flash when it is installed, or the ACE-Step composer, no account needed.")} />
         </SettingsRow>
         <SettingsRow title="Write lyrics" body="Writes full lyrics from a short request.">
           <Select ariaLabel="Write lyrics provider" value={settings.lyricsProvider} onChange={(lyricsProvider) => update({ lyricsProvider })} options={providerOptions(r)} />

@@ -85,7 +85,7 @@ export function createContext(): AppContext {
   for (const sup of [engine, yue2, flash]) runo.attach(sup);
   engine.servers = new Servers(settings, engine, () => pipeline.serversChanged());
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
-  const assist: Assist = new Assist(engine, settings, local);
+  const assist: Assist = new Assist(engine, settings, local, flash);
   const eta = new QueueEta(db);
   const pipeline: Pipeline = new Pipeline({ engine, yue2, flash, events, songs, jobs, progress, settings, assist, eta, release: async () => {
     await local.unload().catch(() => undefined);
