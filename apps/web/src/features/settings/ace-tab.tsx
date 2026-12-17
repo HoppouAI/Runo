@@ -292,14 +292,20 @@ export function AceTab({ settings, update, pending }: TabProps) {
   ];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 lg:min-h-0 lg:flex-1">
       <AceModels settings={settings} update={update} part="downloads" />
-      <SectionSplit label="ACE-Step" items={items} />
-      <ResetButton
-        title="Reset ACE-Step settings?"
-        description={`This puts the ACE-Step models, qualities, decoder, every value under Steps and guidance, Composer writing and Sampler tuning, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio and rendering clips together back to their defaults.`}
-        onReset={reset}
-        disabled={pending}
+      <SectionSplit
+        label="ACE-Step"
+        items={items}
+        footer={
+          <ResetButton
+            inline
+            title="Reset ACE-Step settings?"
+            description={`This puts the ACE-Step models, qualities, decoder, every value under Steps and guidance, Composer writing and Sampler tuning, decode tile, model memory, idle unloading, auto start, ${fastStudioSteps} step Studio and rendering clips together back to their defaults.`}
+            onReset={reset}
+            disabled={pending}
+          />
+        }
       />
     </div>
   );

@@ -203,10 +203,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
     { id: "hearing", label: "Hearing other songs", blurb: "Covers and Audio Influence", icon: Ear, panel: hearing },
   ];
 
-  return (
-    <div className="flex flex-col gap-8">
-      <SectionSplit label="ACE Music Flash" items={items} />
-      <ResetButton title="Reset Flash settings?" description="This puts every Flash setting on this page back to its default except the fine-tune and precision you picked." onReset={reset} disabled={pending} />
-    </div>
-  );
+  const resetButton = <ResetButton inline title="Reset Flash settings?" description="This puts every Flash setting on this page back to its default except the fine-tune and precision you picked." onReset={reset} disabled={pending} />;
+
+  return <SectionSplit label="ACE Music Flash" items={items} footer={resetButton} />;
 }

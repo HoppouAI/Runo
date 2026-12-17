@@ -101,15 +101,15 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
     { id: "player", label: "Player", blurb: "The bar at the bottom", icon: AudioLines, panel: player },
   ];
 
-  return (
-    <div className="flex flex-col gap-8">
-      <SectionSplit label="Personal" items={items} />
-      <ResetButton
-        title="Reset personal settings?"
-        description="This puts everything on this page back to its default: songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice, Normalize audio, both cover switches, the planning and the visualizer."
-        onReset={reset}
-        disabled={pending}
-      />
-    </div>
+  const resetButton = (
+    <ResetButton
+      inline
+      title="Reset personal settings?"
+      description="This puts everything on this page back to its default: songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice, Normalize audio, both cover switches, the planning and the visualizer."
+      onReset={reset}
+      disabled={pending}
+    />
   );
+
+  return <SectionSplit label="Personal" items={items} footer={resetButton} />;
 }

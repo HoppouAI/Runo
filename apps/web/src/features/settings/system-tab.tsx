@@ -33,10 +33,7 @@ export function SystemTab({ settings, update, pending }: TabProps) {
     { id: "log", label: "Log", blurb: "What the engine printed", icon: ScrollText, panel: <EngineLog /> },
   ];
 
-  return (
-    <div className="flex flex-col gap-8">
-      <SectionSplit label="Engine" items={items} />
-      <ResetButton title="Reset hardware settings?" description="This puts the hardware backend and the video memory settings back to their defaults." onReset={reset} disabled={pending} />
-    </div>
-  );
+  const resetButton = <ResetButton inline title="Reset hardware settings?" description="This puts the hardware backend and the video memory settings back to their defaults." onReset={reset} disabled={pending} />;
+
+  return <SectionSplit label="Engine" items={items} footer={resetButton} />;
 }

@@ -111,10 +111,9 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
     { id: "memory", label: "Memory", blurb: "Queues and video memory", icon: Cpu, panel: memory },
   ];
 
-  return (
-    <div className="flex flex-col gap-8">
-      <SectionSplit label="YuE2" items={items} />
-      <ResetButton title="Reset YuE2 settings?" description="This puts the YuE2 render quality, solver, dual guidance, reference clip, score writer, running alongside ACE-Step, composing clips together and compact memory back to their defaults. The parts you picked stay." onReset={reset} disabled={pending} />
-    </div>
+  const resetButton = (
+    <ResetButton inline title="Reset YuE2 settings?" description="This puts the YuE2 render quality, solver, dual guidance, reference clip, score writer, running alongside ACE-Step, composing clips together and compact memory back to their defaults. The parts you picked stay." onReset={reset} disabled={pending} />
   );
+
+  return <SectionSplit label="YuE2" items={items} footer={resetButton} />;
 }

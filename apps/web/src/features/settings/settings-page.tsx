@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowUpRight, Check, Loader2, RotateCw } from "lucide-react";
 import type { Settings } from "@runo/shared";
@@ -55,6 +55,7 @@ export function SettingsPage() {
   const found = settingsTabs.find((t) => t.id === wanted && (staff || t.scope === "you"));
   const active = found ?? settingsTabs[0];
   const View = views[active.id];
+  const fill = active.id !== "ai" && active.id !== "picker";
 
   useEffect(() => {
     if (!params.tab || auth.isLoading) return;
@@ -93,8 +94,8 @@ export function SettingsPage() {
   };
 
   return (
-    <Panel className="h-full overflow-y-auto">
-      <div className="sticky top-0 z-20 border-b border-border-primary bg-background-secondary/90 backdrop-blur-md">
+    <Panel className="flex h-full flex-col overflow-hidden">
+      <div className="z-20 shrink-0 border-b border-border-primary bg-background-secondary/90 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 pt-5 pb-3 sm:px-6 sm:pt-6">
           <div className="flex items-center justify-between gap-4">
             <PageTitle>Settings</PageTitle>
@@ -115,16 +116,18 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <div key={active.id} className="mx-auto flex w-full max-w-6xl animate-fade-in flex-col gap-8 px-4 pt-7 pb-12 sm:px-6">
-        <div className="flex flex-col gap-1.5">
-          <h2 className="font-display text-2xl leading-tight font-bold text-foreground-primary">{active.label}</h2>
-          <p className="max-w-3xl text-sm text-foreground-tertiary">{active.blurb} Changes save as you go.</p>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div key={active.id} className={cn("mx-auto flex w-full max-w-6xl animate-fade-in flex-col gap-8 px-4 pt-7 pb-8 sm:px-6", fill && "lg:h-full")}>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="font-display text-2xl leading-tight font-bold text-foreground-primary">{active.label}</h2>
+            <p className="max-w-3xl text-sm text-foreground-tertiary">{active.blurb} Changes save as you go.</p>
+          </div>
+          {settings.data && (
+            <div key={revision} className={cn("flex flex-col", fill && "lg:min-h-0 lg:flex-1")}>
+              <View settings={settings.data} update={update} pending={mutation.isPending} />
+            </div>
+          )}
         </div>
-        {settings.data && (
-          <Fragment key={revision}>
-            <View settings={settings.data} update={update} pending={mutation.isPending} />
-          </Fragment>
-        )}
       </div>
 
       <Dialog

@@ -8,9 +8,10 @@ type Props = {
   description: string;
   onReset: () => void;
   disabled?: boolean;
+  inline?: boolean;
 };
 
-export function ResetButton({ title = "Reset to defaults?", description, onReset, disabled }: Props) {
+export function ResetButton({ title = "Reset to defaults?", description, onReset, disabled, inline }: Props) {
   const [open, setOpen] = useState(false);
 
   const confirm = () => {
@@ -20,7 +21,7 @@ export function ResetButton({ title = "Reset to defaults?", description, onReset
 
   return (
     <>
-      <div className="flex justify-end pt-2">
+      <div className={inline ? "flex px-1" : "flex justify-end pt-2"}>
         <Button variant="tertiary" size="sm" onClick={() => setOpen(true)} disabled={disabled} className="gap-1.5 text-xs text-foreground-tertiary hover:text-foreground-primary">
           <RotateCcw size={14} strokeWidth={1.75} />
           Reset to defaults
