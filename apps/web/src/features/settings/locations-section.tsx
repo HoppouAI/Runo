@@ -23,7 +23,8 @@ export function LocationsSection() {
       onSuccess: (res) => {
         if (res.changed.length === 0) return toast.success("Folders saved");
         const engine = res.changed.some((k) => k === "models" || k === "adapters");
-        toast.success(engine ? "Folders switched, the engine reloads from the new place once it is free" : "Folders switched");
+        const moved = res.moved > 0 ? `, moved ${res.moved} song ${res.moved === 1 ? "file" : "files"}` : "";
+        toast.success(engine ? `Folders switched${moved}, the engine reloads from the new place once it is free` : `Folders switched${moved}`);
       },
       onError: (err) => toast.error(err.message),
     });
@@ -32,7 +33,7 @@ export function LocationsSection() {
   const reset = (l: StorageLocation) => submit({ [l.key]: "" });
 
   return (
-    <SettingsSection title="Folders" body="Where Runo looks for models and LoRAs. A fast internal drive loads noticeably quicker than a USB one. Switching does not move any files, copy them over first.">
+    <SettingsSection title="Folders" body="Where Runo keeps models, songs and LoRAs. A fast internal drive loads noticeably quicker than a USB one. Switching the songs folder moves your songs over, every other folder stays put, so copy those files first.">
         {(data ?? []).map((l) => (
           <div key={l.key} className="flex flex-col gap-2 py-4">
             <div className="flex items-baseline justify-between gap-3">

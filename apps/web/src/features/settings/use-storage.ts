@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { LocationKey, LocationsPatch, StorageFolderKey, StorageDrives, StorageLocation, StorageReport } from "@runo/shared";
+import type { LocationsPatch, LocationsResult, StorageFolderKey, StorageDrives, StorageLocation, StorageReport } from "@runo/shared";
 import { api } from "@/lib/api";
 import { toast } from "@/components/ui/toaster";
 
@@ -40,7 +40,7 @@ export function useLocations() {
 export function useSaveLocations() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (patch: LocationsPatch) => api.put<{ locations: StorageLocation[]; changed: LocationKey[] }>("/storage/locations", patch),
+    mutationFn: (patch: LocationsPatch) => api.put<LocationsResult>("/storage/locations", patch),
     onSuccess: (res) => {
       client.setQueryData(locationKeys.all, res.locations);
       for (const key of [["storage"], ["setup"], ["loras"], ["engine"]]) void client.invalidateQueries({ queryKey: key });

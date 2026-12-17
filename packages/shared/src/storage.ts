@@ -23,7 +23,7 @@ export type StorageReport = {
 export const ClearStorageRequest = z.object({ key: StorageFolderKey });
 export type ClearStorageRequest = z.infer<typeof ClearStorageRequest>;
 
-export const locationKeys = ["models", "adapters", "assist", "whisper"] as const;
+export const locationKeys = ["models", "songs", "adapters", "assist", "whisper"] as const;
 export const LocationKey = z.enum(locationKeys);
 export type LocationKey = z.infer<typeof LocationKey>;
 
@@ -37,9 +37,10 @@ export type StorageLocation = {
   locked: boolean;
 };
 
-export type StorageDrive = { root: string; freeGb: number; totalGb: number };
-export type StorageDrives = { drives: StorageDrive[]; songs: string };
+export type StorageDrive = { root: string; base: string; freeGb: number; totalGb: number };
+export type StorageDrives = { drives: StorageDrive[] };
 
 const locationPath = z.string().trim().max(400).optional();
-export const LocationsPatch = z.object({ models: locationPath, adapters: locationPath, assist: locationPath, whisper: locationPath });
+export const LocationsPatch = z.object({ models: locationPath, songs: locationPath, adapters: locationPath, assist: locationPath, whisper: locationPath });
 export type LocationsPatch = z.infer<typeof LocationsPatch>;
+export type LocationsResult = { locations: StorageLocation[]; changed: LocationKey[]; moved: number };

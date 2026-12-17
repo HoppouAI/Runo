@@ -1,11 +1,11 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { ClearStorageRequest, LocationsPatch, type StorageDrives, type StorageFolder, type StorageFolderKey, type StorageReport } from "@runo/shared";
+import { ClearStorageRequest, LocationsPatch, type LocationsResult, type StorageDrives, type StorageFolder, type StorageFolderKey, type StorageReport } from "@runo/shared";
 import type { AppContext } from "../context";
-import { config, paths } from "../config";
+import { config, folderSources, paths } from "../config";
 import { usersRoot } from "../auth/folders";
-import { applyLocations, listDrives, listLocations, LocationError } from "../setup/locations";
+import { applyLocations, copySongs, listDrives, listLocations, LocationError, removeOld } from "../setup/locations";
 import { badRequest, parseBody } from "./validate";
 
 type FolderSpec = Omit<StorageFolder, "bytes" | "files">;
@@ -98,20 +98,26 @@ export function storageRoutes(ctx: AppContext) {
 
   app.get("/locations", (c) => c.json(listLocations()));
 
-  app.get("/drives", (c) => c.json({ drives: listDrives(), songs: paths.songs } satisfies StorageDrives));
+  app.get("/drives", (c) => c.json({ drives: listDrives() } satisfies StorageDrives));
 
   app.put("/locations", async (c) => {
     const patch = await parseBody(c, LocationsPatch);
     let changed;
+    let old: string[] = [];
     try {
+      if (patch.songs !== undefined && process.env[folderSources.songs.env] === undefined) {
+        if (ctx.jobs.active().length > 0) badRequest("Wait for the songs being made to finish before moving the songs folder");
+        old = await copySongs(patch.songs || folderSources.songs.fallback);
+      }
       ({ changed } = applyLocations(patch));
     } catch (err) {
       if (err instanceof LocationError) badRequest(err.message);
       throw err;
     }
+    if (changed.includes("songs")) await removeOld(old);
     if (changed.some((k) => k === "models" || k === "adapters")) ctx.engine.modelsChanged();
     if (changed.includes("models")) ctx.yue2.modelsChanged();
-    return c.json({ locations: listLocations(), changed });
+    return c.json({ locations: listLocations(), changed, moved: changed.includes("songs") ? old.length : 0 } satisfies LocationsResult);
   });
 
   return app;

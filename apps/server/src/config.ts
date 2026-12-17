@@ -13,6 +13,7 @@ export const folderSources = {
   adapters: { env: "RUNO_ADAPTERS", fallback: resolve(root, "adapters") },
   assist: { env: "RUNO_ASSIST_MODELS", fallback: resolve(root, "models-llama-cpp") },
   whisper: { env: "RUNO_WHISPER_MODELS", fallback: resolve(root, "models-whisper") },
+  songs: { env: "RUNO_SONGS", fallback: resolve(env.RUNO_DATA ?? resolve(root, "data"), "songs") },
 } as const;
 
 export function readSavedFolders(): Record<string, string> {
@@ -48,12 +49,15 @@ export const config = {
   assistModelsDir: folderPath("assist"),
   whisperModelsDir: folderPath("whisper"),
   adaptersDir: folderPath("adapters"),
+  songsDir: folderPath("songs"),
   webDist: resolve(root, "apps/web/dist"),
 };
 
 export const paths = {
   db: databaseFile(),
-  songs: resolve(config.dataDir, "songs"),
+  get songs() {
+    return config.songsDir;
+  },
   uploads: resolve(config.dataDir, "uploads"),
   voices: resolve(config.dataDir, "voices"),
   wavCache: resolve(config.dataDir, "cache", "wav"),
