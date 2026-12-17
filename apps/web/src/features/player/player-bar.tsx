@@ -12,6 +12,8 @@ import { usePlayer } from "./player-store";
 import { ProgressBar } from "./progress-bar";
 import { pendingText, useSongStream } from "./stream-store";
 import { useIsNarrow } from "@/lib/use-mobile";
+import { useSettings } from "@/features/setup/use-setup";
+import { PlayerVisualizer } from "./player-visualizer";
 
 const dotsButton = (disabled: boolean) => (
   <Button variant="inherit" size="icon-xs" aria-label="More options" disabled={disabled}>
@@ -47,6 +49,7 @@ export function PlayerBar() {
   const narrow = useIsNarrow();
   const detailsOpen = useUi((s) => (narrow ? s.detailsDrawer && s.detailsOpen : s.detailsOpen));
   const toggleDetails = useUi((s) => s.toggleDetails);
+  const visualizer = !!useSettings().data?.playerVisualizer;
 
   const ready = !!song && song.status === "done";
   const songStream = useSongStream(song);
@@ -61,6 +64,7 @@ export function PlayerBar() {
         <div aria-hidden="true" className="absolute inset-0 overflow-clip">
           <div className="absolute inset-0 scale-125 bg-cover bg-center blur-2xl" style={{ backgroundImage: `url(${songArtUrl(song.artSeed)})` }} />
           <div className="absolute inset-0 bg-background-secondary/85" />
+          {visualizer && <PlayerVisualizer seed={song.artSeed} />}
         </div>
       )}
       <div className="relative flex h-full items-center justify-between gap-2 px-6">

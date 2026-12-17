@@ -7,6 +7,7 @@ import { songKeys } from "@/features/songs/use-songs";
 import { usePlayer } from "./player-store";
 import { StreamPlayer, audioContext, unlockAudio } from "./stream-player";
 import { streamable, useStreams } from "./stream-store";
+import { setVisualElement } from "./visualizer-tap";
 
 const store = usePlayer.getState;
 
@@ -96,6 +97,7 @@ export function useAudioElement() {
     const audio = new Audio();
     audio.preload = "auto";
     ref.current = audio;
+    setVisualElement(audio);
     const onTime = () => {
       if (!streamRef.current) store().setProgress(audio.currentTime, Number.isFinite(audio.duration) ? audio.duration : 0);
     };
@@ -123,6 +125,7 @@ export function useAudioElement() {
       streamRef.current?.dispose();
       streamRef.current = null;
       ref.current = null;
+      setVisualElement(null);
     };
   }, []);
 

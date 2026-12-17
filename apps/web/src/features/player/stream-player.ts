@@ -1,3 +1,5 @@
+import { addVisualSource, removeVisualSource } from "./visualizer-tap";
+
 type Piece = { offset: number; buffer: AudioBuffer };
 
 export type StreamEvents = {
@@ -22,6 +24,10 @@ export function audioContext() {
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback";
   }
+  return shared;
+}
+
+export function existingContext() {
   return shared;
 }
 
@@ -58,6 +64,7 @@ export class StreamPlayer {
   ) {
     this.gain = this.ctx.createGain();
     this.gain.connect(this.ctx.destination);
+    addVisualSource(this.gain);
     this.timer = window.setInterval(() => this.tick(), tickMs);
   }
 
@@ -114,6 +121,7 @@ export class StreamPlayer {
     this.playing = false;
     window.clearInterval(this.timer);
     this.stopSources();
+    removeVisualSource(this.gain);
     this.gain.disconnect();
     this.pieces = [];
   }

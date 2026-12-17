@@ -20,6 +20,7 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
       mp3Bitrate: d.mp3Bitrate,
       uploadAnalysis: d.uploadAnalysis,
       normalizeUploads: d.normalizeUploads,
+      playerVisualizer: d.playerVisualizer,
       advanced: { ...settings.advanced, seed: d.advanced.seed, useCotCaption: d.advanced.useCotCaption, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo },
       yue2: { ...settings.yue2, cot: d.yue2.cot },
     });
@@ -111,9 +112,19 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
 
       <CoverSections settings={settings} update={update} />
 
+      <SettingsSection title="Player" body="How the player at the bottom of the page looks for you.">
+        <ToggleRow
+          title="Visualizer"
+          body="A soft wave in the song's colors moves with the music behind the player bar. It only runs while something plays and stays off if your system asks for less motion."
+          label="Show the visualizer behind the player"
+          checked={settings.playerVisualizer}
+          onChange={(playerVisualizer) => update({ playerVisualizer })}
+        />
+      </SettingsSection>
+
       <ResetButton
         title="Reset personal settings?"
-        description="This puts everything on this page back to its default: songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice, Normalize audio, both cover switches and the planning."
+        description="This puts everything on this page back to its default: songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice, Normalize audio, both cover switches, the planning and the visualizer."
         onReset={reset}
         disabled={pending}
       />
