@@ -66,11 +66,11 @@ export function ModelCard({ title, blurb, meta, selected, installed, otherInstal
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-5 min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold text-foreground-primary">{title}</span>
           {tag}
         </div>
-        <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-1.5">
+        <div className="-mr-1 flex h-5 shrink-0 items-center gap-1.5">
           {!installed && !isDownloading && onDownload && (
             <Button variant="tertiary" size="icon-sm" onClick={handleDownload} aria-label={`Download ${title}`} title="Download" className="size-8 text-foreground-secondary hover:text-foreground-primary">
               <DownloadIcon size={15} strokeWidth={2} />
@@ -83,7 +83,7 @@ export function ModelCard({ title, blurb, meta, selected, installed, otherInstal
             </span>
           )}
           {selected && (
-            <span className="m-1.5 flex size-5 items-center justify-center rounded-full bg-foreground-primary text-background-primary">
+            <span className="mr-1 flex size-5 items-center justify-center rounded-full bg-foreground-primary text-background-primary">
               <Check size={12} strokeWidth={3} />
             </span>
           )}
