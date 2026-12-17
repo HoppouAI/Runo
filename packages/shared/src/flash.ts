@@ -57,8 +57,8 @@ export const flashReferenceWeight = (influence: number) => {
   const v = Math.min(100, Math.max(0, influence));
   return Math.round((v <= 50 ? v * 0.024 : 1.2 + (v - 50) * 0.076) * 1e4) / 1e4;
 };
-export const flashRemixWeight = (influence: number) => Math.round((1 + (Math.min(100, Math.max(0, influence)) / 100) * 2) * 1e4) / 1e4;
-export const flashRemixInfluence = (weight: number) => Math.min(1, Math.max(0, (weight - 1) / 2));
+export const flashRemixWeight = (influence: number) => Math.round((1 + Math.min(100, Math.max(0, influence)) / 100) * 1e4) / 1e4;
+export const flashRemixInfluence = (weight: number) => Math.min(1, Math.max(0, weight - 1));
 export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1.2 ? weight / 0.024 : 50 + (weight - 1.2) / 0.076) / 100));
 
 export const flashLoopDepths = [1, 2, 3] as const;
