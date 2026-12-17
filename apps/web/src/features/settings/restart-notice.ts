@@ -23,7 +23,7 @@ export function restartNotice(patch: Partial<Settings>, current: Settings): Rest
     return { title: "Restart YuE2?", body: `YuE2 restarts to pick this up if it is running. ${cutOff}`, action: "Change and restart" };
   }
   const f = patch.flash;
-  if (f && (f.bits !== current.flash.bits || f.model !== current.flash.model || f.loops !== current.flash.loops || f.drafter !== current.flash.drafter)) {
+  if (f && (f.bits !== current.flash.bits || f.loops !== current.flash.loops || f.drafter !== current.flash.drafter)) {
     return { title: "Restart ACE Music Flash?", body: `Flash reloads its language model to pick this up if it is running, about half a minute. ${cutOff}`, action: "Change and restart" };
   }
   return null;

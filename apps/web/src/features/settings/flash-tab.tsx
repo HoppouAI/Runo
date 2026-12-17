@@ -1,9 +1,7 @@
 import { AudioWaveform, Ear, Zap } from "lucide-react";
 import {
   flashDehissLevels,
-  flashLmFile,
-  flashLmModelInfo,
-  flashLmModels,
+  flashFiles,
   flashLmPrecisions,
   flashLoopDepths,
   flashReferenceHides,
@@ -39,12 +37,14 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   const f = settings.flash;
   const set = (patch: Partial<Settings["flash"]>) => update({ flash: { ...f, ...patch } });
   const installed = status?.installed;
-  const trigger = flashLmModelInfo[f.model].trigger;
+  const have = installed?.lm ?? [];
+  const composerPath = `flash/${flashFiles.lm[f.bits]}.gguf`;
+  const composerLabel = `Flash composer ${bitLabels[f.bits]}`;
   const files = useFileDownload();
 
   const reset = () => {
     const d = Settings.parse({}).flash;
-    update({ flash: { ...d, model: f.model, bits: f.bits } });
+    update({ flash: { ...d, bits: f.bits } });
     toast.success("Reset Flash settings");
   };
 
@@ -67,42 +67,23 @@ export function FlashTab({ settings, update, pending }: TabProps) {
       <SettingsSection
         plain
         title="Language model"
-        body="The model that writes the plan, score and music. Clicking one makes it the model for every Flash song and restarts Flash. Precision is the file size: 16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little."
+        body="The model that writes the plan, score and music. Precision is the file size: 16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little. To change how it writes, pick a Flash LoRA on the Create page."
         action={<Segmented label="Flash precision" value={f.bits} onChange={(bits) => set({ bits })} options={flashLmPrecisions} labels={bitLabels} />}
       >
         <CardGrid>
-          {flashLmModels.map((m) => {
-            const info = flashLmModelInfo[m];
-            const have = installed?.models[m] ?? (m === "stock" ? (installed?.lm ?? []) : []);
-            const path = `flash/${flashLmFile(m, f.bits)}.gguf`;
-            const label = `Flash ${info.label} ${bitLabels[f.bits]}`;
-            return (
-              <ModelCard
-                key={m}
-                title={info.label}
-                blurb={info.hint}
-                meta={[fileGb([path]), bitLabels[f.bits]].filter(Boolean).join(" · ")}
-                selected={f.model === m}
-                installed={have.includes(f.bits)}
-                otherInstalled={have.filter((b) => b !== f.bits).map((b) => bitLabels[b])}
-                onClick={() => set({ model: m })}
-                {...files.card(label, [{ path, label }])}
-              />
-            );
-          })}
+          <ModelCard
+            title="Composer"
+            blurb="The release weights"
+            meta={[fileGb([composerPath]), bitLabels[f.bits]].filter(Boolean).join(" · ")}
+            selected
+            installed={have.includes(f.bits)}
+            otherInstalled={have.filter((b) => b !== f.bits).map((b) => bitLabels[b])}
+            {...files.card(composerLabel, [{ path: composerPath, label: composerLabel }])}
+          />
           {part("Drafter", "A small helper that guesses the next few plan and score tokens so those stages write about twice as fast.", !!installed?.drafter, ["flash/drafter-Q8_0.gguf"])}
         </CardGrid>
       </SettingsSection>
       <SettingsSection title="How it runs" body="These restart Flash when changed.">
-        {trigger && (
-          <ToggleRow
-            title="Trigger word"
-            body={`This fine-tune was trained with "${trigger.trim()}" at the start of every style prompt. On adds it for every Flash song without showing it in the prompt. Off sends prompts as written, which still works and sounds different.`}
-            label="Add the fine-tune's trigger word"
-            checked={f.trigger}
-            onChange={(v) => set({ trigger: v })}
-          />
-        )}
         <SettingsRow title="Loops" tag="Restarts Flash" body="How many times the model runs its middle layers for every token. 2 is the default it ships with. 3 scored best on SongBench and is about a quarter slower to compose, 1 is fastest and scored best on production quality.">
           <Select ariaLabel="Flash loops" value={String(f.loops)} onChange={(v) => set({ loops: Number(v) as FlashLoopDepth })} options={flashLoopDepths.map((d) => ({ value: String(d), label: d === 2 ? "2, default" : String(d) }))} />
         </SettingsRow>
@@ -222,7 +203,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   );
 
   const items: SplitItem[] = [
-    { id: "model", label: "Language model", blurb: "Fine-tune, precision, drafter", icon: Zap, panel: model },
+    { id: "model", label: "Language model", blurb: "Precision, loops, drafter", icon: Zap, panel: model },
     { id: "writing", label: "Rendering", blurb: "Renderer, decoder, hiss filter", icon: AudioWaveform, panel: writing },
     { id: "hearing", label: "Hearing other songs", blurb: "Tokenizers, encoder, transcriber", icon: Ear, panel: hearing },
   ];

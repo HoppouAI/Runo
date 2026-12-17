@@ -1,4 +1,4 @@
-import { ServerEngines, serverBothHeader, serverFlashHeader, serverName, type FlashLmModel, type ServerLink, type ServerState, type ServerStatus, type ServerTask, type SepModel } from "@runo/shared";
+import { ServerEngines, serverBothHeader, serverFlashHeader, serverName, type ServerLink, type ServerState, type ServerStatus, type ServerTask, type SepModel } from "@runo/shared";
 import type { SettingsRepo } from "../db/repos/settings";
 import { AceClient, EngineError } from "./client";
 import { FlashClient } from "./flash/client";
@@ -35,8 +35,8 @@ export class RemoteServer {
     this.flash = new FlashClient(
       () => `${this.url()}/flash`,
       () => {
-        const { bits, model, loops, drafter } = this.settings.server().flash;
-        return { authorization: `Bearer ${this.key()}`, [serverBothHeader]: this.both() ? "1" : "0", [serverFlashHeader]: JSON.stringify({ bits, model, loops, drafter }) };
+        const { bits, loops, drafter } = this.settings.server().flash;
+        return { authorization: `Bearer ${this.key()}`, [serverBothHeader]: this.both() ? "1" : "0", [serverFlashHeader]: JSON.stringify({ bits, loops, drafter }) };
       },
     );
   }
@@ -124,11 +124,6 @@ export class RemoteServer {
     if (task === "analyze") return m.lm.length > 0 && m.dit.length > 0 && m.embedding.length > 0;
     if (task === "lyrics") return m.embedding.length > 0 && (need.dit ? m.dit.includes(need.dit) : m.dit.length > 0);
     return need.sep ? missingRemoteSep(m.sep, need.sep).length === 0 : m.sep.length > 0;
-  }
-
-  flashModel(): FlashLmModel {
-    const want = this.settings.server().flash.model;
-    return this.engines.flashLm.includes(want) ? want : "stock";
   }
 
   status(making: number): ServerStatus {

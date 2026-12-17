@@ -27,19 +27,6 @@ export const flashKeepLimits = { min: 4, voice: 30, extend: 60, join: 1, gapMin:
 
 export const flashRecordingNoise = (recording: number) => Math.round((1 - 0.45 * Math.min(100, Math.max(0, recording)) / 100) * 1000) / 1000;
 
-export const flashLmModels = ["stock", "hoppouai"] as const;
-export const FlashLmModel = z.enum(flashLmModels);
-export type FlashLmModel = z.infer<typeof FlashLmModel>;
-export const flashLmModelInfo: Record<FlashLmModel, { label: string; hint: string; stem: string; trigger: string }> = {
-  stock: { label: "Stock", hint: "The release weights", stem: "lm", trigger: "" },
-  hoppouai: { label: "HoppouAI LoRA", hint: "Stock with our style LoRA merged in. Writes songs differently, and can lower the quality on some", stem: "lm-hoppouai", trigger: "hoppouai, " },
-};
-export const flashLmFile = (model: FlashLmModel, bits: FlashLmPrecision) => flashFiles.lm[bits].replace(/^lm/, flashLmModelInfo[model].stem);
-export const flashTriggered = (model: FlashLmModel, caption: string) => {
-  const trigger = flashLmModelInfo[model].trigger;
-  return !trigger || !caption.trim() || caption.trimStart().toLowerCase().startsWith(trigger.trim().toLowerCase()) ? caption : trigger + caption.trimStart();
-};
-
 export const flashSamplers =["ab3", "ab3x30", "midpoint", "euler16", "euler50"] as const;
 export const FlashSampler = z.enum(flashSamplers);
 export type FlashSampler = z.infer<typeof FlashSampler>;
@@ -91,8 +78,6 @@ export const flashReferencePartInfo: Record<FlashReferencePart, { label: string;
 
 export const FlashSettings = z.object({
   bits: FlashLmPrecision.default("16"),
-  model: FlashLmModel.default("stock"),
-  trigger: z.boolean().default(true),
   loops: FlashLoopDepth.default(2),
   drafter: z.boolean().default(false),
   sampler: FlashSampler.default("ab3"),
@@ -217,9 +202,8 @@ export const FlashStatus = z.object({
   port: z.number().int(),
   device: z.string().default(""),
   precision: z.string().default(""),
-  model: FlashLmModel.default("stock"),
   loops: z.number().int().default(0),
   drafter: z.boolean().default(false),
-  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false), encoder: z.boolean().default(false), audiotok: z.boolean().default(false), hissy: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false), encoder: z.boolean().default(false), audiotok: z.boolean().default(false), hissy: z.boolean().default(false) }),
 });
 export type FlashStatus = z.infer<typeof FlashStatus>;

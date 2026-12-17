@@ -46,7 +46,7 @@ export class ScoreTasks {
         await claimFlash(deps);
         const client = deps.flash.client;
         const id = await client.submit({
-          caption: deps.flash.captionFor(body.style),
+          caption: body.style,
           lyrics,
           abc: true,
           music: false,
