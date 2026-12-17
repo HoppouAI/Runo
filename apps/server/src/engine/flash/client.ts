@@ -1,5 +1,6 @@
 import { FlashProps, FlashResult, Yue2JobStatus, type AceJobStatus, type FlashRequestInput } from "@runo/shared";
 import { EngineError, pollRetries, UnreachableError } from "../client";
+import { jobSocketUrl, watchJob } from "../job-socket";
 import { boundaryFrom, parseMultipart } from "../multipart";
 
 export type FlashTracks = { audio: Buffer; result: FlashResult; codes: number[] };
@@ -72,6 +73,17 @@ export class FlashClient {
     const interval = opts.intervalMs ?? 500;
     let last = "";
     let missed = 0;
+    const seen = (job: Yue2JobStatus) => {
+      const key = `${job.status}:${job.position ?? 0}:${job.progress.stage}:${job.progress.done}:${job.stream?.chunks ?? 0}:${job.abc.length}`;
+      if (key === last) return;
+      last = key;
+      opts.onProgress?.(job);
+    };
+    const url = Object.keys(this.headers()).length ? null : jobSocketUrl(typeof this.base === "string" ? this.base : this.base(), "flash", id);
+    if (url) {
+      const end = await watchJob(url, { signal: opts.signal, onStatus: seen, cancel: () => this.cancel(id) });
+      if (end) return end;
+    }
     for (;;) {
       if (opts.signal?.aborted) {
         await this.cancel(id);
@@ -86,12 +98,8 @@ export class FlashClient {
         await new Promise((r) => setTimeout(r, 1000));
         continue;
       }
-      if (job.status !== "running") return { status: job.status, error: job.error };
-      const key = `${job.progress.stage}:${job.progress.done}:${job.stream?.chunks ?? 0}:${job.abc.length}`;
-      if (key !== last) {
-        last = key;
-        opts.onProgress?.(job);
-      }
+      if (job.status !== "running" && job.status !== "queued") return { status: job.status, error: job.error };
+      seen(job);
       await new Promise((r) => setTimeout(r, interval));
     }
   }

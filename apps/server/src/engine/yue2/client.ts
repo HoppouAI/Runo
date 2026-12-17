@@ -1,5 +1,6 @@
 import { withoutLyricCues, Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@runo/shared";
 import { EngineError } from "../client";
+import { jobSocketUrl, watchJob } from "../job-socket";
 import { boundaryFrom, parseMultipart, type MultipartPart } from "../multipart";
 
 export type Yue2Progress = Yue2JobStatus["progress"];
@@ -124,18 +125,25 @@ export class Yue2Client {
   async wait(id: string, opts: Yue2WaitOptions = {}): Promise<{ status: AceJobStatus; error: string }> {
     const interval = opts.intervalMs ?? 500;
     let last = "";
+    const seen = (job: Yue2JobStatus) => {
+      const key = `${job.status}:${job.progress.stage}:${job.progress.done}:${job.progress.total}:${job.stream?.chunks ?? 0}:${job.clips_done}`;
+      if (key === last) return;
+      last = key;
+      opts.onProgress?.(job.progress, job);
+    };
+    const url = jobSocketUrl(this.baseUrl, "yue2", id);
+    if (url) {
+      const end = await watchJob(url, { signal: opts.signal, onStatus: seen, cancel: () => this.cancel(id) });
+      if (end) return end;
+    }
     for (;;) {
       if (opts.signal?.aborted) {
         await this.cancel(id);
         return { status: "cancelled", error: "Cancelled" };
       }
       const job = await this.status(id, opts.signal);
-      if (job.status !== "running") return { status: job.status, error: job.error };
-      const key = `${job.progress.stage}:${job.progress.done}:${job.progress.total}:${job.stream?.chunks ?? 0}:${job.clips_done}`;
-      if (key !== last) {
-        last = key;
-        opts.onProgress?.(job.progress, job);
-      }
+      if (job.status !== "running" && job.status !== "queued") return { status: job.status, error: job.error };
+      seen(job);
       await new Promise((r) => setTimeout(r, interval));
     }
   }

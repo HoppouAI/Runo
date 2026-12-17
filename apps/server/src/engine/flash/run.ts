@@ -284,15 +284,21 @@ function stageOf(job: Yue2JobStatus | null, prefix: string, lead = 0) {
   const p = job?.progress ?? { stage: "", done: 0, total: 0, rate: 0 };
   const rate = p.rate > 0 ? `${Math.round(p.rate)} tok/s` : "";
   const ready = job?.stream && job.stream.seconds > 0 ? `, ${formatClock(Math.max(0, job.stream.seconds + lead))} ready to play` : "";
-  if (p.stage === "plan" || p.stage === "") return { phase: "compose" as const, detail: `${prefix}Planning the song${rate ? `, ${rate}` : ""}`, step: p.done, total: 0, activity: "Planning", rate };
-  if (p.stage === "abc") return { phase: "compose" as const, detail: `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, step: p.done, total: 0, activity: "Writing the score", rate };
-  if (p.stage === "music") return { phase: "render" as const, detail: `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, step: p.done, total: p.total, activity: "Composing", rate };
-  return { phase: "render" as const, detail: `${prefix}Rendering the audio${ready}`, step: 0, total: 0, activity: "Rendering", rate: "" };
+  const secs = (n: number) => Math.round(n / 25);
+  if (job?.status === "queued") return { phase: "compose" as const, detail: `${prefix}Waiting for the engine${job.position ? `, number ${job.position} in line` : ""}`, step: 0, total: 0, activity: "Waiting for the engine", rate: "", unit: "", approx: false };
+  if (p.stage === "plan" || p.stage === "") return { phase: "compose" as const, detail: `${prefix}Planning the song${rate ? `, ${rate}` : ""}`, step: p.done, total: 0, activity: "Planning", rate, unit: "tokens", approx: true };
+  if (p.stage === "abc") return { phase: "compose" as const, detail: `${prefix}Writing the score, ${p.done} tokens${rate ? `, ${rate}` : ""}`, step: p.done, total: 0, activity: "Writing the score", rate, unit: "tokens", approx: true };
+  if (p.stage === "music") return { phase: "render" as const, detail: `${prefix}Composing, ${formatClock(p.done / 25)} of music so far${ready}`, step: p.done, total: p.total, activity: "Composing", rate, unit: "tokens", approx: true };
+  if (p.stage === "render" && p.total > 0) {
+    const speed = p.rate > 0 ? `${(p.rate / 25).toFixed(1)}x realtime` : "";
+    return { phase: "render" as const, detail: `${prefix}Rendering, ${formatClock(p.done / 25)} of ${formatClock(p.total / 25)}${speed ? `, ${speed}` : ""}`, step: secs(p.done), total: secs(p.total), activity: "Rendering", rate: speed, unit: "seconds", approx: false };
+  }
+  return { phase: "render" as const, detail: `${prefix}Rendering the audio${ready}`, step: 0, total: 0, activity: "Rendering", rate: "", unit: "", approx: false };
 }
 
 function applyStage(deps: PipelineDeps, jobId: string, job: Yue2JobStatus, prefix: string, lead = 0) {
   const s = stageOf(job, prefix, lead);
-  deps.progress.stepTo(jobId, s.phase, s.detail, s.step, s.total, { activity: s.activity, rate: s.rate, approx: true });
+  deps.progress.stepTo(jobId, s.phase, s.detail, s.step, s.total, { activity: s.activity, rate: s.rate, approx: s.approx, unit: s.unit });
 }
 
 async function keptKey(score: string, source: Song | null | undefined) {

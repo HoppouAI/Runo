@@ -105,19 +105,19 @@ export class ProgressTracker {
     const phase = steps[0] ?? "queued";
     this.timing.set(job.id, { phaseAt: Date.now(), durations: this.timing.get(job.id)?.durations ?? {}, clip: {} });
     this.seeds = [];
-    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip, songId: "", clipElapsed: 0, side: {}, activity: "", rate: "", approx: false });
+    this.put({ jobId: job.id, label: job.label, steps, phase, detail, step: 0, total: 0, clip: 1, clips, startedAt: nowIso(), phaseElapsed: 0, perClip, songId: "", clipElapsed: 0, side: {}, activity: "", rate: "", approx: false, unit: "" });
   }
 
   phase(jobId: string, phase: ProgressPhase, detail = "") {
     const p = this.jobs.get(jobId);
     if (!p || (p.phase === phase && p.detail === detail)) return;
-    this.put({ ...p, phase, detail, step: 0, total: 0, activity: "", rate: "", approx: false });
+    this.put({ ...p, phase, detail, step: 0, total: 0, activity: "", rate: "", approx: false, unit: "" });
   }
 
-  stepTo(jobId: string, phase: ProgressPhase, detail: string, step: number, total: number, extra: Partial<Pick<Progress, "activity" | "rate" | "approx">> = {}) {
+  stepTo(jobId: string, phase: ProgressPhase, detail: string, step: number, total: number, extra: Partial<Pick<Progress, "activity" | "rate" | "approx" | "unit">> = {}) {
     const p = this.jobs.get(jobId);
-    const next = { activity: "", rate: "", approx: false, ...extra };
-    if (!p || (p.phase === phase && p.detail === detail && p.step === step && p.total === total && p.activity === next.activity && p.rate === next.rate)) return;
+    const next = { activity: "", rate: "", approx: false, unit: "", ...extra };
+    if (!p || (p.phase === phase && p.detail === detail && p.step === step && p.total === total && p.activity === next.activity && p.rate === next.rate && p.unit === next.unit)) return;
     this.put({ ...p, phase, detail, step, total, ...next });
   }
 

@@ -21,10 +21,11 @@ const count = (n: number) => n.toLocaleString();
 function phaseText(p: Progress, clip = "") {
   const word = p.activity || phaseWord[p.phase];
   const rate = p.rate ? `, ${p.rate}` : "";
+  const unit = p.unit || unitFor[p.phase] || "steps";
   const counted = p.phase === "render" || p.phase === "compose" || (p.phase === "analyze" && p.approx);
   if (p.step <= 0) return `${word}${clip}${rate}`;
-  if (p.total <= 0) return counted && p.activity ? `${word}, ${count(p.step)} ${unitFor[p.phase] ?? "steps"}${clip}${rate}` : `${word}${clip}`;
-  if (counted) return `${word} ${count(p.step)}/${p.approx ? "~" : ""}${count(p.total)} ${unitFor[p.phase] ?? "steps"}${clip}${rate}`;
+  if (p.total <= 0) return counted && p.activity ? `${word}, ${count(p.step)} ${unit}${clip}${rate}` : `${word}${clip}`;
+  if (counted) return `${word} ${count(p.step)}/${p.approx ? "~" : ""}${count(p.total)} ${unit}${clip}${rate}`;
   return `${word} ${Math.round((p.step / p.total) * 100)}%${clip}${rate}`;
 }
 

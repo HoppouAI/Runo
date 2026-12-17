@@ -178,10 +178,14 @@ export const Yue2SongScore = z.object({ abc: z.string(), origin: Yue2ScoreOrigin
 export type Yue2SongScore = z.infer<typeof Yue2SongScore>;
 
 
+export const EngineJobState = z.enum(["queued", ...AceJobStatus.options]);
+export type EngineJobState = z.infer<typeof EngineJobState>;
+
 export const Yue2JobStatus = z.object({
   id: z.string().default(""),
   kind: z.string().default(""),
-  status: AceJobStatus,
+  status: EngineJobState,
+  position: z.number().int().optional(),
   progress: z
     .object({
       stage: z.string().default(""),
@@ -189,6 +193,7 @@ export const Yue2JobStatus = z.object({
       total: z.number().default(0),
       unit: z.string().default(""),
       rate: z.number().default(0),
+      average: z.number().optional(),
       elapsed: z.number().default(0),
       eta: z.number().optional(),
       clip: z.number().optional(),

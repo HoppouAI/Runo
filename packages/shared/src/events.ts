@@ -26,6 +26,7 @@ export const Progress = z.object({
   activity: z.string().default(""),
   rate: z.string().default(""),
   approx: z.boolean().default(false),
+  unit: z.string().default(""),
 });
 export type Progress = z.infer<typeof Progress>;
 
