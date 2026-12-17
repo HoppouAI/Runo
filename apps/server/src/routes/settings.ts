@@ -50,7 +50,7 @@ export function settingsRoutes(ctx: AppContext) {
     else {
       if (engineChanged && ctx.engine.isReady()) void ctx.engine.restart();
       if ((engineChanged || before.yue2.kvQ8 !== after.yue2.kvQ8) && ctx.yue2.isReady()) void ctx.yue2.restart();
-      if ((engineChanged || f0.bits !== f1.bits || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
+      if ((engineChanged || f0.bits !== f1.bits || f0.model !== f1.model || f0.loops !== f1.loops || f0.drafter !== f1.drafter) && ctx.flash.isReady()) void ctx.flash.restart();
       if (added.length) startPreloaded(ctx, added, !engineChanged);
     }
     return c.json(view(ctx.settings.get()));

@@ -55,6 +55,7 @@ export type ServerStatus = {
 
 export const ServerEngines = z.object({
   flash: z.boolean().default(false),
+  flashLm: z.array(z.string()).default([]),
 });
 export type ServerEngines = z.infer<typeof ServerEngines>;
 

@@ -179,6 +179,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     } else if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
   }
   if (!server) await claimFlash(deps);
+  const lmModel = server ? server.flashModel() : deps.flash.lmModel();
   const keptPart: Partial<FlashRequestInput> = kept ? await keptPrefix(kept, client, say, signal) : {};
   const coverNotes = cover
     ? {
@@ -263,7 +264,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), coverNotes));
+    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, coverNotes));
   };
   if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId)));
   else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);
@@ -348,7 +349,7 @@ function streamFeed(deps: PipelineDeps, client: FlashClient, songId: string, eng
   };
 }
 
-async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus, origin: string, notes: Record<string, unknown>) {
+async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable<QueuedJob["plan"]["flash"]>, tracks: FlashTracks, bitrate: number, setSongStatus: SetStatus, origin: string, lmModel: string, notes: Record<string, unknown>) {
   try {
     const r = tracks.result;
     const abc = r.abc || request.score || "";
@@ -369,7 +370,7 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
       timesignature: r.metadata.timesignature || meta.timesignature,
       seed: r.seed,
       hasLatent: false,
-      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, renderer: r.renderer, ...notes }),
+      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, lm_model: lmModel, renderer: r.renderer, ...notes }),
     });
     if (song) deps.events.emit({ type: "song", song });
     if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);

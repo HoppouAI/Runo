@@ -2,11 +2,11 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
-import { FlashSettings, serverBothHeader, serverFlashHeader, type ServerEngines, type ServerServing } from "@runo/shared";
+import { FlashSettings, flashLmModels, serverBothHeader, serverFlashHeader, type ServerEngines, type ServerServing } from "@runo/shared";
 import { config } from "../config";
 import type { AppContext } from "../context";
 import { yue2Parallel } from "../engine/yue2/run";
-import { flashReady } from "../setup/flash-manifest";
+import { flashInstalledLm, flashReady } from "../setup/flash-manifest";
 
 type Target = "ace" | "flash";
 
@@ -21,7 +21,7 @@ const allowed: Record<Target, [string, RegExp][]> = {
   ],
 };
 
-const FlashLaunch = FlashSettings.pick({ bits: true, loops: true, drafter: true }).partial();
+const FlashLaunch = FlashSettings.pick({ bits: true, model: true, loops: true, drafter: true }).partial();
 const quietMs = 15000;
 
 function addresses(port: number) {
@@ -97,7 +97,7 @@ export function startServerMode(ctx: AppContext) {
     await next();
   });
 
-  app.get("/engines", (c) => c.json({ flash: flashReady() } satisfies ServerEngines));
+  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0) } satisfies ServerEngines));
 
   app.all("*", async (c) => {
     const method = c.req.method;

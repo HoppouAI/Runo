@@ -1,6 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { flashFiles, flashLmPrecisions, yue2Files, type DownloadItem, type FlashLmPrecision } from "@runo/shared";
+import { flashFiles, flashLmFile, flashLmModels, flashLmPrecisions, yue2Files, type DownloadItem, type FlashLmModel, type FlashLmPrecision } from "@runo/shared";
 import { paths } from "../config";
 import { runoInstalled, runoModelItem } from "./runo-manifest";
 import { scoreHelperItems } from "./yue2-manifest";
@@ -10,14 +10,15 @@ export function flashModelInstalled(name: string) {
   return existsSync(file) && statSync(file).size > 0;
 }
 
-export function flashInstalledLm(): FlashLmPrecision[] {
-  return flashLmPrecisions.filter((p) => flashModelInstalled(flashFiles.lm[p]));
+export function flashInstalledLm(model: FlashLmModel = "stock"): FlashLmPrecision[] {
+  return flashLmPrecisions.filter((p) => flashModelInstalled(flashLmFile(model, p)));
 }
 
 export function flashInstalled() {
   return {
     engine: runoInstalled(),
     lm: flashInstalledLm(),
+    models: Object.fromEntries(flashLmModels.map((m) => [m, flashInstalledLm(m)])),
     dit: flashModelInstalled(flashFiles.dit),
     decoder: flashModelInstalled(flashFiles.decoder),
     drafter: flashModelInstalled(flashFiles.drafter) || flashModelInstalled(`${flashFiles.drafter}-Q8_0`),

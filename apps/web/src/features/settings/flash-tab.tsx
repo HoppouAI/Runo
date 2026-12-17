@@ -1,7 +1,9 @@
 import { AudioWaveform, Ear, Zap } from "lucide-react";
 import {
   flashDehissLevels,
-  flashFiles,
+  flashLmFile,
+  flashLmModelInfo,
+  flashLmModels,
   flashLmPrecisions,
   flashLoopDepths,
   flashReferenceHides,
@@ -37,14 +39,11 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   const f = settings.flash;
   const set = (patch: Partial<Settings["flash"]>) => update({ flash: { ...f, ...patch } });
   const installed = status?.installed;
-  const have = installed?.lm ?? [];
-  const composerPath = `flash/${flashFiles.lm[f.bits]}.gguf`;
-  const composerLabel = `Flash composer ${bitLabels[f.bits]}`;
   const files = useFileDownload();
 
   const reset = () => {
     const d = Settings.parse({}).flash;
-    update({ flash: { ...d, bits: f.bits } });
+    update({ flash: { ...d, model: f.model, bits: f.bits } });
     toast.success("Reset Flash settings");
   };
 
@@ -67,19 +66,29 @@ export function FlashTab({ settings, update, pending }: TabProps) {
       <SettingsSection
         plain
         title="Language model"
-        body="The model that writes the plan, score and music. Precision is the file size: 16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little. To change how it writes, pick a Flash LoRA on the Create page."
+        body="The model that writes the plan, score and music. Clicking one makes it the model for every Flash song and restarts Flash. Precision is the file size: 16 bit is the release weights and needs about 12 GB with the rest of Flash, 8 bit about 10 GB, 4 bit about 9 GB and drifts a little. To add a style on top of either, pick a Flash LoRA on the Create page."
         action={<Segmented label="Flash precision" value={f.bits} onChange={(bits) => set({ bits })} options={flashLmPrecisions} labels={bitLabels} />}
       >
         <CardGrid>
-          <ModelCard
-            title="Composer"
-            blurb="The release weights"
-            meta={[fileGb([composerPath]), bitLabels[f.bits]].filter(Boolean).join(" · ")}
-            selected
-            installed={have.includes(f.bits)}
-            otherInstalled={have.filter((b) => b !== f.bits).map((b) => bitLabels[b])}
-            {...files.card(composerLabel, [{ path: composerPath, label: composerLabel }])}
-          />
+          {flashLmModels.map((m) => {
+            const info = flashLmModelInfo[m];
+            const have = installed?.models[m] ?? (m === "stock" ? (installed?.lm ?? []) : []);
+            const path = `flash/${flashLmFile(m, f.bits)}.gguf`;
+            const label = `Flash ${info.label} ${bitLabels[f.bits]}`;
+            return (
+              <ModelCard
+                key={m}
+                title={info.label}
+                blurb={info.hint}
+                meta={[fileGb([path]), bitLabels[f.bits]].filter(Boolean).join(" · ")}
+                selected={f.model === m}
+                installed={have.includes(f.bits)}
+                otherInstalled={have.filter((b) => b !== f.bits).map((b) => bitLabels[b])}
+                onClick={() => set({ model: m })}
+                {...files.card(label, [{ path, label }])}
+              />
+            );
+          })}
           {part("Drafter", "A small helper that guesses the next few plan and score tokens so those stages write about twice as fast.", !!installed?.drafter, ["flash/drafter-Q8_0.gguf"])}
         </CardGrid>
       </SettingsSection>
@@ -203,7 +212,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   );
 
   const items: SplitItem[] = [
-    { id: "model", label: "Language model", blurb: "Precision, loops, drafter", icon: Zap, panel: model },
+    { id: "model", label: "Language model", blurb: "Model, precision, drafter", icon: Zap, panel: model },
     { id: "writing", label: "Rendering", blurb: "Renderer, decoder, hiss filter", icon: AudioWaveform, panel: writing },
     { id: "hearing", label: "Hearing other songs", blurb: "Tokenizers, encoder, transcriber", icon: Ear, panel: hearing },
   ];
