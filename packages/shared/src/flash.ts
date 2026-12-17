@@ -29,12 +29,13 @@ export const flashKeepLimits = { min: 4, voice: 30, extend: 60, join: 1, gapMin:
 
 export const flashRecordingNoise = (recording: number) => Math.round((1 - 0.45 * Math.min(100, Math.max(0, recording)) / 100) * 1000) / 1000;
 
-export const flashLmModels = ["stock", "king-balance"] as const;
+export const flashLmModels = ["stock", "king-balance", "king-diverse"] as const;
 export const FlashLmModel = z.enum(flashLmModels);
 export type FlashLmModel = z.infer<typeof FlashLmModel>;
 export const flashLmModelInfo: Record<FlashLmModel, { label: string; hint: string; stem: string }> = {
   stock: { label: "Stock", hint: "The release weights", stem: "lm" },
   "king-balance": { label: "King Balance", hint: "A preview post-train by longyu1315 aimed at production quality and more variety between takes. Trained with the score step off", stem: "lm-king-balance" },
+  "king-diverse": { label: "King Diverse", hint: "King Balance's sibling by longyu1315, trained on a smaller set and aimed at the most variety between takes. Trained with the score step off", stem: "lm-king-diverse" },
 };
 export const flashLmFile = (model: FlashLmModel, bits: FlashLmPrecision) => flashFiles.lm[bits].replace(/^lm/, flashLmModelInfo[model].stem);
 
