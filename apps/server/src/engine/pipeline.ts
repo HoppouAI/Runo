@@ -67,6 +67,7 @@ export class Pipeline {
   private yue2Lane: SideLane;
   private yue2Tasks: Promise<void> = Promise.resolve();
   private tasks: (() => Promise<void>)[] = [];
+  private idle: (() => Promise<void>)[] = [];
   private taskBusy = false;
   private engine: EngineSupervisor;
   private events: EventBus;
@@ -241,6 +242,7 @@ export class Pipeline {
       this.lastServed.set(item.owner?.id ?? "", this.turn++);
       void this.as(item, () => this.process(item, spot.server, spot.local));
     }
+    if (this.localFree() && !this.tasks.length && !this.queue.length && this.idle.length) void this.runTask(this.idle.shift()!);
   }
 
   private async runTask(task: () => Promise<void>) {
@@ -282,7 +284,7 @@ export class Pipeline {
         this.stage(item, "synth");
         const setStatus = (songId: string, status: Song["status"], error?: string) => this.setSongStatus(songId, status, error);
         const saved = item.plan.engine === "flash" ? await runFlash(this.deps, item, abort.signal, setStatus, server) : await runYue2(this.deps, item, abort.signal, setStatus).then(() => []);
-        if (saved.length) this.tasks.push(() => this.as(item, () => encodeAceLatent(this.deps, saved, new AbortController().signal)));
+        for (const one of saved) this.idle.push(() => this.as(item, () => encodeAceLatent(this.deps, [one], new AbortController().signal)));
         const job = this.jobs.setStage(jobId, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
