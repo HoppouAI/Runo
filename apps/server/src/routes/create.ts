@@ -1,10 +1,10 @@
 import { Hono } from "hono";
-import { bakedLoraClash, CreateRequest, mashupLength, mashupLimits, songCodes, tierInfo, type Song } from "@runo/shared";
+import { bakedLoraClash, CreateRequest, latentReady, mashupLength, mashupLimits, songCodes, tierInfo, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
-import { badRequest, parseBody } from "./validate";
+import { badRequest, parseBody, songLatent } from "./validate";
 import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
-import { hasSongAudio, latentDuration, readLatent, readVoiceRef } from "../audio/files";
+import { hasSongAudio, latentDuration, readVoiceRef } from "../audio/files";
 import { buildTimbreReference } from "../engine/timbre";
 import { spliceMashup } from "../engine/mashup";
 import { findCustomModel } from "../setup/custom-models";
@@ -105,7 +105,7 @@ export function createRoutes(ctx: AppContext) {
         const cache = new Map<string, Buffer | null>();
         for (const part of cuts) {
           const song = mashup.find((s) => s.id === part.songId) ?? ctx.songs.get(part.songId);
-          if (song?.status === "done" && !cache.has(song.id)) cache.set(song.id, await readLatent(song.id));
+          if (song?.status === "done" && !cache.has(song.id)) cache.set(song.id, await songLatent(ctx, song));
           const latent = song ? cache.get(song.id) : null;
           if (!song || !latent) return badRequest("One of the mashup songs is not ready or has no saved latent, swap it for another one");
           if (!mashup.includes(song)) mashup.push(song);
@@ -113,11 +113,11 @@ export function createRoutes(ctx: AppContext) {
         }
         parts = { srcLatents: spliceMashup(loaded) };
       } else if (req.audio.mode === "remix") {
-        const latent = source.hasLatent ? await readLatent(source.id) : null;
+        const latent = latentReady(source) ? await songLatent(ctx, source) : null;
         if (latent) parts = { srcLatents: latent };
         else if (!songCodes(source.requestJson)) return badRequest("The source song has no saved latent or codes, so the composer cannot read it");
       } else if (req.audio.mode !== "rerender" || !songCodes(source.requestJson)) {
-        const latent = await readLatent(source.id);
+        const latent = await songLatent(ctx, source);
         if (!latent) return badRequest("The source song has no saved latent, so it cannot be reused yet");
         parts = req.audio.mode === "remaster" ? { srcLatents: latent, refLatents: latent } : { srcLatents: latent };
       }
@@ -131,7 +131,7 @@ export function createRoutes(ctx: AppContext) {
     const referenceId = !scored && req.audio?.mode !== "remaster" ? req.referenceSongId : null;
     if (referenceId) {
       const reference = ctx.songs.get(referenceId);
-      const latent = reference?.status === "done" ? (reference.id === source?.id && parts?.srcLatents ? parts.srcLatents : await readLatent(reference.id)) : null;
+      const latent = reference?.status === "done" ? (reference.id === source?.id && parts?.srcLatents ? parts.srcLatents : await songLatent(ctx, reference)) : null;
       if (!latent) return badRequest("The sound reference song is not ready or has no saved latent, pick another one");
       parts = { ...(parts ?? {}), refLatents: buildTimbreReference(latent) };
     }

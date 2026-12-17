@@ -1,11 +1,11 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ArchiveRequest } from "@runo/shared";
 import type { AppContext } from "../context";
 import { ArchiveError, Archives } from "../audio/archive";
-import { hasSongAudio } from "../audio/files";
+import { hasSongAudio, songMasterPath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
 import { parseRange } from "./media";
 import { badRequest, notFound, parseBody } from "./validate";
@@ -25,7 +25,7 @@ export function archiveRoutes(ctx: AppContext) {
     const songs = ids.flatMap((id) => {
       const song = ctx.songs.get(id);
       if (!song || song.status !== "done") return [];
-      return (body.format === "wav" ? song.hasLatent : hasSongAudio(song.id)) ? [song] : [];
+      return (body.format === "wav" ? song.hasLatent || existsSync(songMasterPath(song.id)) : hasSongAudio(song.id)) ? [song] : [];
     });
     if (songs.length === 0) badRequest(body.format === "wav" ? "None of those songs can be decoded to WAV" : "None of those songs have audio yet");
     try {

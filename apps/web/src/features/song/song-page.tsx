@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { coverLabel, mashupSongIds, type Song } from "@runo/shared";
+import { coverLabel, latentReady, mashupSongIds, type Song } from "@runo/shared";
 import { ChevronLeft, Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
@@ -119,7 +119,7 @@ export function SongPage() {
             <SongMenu song={song} onRename={() => setEditing(true)} />
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="standard" size="lg" onClick={remix} disabled={!ready || !song.hasLatent}>
+            <Button variant="standard" size="lg" onClick={remix} disabled={!ready || !latentReady(song)}>
               <Wand2 size={16} strokeWidth={1.75} />
               Remix
             </Button>

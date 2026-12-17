@@ -9,7 +9,6 @@ import type { EngineSupervisor } from "./supervisor";
 import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { FlashSupervisor } from "./flash/supervisor";
 import { runFlash } from "./flash/run";
-import { encodeAceLatent } from "./yue2/latent";
 import { serverDown, type AudioParts } from "./client";
 import { synthBatch, synthOne } from "./synth";
 import type { TrackResult } from "./multipart";
@@ -67,7 +66,6 @@ export class Pipeline {
   private yue2Lane: SideLane;
   private yue2Tasks: Promise<void> = Promise.resolve();
   private tasks: (() => Promise<void>)[] = [];
-  private idle: (() => Promise<void>)[] = [];
   private taskBusy = false;
   private engine: EngineSupervisor;
   private events: EventBus;
@@ -242,7 +240,6 @@ export class Pipeline {
       this.lastServed.set(item.owner?.id ?? "", this.turn++);
       void this.as(item, () => this.process(item, spot.server, spot.local));
     }
-    if (this.localFree() && !this.tasks.length && !this.queue.length && this.idle.length) void this.runTask(this.idle.shift()!);
   }
 
   private async runTask(task: () => Promise<void>) {
@@ -283,8 +280,8 @@ export class Pipeline {
       if (item.plan.engine === "yue2" || item.plan.engine === "flash") {
         this.stage(item, "synth");
         const setStatus = (songId: string, status: Song["status"], error?: string) => this.setSongStatus(songId, status, error);
-        const saved = item.plan.engine === "flash" ? await runFlash(this.deps, item, abort.signal, setStatus, server) : await runYue2(this.deps, item, abort.signal, setStatus).then(() => []);
-        for (const one of saved) this.idle.push(() => this.as(item, () => encodeAceLatent(this.deps, [one], new AbortController().signal)));
+        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus, server);
+        else await runYue2(this.deps, item, abort.signal, setStatus);
         const job = this.jobs.setStage(jobId, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);

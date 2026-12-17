@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { writeFile } from "node:fs/promises";
 import { VoiceCreate, VoicePatch } from "@runo/shared";
 import type { AppContext } from "../context";
-import { badRequest, notFound, parseBody } from "./validate";
-import { readLatent, removeVoiceRef, voiceRefPath } from "../audio/files";
+import { badRequest, notFound, parseBody, songLatent } from "./validate";
+import { removeVoiceRef, voiceRefPath } from "../audio/files";
 import { VoiceRangeError, buildTimbreReference, normalizeRanges } from "../engine/timbre";
 
 export function voiceRoutes(ctx: AppContext) {
@@ -16,7 +16,7 @@ export function voiceRoutes(ctx: AppContext) {
     const song = ctx.songs.get(body.songId);
     if (!song || song.deletedAt) return notFound("song");
     if (song.status !== "done") return badRequest("That song is not finished yet");
-    const latent = await readLatent(song.id);
+    const latent = await songLatent(ctx, song);
     if (!latent) return badRequest("That song has no saved audio data, so it cannot become a voice");
     let ranges;
     try {

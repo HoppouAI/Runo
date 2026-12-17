@@ -4,8 +4,7 @@ import { resolve } from "node:path";
 import { LyricSync, type Song } from "@runo/shared";
 import { paths } from "../config";
 import type { AceClient } from "../engine/client";
-import type { EngineSupervisor } from "../engine/supervisor";
-import { readLatent } from "./files";
+import { ensureLatent, type LatentDeps } from "../engine/yue2/latent";
 
 type AlignResult = { ok: boolean; error: string; lrc: string; dit_score: number; lm_score: number; lines: { text: string; start: number; end: number }[] };
 
@@ -31,10 +30,10 @@ export async function removeLyricSync(id: string) {
   await rm(lyricSyncPath(id), { force: true });
 }
 
-export function syncSongLyrics(engine: EngineSupervisor, song: Song, fresh = false): Promise<LyricSync> {
+export function syncSongLyrics(deps: LatentDeps, song: Song, fresh = false): Promise<LyricSync> {
   const inflight = pending.get(song.id);
   if (inflight) return inflight;
-  const task = runAlign(engine, song, fresh).finally(() => pending.delete(song.id));
+  const task = runAlign(deps, song, fresh).finally(() => pending.delete(song.id));
   pending.set(song.id, task);
   return task;
 }
@@ -51,12 +50,15 @@ function alignRequest(song: Song) {
   return { ...request, lyrics, caption, vocal_language: request.vocal_language || song.vocalLanguage || "", task_type: "text2music" };
 }
 
-async function runAlign(engine: EngineSupervisor, song: Song, fresh: boolean): Promise<LyricSync> {
+async function runAlign(deps: LatentDeps, song: Song, fresh: boolean): Promise<LyricSync> {
   const cached = fresh ? null : await readLyricSync(song.id);
   if (cached) return cached;
   if (song.instrumental || !song.lyrics.trim() || song.lyrics.trim() === "[Instrumental]") throw new LyricSyncError("This song has no lyrics to sync");
-  const latent = await readLatent(song.id);
+  const latent = await ensureLatent(deps, song).catch((err: unknown) => {
+    throw new LyricSyncError(err instanceof Error ? err.message : "The song could not be encoded");
+  });
   if (!latent) throw new LyricSyncError("This song has no saved latents, so its lyrics cannot be synced");
+  const engine = deps.engine;
   const request = alignRequest(song);
   const align = async (client: AceClient) => {
     const jobId = await client.submitAlign(latent, request);

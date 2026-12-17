@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { copyFile } from "node:fs/promises";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { coverLabel, type SharedSong, type Song, type SongShare, type User } from "@runo/shared";
+import { coverLabel, latentReady, type SharedSong, type Song, type SongShare, type User } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUser, runAs } from "../auth/scope";
 import { hasSongAudio, songMasterPath, songMp3Path, songVaePath } from "../audio/files";
@@ -50,7 +50,7 @@ export function sharedView(ctx: AppContext, { share, owner, song }: Found): Shar
     owner: { displayName: owner.displayName || owner.username, avatarUrl: owner.avatarUrl },
     origin,
     allowDownload: share.allowDownload,
-    allowRemix: share.allowRemix && song.hasLatent,
+    allowRemix: share.allowRemix && latentReady(song),
     showPrompt: share.showPrompt,
     sync: null,
   };
@@ -81,13 +81,13 @@ export function shareRoutes(ctx: AppContext) {
     if (!found) return notFound("shared song");
     const { share, owner, song } = found;
     if (!share.allowRemix) throw new HTTPException(403, { message: "The owner turned off remixing for this song" });
-    if (!song.hasLatent) badRequest("This song can't be remixed");
+    if (!latentReady(song)) badRequest("This song can't be remixed");
     if (viewer.id === owner.id) return c.json({ song });
     const src = runAs(owner, () => ({ mp3: songMp3Path(song.id), vae: songVaePath(song.id), master: songMasterPath(song.id), ok: hasSongAudio(song.id) }));
-    if (!src.ok || !existsSync(src.vae)) badRequest("This song's audio is missing on the server");
+    if (!src.ok || (song.hasLatent && !existsSync(src.vae))) badRequest("This song's audio is missing on the server");
     const copy: Song = { ...song, id: newId(), parentId: null, workspaceId: "default", voiceId: null, liked: false, disliked: false, playCount: 0, requestJson: "{}", jobId: null, createdAt: nowIso(), deletedAt: null };
     await copyFile(src.mp3, songMp3Path(copy.id));
-    await copyFile(src.vae, songVaePath(copy.id));
+    if (song.hasLatent) await copyFile(src.vae, songVaePath(copy.id));
     if (existsSync(src.master)) await copyFile(src.master, songMasterPath(copy.id));
     ctx.songs.insert(copy, null);
     ctx.events.emit({ type: "song", song: copy });

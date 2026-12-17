@@ -1,6 +1,6 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { songLabel, type Song, type SongSummary } from "@runo/shared";
+import { latentReady, songLabel, type Song, type SongSummary } from "@runo/shared";
 import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
@@ -210,7 +210,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !song.hasLatent} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40 @max-3xl:hidden">
+        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !latentReady(song)} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40 @max-3xl:hidden">
           <Wand2 size={16} strokeWidth={1.75} />
           Remix
         </Button>

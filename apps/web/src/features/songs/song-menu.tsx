@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { songHasCodes, type Song, type SongSummary } from "@runo/shared";
+import { latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
 import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
   const lyricsDownload = useLyricsDownload();
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
-  const canRemix = ready && song.hasLatent;
+  const canRemix = ready && latentReady(song);
   const features = useEngineStatus().data?.features;
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;
@@ -106,9 +106,9 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
             { label: "Cover", icon: <Wand2 />, disabled: !canRemix, onClick: remix("cover") },
             { label: "Cover V2", icon: <Wand2 />, disabled: !canRemix || !flowEdit, onClick: remix("cover-v2") },
             { label: "Cover V3", icon: <Wand2 />, disabled: !canRemix || !remake, onClick: remix("cover-v3") },
-            { label: "Composer Remix", icon: <Wand2 />, disabled: !ready || (!song.hasLatent && !songHasCodes(song)) || !lmRemix, onClick: remix("remix") },
+            { label: "Composer Remix", icon: <Wand2 />, disabled: !ready || (!canRemix && !songHasCodes(song)) || !lmRemix, onClick: remix("remix") },
             { label: "Sample this song", icon: <AudioWaveform />, disabled: !canRemix, onClick: remix("sample") },
-            { label: "New Render", icon: <RefreshCw />, disabled: !ready || (!song.hasLatent && !songHasCodes(song)), onClick: remix("rerender") },
+            { label: "New Render", icon: <RefreshCw />, disabled: !ready || (!canRemix && !songHasCodes(song)), onClick: remix("rerender") },
             { label: "Mashup", icon: <Blend />, disabled: !canRemix, onClick: remix("mashup") },
             {
               label: "Reuse Prompt",

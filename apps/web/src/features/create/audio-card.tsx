@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ArrowLeftRight, ArrowLeftToLine, ArrowRightToLine, AudioWaveform, Blend, ChevronDown, Combine, Disc3, ListMusic, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Shuffle, Sparkles, Trash2, WandSparkles } from "lucide-react";
-import { flashKeepLimits, joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@runo/shared";
+import { flashKeepLimits, joinLimits, joinLyrics, latentReady, sampleLimits, songCodes, type AudioMode, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -114,7 +114,7 @@ function flashOwnScore(song: Song) {
 }
 
 export function sourceReady(song: Song | undefined, yue2 = false) {
-  return !!song && song.status === "done" && (yue2 || song.hasLatent);
+  return !!song && song.status === "done" && (yue2 || latentReady(song));
 }
 
 function JoinRow({ first }: { first: Song | undefined }) {
@@ -236,9 +236,9 @@ export function AudioCard() {
   const onRange = (start: number, end: number) => update({ rangeStart: start, rangeEnd: end });
   const failed = song?.status === "failed";
   const status = song ? preparing[song.status] : "";
-  const stale = !!song && song.status === "done" && !song.hasLatent && !yue2;
+  const stale = !!song && song.status === "done" && !latentReady(song) && !yue2;
   const composed = !!song && !!songCodes(song.requestJson);
-  const renderable = composed || !!song?.hasLatent;
+  const renderable = composed || (!!song && latentReady(song));
   const keeps = mode === "extend" || mode === "sample";
   const options = flash
     ? modeOptions.filter((m) => flashModes.includes(m.value)).map((m) => ((m.value === "extend" || m.value === "sample") && !translator ? { ...m, disabled: true, description: "Needs the latent translator on the server" } : m.value === "replace" && !installed?.encoder ? { ...m, disabled: true, description: "Needs the song encoder on the server" } : { ...m, description: flashDescriptions[m.value] ?? m.description }))

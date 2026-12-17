@@ -1,11 +1,22 @@
+import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { latentDuration, songVaePath } from "../../audio/files";
+import { latentEncodable, type Song } from "@runo/shared";
+import { hasSongAudio, latentDuration, readLatent, songMasterPath, songMp3Path, songVaePath } from "../../audio/files";
+import { toWav48k } from "../../audio/ffmpeg";
 import type { AceClient } from "../client";
 import type { PipelineDeps } from "../pipeline";
 
-export async function encodeAceLatent(deps: PipelineDeps, items: { songId: string; wav: Buffer }[], signal: AbortSignal) {
+export type LatentDeps = Pick<PipelineDeps, "engine" | "songs" | "events">;
+
+export class LatentError extends Error {}
+
+export async function encodeAceLatent(deps: LatentDeps, items: { songId: string; wav: Buffer }[], signal: AbortSignal, strict = false) {
   const ace = deps.engine;
-  if (items.length === 0 || (ace.status().state === "missing" && !ace.servers.usable("encode"))) return;
+  if (items.length === 0) return;
+  if (ace.status().state === "missing" && !ace.servers.usable("encode")) {
+    if (strict) throw new LatentError("This needs the ACE-Step engine, install it under Settings to use this song here");
+    return;
+  }
   const encode = async (client: AceClient, wav: Buffer) => {
     const id = await client.submitVae({ audio: wav });
     const status = await client.wait(id, { signal });
@@ -30,8 +41,26 @@ export async function encodeAceLatent(deps: PipelineDeps, items: { songId: strin
       await writeFile(songVaePath(item.songId), body);
       const song = deps.songs.update(item.songId, { hasLatent: true, duration: latentDuration(body.length) });
       if (song) deps.events.emit({ type: "song", song });
-    } catch {
-      continue;
+    } catch (err) {
+      if (strict) throw new LatentError(err instanceof Error && err.message ? err.message : "The song could not be encoded");
     }
   }
+}
+
+const pending = new Map<string, Promise<Buffer | null>>();
+
+export function ensureLatent(deps: LatentDeps, song: Song): Promise<Buffer | null> {
+  if (song.hasLatent) return readLatent(song.id);
+  if (!latentEncodable(song)) return Promise.resolve(null);
+  const running = pending.get(song.id);
+  if (running) return running;
+  const job = (async () => {
+    const master = songMasterPath(song.id);
+    const source = existsSync(master) ? master : hasSongAudio(song.id) ? songMp3Path(song.id) : null;
+    if (!source) return null;
+    await encodeAceLatent(deps, [{ songId: song.id, wav: await toWav48k(source) }], new AbortController().signal, true);
+    return readLatent(song.id);
+  })().finally(() => pending.delete(song.id));
+  pending.set(song.id, job);
+  return job;
 }

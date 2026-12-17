@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ListMusic, Loader2, Upload } from "lucide-react";
-import { voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type SongSummary, type Voice, type VoiceRange } from "@runo/shared";
+import { latentReady, voiceRefMaxParts, voiceRefMaxSeconds, voiceRefSeconds, type SongSummary, type Voice, type VoiceRange } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -43,7 +43,7 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
   const [ranges, setRanges] = useState<VoiceRange[]>([]);
   const detail = useSong(source?.id ?? null);
   const song = detail.data?.song ?? source;
-  const ready = !!song && song.status === "done" && song.hasLatent;
+  const ready = !!song && latentReady(song);
   const peaks = useSongPeaks(song?.id ?? null, ready);
   const finePeaks = useSongPeaks(song?.id ?? null, ready, "fine");
   const player = useClipPlayer(ready && song ? `/media/songs/${song.id}.mp3` : null, song?.duration ?? 0);
@@ -96,12 +96,12 @@ export function CreateVoiceDialog({ open, onOpenChange, onCreated, song: initial
     onFile(e.dataTransfer.files);
   };
 
-  const failed = !!song && (song.status === "failed" || (song.status === "done" && !song.hasLatent));
+  const failed = !!song && (song.status === "failed" || (song.status === "done" && !latentReady(song)));
   const statusText = !song
     ? ""
     : song.status === "failed"
       ? song.error || "The upload failed"
-      : song.status === "done" && !song.hasLatent
+      : song.status === "done" && !latentReady(song)
         ? "The engine was not running when this was imported, start it and upload again"
         : ready
           ? "Ready"

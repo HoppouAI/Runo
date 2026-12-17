@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronDown, Copy, Download, Music2, Pause, Play, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import { flashAttribution, type Song, type SongSummary } from "@runo/shared";
+import { flashAttribution, latentReady, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { toast } from "@/components/ui/toaster";
@@ -95,7 +95,7 @@ export function Details({ song }: { song: SongSummary | Song }) {
             <Download size={18} strokeWidth={1.75} />
           </a>
         </div>
-        <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !song.hasLatent} className="h-10 w-full gap-2 rounded-xl text-sm">
+        <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !latentReady(song)} className="h-10 w-full gap-2 rounded-xl text-sm">
           <Music2 size={16} strokeWidth={1.75} />
           Remix/Edit
         </Button>

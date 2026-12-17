@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { LayoutList, Loader2, Pause, Play, ThumbsUp } from "lucide-react";
-import { songLabel, type Song, type SongSummary } from "@runo/shared";
+import { latentReady, songLabel, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
@@ -31,7 +31,7 @@ function PickRow({ song, onPick, audioOnly }: { song: SongSummary; onPick: () =>
   const play = usePlayer((s) => s.play);
   const toggle = usePlayer((s) => s.toggle);
   const patch = usePatchSong();
-  const ready = song.status === "done" && (audioOnly || song.hasLatent);
+  const ready = song.status === "done" && (audioOnly || latentReady(song));
   const label = kindLabel[song.kind] ? (songLabel(song) ?? kindLabel[song.kind]) : null;
   return (
     <div className={cn("flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-background-glass-thin", song.disliked && "opacity-60")}>

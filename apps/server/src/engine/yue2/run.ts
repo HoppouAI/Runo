@@ -13,7 +13,6 @@ import { fitLyrics, fitOpening, labeledBlocks, setTempo, styleTempo, sungLines }
 import { buildMashup, keepOpening, scoreOpening } from "./scores";
 import { writeScore, type WriterMode, type WriterProgress, type WriterSource } from "../../assist/score-writer";
 import { abcMetadata } from "./mapping";
-import { encodeAceLatent } from "./latent";
 import { titleFrom, type PlanExtras } from "../plan";
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -190,10 +189,7 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
     }
   }
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
-  const saved = (await Promise.all(saves)).filter((s): s is Saved => s !== null);
-  if (saved.length === 0) return;
-  deps.progress.phase(jobId, "save", "Preparing the songs for remixing");
-  await encodeAceLatent(deps, saved, signal);
+  await Promise.all(saves);
 }
 
 async function referenceRequest(deps: PipelineDeps, jobId: string, client: Yue2Client, source: Song, clip: Yue2RequestInput, measures: BarTime[], signal: AbortSignal): Promise<Yue2RequestInput> {

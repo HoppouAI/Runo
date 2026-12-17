@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AudioLines, Library, Plus, X } from "lucide-react";
+import { latentReady } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { songArtUrl } from "@/lib/format";
@@ -14,7 +15,7 @@ export function SoundReferencePill() {
   const set = useCreateStore((s) => s.set);
   const source = useSong(audio?.songId ?? null).data?.song;
   const [open, setOpen] = useState(false);
-  const canUseSource = (audio?.mode === "cover" || audio?.mode === "cover-v2" || audio?.mode === "cover-v3") && !!source?.hasLatent;
+  const canUseSource = (audio?.mode === "cover" || audio?.mode === "cover-v2" || audio?.mode === "cover-v3") && !!source && latentReady(source);
   const pick = (song: { id: string; title: string; artSeed: string }) => set({ reference: { songId: song.id, title: song.title, artSeed: song.artSeed }, voiceId: null });
   return (
     <>

@@ -22,6 +22,16 @@ export function canReencode(song: { kind: SongKind; modelName: string; modelTier
   return song.kind === "upload" || song.kind === "edit" || (song.kind === "stem" && song.modelName === "BS-RoFormer") || song.modelTier === "flash" || song.modelTier === "yue2";
 }
 
+type LatentFacts = { status: string; hasLatent: boolean; modelTier?: string | null };
+
+export function latentEncodable(song: LatentFacts) {
+  return song.status === "done" && !song.hasLatent && (song.modelTier === "flash" || song.modelTier === "yue2");
+}
+
+export function latentReady(song: LatentFacts) {
+  return song.hasLatent || latentEncodable(song);
+}
+
 export const SongStatus = z.enum(["queued", "planning", "generating", "finishing", "done", "failed", "cancelled"]);
 export type SongStatus = z.infer<typeof SongStatus>;
 

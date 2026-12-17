@@ -1,12 +1,13 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
 import { songPeaks } from "../audio/peaks";
 import { LyricSyncError, readLyricSync, removeLyricSync, syncSongLyrics } from "../audio/lyric-sync";
+import { ensureLatent } from "../engine/yue2/latent";
 import { hasSungLyrics, songSections } from "../audio/sections";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
@@ -139,7 +140,8 @@ export function songRoutes(ctx: AppContext) {
   app.get("/:id/sections", async (c) => {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
-    if (hasSungLyrics(song) && (ctx.engine.status().state === "ready" || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx.engine, song).catch(() => null);
+    if (hasSungLyrics(song) && (ctx.engine.status().state === "ready" || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx, song).catch(() => null);
+    else if (latentEncodable(song)) await ensureLatent(ctx, song).catch(() => null);
     return c.json(await songSections(song));
   });
 
@@ -154,7 +156,7 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (song.status !== "done") badRequest("The song is not ready yet");
     try {
-      return c.json({ sync: await syncSongLyrics(ctx.engine, song, c.req.query("fresh") === "1") });
+      return c.json({ sync: await syncSongLyrics(ctx, song, c.req.query("fresh") === "1") });
     } catch (err) {
       if (err instanceof LyricSyncError) badRequest(err.message);
       throw err;
