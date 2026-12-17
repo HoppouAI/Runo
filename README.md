@@ -2,7 +2,7 @@
 
 ![Runo](.github/runo-banner.png)
 
-Open source AI music generation you run yourself, on your own GPU. Runo puts three music models behind one app: **ACE Music v1 Flash**, **ACE-Step 1.5** and **YuE2**. They all run inside one native C++ engine, [runo.cpp](https://github.com/HoppouAI/runo.cpp), so there is no Python environment to babysit and no pile of separate servers to keep alive. The UI has a familiar feel if you've used Suno, so you can get going without learning a whole new layout.
+Open source AI music generation you run yourself, on your own GPU. Runo puts three music models behind one app: **ACE Music v1 Flash**, **ACE-Step 1.5** and **YuE2**. They all run inside one native C++ engine, [runo.cpp](https://github.com/HoppouAI/runo.cpp), so there is no Python environment to babysit and no pile of separate servers to keep alive. The UI has a familiar feel if you've used Suno around late 2025 and early 2026, so you can get going without learning a whole new layout.
 
 Status: early development, expect rough edges. See [ROADMAP.md](ROADMAP.md) for what is done and what is next.
 
