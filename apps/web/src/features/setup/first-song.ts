@@ -24,52 +24,52 @@ const jingles: Jingle[] = [
   {
     title: "Press Play",
     styles: "upbeat synth pop jingle, bright analog synths, punchy drums, catchy hook, female vocals, 120 bpm, feel good",
-    lyrics: "[Verse]\nFresh install and the fans are spinning\nOne little click, this is the beginning\n\n[Chorus]\nPress play, press play\nMade a song out of nothing today\nPress play, press play\nTurn it up and let it stay\n\n[Outro]\nPress play",
+    lyrics: "[Verse]\nFresh install and the fans are spinning\nOpened up Runo, this is the beginning\n\n[Chorus]\nPress play, press play\nRuno made a song today\nPress play, press play\nTurn it up and let it stay\n\n[Outro]\nRuno, press play",
   },
   {
     title: "Out The Speakers",
     styles: "funky disco jingle, slap bass, tight horn stabs, four on the floor, male vocals, groovy, 118 bpm",
-    lyrics: "[Verse]\nGot a beat in my pocket and a tune in my head\nTyped it all in, now it's coming out instead\n\n[Chorus]\nOut the speakers, out the speakers\nEvery sound is getting sweeter\nOut the speakers, here we go\nThat's the first one, now you know\n\n[Outro]\nNow you know",
+    lyrics: "[Verse]\nGot a beat in my pocket and a tune in my head\nGave it to Runo and it sang it instead\n\n[Chorus]\nOut the speakers, out the speakers\nEvery sound is getting sweeter\nRuno, Runo, here we go\nThat's the first one, now you know\n\n[Outro]\nRuno, now you know",
   },
   {
     title: "Brand New Sound",
     styles: "indie rock jingle, jangly electric guitars, live drums, handclaps, gang vocals, energetic, 140 bpm",
-    lyrics: "[Verse]\nPlugged it in and the lights came on\nGot a brand new sound and a brand new song\n\n[Chorus]\nHey hey, brand new sound\nShake the walls and shake the ground\nHey hey, turn it loud\nFirst song out, I'm feeling proud\n\n[Outro]\nHey hey",
+    lyrics: "[Verse]\nPlugged it in and the lights came on\nRuno's cooking up a brand new song\n\n[Chorus]\nHey hey, Runo sound\nShake the walls and shake the ground\nHey hey, turn it loud\nFirst song out, I'm feeling proud\n\n[Outro]\nHey hey, Runo",
   },
   {
     title: "Midnight Render",
     styles: "lofi hip hop jingle, dusty piano chords, vinyl crackle, laid back boom bap drums, soft female vocals, chill, 85 bpm",
-    lyrics: "[Verse]\nLate at night with the screen aglow\nHumming something soft and slow\n\n[Chorus]\nMidnight render, take your time\nEvery note just falls in line\nMidnight render, nice and low\nThis is how the good ones go\n\n[Outro]\nNice and low",
+    lyrics: "[Verse]\nLate at night with the screen aglow\nHumming along with Runo, soft and slow\n\n[Chorus]\nMidnight render, take your time\nRuno makes it fall in line\nMidnight render, nice and low\nThis is how the good ones go\n\n[Outro]\nNice and low, Runo",
   },
   {
     title: "Wake Up Call",
     styles: "pop punk jingle, distorted power chords, fast drums, shouted chorus, male vocals, high energy, 170 bpm",
-    lyrics: "[Verse]\nNo more waiting, no more stalling\nGot a song and it keeps on calling\n\n[Chorus]\nThis is my wake up call\nOne two three, now give it all\nThis is my wake up call\nSing it loud and let it fall\n\n[Outro]\nGive it all",
+    lyrics: "[Verse]\nNo more waiting, no more stalling\nRuno's on and the song is calling\n\n[Chorus]\nThis is my wake up call\nRuno, Runo, give it all\nThis is my wake up call\nSing it loud and let it fall\n\n[Outro]\nRuno, give it all",
   },
   {
     title: "Golden Hour",
     styles: "summer tropical house jingle, steel drums, plucky synths, warm bass, airy female vocals, sunny, 110 bpm",
-    lyrics: "[Verse]\nSun is low and the sky is gold\nGot a little tune that never gets old\n\n[Chorus]\nGolden hour, turn it up\nPour the music in my cup\nGolden hour, feel it glow\nLet the summer music flow\n\n[Outro]\nFeel it glow",
+    lyrics: "[Verse]\nSun is low and the sky is gold\nRuno's got a tune that never gets old\n\n[Chorus]\nGolden hour, turn it up\nPour the music in my cup\nGolden hour, Runo glow\nLet the summer music flow\n\n[Outro]\nRuno glow",
   },
   {
     title: "Neon Drive",
     styles: "synthwave jingle, retro 80s synth bass, gated reverb drums, shimmering arpeggios, male vocals, night drive, 105 bpm",
-    lyrics: "[Verse]\nCity lights in the rear view glass\nHit the gas and the hours pass\n\n[Chorus]\nNeon drive, neon drive\nFeel the radio come alive\nNeon drive, into the night\nEverything is sounding right\n\n[Outro]\nNeon drive",
+    lyrics: "[Verse]\nCity lights in the rear view glass\nRuno on the stereo as the hours pass\n\n[Chorus]\nNeon drive, neon drive\nRuno brings the night alive\nNeon drive, into the night\nEverything is sounding right\n\n[Outro]\nRuno, neon drive",
   },
   {
     title: "Little Victory",
     styles: "feel good gospel pop jingle, stomp clap rhythm, piano, big choir backing vocals, female lead, uplifting, 100 bpm",
-    lyrics: "[Verse]\nStarted small with a single line\nNow it's ringing out, it's sounding fine\n\n[Chorus]\nLittle victory, oh oh\nClap your hands and let it show\nLittle victory, sing along\nThis is my very first song\n\n[Outro]\nSing along",
+    lyrics: "[Verse]\nStarted small with a single line\nRuno turned it into something fine\n\n[Chorus]\nLittle victory, oh oh\nClap your hands for Runo\nLittle victory, sing along\nThis is my very first song\n\n[Outro]\nSing along, Runo",
   },
   {
     title: "Bounce",
     styles: "trap jingle, booming 808s, crisp hi hat rolls, catchy melodic rap vocals, dark synth lead, hard hitting, 140 bpm",
-    lyrics: "[Verse]\nFirst track up and it's hitting different\nBass so loud that the walls are listening\n\n[Chorus]\nMake it bounce, make it bounce\nEvery single beat is gonna count\nMake it bounce, turn it on\nNow I got my first song done\n\n[Outro]\nMake it bounce",
+    lyrics: "[Verse]\nFirst track up and it's hitting different\nRuno on the beat and the walls are listening\n\n[Chorus]\nMake it bounce, make it bounce\nEvery single beat is gonna count\nRuno, Runo, turn it on\nNow I got my first song done\n\n[Outro]\nRuno, make it bounce",
   },
   {
     title: "Hello World",
     styles: "cheerful acoustic folk jingle, strummed guitar, ukulele, whistling, warm male and female duet, bright, 115 bpm",
-    lyrics: (now) => `[Verse]\n${now.toLocaleDateString("en-US", { weekday: "long" })} ${partOfDay(now)}, ${spokenTime(now)}, the speakers are on\nSay hello to my very first song\n\n[Chorus]\nHello world, here I go\nPlaying it fast and playing it slow\nHello world, la la la\nLook at the song I made, ha ha\n\n[Outro]\nHello world`,
+    lyrics: (now) => `[Verse]\n${now.toLocaleDateString("en-US", { weekday: "long" })} ${partOfDay(now)}, ${spokenTime(now)}, and Runo is on\nSay hello to my very first song\n\n[Chorus]\nHello world, here I go\nMaking music with Runo\nHello world, la la la\nLook at the song I made, ha ha\n\n[Outro]\nHello world, from Runo`,
   },
 ];
 
