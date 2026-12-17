@@ -81,4 +81,6 @@ It costs one extra Gemini call per import, and it runs on `Retranscribe` too. Tu
 - `pnpm build` builds the web app, `pnpm start` serves it from the API server
 
 ## License
-AGPL-3.0. Model weights belong to ACE Studio and StepFun, see their repository for terms.
+Runo's own code is AGPL-3.0. That does not cover the models it downloads.
+
+Every model keeps the license its makers gave it, and those are not all the same. Some only allow non-commercial use, so check a model's license before you use what it makes, especially in anything you sell or monetize. Our GGUF conversions keep the original license and credit in their model cards.
