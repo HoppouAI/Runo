@@ -1,5 +1,5 @@
 import { Check, Minus } from "lucide-react";
-import { flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceHides, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts, flashSamplerInfo, flashSamplers, Settings, type FlashLoopDepth, type FlashReferenceHide, type FlashReferenceSeconds } from "@runo/shared";
+import { flashDehissLevels, flashLmModelInfo, flashLmModels, flashLmPrecisions, flashLoopDepths, flashReferenceHides, flashReferenceLengths, flashReferencePartInfo, flashReferenceParts, flashSamplerInfo, flashSamplers, Settings, type FlashDehiss, type FlashLoopDepth, type FlashReferenceHide, type FlashReferenceSeconds } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
@@ -38,6 +38,7 @@ function FlashParts() {
         <Part on={!!yue2.data?.installed.tokenizerFlash} name="Flash audio tokenizer" note="Audio Influence fallback" />
         <Part on={have.encoder || have.translator} name="Audio encoder" note="Voice and sound from a song" />
         <Part on={!!yue2.data?.installed.transcriberRefined || !!yue2.data?.installed.transcriber} name="Melody transcriber" note="Scores for covers" />
+        <Part on={!!have.hissy} name="Hiss filter" note="Cleans up the high end" />
       </div>
     </SettingsSection>
   );
@@ -82,6 +83,11 @@ export function FlashTab({ settings, update, pending }: TabProps) {
         {!f.yue2Render && (
           <SettingsRow title="Sampler" body="How the renderer steps from noise to sound.">
             <Select ariaLabel="Flash sampler" value={f.sampler} onChange={(sampler) => set({ sampler })} options={flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label, description: flashSamplerInfo[v].hint }))} />
+          </SettingsRow>
+        )}
+        {!f.yue2Render && (
+          <SettingsRow title="Hiss filter" body="Takes the crunchy hiss off the high end of finished Flash songs, the raspy vocals and crackly reverb tails. 1 is how it was trained, 1.5 is the top of its normal range and 2 is only for stubborn robotic sounds. Adds a few seconds per song. Hissyfilter by mcnameface, needs hissyfilter.gguf in the Flash models folder.">
+            <Select ariaLabel="Flash hiss filter" value={String(f.dehiss)} disabled={!installed?.hissy} onChange={(v) => set({ dehiss: Number(v) as FlashDehiss })} options={flashDehissLevels.map((d) => ({ value: String(d), label: d === 0 ? "Off" : d === 1 ? "1, as trained" : String(d), description: installed?.hissy ? undefined : "Not installed" }))} />
           </SettingsRow>
         )}
       </SettingsSection>

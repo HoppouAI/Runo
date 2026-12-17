@@ -15,6 +15,7 @@ export const flashFiles = {
   translator: "translator",
   encoder: "encoder",
   encoderMs2: "encoder-ms2",
+  hissy: "hissyfilter",
   audiotok: "lm-audiotok",
   audiotokProjector: "audiotok-proj",
 } as const;
@@ -72,6 +73,10 @@ export const flashReferenceHides = [0, 10, 20, 30] as const;
 export const FlashReferenceHide = z.union([z.literal(0), z.literal(10), z.literal(20), z.literal(30)]);
 export type FlashReferenceHide = z.infer<typeof FlashReferenceHide>;
 
+export const flashDehissLevels = [0, 0.5, 1, 1.5, 2] as const;
+export const FlashDehiss = z.union([z.literal(0), z.literal(0.5), z.literal(1), z.literal(1.5), z.literal(2)]);
+export type FlashDehiss = z.infer<typeof FlashDehiss>;
+
 export const flashReferenceParts = ["chorus", "start", "verse", "loudest", "middle", "end"] as const;
 export const FlashReferencePart = z.enum(flashReferenceParts);
 export type FlashReferencePart = z.infer<typeof FlashReferencePart>;
@@ -100,6 +105,7 @@ export const FlashSettings = z.object({
   referenceHide: FlashReferenceHide.default(0),
   audiotok: z.boolean().default(true),
   yue2Render: z.boolean().default(false),
+  dehiss: FlashDehiss.default(0),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
 
@@ -145,6 +151,7 @@ export const FlashRequestInput = z.object({
   sampler: z.enum(["ab3", "midpoint", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),
   master: z.boolean().optional(),
+  dehiss: z.number().optional(),
   music: z.boolean().optional(),
   guidance: z.number().optional(),
   guidance_exclude: z.string().optional(),
@@ -212,6 +219,6 @@ export const FlashStatus = z.object({
   model: FlashLmModel.default("stock"),
   loops: z.number().int().default(0),
   drafter: z.boolean().default(false),
-  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false), encoder: z.boolean().default(false), audiotok: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(FlashLmPrecision), models: z.record(z.string(), z.array(FlashLmPrecision)).default({}), dit: z.boolean(), decoder: z.boolean(), drafter: z.boolean(), translator: z.boolean().default(false), encoder: z.boolean().default(false), audiotok: z.boolean().default(false), hissy: z.boolean().default(false) }),
 });
 export type FlashStatus = z.infer<typeof FlashStatus>;
