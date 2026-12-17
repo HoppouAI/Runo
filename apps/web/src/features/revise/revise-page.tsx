@@ -122,11 +122,11 @@ export function RevisePage() {
               <p className="rounded-xl bg-background-fog-thin px-4 py-3 text-sm text-foreground-tertiary">
                 The score agent is not set up on this server yet.{" "}
                 {staff ? (
-                  <Link to="/settings/connections" className="text-foreground-primary underline">
-                    Add it under Settings, Connections
+                  <Link to="/settings/ai" className="text-foreground-primary underline">
+                    Add it under Settings, AI
                   </Link>
                 ) : (
-                  "Ask staff to add it under Settings, Connections."
+                  "Ask staff to add it under Settings, AI."
                 )}
               </p>
             ) : (

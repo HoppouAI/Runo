@@ -24,7 +24,7 @@ export function CoversSection() {
           The attached card shows the waveform, a play button and a mode picker. While an upload is still importing the card says what it is doing (Converting the audio, Encoding for the engine, Listening for style and lyrics) and Create waits.
         </P>
         <Note kind="info" title="Uploads and lyrics">
-          Pick who listens under <Path parts={["Settings", "AI helpers", "Imported songs"]} />. Without a key or Whisper the engine guesses the lyrics of an upload and it is usually wrong. A Gemini key transcribes properly and recognized songs get credited to the artist with the real title, Whisper and OpenAI do it without a Gemini key. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
+          Pick who listens under <Path parts={["Settings", "AI", "Imported songs"]} />. Without a key or Whisper the engine guesses the lyrics of an upload and it is usually wrong. A Gemini key transcribes properly and recognized songs get credited to the artist with the real title, Whisper and OpenAI do it without a Gemini key. You can rerun it any time from <Path parts={["Song Details", "Retranscribe"]} />.
         </Note>
       </GuideSection>
 
@@ -220,7 +220,7 @@ export function CoversSection() {
               Check what a finished cover actually used: open the details panel, press <Ui>Show More</Ui> under Styles. Audio Influence, Style Influence, any Source Retention, Key, Tempo or Fine Detail you changed, the Sound like reference and the Seed are listed, and the <Strong>Cover of</Strong> card links back to the source.
             </>,
             <>
-              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "General", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
+              Reuse a seed you liked by typing it into <Ui>Seed</Ui> under More Options (or under <Path parts={["Settings", "Personal", "Seed"]} /> for every song), then change one thing at a time. Remember to clear it afterwards.
             </>,
             <>Covers of covers work, and are the way to make big jumps in two smaller hops when a single hop loses the song.</>,
           ]}
@@ -231,7 +231,7 @@ export function CoversSection() {
         <Bullets
           items={[
             <>
-              Extend shows the whole possible reach on the waveform. The lit part is the existing song, the marker is the new end. Default is your <Path parts={["Settings", "General", "Extend length"]} />.
+              Extend shows the whole possible reach on the waveform. The lit part is the existing song, the marker is the new end. Default is your <Path parts={["Settings", "Personal", "Extend length"]} />.
             </>,
             <>Extensions carry the source's tempo, key and style, so a strong Styles change on Extend is a bad idea. Use Cover for that, then Extend the cover.</>,
             <>Replace Section works on 3 seconds to 90 seconds. Give the handles a little slack on both sides so the join has room to blend.</>,

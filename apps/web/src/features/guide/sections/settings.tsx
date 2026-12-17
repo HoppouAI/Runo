@@ -3,13 +3,13 @@ import { Bullets, GuideSection, Note, P, Path, Table, Terms, Ui } from "../guide
 export function SettingsSection() {
   return (
     <>
-      <GuideSection title="How it is laid out" body="A bar across the top with one dropdown per group, the page you are on shows in its group's button.">
+      <GuideSection title="How it is laid out" body="A bar across the top. Groups with more than one page open a dropdown, the page you are on shows in its button.">
         <P>
-          <Ui>Personal</Ui> is what everyone gets: General and Advanced. They only change your own songs. Staff also see <Ui>Engines</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Hardware, Servers, Storage), <Ui>AI</Ui> (AI helpers, Connections) and <Ui>Access</Ui> (Site and sign in, People). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
+          <Ui>Personal</Ui> is what everyone gets, one page that only changes your own songs. Staff also see <Ui>Models</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Engine, Servers, Storage), <Ui>AI</Ui> (who does each job plus every key, server and local model) and <Ui>Access</Ui> (the site, sign in and everyone who uses it). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
         </P>
       </GuideSection>
 
-      <GuideSection title="General" body="Defaults for the Create page and for audio you bring in.">
+      <GuideSection title="Personal" body="Your own defaults for the Create page, audio you bring in, covers and YuE2 planning.">
         <Terms
           rows={[
             { term: "Songs per Create", body: "1 to 4 versions per click. Two is the default and the sweet spot for picking a favourite. The Songs row under More Options on Create overrides it for the form." },
@@ -18,13 +18,6 @@ export function SettingsSection() {
             { term: "MP3 quality", body: "128 to 320 kbps for the playback files. The engine hands over lossless audio and the app encodes the MP3 with LAME, so this never changes what the engine renders. Higher is bigger on disk. WAV downloads are always lossless regardless." },
             { term: "Seed", body: "A fixed number makes the same prompt, model and settings reproduce the exact same song. Multi song runs count up from it. Random picks fresh noise every time. A number typed into the Seed row under More Options wins over this." },
             { term: "Let the composer rewrite the style prompt", body: "On by default. Expands a short Styles line into a richer description before rendering. Turn it off when you want the exact words you typed." },
-          ]}
-        />
-      </GuideSection>
-
-      <GuideSection title="Advanced" body="Finer control over your own songs: what covers borrow from the original, and how YuE2 songs are planned.">
-        <Terms
-          rows={[
             { term: "Send the original's key", body: "Passes the key detected in the source to the model, shifted if you change the pitch. Covers already follow the source, so this only helps when the detected key is right. A wrong one can pull the ending off key." },
             { term: "Send the original's tempo", body: "Passes the detected BPM and time signature, scaled if you change the tempo." },
             { term: "Planning", body: "What YuE2 writes before singing. Melody and chords by default, Melody only is what covers use, No plan goes straight to audio. The Planning row under More Options overrides it for the form." },
@@ -100,21 +93,20 @@ export function SettingsSection() {
         />
       </GuideSection>
 
-      <GuideSection title="AI helpers and Connections" body="Server, staff only. Who listens and who writes, plus optional outside services. Nothing here is required.">
+      <GuideSection title="AI" body="Server, staff only. Who listens and who writes, plus optional outside services. Nothing here is required.">
         <P>
-          <Ui>AI helpers</Ui> picks who does each job, <Ui>Connections</Ui> holds the keys, servers and local models they can use. The <Ui>Imported songs</Ui> rows pick who listens to songs you upload and who writes down their lyrics and their style
-          description. <Ui>Lyric lookup</Ui> under it lets Gemini search your own SearXNG for a published lyric sheet while it
-          transcribes. The <Ui>Writing helpers</Ui> rows pick who does the writing when you press <Ui>Enhance</Ui> on the Styles
-          box or the sparkle button on the Lyrics box.
+          The top of the page picks who does each job. The <Ui>Imported songs</Ui> rows pick who listens to songs you upload and who writes down their lyrics and their style description. The <Ui>Writing helpers</Ui> rows pick who does the writing when
+          you press <Ui>Enhance</Ui> on the Styles box or the sparkle button on the Lyrics box. Under them, <Ui>Services</Ui> lists Gemini, OpenAI, Claude, Local LLM, Whisper, Score agent and Lyric lookup with a dot that turns green once each one is
+          set up. Click one to set it up on the right. A choice in the jobs rows stays grayed out until its service is ready.
         </P>
         <Terms
           rows={[
             { term: "Built in composer", body: "The ACE-Step language model that already plans your songs. Runs on your GPU, takes 5 to 10 seconds, needs nothing else installed. It writes well but only loosely follows a specific request, so a punk anthem about a bicycle may come back as a punk anthem about something else." },
-            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved under Connections." },
-            { term: "OpenAI", body: "Runs the helpers with an official OpenAI key, or on your own OpenAI compatible server like LM Studio, Ollama or llama.cpp. Also transcribes uploads when you pick it under Transcription, with whisper-1 by default. Follows requests closely." },
+            { term: "Gemini", body: "Sends your prompt (and your lyrics, plus the attached song's description on a cover, for Enhance) to Google. Much better at doing exactly what you asked and at keeping every word of your style prompt. Only selectable once a key is saved under Services, Gemini." },
+            { term: "OpenAI", body: "Runs the helpers with an official OpenAI key, or on your own OpenAI compatible server like LM Studio, Ollama or llama.cpp. Also transcribes uploads when you pick it for Lyrics, with whisper-1 by default. Follows requests closely." },
             { term: "Score agent", body: "The model behind Revise on YuE2 songs. Any server that speaks the OpenAI API, the buttons fill in OpenAI, Gemini, OpenRouter or LM Studio. Save the address, a key if the server wants one and the model name, or load the model list. The song's score, style and lyrics plus what you asked for go to that server. Models that think before answering write much cleaner scores." },
             { term: "Local LLM", body: "Runs a language model right on your machine, nothing leaves your computer. Follows requests closely like Gemini. Pick one of the model cards and a quality, the file downloads into its own models folder next to the engine models, then loads onto your GPU the first time a helper needs it and frees its memory when a song renders or after five minutes idle. A helper refuses to run while a song is queued or rendering, so the two never share the memory." },
-            { term: "Transcription providers", body: "Automatic keeps the usual behavior, Gemini with a key saved under Connections and the built in analysis without one. The built in analysis alone is rough and often wrong about the words. Whisper runs the Whisper model on your machine, or a server that speaks the OpenAI transcription API. OpenAI sends the audio to OpenAI's cloud or your own server. The heard lines are always organized into sections by the Local LLM model card. A song render waits for a running transcription to finish before it starts." },
+            { term: "Transcription providers", body: "Automatic keeps the usual behavior, Gemini with a key saved under Services and the built in analysis without one. The built in analysis alone is rough and often wrong about the words. Whisper runs the Whisper model on your machine, or a server that speaks the OpenAI transcription API. OpenAI sends the audio to OpenAI's cloud or your own server. The heard lines are always organized into sections by the Local LLM model card. A song render waits for a running transcription to finish before it starts." },
             { term: "Gemini only", body: "Staff only. Skips the engine's own listening step, which is most of the 40 seconds an import takes, and lets Gemini write both the lyrics and the style description. Needs a Gemini key. Tempo, key and time signature stay blank on imports while it is on. It overrides the Lyrics and Style description choices." },
             { term: "Style description", body: "Who writes the Styles text for an import. The built in analysis is the engine's own listen and is often vague or plain wrong about the instruments. Gemini listens to the file and writes a proper style prompt instead, in the same shape the Enhance button produces. Also powers Redescribe in Song Details." },
             { term: "Lyric lookup", body: "Gemini searches your own SearXNG instance for a published lyric sheet, opens the pages that match the song you uploaded and checks them against the recording while it transcribes. What is actually sung always wins, so covers, live takes, edits and parodies keep their real words and a sheet only fills in words that were hard to make out. If the first search brings back the wrong song it rewrites the query and tries once more. Needs the toggle on, a Gemini key and the address of a SearXNG whose JSON output is switched on. Costs one extra Gemini call per import, and it runs on Retranscribe too." },
@@ -146,11 +138,8 @@ export function SettingsSection() {
         <P>The data folder path at the top has a copy button. Everything Runo makes lives under it, so backing that folder up backs up your whole library.</P>
       </GuideSection>
 
-      <GuideSection title="Site and sign in" body="Server, staff only.">
+      <GuideSection title="Access" body="Server, staff only. The site, sign in, limits and everyone who uses it, on one page.">
         <P>The site name and icon show up in browser tabs, on the sign in page and on shared song cards. The public address is used for shared links and Discord sign in. Discord sign in needs an application from the Discord developer portal: copy the redirect address shown there into its OAuth2 Redirects, then paste the client id and secret back. Link your own Discord before turning on Require sign in so you stay staff. Approve new accounts makes new people wait until staff lets them in.</P>
-      </GuideSection>
-
-      <GuideSection title="People" body="Server, staff only.">
         <P>The queue limit caps how many creates one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite. Staff are never limited. The list below shows everyone with their role, people waiting to be let in come first, and a search box shows up once the list gets long.</P>
       </GuideSection>
 

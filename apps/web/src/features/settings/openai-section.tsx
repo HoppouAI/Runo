@@ -28,7 +28,7 @@ export function OpenAiSection({ settings, update }: Props) {
   }, [official, list, settings.openaiModel, settings.openaiTranscribeModel]);
 
   return (
-    <SettingsSection title="OpenAI" body="Runs the writing helpers and, if you pick it under Transcription, the upload transcription too. Official OpenAI or your own OpenAI compatible server like LM Studio, Ollama or llama.cpp.">
+    <SettingsSection title="OpenAI" body="Runs the writing helpers and, if you pick it for Lyrics under Imported songs, the upload transcription too. Official OpenAI or your own OpenAI compatible server like LM Studio, Ollama or llama.cpp.">
       <SettingsRow title="Mode" body={official ? "api.openai.com with your own API key." : "Any server that speaks the OpenAI API."}>
         <Select
           ariaLabel="OpenAI mode"
@@ -89,7 +89,7 @@ export function OpenAiSection({ settings, update }: Props) {
       <SettingsRow title="Writing helper model" body={official ? "Like gpt-4o-mini, the default." : "The name your server knows the model by."}>
         <ModelPicker ariaLabel="OpenAI writing helper model" placeholder="gpt-4o-mini" value={settings.openaiModel} models={list} onCommit={(openaiModel) => update({ openaiModel })} />
       </SettingsRow>
-      <SettingsRow title="Transcription model" body="Used when Transcription is set to OpenAI. Official OpenAI works with whisper-1.">
+      <SettingsRow title="Transcription model" body="Used when Lyrics under Imported songs is set to OpenAI. Official OpenAI works with whisper-1.">
         <ModelPicker
           ariaLabel="OpenAI transcription model"
           placeholder="whisper-1"

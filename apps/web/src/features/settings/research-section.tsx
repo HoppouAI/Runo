@@ -34,7 +34,7 @@ export function ResearchSection({ settings, update }: Props) {
       title="Lyric lookup"
       body="Gemini can search your own SearXNG for a published lyric sheet while it transcribes an import, and use it to fix words it could not make out. What is actually sung always wins, so covers, live takes and edits keep their real words."
     >
-      <SettingsRow title="Look up lyrics on the web" body={hasKey ? "Runs on imports and on Retranscribe. Costs one extra Gemini call per song." : "Needs a Gemini key on the Connections tab."}>
+      <SettingsRow title="Look up lyrics on the web" body={hasKey ? "Runs on imports and on Retranscribe. Costs one extra Gemini call per song." : "Needs a Gemini key, add it under Gemini on the left."}>
         <Switch checked={settings.lyricsSearch} disabled={!hasKey} onChange={(lyricsSearch) => update({ lyricsSearch })} label="Look up lyrics on the web" />
       </SettingsRow>
       <SettingsRow title="SearXNG address" body="Your own instance, like http://10.0.0.8:8888. Its JSON output has to be switched on.">

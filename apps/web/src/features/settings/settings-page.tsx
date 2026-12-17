@@ -10,37 +10,31 @@ import { cn } from "@/lib/cn";
 import { usePageTitle } from "@/lib/use-page-title";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useAuth } from "@/features/auth/use-auth";
+import { AccessTab } from "./access-tab";
 import { AceTab } from "./ace-tab";
-import { ConnectionsTab } from "./connections-tab";
-import { CoversTab } from "./covers-tab";
+import { AiTab } from "./ai-tab";
 import { FlashTab } from "./flash-tab";
 import { GeneralTab } from "./general-tab";
-import { HelpersTab } from "./helpers-tab";
-import { PeopleTab } from "./people-tab";
 import { PickerSection } from "./picker-section";
 import { ServersTab } from "./servers-section";
 import { restartNotice, type RestartNotice } from "./restart-notice";
 import { SettingsNav } from "./settings-nav";
 import { settingsTabs, tabAliases, tabPath, type SettingsTabId, type TabProps } from "./settings-tabs";
-import { SiteTab } from "./site-tab";
 import { StorageTab } from "./storage-tab";
 import { SystemTab } from "./system-tab";
 import { Yue2Tab } from "./yue2-tab";
 
 const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   general: GeneralTab,
-  advanced: CoversTab,
   ace: AceTab,
   yue2: Yue2Tab,
   flash: FlashTab,
   picker: PickerSection,
   system: SystemTab,
   servers: ServersTab,
-  helpers: HelpersTab,
-  connections: ConnectionsTab,
   storage: StorageTab,
-  site: SiteTab,
-  people: PeopleTab,
+  ai: AiTab,
+  access: AccessTab,
 };
 
 export function SettingsPage() {

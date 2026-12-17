@@ -63,11 +63,14 @@ function Group({ name, tabs, active }: { name: string; tabs: Tab[]; active: Sett
 }
 
 export function SettingsNav({ active, staff }: Props) {
-  const tabs = settingsTabs.filter((t) => staff || t.scope === "you");
+  const tabs: Tab[] = settingsTabs.filter((t) => staff || t.scope === "you");
   const groups = [...new Set(tabs.map((t) => t.group))];
   return (
     <nav aria-label="Settings" className="-mx-4 flex items-center gap-1 overflow-x-auto px-4 scrollbar-hide sm:-mx-6 sm:px-6">
-      {staff ? groups.map((g) => <Group key={g} name={g} tabs={tabs.filter((t) => t.group === g)} active={active} />) : tabs.map((t) => <Single key={t.id} tab={t} active={active} />)}
+      {groups.map((g) => {
+        const inGroup = tabs.filter((t) => t.group === g);
+        return inGroup.length === 1 ? <Single key={g} tab={inGroup[0]!} active={active} /> : <Group key={g} name={g} tabs={inGroup} active={active} />;
+      })}
     </nav>
   );
 }

@@ -82,7 +82,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
 
   const retranscribe = () => {
     if (provider === "engine") {
-      toast.error(settings.data?.transcribeProvider === "engine" ? "Set Lyrics to Gemini or Whisper in Settings under AI helpers first" : "Add a Gemini key under Connections or pick Whisper under AI helpers in Settings first");
+      toast.error(settings.data?.transcribeProvider === "engine" ? "Set Lyrics to Gemini or Whisper in Settings under AI first" : "Add a Gemini key or set up Whisper in Settings under AI first");
       return;
     }
     transcribe.mutate(song.id, {
@@ -107,7 +107,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
     });
   const redescribe = () => {
     if (!geminiCaptions) {
-      toast.error("Set Style description to Gemini in Settings under AI helpers first");
+      toast.error("Set Style description to Gemini in Settings under AI first");
       return;
     }
     describe.mutate(song.id, {

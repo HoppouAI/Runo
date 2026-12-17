@@ -37,7 +37,7 @@ export function StartSection() {
           ]}
         />
         <Note kind="tip" title="Generate more than one">
-          The engine has real randomness. Two or four versions per click is the normal workflow, pick the best and iterate from there. Change how many under <Path parts={["Settings", "General", "Songs per Create"]} /> or in the Songs row under More Options. Stuck on a result you do not like? The{" "}
+          The engine has real randomness. Two or four versions per click is the normal workflow, pick the best and iterate from there. Change how many under <Path parts={["Settings", "Personal", "Songs per Create"]} /> or in the Songs row under More Options. Stuck on a result you do not like? The{" "}
           <Link to="/guide/faq" className="text-foreground-primary underline">
             FAQ
           </Link>{" "}

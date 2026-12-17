@@ -6,6 +6,7 @@ import { OverrideRow } from "./override-row";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { ResetButton } from "./reset-button";
+import { CoverSections } from "./cover-sections";
 
 export function GeneralTab({ settings, update, pending }: TabProps) {
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...settings.advanced, ...patch } });
@@ -19,9 +20,10 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
       mp3Bitrate: d.mp3Bitrate,
       uploadAnalysis: d.uploadAnalysis,
       normalizeUploads: d.normalizeUploads,
-      advanced: { ...settings.advanced, seed: d.advanced.seed, useCotCaption: d.advanced.useCotCaption },
+      advanced: { ...settings.advanced, seed: d.advanced.seed, useCotCaption: d.advanced.useCotCaption, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo },
+      yue2: { ...settings.yue2, cot: d.yue2.cot },
     });
-    toast.success("Reset general settings");
+    toast.success("Reset personal settings");
   };
 
   return (
@@ -107,9 +109,11 @@ export function GeneralTab({ settings, update, pending }: TabProps) {
         />
       </SettingsSection>
 
+      <CoverSections settings={settings} update={update} />
+
       <ResetButton
-        title="Reset general settings?"
-        description="This resets songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice and Normalize audio back to default values."
+        title="Reset personal settings?"
+        description="This puts everything on this page back to its default: songs per create, lyrics language, extend length, MP3 quality, the seed, the style prompt rewrite, the upload choice, Normalize audio, both cover switches and the planning."
         onReset={reset}
         disabled={pending}
       />

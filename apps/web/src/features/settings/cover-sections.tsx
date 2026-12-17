@@ -1,25 +1,18 @@
-import { Settings, yue2CotInfo, type Yue2Cot } from "@runo/shared";
+import { yue2CotInfo, type Settings, type Yue2Cot } from "@runo/shared";
 import { Select } from "@/components/ui/select";
-import { toast } from "@/components/ui/toaster";
-import { ResetButton } from "./reset-button";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
-import type { TabProps } from "./settings-tabs";
 
 const cotOptions = (Object.keys(yue2CotInfo) as Yue2Cot[]).map((value) => ({ value, label: yue2CotInfo[value].label, description: yue2CotInfo[value].body }));
 
-export function CoversTab({ settings, update, pending }: TabProps) {
+type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
+
+export function CoverSections({ settings, update }: Props) {
   const adv = settings.advanced;
   const setAdv = (patch: Partial<Settings["advanced"]>) => update({ advanced: { ...adv, ...patch } });
   const yue2 = settings.yue2;
 
-  const reset = () => {
-    const d = Settings.parse({});
-    update({ advanced: { ...adv, coverKey: d.advanced.coverKey, coverTempo: d.advanced.coverTempo }, yue2: { ...yue2, cot: d.yue2.cot } });
-    toast.success("Reset advanced settings");
-  };
-
   return (
-    <div className="flex flex-col gap-8">
+    <>
       <SettingsSection title="Covers" body="Covers already follow the tempo and key of the original audio. These also tell the model the original's detected values, which can help or hurt depending on how accurate they are.">
         <ToggleRow
           title="Send the original's key"
@@ -37,13 +30,11 @@ export function CoversTab({ settings, update, pending }: TabProps) {
         />
       </SettingsSection>
 
-      <SettingsSection title="Song planning" body="Only used on YuE2 songs. The seed on the General page applies to it too.">
+      <SettingsSection title="Song planning" body="Only used on YuE2 songs. The seed under Creating applies to it too.">
         <SettingsRow title="Planning" body="What YuE2 writes down before it sings. Covers always use melody only, with the transcribed score.">
           <Select ariaLabel="YuE2 planning" value={yue2.cot} onChange={(cot) => update({ yue2: { ...yue2, cot } })} options={cotOptions} />
         </SettingsRow>
       </SettingsSection>
-
-      <ResetButton title="Reset advanced settings?" description="This turns both cover switches and the planning back to their defaults." onReset={reset} disabled={pending} />
-    </div>
+    </>
   );
 }

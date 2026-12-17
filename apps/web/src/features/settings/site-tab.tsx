@@ -82,7 +82,7 @@ export function SiteTab({ settings, update }: TabProps) {
           disabled={!ready || auth?.forcedLocal}
           onChange={(v) => update({ loginRequired: v })}
         />
-        <ToggleRow title="Approve new accounts" body="New people wait until someone on staff lets them in from the People tab." label="Approve new accounts" checked={settings.approveNewUsers} onChange={(v) => update({ approveNewUsers: v })} />
+        <ToggleRow title="Approve new accounts" body="New people wait until someone on staff lets them in from the Everyone list below." label="Approve new accounts" checked={settings.approveNewUsers} onChange={(v) => update({ approveNewUsers: v })} />
       </SettingsSection>
     </div>
   );

@@ -17,7 +17,7 @@ export function ClaudeSection({ settings, update }: Props) {
   const options = list.includes(settings.anthropicModel) || !settings.anthropicModel ? list : [settings.anthropicModel, ...list];
 
   return (
-    <SettingsSection title="Claude" body="Anthropic's Claude can run the writing helpers: Enhance on the Styles box and Write lyrics. Pick it on the AI helpers tab once a key is in.">
+    <SettingsSection title="Claude" body="Anthropic's Claude can run the writing helpers: Enhance on the Styles box and Write lyrics. Pick it under Writing helpers above once a key is in.">
       <SettingsRow title="API key" body="The key stays on this computer.">
         <div className="flex items-center gap-2">
           <div className="relative flex items-center">

@@ -54,7 +54,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, running, onRun }: Pr
     send({ preset: id, styles, current: lyrics, ...(target ? { target } : {}) }, id);
   };
 
-  const note = !canEdit && has ? "The built in composer writes fresh lyrics. Pick another writer under Settings, AI helpers to edit these." : `${writers[provider]}${styles.trim() ? ", matching your styles" : ""}`;
+  const note = !canEdit && has ? "The built in composer writes fresh lyrics. Pick another writer under Settings, AI to edit these." : `${writers[provider]}${styles.trim() ? ", matching your styles" : ""}`;
 
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange} modal={false}>

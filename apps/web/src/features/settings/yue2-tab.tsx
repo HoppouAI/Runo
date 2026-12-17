@@ -71,7 +71,7 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
           onChange={(writer) => set({ writer })}
         />
         {yue2.writer && (
-          <SettingsRow title="Writer" body="Which connection writes the scores. Set its key and model on the Connections page.">
+          <SettingsRow title="Writer" body="Which connection writes the scores. Set its key and model under Settings, AI.">
             <Select ariaLabel="Score writer provider" value={yue2.writerProvider} onChange={(writerProvider) => set({ writerProvider })} options={writerOptions} />
           </SettingsRow>
         )}

@@ -34,7 +34,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
   }, [server, list, settings.whisperServerModel]);
 
   return (
-    <SettingsSection title="Whisper" body="Used when Transcription is set to Whisper. The voice detector comes along automatically, and the Local LLM turns the heard lines into sections.">
+    <SettingsSection title="Whisper" body="Used when Lyrics under Imported songs is set to Whisper. The voice detector comes along automatically, and the Local LLM turns the heard lines into sections.">
       <SettingsRow title="Source" body={server ? "A server that speaks the OpenAI transcription API, like speaches, faster-whisper-server or Groq." : "Whisper runs right here on your GPU, nothing leaves your computer."}>
         <Select
           ariaLabel="Whisper source"
