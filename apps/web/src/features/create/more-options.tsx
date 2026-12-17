@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Ban, RotateCcw, X } from "lucide-react";
-import { bpmLimits, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, flashDehissLevels, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 import { LoraRows } from "@/features/loras/lora-rows";
 import { useModelEngine, useSettings } from "@/features/setup/use-setup";
-import { useYue2Status } from "@/features/engine/use-engine";
+import { useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
 import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
@@ -33,6 +33,7 @@ const onOff = [
   { value: "off", label: "Off" },
   { value: "on", label: "On" },
 ];
+const hissChoices = flashDehissLevels.map((value) => ({ value, label: value === 0 ? "Off" : String(value) }));
 const useScoreChoices = [
   { value: "on", label: "On" },
   { value: "remix", label: "Remix" },
@@ -205,6 +206,7 @@ export function MoreOptionsCard() {
   const yue2 = engine === "yue2";
   const flash = engine === "flash";
   const yue2Status = useYue2Status();
+  const flashStatus = useFlashStatus();
   const collapsed = s.collapsed.more;
   const dirty = optionsDirty(s);
   const showAudio = (s.audio?.mode === "cover" || s.audio?.mode === "cover-v2") && !yue2 && !flash;
@@ -222,6 +224,8 @@ export function MoreOptionsCard() {
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
   const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe || yue2Status.data?.installed.tokenizerFlash);
+  const flashOwnRender = !settings?.flash.yue2Render || (s.audio ? s.audio.mode === "extend" || s.audio.mode === "sample" || s.audio.mode === "replace" : !!s.reference);
+  const flashHiss = flash && flashOwnRender && !!flashStatus.data?.installed.hissy;
   const flashKeeps = flash && settings?.flash.audioInfluence !== false && (s.audio ? s.audio.mode === "extend" || s.audio.mode === "sample" : !!s.reference && !!settings?.flash.voicePick);
   const showDuration =((!s.audio || s.audio.mode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
   const showMeta = !s.audio && !yue2;
@@ -369,6 +373,7 @@ export function MoreOptionsCard() {
             {remixing && <ChoiceRow label="Original Lyrics" hint="Whether Flash sees the original's words next to its score in the song it already wrote. Off gives it your lyrics there too, so with edited lyrics it sings yours instead of drifting back to the old ones. On shows it the old words on their notes, which can help it line new lines up with the melody but can pull the old words back in. Only matters when you changed the lyrics" value={s.flashRemixLyrics ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashRemixLyrics: v === "on" })} />}
             {remixing && s.audio?.mode === "cover" && <ChoiceRow label="Write Score" hint="On, Flash writes its own new score for the remix first and then makes the music from it. Off skips that and Flash goes straight from its plan to the music, reading the tune off the original's score as it goes. Off starts much sooner and often keeps the original's tempo and key, but the new song has no sheet music" value={s.flashRemixNoScore ? "off" : "on"} options={onOff} onChange={(v) => s.set({ flashRemixNoScore: v === "off" })} />}
             {flash && s.audio?.mode === "cover" && !s.yue2Abc.trim() && !scoreFree && <ChoiceRow label="Melody Only" hint="Off follows the source's melody and chords. On hands Flash just the melody with the chord names left out, so the tune stays and the accompaniment gets more freedom to reharmonize" value={s.flashMelodyOnly ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashMelodyOnly: v === "on" })} />}
+            {flashHiss && <ChoiceRow label="Hiss Filter" hint="Cleans the crunchy hiss off the high end of the finished song, the raspy vocals and crackly reverb tails. 1 is how it was trained, 1.5 is the top of its normal range and 2 is only for stubborn robotic sounds. Adds a few seconds per song" value={s.flashDehiss ?? settings?.flash.dehiss ?? 0} options={hissChoices} onChange={(v) => s.set({ flashDehiss: v })} />}
             {flash && <ChoiceRow label="Rewrite Style" hint="On lets Flash restate your style in its own words before it writes the song, which is how it normally works. Off hands it your style text word for word, so nothing gets added or reinterpreted and the detail you want has to be in what you wrote" value={s.flashKeepStyle ? "off" : "on"} options={onOff} onChange={(v) => s.set({ flashKeepStyle: v === "off" })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
             <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />

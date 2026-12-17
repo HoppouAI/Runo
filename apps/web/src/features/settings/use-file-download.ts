@@ -6,7 +6,8 @@ export type RunoFile = { path: string; label: string };
 
 export const fileGb = (paths: string[]) => {
   const bytes = paths.reduce((n, p) => n + runoFileBytes(p), 0);
-  return bytes ? `${(Math.round((bytes / 1e9) * 10) / 10).toFixed(1)} GB` : "";
+  if (!bytes) return "";
+  return bytes < 1e8 ? `${Math.max(1, Math.round(bytes / 1e6))} MB` : `${(Math.round((bytes / 1e9) * 10) / 10).toFixed(1)} GB`;
 };
 
 export function useFileDownload() {

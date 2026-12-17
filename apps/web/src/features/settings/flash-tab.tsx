@@ -135,17 +135,18 @@ export function FlashTab({ settings, update, pending }: TabProps) {
             <Select ariaLabel="Flash sampler" value={f.sampler} onChange={(sampler) => set({ sampler })} options={flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label, description: flashSamplerInfo[v].hint }))} />
           </SettingsRow>
         )}
-        {!f.yue2Render && (
-          <SettingsRow title="Hiss filter" body="How hard the hiss filter works on finished Flash songs, the raspy vocals and crackly reverb tails. 1 is how it was trained, 1.5 is the top of its normal range and 2 is only for stubborn robotic sounds. Adds a few seconds per song.">
-            <Select
-              ariaLabel="Flash hiss filter"
-              value={String(f.dehiss)}
-              disabled={!installed?.hissy}
-              onChange={(v) => set({ dehiss: Number(v) as FlashDehiss })}
-              options={flashDehissLevels.map((d) => ({ value: String(d), label: d === 0 ? "Off" : d === 1 ? "1, as trained" : String(d), description: installed?.hissy ? undefined : "Not installed" }))}
-            />
-          </SettingsRow>
-        )}
+        <SettingsRow
+          title="Hiss filter"
+          body={`How hard the hiss filter works on finished Flash songs by default, the raspy vocals and crackly reverb tails. 1 is how it was trained, 1.5 is the top of its normal range and 2 is only for stubborn robotic sounds. Adds a few seconds per song. Anyone can change it per song under More Options on the Create page.${f.yue2Render ? " Songs rendered with YuE2 skip it, Extend, Sample and Replace Section still use it." : ""}`}
+        >
+          <Select
+            ariaLabel="Flash hiss filter"
+            value={String(f.dehiss)}
+            disabled={!installed?.hissy}
+            onChange={(v) => set({ dehiss: Number(v) as FlashDehiss })}
+            options={flashDehissLevels.map((d) => ({ value: String(d), label: d === 0 ? "Off" : d === 1 ? "1, as trained" : String(d), description: installed?.hissy ? undefined : "Not installed" }))}
+          />
+        </SettingsRow>
       </SettingsSection>
     </>
   );

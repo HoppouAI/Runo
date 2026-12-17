@@ -74,7 +74,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   const supplied = req.yue2.abc.trim();
   const own = mode === "cover" && source && !supplied ? ownScore(source) : "";
   const sampler = req.flash.sampler ?? settings.flash.sampler;
-  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler: flashSamplerInfo[sampler].engine, steps: flashSamplerInfo[sampler].steps, abc: !keep && (cover || (req.flash.score ?? settings.flash.score)), ...(settings.flash.dehiss > 0 ? { dehiss: settings.flash.dehiss } : {}) };
+  const flash: FlashRequestInput = { caption, lyrics, stream: req.yue2.stream, sampler: flashSamplerInfo[sampler].engine, steps: flashSamplerInfo[sampler].steps, abc: !keep && (cover || (req.flash.score ?? settings.flash.score)), ...((req.flash.dehiss ?? settings.flash.dehiss) > 0 ? { dehiss: req.flash.dehiss ?? settings.flash.dehiss } : {}) };
   if (req.flash.keepStyle) flash.keep_caption = true;
   if (req.duration > 0) flash.duration = req.duration;
   if (keep && keep.add > 0) flash.duration = round4(keep.end - keep.start + keep.add);
