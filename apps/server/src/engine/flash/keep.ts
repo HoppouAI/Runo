@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { flashKeepLimits, isTagLine, latentReady, mashupLyrics, type FlashKeep, type Song } from "@runo/shared";
 import { paths } from "../../config";
+import { lyricsAlignerPath } from "../../setup/yue2-manifest";
 import { latentFrameBytes, latentHz, songMasterPath, songMp3Path, songSourcePath } from "../../audio/files";
 import { crossfadeOnto, dropWavStart, loudestStart, measureLoudness, f32ToWav, toF32Pcm48k, toFlac48k, toWav48k, wavToF32 } from "../../audio/ffmpeg";
 import { readLyricSync, syncSongLyrics } from "../../audio/lyric-sync";
@@ -94,7 +95,7 @@ async function timedLines(deps: PipelineDeps, song: Song) {
   if (!hasSungLyrics(song)) return null;
   const saved = await readLyricSync(song.id);
   if (saved) return saved.lines;
-  if (!latentReady(song) || !(deps.engine.status().state === "ready" || deps.engine.servers.usable("lyrics"))) return null;
+  if (!lyricsAlignerPath() && (!latentReady(song) || !(deps.engine.status().state === "ready" || deps.engine.servers.usable("lyrics")))) return null;
   return syncSongLyrics(deps, song).then(
     (sync) => sync.lines,
     () => null,

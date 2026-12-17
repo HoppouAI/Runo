@@ -11,6 +11,7 @@ import { ensureLatent } from "../engine/yue2/latent";
 import { hasSungLyrics, songSections } from "../audio/sections";
 import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
+import { lyricsAlignerPath } from "../setup/yue2-manifest";
 import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
@@ -140,7 +141,7 @@ export function songRoutes(ctx: AppContext) {
   app.get("/:id/sections", async (c) => {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
-    if (hasSungLyrics(song) && (ctx.engine.status().state === "ready" || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx, song).catch(() => null);
+    if (hasSungLyrics(song) && (lyricsAlignerPath() || ctx.engine.status().state === "ready" || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx, song).catch(() => null);
     else if (latentEncodable(song)) await ensureLatent(ctx, song).catch(() => null);
     return c.json(await songSections(song));
   });

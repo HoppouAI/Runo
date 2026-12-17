@@ -238,6 +238,7 @@ export const yue2Files = {
   tokenizer: "yue2-audiotok-f16",
   tokenizerWannabe: "yue2-audiotok-wannabe-v3-f16",
   tokenizerFlash: "flash-audiotok-v1-f16",
+  lyricsAligner: "lyrics-ctc-f16",
 } as const;
 
 export const Yue2Vae = z.enum(["standard", "legacy"]);
@@ -276,6 +277,7 @@ export const yue2Bytes: Record<string, number> = {
   "yue2-audiotok-f16": 1209265792,
   "yue2-audiotok-wannabe-v3-f16": 868580096,
   "flash-audiotok-v1-f16": 868580032,
+  "lyrics-ctc-f16": 1167527776,
 };
 
 export const Yue2Status = z.object({
@@ -283,7 +285,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), transcriberRefined: z.boolean().default(false), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false), tokenizerFlash: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), transcriberRefined: z.boolean().default(false), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false), tokenizerFlash: z.boolean().default(false), lyricsAligner: z.boolean().default(false) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

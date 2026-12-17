@@ -33,6 +33,7 @@ export function yue2Installed() {
     tokenizer: yue2ModelInstalled(yue2Files.tokenizer),
     tokenizerWannabe: yue2ModelInstalled(yue2Files.tokenizerWannabe),
     tokenizerFlash: yue2ModelInstalled(yue2Files.tokenizerFlash),
+    lyricsAligner: yue2ModelInstalled(yue2Files.lyricsAligner),
   };
 }
 
@@ -66,7 +67,15 @@ export function scoreHelperItems(tokenizer: string, tokenizerLabel: string): Dow
   const items: DownloadItem[] = [];
   if (!yue2ModelInstalled(yue2Files.transcriberRefined)) items.push(commonItem(yue2Files.transcriberRefined, "Melody transcriber"));
   if (!yue2ModelInstalled(tokenizer)) items.push(commonItem(tokenizer, tokenizerLabel));
-  return items;
+  return [...items, ...lyricsAlignerItems()];
+}
+
+export function lyricsAlignerItems(): DownloadItem[] {
+  return yue2ModelInstalled(yue2Files.lyricsAligner) ? [] : [commonItem(yue2Files.lyricsAligner, "Lyrics aligner")];
+}
+
+export function lyricsAlignerPath() {
+  return yue2ModelInstalled(yue2Files.lyricsAligner) ? resolve(paths.commonModels, `${yue2Files.lyricsAligner}.gguf`) : null;
 }
 
 export function yue2Items(model: Yue2SetupModel): DownloadItem[] {

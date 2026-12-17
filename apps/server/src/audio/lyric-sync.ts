@@ -5,6 +5,7 @@ import { LyricSync, type Song } from "@runo/shared";
 import { paths } from "../config";
 import type { AceClient } from "../engine/client";
 import { ensureLatent, type LatentDeps } from "../engine/yue2/latent";
+import { ctcAlign } from "./lyric-ctc";
 
 type AlignResult = { ok: boolean; error: string; lrc: string; dit_score: number; lm_score: number; lines: { text: string; start: number; end: number }[] };
 
@@ -54,6 +55,12 @@ async function runAlign(deps: LatentDeps, song: Song, fresh: boolean): Promise<L
   const cached = fresh ? null : await readLyricSync(song.id);
   if (cached) return cached;
   if (song.instrumental || !song.lyrics.trim() || song.lyrics.trim() === "[Instrumental]") throw new LyricSyncError("This song has no lyrics to sync");
+  const ctc = await ctcAlign(song, String(alignRequest(song).lyrics ?? song.lyrics)).catch(() => null);
+  if (ctc) {
+    await mkdir(paths.lyricsCache, { recursive: true });
+    await writeFile(lyricSyncPath(song.id), JSON.stringify(ctc));
+    return ctc;
+  }
   const latent = await ensureLatent(deps, song).catch((err: unknown) => {
     throw new LyricSyncError(err instanceof Error ? err.message : "The song could not be encoded");
   });

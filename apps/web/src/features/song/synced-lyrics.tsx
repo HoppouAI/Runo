@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Captions, Download, FileText, RefreshCw } from "lucide-react";
-import { activeLine, isTagLine, latentReady, songHasLyrics, toLrc, toSrt, type LyricSync, type Song, type SongSummary } from "@runo/shared";
+import { activeLine, isTagLine, songHasLyrics, toLrc, toSrt, type LyricSync, type Song, type SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -14,7 +14,7 @@ export type LyricsFormat = "srt" | "lrc";
 const syncKey = (id: string) => ["songs", "lyric-sync", id] as const;
 
 export function canSyncLyrics(song: SongSummary | Song) {
-  return latentReady(song) && song.modelTier !== "yue2" && !song.instrumental && songHasLyrics(song);
+  return song.status === "done" && !song.instrumental && songHasLyrics(song);
 }
 
 async function fetchSync(client: QueryClient, id: string, fresh = false) {

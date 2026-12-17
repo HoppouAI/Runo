@@ -18,6 +18,7 @@ const runoModelBytes: Record<string, number> = {
   "common/sheetsage2-refined-f16.gguf": 1417371584,
   "common/yue2-audiotok-f16.gguf": 1209265792,
   "common/yue2-audiotok-wannabe-v3-f16.gguf": 868580096,
+  "common/lyrics-ctc-f16.gguf": 1167527776,
   "flash/audiotok-proj.gguf": 34637312,
   "flash/decoder.gguf": 724317600,
   "flash/dit.gguf": 5930142496,

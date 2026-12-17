@@ -7,7 +7,7 @@ import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, in
 import { qualityOptions } from "../setup/availability";
 import { detectHardware } from "../setup/hardware";
 import { engineGb, engineItems, runoInstalled } from "../setup/runo-manifest";
-import { itemsGb, yue2Items, yue2Ready } from "../setup/yue2-manifest";
+import { itemsGb, lyricsAlignerItems, yue2Items, yue2Ready } from "../setup/yue2-manifest";
 import { flashItems, flashReady } from "../setup/flash-manifest";
 import { currentUserId } from "../auth/scope";
 
@@ -41,7 +41,7 @@ export function setupRoutes(ctx: AppContext) {
     const plan = await parseBody(c, SetupPlan);
     const backend = plan.backend === "auto" ? (await detectHardware()).backend : plan.backend;
     const items: DownloadItem[] = [...engineItems(backend)];
-    if (plan.engines.includes("ace")) items.push(...modelItems(plan.tiers.length ? plan.tiers : ["fast"], plan.lm, plan.modelQuality, plan.lmQuality));
+    if (plan.engines.includes("ace")) items.push(...modelItems(plan.tiers.length ? plan.tiers : ["fast"], plan.lm, plan.modelQuality, plan.lmQuality), ...lyricsAlignerItems());
     if (plan.engines.includes("yue2")) items.push(...yue2Items(plan.yue2Model));
     if (plan.engines.includes("flash")) items.push(...flashItems(plan.flashBits));
     ctx.downloader.clearFinished();

@@ -39,6 +39,7 @@ function FlashParts() {
         <Part on={have.encoder || have.translator} name="Audio encoder" note="Voice and sound from a song" />
         <Part on={!!yue2.data?.installed.transcriberRefined || !!yue2.data?.installed.transcriber} name="Melody transcriber" note="Scores for covers" />
         <Part on={!!have.hissy} name="Hiss filter" note="Cleans up the high end" />
+        <Part on={!!yue2.data?.installed.lyricsAligner} name="Lyrics aligner" note="Times synced lyrics" />
       </div>
     </SettingsSection>
   );
