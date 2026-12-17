@@ -2,7 +2,7 @@
 
 ![Runo](.github/runo-banner.png)
 
-Open source AI music generation you run yourself, on your own GPU. Runo puts three music models behind one app: **ACE Music v1 Flash**, **ACE-Step 1.5** and **YuE2**. They all run inside one native C++ engine, [runo.cpp](https://github.com/HoppouAI/runo.cpp), so there is no Python environment to babysit and no pile of separate servers to keep alive.
+Open source AI music generation you run yourself, on your own GPU. Runo puts three music models behind one app: **ACE Music v1 Flash**, **ACE-Step 1.5** and **YuE2**. They all run inside one native C++ engine, [runo.cpp](https://github.com/HoppouAI/runo.cpp), so there is no Python environment to babysit and no pile of separate servers to keep alive. The UI has a familiar feel if you've used Suno, so you can get going without learning a whole new layout.
 
 Status: early development, expect rough edges. See [ROADMAP.md](ROADMAP.md) for what is done and what is next.
 
@@ -81,3 +81,5 @@ It costs one extra Gemini call per import. Turn it off if you would rather trust
 Runo's own code is AGPL-3.0. That does not cover the models it downloads.
 
 Every model keeps the license its makers gave it, and those are not all the same. Some only allow non-commercial use, so check a model's license before you use what it makes, especially in anything you sell or monetize. Our GGUF conversions keep the original license and credit in their model cards, and the full list of who made what is on the [Runo-Models](https://huggingface.co/HoppouAI/Runo-Models) card.
+
+Runo is not affiliated with or endorsed by Suno. Suno is a trademark of its owner and is only named here to describe the feel of the UI.
