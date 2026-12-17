@@ -101,7 +101,7 @@ export function LoraRows() {
             <DialogClose />
           </div>
         </div>
-        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} onlyFitting columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
+        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} onlyFitting tierLabel={tierInfo[settings.data?.modelTier ?? "fast"].label} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
       </DialogShell>
     </>
   );

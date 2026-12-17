@@ -26,7 +26,7 @@ export function FaqSection() {
             The model has a strong average it falls back to when the prompt leaves room. Fill the room: genre plus sub genre, two or three named instruments and how they are played, the vocal type, an era or production word. <Strong>guitar based post punk</Strong> is a hint,{" "}
             <Strong>post punk, jangly clean electric guitars, driving bass, tight dry drums, deadpan baritone vocal, late 70s live room mix</Strong> is an instruction. Press <Ui>Enhance</Ui> to get there fast, then raise <Ui>Style Influence</Ui>. On Quality and Studio models that slider is real guidance and 70 to 80 forces the genre through, on Fast models it only steers the composer.
           </p>
-          <p>Check the lyrics too. A [Drop] tag or a whispered hint in a rock lyric pulls the render the other way. And if the genre is thin in the training data, a LoRA for it beats any amount of prompting, see the Browse tab under Library, LoRAs.</p>
+          <p>Check the lyrics too. A [Drop] tag or a whispered hint in a rock lyric pulls the render the other way. And if the genre is thin in the training data, a LoRA for it beats any amount of prompting, see the Recommended tab under Library, LoRAs.</p>
         </Qa>
         <Qa q="It ignores the BPM and key I wrote in Styles.">
           <p>
@@ -167,7 +167,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="Can I teach it a style or an artist?">
           <p>
-            With a LoRA. The Browse tab under Library, LoRAs has a catalog of community ones with a download button, or drop your own .safetensors in. Pick it under More Options, 100 is as trained. LoRAs set the sound, your prompt still decides structure, groove and energy, so keep writing a full Styles line. Training your own inside the app is on the roadmap, not built yet.
+            With a LoRA. The Recommended tab under Library, LoRAs has a hand picked list for each model with a download button, or drop your own .safetensors in. Pick it under More Options, 100 is as trained. LoRAs set the sound, your prompt still decides structure, groove and energy, so keep writing a full Styles line. Training your own inside the app is on the roadmap, not built yet.
           </p>
         </Qa>
         <Qa q="Why does the first song take so long?">

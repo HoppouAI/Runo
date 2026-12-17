@@ -12,7 +12,7 @@ import { useLoraDownloads, useLoraMutations, useLoras } from "./use-loras";
 
 type Tab = "all" | "favorites" | "browse";
 
-const tabLabels: Record<Tab, string> = { all: "All LoRAs", favorites: "Favorites", browse: "Browse" };
+const tabLabels: Record<Tab, string> = { all: "All LoRAs", favorites: "Favorites", browse: "Recommended" };
 
 type Props = {
   selectedId?: string | null;
@@ -20,6 +20,7 @@ type Props = {
   family?: LoraFamily;
   baked?: CustomModel | null;
   onlyFitting?: boolean;
+  tierLabel?: string;
   columns?: string;
   className?: string;
   listClassName?: string;
@@ -32,7 +33,7 @@ function mismatch(lora: Lora, family?: LoraFamily, baked?: CustomModel | null) {
   return `Made for the ${loraFamilyLabels[lora.family]} models, the picked sound model is ${loraFamilyLabels[family]}`;
 }
 
-export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, columns = "grid-cols-2", className, listClassName }: Props) {
+export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, tierLabel, columns = "grid-cols-2", className, listClassName }: Props) {
   const list = useLoras();
   const downloads = useLoraDownloads();
   const { rescan } = useLoraMutations();
@@ -117,7 +118,7 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
           </div>
         )}
         {tab === "browse" ? (
-          <LoraCatalog query={query} family={family} installed={loras} downloads={downloads} columns={columns} />
+          <LoraCatalog query={query} family={family} tierLabel={tierLabel} installed={loras} downloads={downloads} columns={columns} />
         ) : shown.length > 0 ? (
           <>
             <div className={cn("grid gap-2", columns)}>
@@ -137,7 +138,10 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
               "Loading LoRAs"
             ) : hidden > 0 ? (
               <>
-                <span>No LoRAs for {modelName} yet. Pick some from the Browse tab, or train one in LoRA Lab.</span>
+                <span>No LoRAs for {modelName} yet. Grab one from the Recommended tab, or train one in LoRA Lab.</span>
+                <button type="button" onClick={() => setTab("browse")} className="text-xs text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
+                  Open Recommended
+                </button>
                 <button type="button" onClick={() => setShowAll(true)} className="text-xs text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
                   Show the {hidden} made for other models
                 </button>
@@ -148,7 +152,7 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
               "No LoRAs match that search"
             ) : (
               <>
-                <span>No LoRAs yet. Pick some from the Browse tab, add one from a file or HuggingFace, or drop it into the folder and rescan.</span>
+                <span>No LoRAs yet. Grab some from the Recommended tab, add one from a file or HuggingFace, or drop it into the folder and rescan.</span>
                 {folder && <span className="font-mono text-xs break-all text-foreground-inactive">{folder}</span>}
               </>
             )}
