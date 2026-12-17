@@ -98,6 +98,7 @@ export const FlashSettings = z.object({
   referencePart: FlashReferencePart.default("chorus"),
   referenceHide: FlashReferenceHide.default(0),
   audiotok: z.boolean().default(true),
+  yue2Render: z.boolean().default(false),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
 
@@ -161,6 +162,8 @@ export const FlashRequestInput = z.object({
   lora: z.string().optional(),
   lora_scale: z.number().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
+  renderer: z.enum(["flash", "yue2"]).optional(),
+  yue2: z.object({ tags: z.string(), lyrics: z.string(), model: z.string(), vae: z.string(), solver: z.string(), steps: z.number().int() }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;
 
@@ -180,6 +183,7 @@ export const FlashResult = z.object({
   warnings: z.array(z.string()).default([]),
   seconds: z.number().default(0),
   precision: z.string().default(""),
+  renderer: z.string().default("flash"),
 });
 export type FlashResult = z.infer<typeof FlashResult>;
 
@@ -194,6 +198,7 @@ export const FlashProps = z.object({
   loops: z.number().int().default(2),
   max_batch: z.number().int().default(1),
   parallel: z.number().int().default(1),
+  yue2_renderer: z.boolean().default(false),
 });
 export type FlashProps = z.infer<typeof FlashProps>;
 

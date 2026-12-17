@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -17,6 +17,7 @@ import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { mashupWords, priorPlan } from "./remix";
 import { flashInstalled } from "../../setup/flash-manifest";
+import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
 import { soundReference } from "./reference";
 
@@ -195,6 +196,19 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       keptPart.init_latent = latentRows(latent, 0, Math.min(Math.floor(latent.length / 512), Math.round((request.duration ?? source.duration) * 25)));
     } else delete request.init_noise;
   }
+  if (deps.settings.get().flash.yue2Render && !kept && !keptPart.init_latent && !request.suffix_tokens && !request.prefix_tokens) {
+    if (!server) await claimYue2(deps).catch(() => undefined);
+    if (await client.props(signal).then((p) => p.yue2_renderer, () => false)) {
+      const s = deps.settings.get();
+      request.renderer = "yue2";
+      request.yue2 = {
+        tags: request.caption,
+        steps: s.yue2.steps,
+        ...(s.yue2.solver !== "midpoint" ? { solver: s.yue2.solver } : {}),
+        ...(server ? {} : { model: resolveYue2Model(s.modelQuality, s.yue2.backbone), vae: s.yue2.vae === "legacy" && yue2ModelInstalled(yue2Files.vaeLegacy) ? yue2Files.vaeLegacy : yue2Files.vae }),
+      };
+    }
+  }
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
@@ -351,7 +365,7 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
       timesignature: r.metadata.timesignature || meta.timesignature,
       seed: r.seed,
       hasLatent: false,
-      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, lm_model: lmModel, ...notes }),
+      requestJson: JSON.stringify({ ...request, abc, score_first: request.abc !== false, score_origin: origin || (request.score ? "supplied" : request.abc === false ? "none" : "planned"), plan: r.plan, flash_caption: r.caption, language: r.language, lm_model: lmModel, renderer: r.renderer, ...notes }),
     });
     if (song) deps.events.emit({ type: "song", song });
     if (tracks.codes.length) await writeFile(`${songMasterPath(songId)}.codes.json`, JSON.stringify(tracks.codes)).catch(() => undefined);
