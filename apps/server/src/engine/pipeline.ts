@@ -9,6 +9,7 @@ import type { EngineSupervisor } from "./supervisor";
 import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { FlashSupervisor } from "./flash/supervisor";
 import { runFlash } from "./flash/run";
+import { encodeAceLatent } from "./yue2/latent";
 import { serverDown, type AudioParts } from "./client";
 import { synthBatch, synthOne } from "./synth";
 import type { TrackResult } from "./multipart";
@@ -80,6 +81,7 @@ export class Pipeline {
     this.jobs = deps.jobs;
     this.progress = deps.progress;
     this.dispatch = new Dispatch(deps, (item) => this.workload(item));
+    deps.flash.onSlots = () => this.pump();
     this.engine.servers.making = (id) => this.dispatch.making(id);
     this.side = new SideLane({
       run: (item, signal) => new SeparationJob(this.helpers()).run(item, signal).then(() => this.deps.eta.record(this.workload(item), this.progress.durations(item.job.id), item.seconds ?? 0)),
@@ -229,8 +231,11 @@ export class Pipeline {
       const task = this.tasks.shift();
       if (task) void this.runTask(task);
     }
+    let head = true;
     for (const item of this.order()) {
-      const spot = this.dispatch.place(item, this.localFree());
+      const join = head && !this.taskBusy && !this.tasks.length && this.dispatch.joins(item);
+      const spot = this.dispatch.place(item, this.localFree() || join, join);
+      head &&= !!spot;
       if (!spot) continue;
       this.queue.splice(this.queue.indexOf(item), 1);
       this.lastServed.set(item.owner?.id ?? "", this.turn++);
@@ -276,8 +281,8 @@ export class Pipeline {
       if (item.plan.engine === "yue2" || item.plan.engine === "flash") {
         this.stage(item, "synth");
         const setStatus = (songId: string, status: Song["status"], error?: string) => this.setSongStatus(songId, status, error);
-        if (item.plan.engine === "flash") await runFlash(this.deps, item, abort.signal, setStatus, server);
-        else await runYue2(this.deps, item, abort.signal, setStatus);
+        const saved = item.plan.engine === "flash" ? await runFlash(this.deps, item, abort.signal, setStatus, server) : await runYue2(this.deps, item, abort.signal, setStatus).then(() => []);
+        if (saved.length) this.tasks.push(() => this.as(item, () => encodeAceLatent(this.deps, saved, new AbortController().signal)));
         const job = this.jobs.setStage(jobId, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
@@ -292,6 +297,7 @@ export class Pipeline {
       if (!moved) this.finish(item, abort.signal.aborted ? "cancelled" : "failed", abort.signal.aborted ? "Cancelled" : message);
     } finally {
       owner?.setBusy(false);
+      this.deps.flash.dropSlots(jobId);
       if (tail) void tail.finally(() => this.progress.end(jobId));
       else this.progress.end(jobId);
       this.dispatch.runs.delete(jobId);

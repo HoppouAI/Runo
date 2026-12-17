@@ -8,7 +8,6 @@ import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { readCachedAbc, transcribeSong } from "../yue2/abc";
 import { sectionsBetween, type BarTime } from "../yue2/reference";
 import { claimYue2, flashTokenizerModel, transcribeDetail } from "../yue2/run";
-import { encodeAceLatent } from "../yue2/latent";
 import { buildMashup } from "../yue2/scores";
 import { styleTempo } from "../yue2/arrange";
 import { abcMetadata } from "../yue2/mapping";
@@ -212,7 +211,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
-  const together = !server && songIds.length > 1 && (await client.props(signal).then((p) => p.parallel, () => 1)) > 1;
+  const parallel = server ? 1 : await client.props(signal).then((p) => p.parallel, () => 1);
+  const together = songIds.length > 1 && parallel > 1;
+  if (parallel > 1) deps.flash.holdSlots(jobId, songIds.length);
   const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;
   const running = new Set<number>();
   let shown = -1;
@@ -252,6 +253,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       .finally(() => {
         running.delete(i);
         deps.progress.side(jobId, songId, "", null);
+        deps.flash.freeSlot(jobId);
       });
     await feed?.close(status === "done");
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
@@ -267,10 +269,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId)));
   else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
-  const saved = (await Promise.all(saves)).filter((s) => s !== null);
-  if (saved.length === 0) return;
-  deps.progress.phase(jobId, "save", "Preparing the songs for remixing");
-  await encodeAceLatent(deps, saved, signal);
+  return (await Promise.all(saves)).filter((s) => s !== null);
 }
 
 export async function claimFlash(deps: PipelineDeps) {

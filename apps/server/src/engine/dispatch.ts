@@ -12,6 +12,9 @@ export type Spot = { server: RemoteServer | null; local: boolean };
 
 type Deps = { engine: EngineSupervisor; flash: FlashSupervisor; settings: SettingsRepo; eta: QueueEta };
 
+const plainFlash = (item: QueuedJob) => item.plan.engine === "flash" && !item.separation && item.plan.kind === "song" && !item.plan.flashKeep && !item.plan.needsLyrics && !item.plan.extras?.mashup_song_ids?.length;
+const loraOf = (item: QueuedJob) => `${item.plan.flash?.lora ?? ""}|${item.plan.flash?.lora_scale ?? ""}`;
+
 export function fairOrder(queue: QueuedJob[], lastServed: Map<string, number>, from: number) {
   const served = new Map(lastServed);
   const left = [...queue];
@@ -94,8 +97,15 @@ export class Dispatch {
     return spots;
   }
 
-  place(item: QueuedJob, localFree: boolean): Spot | null {
+  joins(item: QueuedJob) {
+    if (!plainFlash(item) || this.deps.flash.freeSlots() < 1) return false;
+    const here = [...this.runs.values()].filter((r) => r.local);
+    return here.length > 0 && here.every((r) => !r.server && r.item.plan.engine === "flash" && this.deps.flash.holding(r.id) && loraOf(r.item) === loraOf(item));
+  }
+
+  place(item: QueuedJob, localFree: boolean, join = false): Spot | null {
     const busy = new Set([...this.runs.values()].map((r) => this.lane(r.server, r.item)));
+    if (join) busy.delete("local");
     const free = this.options(item).filter((s) => (!s.local || localFree) && !busy.has(this.lane(s.server, item)));
     let best: Spot | null = null;
     let bestTime = Infinity;

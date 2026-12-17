@@ -16,6 +16,9 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
   private loops = 0;
   private drafter = false;
   private model: FlashLmModel = "stock";
+  private parallel = 1;
+  private readonly held = new Map<string, number>();
+  onSlots: () => void = () => undefined;
 
   constructor(
     events: EventBus,
@@ -34,6 +37,31 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
 
   lmModel() {
     return this.model;
+  }
+
+  holdSlots(jobId: string, clips: number) {
+    this.held.set(jobId, clips);
+  }
+
+  freeSlot(jobId: string) {
+    const n = this.held.get(jobId);
+    if (n === undefined) return;
+    this.held.set(jobId, Math.max(0, n - 1));
+    this.onSlots();
+  }
+
+  dropSlots(jobId: string) {
+    if (this.held.delete(jobId)) this.onSlots();
+  }
+
+  holding(jobId: string) {
+    return this.held.has(jobId);
+  }
+
+  freeSlots() {
+    let used = 0;
+    for (const n of this.held.values()) used += n;
+    return Math.max(0, this.parallel - used);
   }
 
   captionFor(caption: string, model: FlashLmModel = this.model) {
@@ -74,6 +102,7 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
     this.precision = props.precision;
     this.loops = props.loops;
     this.drafter = props.drafter;
+    this.parallel = props.parallel;
     return true;
   }
 
@@ -91,5 +120,6 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
     this.loops = 0;
     this.drafter = false;
     this.model = "stock";
+    this.parallel = 1;
   }
 }
