@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, LayoutList, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Disc3, Heart, LayoutList, Scissors, Search, Upload, X, type LucideIcon } from "lucide-react";
 import type { SongFilter, SongFlag, SongSort } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -30,6 +30,8 @@ export const defaultQuickFilters: { value: SongFlag; label: string }[] = [
   { value: "covers", label: "Covers" },
   { value: "extensions", label: "Edits" },
 ];
+
+const flagIcons: Partial<Record<SongFlag, LucideIcon>> = { liked: Heart, uploads: Upload, covers: Disc3, extensions: Scissors };
 
 export function toggleFlag(flags: SongFlag[], flag: SongFlag) {
   return flags.includes(flag) ? flags.filter((f) => f !== flag) : [...flags, flag];
@@ -115,51 +117,53 @@ export function SongToolbar({ state, onChange, onPage, shownPage, quickFilters =
   const onSearch = useCallback((search: string) => onChange({ search }), [onChange]);
   return (
     <div className={cn("@container shrink-0", className)}>
-    <div className="flex h-18 items-center gap-2 overflow-x-auto px-4 pt-4 whitespace-nowrap scrollbar-hide @max-6xl:h-auto @max-6xl:flex-col @max-6xl:items-stretch @max-6xl:overflow-visible @max-6xl:pb-2">
-      <SearchBox value={state.search} onCommit={onSearch} placeholder={placeholder} />
-      <div className="flex items-center gap-2 @max-6xl:-mx-4 @max-6xl:overflow-x-auto @max-6xl:px-4 @max-6xl:scrollbar-hide @max-xl:flex-wrap @6xl:contents">
-      <FilterMenu state={state} onChange={onChange} responsive />
-      <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} className="shrink-0 @max-3xl:px-3.5" valueClassName="@max-3xl:hidden" />
-      {quickFilters.length > 0 && (
-        <div role="group" aria-label="Quick filters" className="flex h-10 min-w-52 flex-1 items-center @max-xl:order-last @max-xl:basis-full gap-1 rounded-full bg-background-tertiary p-1">
-          {quickFilters.map((f) => {
-            const on = state.flags.includes(f.value);
-            return (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}
-                className={cn(
-                  "flex h-full min-w-0 flex-1 items-center justify-center truncate rounded-full px-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60",
-                  on
-                    ? "bg-background-button-primary text-foreground-button-primary [transition:background-color_150ms_ease-out,color_0s_linear_25ms] hover:bg-ink-800"
-                    : "[transition:background-color_150ms_ease-out,color_0s_linear_85ms] text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
-                )}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+      <div className="flex flex-col gap-2.5 px-4 pt-4 pb-2 @6xl:flex-row @6xl:items-center">
+        <SearchBox value={state.search} onCommit={onSearch} placeholder={placeholder} />
+        <div className="flex min-w-0 items-center gap-2 whitespace-nowrap @max-xl:flex-wrap">
+          {quickFilters.length > 0 && (
+            <div role="group" aria-label="Quick filters" className="flex min-w-0 items-center gap-1.5 overflow-x-auto scrollbar-hide @max-xl:order-last @max-xl:basis-full">
+              {quickFilters.map((f) => {
+                const on = state.flags.includes(f.value);
+                const Icon = flagIcons[f.value];
+                return (
+                  <button
+                    key={f.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onChange({ flags: toggleFlag(state.flags, f.value) })}
+                    className={cn(
+                      "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-border-focus/60",
+                      on ? "bg-background-button-primary text-foreground-button-primary hover:bg-ink-800" : "bg-background-tertiary text-foreground-secondary hover:bg-ink-200 hover:text-foreground-primary",
+                    )}
+                  >
+                    {Icon && <Icon size={14} strokeWidth={2} fill={on && f.value === "liked" ? "currentColor" : "none"} />}
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {children}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <FilterMenu state={state} onChange={onChange} responsive compact />
+            <Select ariaLabel="Sort" variant="standard" value={state.sort} onChange={(sort) => onChange({ sort })} options={sortOptions} icon={<LayoutList />} className="h-9 shrink-0 px-3.5 text-xs" valueClassName="@max-3xl:hidden" />
+            <div className="flex h-9 shrink-0 items-center rounded-full bg-background-tertiary p-0.5">
+              <Button variant="inherit" size="icon-sm" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="size-8 rounded-full hover:bg-ink-200">
+                <ChevronLeft size={15} strokeWidth={2} />
+              </Button>
+              <input
+                aria-label="Current page number"
+                value={page}
+                onChange={(e) => onPage(Number(e.target.value) || 1)}
+                className="h-8 w-8 bg-transparent text-center text-xs font-medium tabular-nums outline-none focus:text-accent-brand"
+              />
+              <Button variant="inherit" size="icon-sm" aria-label="Next page" onClick={() => onPage(page + 1)} className="size-8 rounded-full hover:bg-ink-200">
+                <ChevronRight size={15} strokeWidth={2} />
+              </Button>
+            </div>
+          </div>
         </div>
-      )}
-      {children}
-      <div className="ml-auto flex shrink-0 items-center gap-2 text-xs">
-        <Button variant="standard" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className="p-2.5">
-          <ChevronLeft size={16} strokeWidth={2} />
-        </Button>
-        <input
-          aria-label="Current page number"
-          value={page}
-          onChange={(e) => onPage(Number(e.target.value) || 1)}
-          className="h-10 w-13.5 rounded-full border border-border-primary bg-background-primary text-center text-xs font-medium outline-none focus:border-accent-brand"
-        />
-        <Button variant="standard" size="icon" aria-label="Next page" onClick={() => onPage(page + 1)} className="p-2.5">
-          <ChevronRight size={16} strokeWidth={2} />
-        </Button>
       </div>
-      </div>
-    </div>
     </div>
   );
 }

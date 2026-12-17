@@ -32,14 +32,15 @@ function Row({ checked, label, onChange }: { checked: boolean; label: string; on
   );
 }
 
-export function FilterMenu({ state, onChange, responsive = false }: { state: SongListState; onChange: (patch: Partial<SongListState>) => void; responsive?: boolean }) {
+export function FilterMenu({ state, onChange, responsive = false, compact = false }: { state: SongListState; onChange: (patch: Partial<SongListState>) => void; responsive?: boolean; compact?: boolean }) {
   const count = state.flags.length + (state.hideDisliked ? 1 : 0) + (state.hideStems ? 1 : 0);
+  const lit = count > (state.hideDisliked ? 1 : 0);
   const toggle = (flag: SongFlag) => (checked: boolean) => onChange({ flags: checked ? [...state.flags.filter((f) => f !== flag), flag] : state.flags.filter((f) => f !== flag) });
   return (
     <BaseMenu.Root>
       <BaseMenu.Trigger
         render={
-          <Button variant={count > 0 ? "primary" : "standard"} size="md" aria-label={count > 0 ? `Filters (${count})` : "Filters"} className={cn("group whitespace-nowrap", responsive && "@max-3xl:px-3.5")}>
+          <Button variant={lit ? "primary" : "standard"} size={compact ? "sm" : "md"} aria-label={count > 0 ? `Filters (${count})` : "Filters"} className={cn("group whitespace-nowrap", compact && "px-3.5", responsive && "@max-3xl:px-3.5")}>
             <SlidersHorizontal size={16} strokeWidth={1.75} />
             <span className={cn(responsive && "@max-3xl:hidden")}>{count > 0 ? `Filters (${count})` : "Filters"}</span>
             {responsive && count > 0 && <span className="@3xl:hidden">{count}</span>}
