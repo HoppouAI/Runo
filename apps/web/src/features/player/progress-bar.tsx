@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Slider } from "@base-ui/react/slider";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
+import { usePlayer } from "./player-store";
 
 type Props = {
   position: number;
@@ -55,4 +56,10 @@ export function ProgressBar({ position, duration, onSeek, disabled, live, buffer
       )}
     </div>
   );
+}
+
+export function LiveProgress({ fallback, ...rest }: Omit<Props, "position" | "duration"> & { fallback: number }) {
+  const position = usePlayer((s) => s.position);
+  const duration = usePlayer((s) => s.duration);
+  return <ProgressBar position={position} duration={duration || fallback} {...rest} />;
 }

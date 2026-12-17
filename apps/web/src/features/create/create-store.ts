@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { quietStorage } from "@/lib/quiet-storage";
 import { coverOptionsDefault, loraScaleDefault, yue2DualDefaults, loraScaleMax, sampleLimits, type AudioMode, type CoverGoal, type CoverOptions, type CoverV3Order, type CreateMode, type LoraPick, type SamplePlacement, type Song, type TimedLine, type VocalGender, type Yue2Arrangement, type Yue2Cot, type Yue2LyricFit, type Yue2ScoreMode } from "@runo/shared";
 
 export type MashupSong = { songId: string; title: string; artSeed: string; duration: number; bpm: number; lyrics: string; instrumental: boolean; sections?: number[]; timed?: TimedLine[] | null };
@@ -186,6 +187,7 @@ export const useCreateStore = create<CreateState>()(
     }),
     {
       name: "runo-create",
+      storage: quietStorage(),
       version: 2,
       migrate: (saved, version) => (version < 1 ? { ...(saved as object), yue2Cover: "full" } : saved) as CreateState,
       merge: (saved, current) => {

@@ -10,7 +10,7 @@ import { useUi } from "@/app/ui-store";
 import { usePatchSong, useSong } from "@/features/songs/use-songs";
 import { useSongMenu } from "@/features/songs/song-menu";
 import { usePlayer } from "./player-store";
-import { ProgressBar } from "./progress-bar";
+import { LiveProgress } from "./progress-bar";
 import { QueueList } from "./queue-panel";
 import { Details } from "./details-panel";
 import { pendingText, useSongStream } from "./stream-store";
@@ -59,8 +59,6 @@ function SongDotsMenu({ song }: { song: Song }) {
 
 function NowPlaying({ song }: { song: Song }) {
   const playing = usePlayer((s) => s.playing);
-  const position = usePlayer((s) => s.position);
-  const duration = usePlayer((s) => s.duration);
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
   const { toggle, next, prev, seek, toggleShuffle, cycleRepeat } = usePlayer.getState();
@@ -91,7 +89,7 @@ function NowPlaying({ song }: { song: Song }) {
             <ThumbsDown size={20} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
           </Button>
         </div>
-        <ProgressBar position={position} duration={duration || song.duration || 0} onSeek={seek} disabled={!playable} live={live?.live} buffered={live?.buffered} />
+        <LiveProgress fallback={song.duration || 0} onSeek={seek} disabled={!playable} live={live?.live} buffered={live?.buffered} />
         <div className="flex items-center justify-between">
           <Button variant="inherit" size="icon-sm" aria-label="Toggle shuffle" onClick={toggleShuffle} className={cn(shuffle ? "text-accent-brand" : "text-foreground-secondary")}>
             <Shuffle size={20} strokeWidth={1.75} />

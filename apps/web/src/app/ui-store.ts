@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { SongSummary as Song } from "@runo/shared";
+import { quietStorage } from "@/lib/quiet-storage";
 
 const narrow = () => window.matchMedia("(max-width: 1199px)").matches;
 
@@ -67,6 +68,7 @@ export const useUi = create<UiState>()(
     }),
     {
       name: "runo-ui",
+      storage: quietStorage(),
       partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, workspacesCollapsed: s.workspacesCollapsed, detailsOpen: s.detailsOpen, createFormWidth: s.createFormWidth, detailsWidth: s.detailsWidth, stylesView: s.stylesView }),
     },
   ),

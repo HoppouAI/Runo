@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import { isFullSong, toSongSummary, type SongSummary as Song } from "@runo/shared";
+import { quietStorage } from "@/lib/quiet-storage";
 
 const slimSong = (song: Song) => (isFullSong(song) ? toSongSummary(song) : song);
 
@@ -54,18 +55,6 @@ const pick = (queue: Song[], index: number, shuffle: boolean, repeat: RepeatMode
   if (next >= 0 && next < queue.length) return next;
   if (repeat === "all") return (next + queue.length) % queue.length;
   return -1;
-};
-
-const safeStorage = {
-  getItem: (key: string) => localStorage.getItem(key),
-  setItem: (key: string, value: string) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      return;
-    }
-  },
-  removeItem: (key: string) => localStorage.removeItem(key),
 };
 
 export const usePlayer = create<PlayerState>()(
@@ -136,7 +125,7 @@ export const usePlayer = create<PlayerState>()(
     }),
     {
       name: "runo-player",
-      storage: createJSONStorage(() => safeStorage),
+      storage: quietStorage(),
       partialize: (s) => ({ volume: s.volume, muted: s.muted, shuffle: s.shuffle, repeat: s.repeat, queue: s.queue, index: s.index }),
       merge: (saved, current) => {
         const state = (saved ?? {}) as Partial<PlayerState>;

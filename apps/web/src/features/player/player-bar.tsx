@@ -9,7 +9,7 @@ import { usePatchSong } from "@/features/songs/use-songs";
 import { useSongMenu } from "@/features/songs/song-menu";
 import { useUi } from "@/app/ui-store";
 import { usePlayer } from "./player-store";
-import { ProgressBar } from "./progress-bar";
+import { LiveProgress } from "./progress-bar";
 import { pendingText, useSongStream } from "./stream-store";
 import { useIsNarrow } from "@/lib/use-mobile";
 import { useSettings } from "@/features/setup/use-setup";
@@ -35,8 +35,6 @@ function PlayerBarMenu({ song }: { song: Song }) {
 export function PlayerBar() {
   const song = usePlayer((s) => s.queue[s.index] ?? null);
   const playing = usePlayer((s) => s.playing);
-  const position = usePlayer((s) => s.position);
-  const duration = usePlayer((s) => s.duration);
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
   const shuffle = usePlayer((s) => s.shuffle);
@@ -104,7 +102,7 @@ export function PlayerBar() {
               <RepeatIcon size={16} strokeWidth={1.75} />
             </Button>
           </div>
-          <ProgressBar position={position} duration={duration || song?.duration || 0} onSeek={seek} disabled={!playable} live={live?.live} buffered={live?.buffered} className="w-full" />
+          <LiveProgress fallback={song?.duration ?? 0} onSeek={seek} disabled={!playable} live={live?.live} buffered={live?.buffered} className="w-full" />
         </div>
 
         <div className="ml-auto flex min-w-48 flex-1 shrink-0 items-center justify-end gap-2">
