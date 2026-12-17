@@ -163,10 +163,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             </span>
           )}
           {live && (
-            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center gap-1 rounded-xl bg-black/40 px-1.5 font-mono text-[10px] tracking-tight text-white backdrop-blur-xl">
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-accent-brand" />
-              LIVE
-            </span>
+            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/40 px-1.5 font-mono text-[10px] tracking-tight text-white backdrop-blur-xl">Streaming</span>
           )}
         </button>
 
