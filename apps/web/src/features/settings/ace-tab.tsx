@@ -1,12 +1,12 @@
 import { aceTiers, ditQualities, fastStudioSteps, lmQualities, resolveQuality, Settings, tierInfo, timestepsPattern, decodeTiles, type DcwMode, type DecodeTile, type LmSize, type ModelTier, type Solver } from "@runo/shared";
-import { AudioWaveform, Cpu, Feather, Gauge, PenLine, SlidersHorizontal, Waves, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AudioWaveform, Cpu, Feather, Gauge, PenLine, SlidersHorizontal, Waves } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { formatBytes } from "@/lib/format";
 import { useCustomLms } from "@/features/create/use-custom-models";
 import { lmOptions } from "@/features/setup/choices";
-import { useCancelDownloads, useDownloadModels, useSetupState } from "@/features/setup/use-setup";
+import { useDownloadModels, useSetupState } from "@/features/setup/use-setup";
+import { DownloadsSection } from "./downloads-section";
 import { CardGrid, ModelCard } from "./model-card";
 import { OverrideRow } from "./override-row";
 import { ResetButton } from "./reset-button";
@@ -42,17 +42,14 @@ const dcwOptions: { value: DcwMode; label: string; description: string }[] = [
 
 const toTile = (v: string): DecodeTile => decodeTiles.find((t) => t === Number(v)) ?? 0;
 
-function AceModels({ settings, update, part }: Omit<TabProps, "pending"> & { part: "downloads" | "sound" | "composer" }) {
+function AceModels({ settings, update, part }: Omit<TabProps, "pending"> & { part: "sound" | "composer" }) {
   const setup = useSetupState();
   const downloadModels = useDownloadModels();
-  const cancelDownloads = useCancelDownloads();
   const customLms = useCustomLms().data ?? [];
   const activeLm = customLms.find((m) => m.file === settings.customLm) ?? null;
   const installedQualities = setup.data?.installedQualities ?? {};
   const qualityOptions = setup.data?.qualityOptions;
   const downloads = setup.data?.downloads ?? [];
-  const activeDownloads = downloads.filter((d) => d.state === "downloading" || d.state === "pending");
-  const hasDownloads = setup.data?.downloading || activeDownloads.length > 0;
   const aceTier: ModelTier = tierInfo[settings.modelTier].engine === "ace" ? settings.modelTier : "fast";
   const ditQuality = resolveQuality(ditQualities[aceTier], settings.modelQuality);
   const lmQuality = resolveQuality(lmQualities[settings.lmSize], settings.lmQuality);
@@ -79,35 +76,6 @@ function AceModels({ settings, update, part }: Omit<TabProps, "pending"> & { par
 
   return (
     <>
-      {part === "downloads" && hasDownloads && (
-        <SettingsSection
-          title="Downloading"
-          body="Model downloads keep going in the background, you can leave this page."
-          action={
-            <Button variant="tertiary" size="sm" onClick={() => cancelDownloads.mutate()} disabled={cancelDownloads.isPending} className="gap-1.5 text-xs">
-              <X size={14} strokeWidth={1.75} />
-              Cancel all
-            </Button>
-          }
-        >
-          {activeDownloads.map((item) => {
-            const pct = item.bytes ? Math.min(100, Math.round((item.received / item.bytes) * 100)) : 0;
-            return (
-              <div key={item.id} className="flex flex-col gap-2 py-4">
-                <div className="flex items-center justify-between gap-3 text-xs">
-                  <span className="truncate font-medium text-foreground-primary">{item.label}</span>
-                  <span className="shrink-0 tabular-nums text-foreground-tertiary">{item.bytes ? `${formatBytes(item.received)} of ${formatBytes(item.bytes)} (${pct}%)` : "Starting"}</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-background-glass-thick">
-                  <div style={{ width: `${Math.max(2, pct)}%` }} className="h-full rounded-full bg-accent-brand transition-[width] duration-300" />
-                </div>
-                {item.error && <span className="text-xs wrap-anywhere text-accent-error">{item.error}</span>}
-              </div>
-            );
-          })}
-        </SettingsSection>
-      )}
-
       {part === "sound" && (
         <SettingsSection
           plain
@@ -293,7 +261,7 @@ export function AceTab({ settings, update, pending }: TabProps) {
 
   return (
     <div className="flex flex-col gap-8 lg:min-h-0 lg:flex-1">
-      <AceModels settings={settings} update={update} part="downloads" />
+      <DownloadsSection />
       <SectionSplit
         label="ACE-Step"
         items={items}

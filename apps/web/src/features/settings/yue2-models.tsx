@@ -1,132 +1,109 @@
-import { ditQualities, resolveQuality, yue2Bytes, yue2Files, yue2LmFile, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Transcriber, type Yue2Vae } from "@runo/shared";
-import { Link } from "react-router";
-import { Select } from "@/components/ui/select";
+import { ditFile, ditQualities, resolveQuality, yue2BackboneFiles, yue2Files, type Settings, type Yue2Backbone, type Yue2Tokenizer, type Yue2Transcriber, type Yue2Vae } from "@runo/shared";
 import { useYue2Status } from "@/features/engine/use-engine";
 import { useSetupState } from "@/features/setup/use-setup";
 import { CardGrid, ModelCard } from "./model-card";
-import { Segmented, SettingsNote, SettingsRow, SettingsSection } from "./settings-section";
+import { Segmented, SettingsSection } from "./settings-section";
+import { fileGb, useFileDownload } from "./use-file-download";
 
 type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
-const gb = (bytes: number) => `${(Math.round((bytes / 1e9) * 10) / 10).toFixed(1)} GB`;
+const backbones: { id: Yue2Backbone; title: string; blurb: string }[] = [
+  { id: "stock", title: "YuE2 3B", blurb: "m-a-p's YuE2-3B as released. The song model, planner and performance in one file." },
+  { id: "rs-tw", title: "RS-TW 2.0", blurb: "Ruach Studio's fine-tune of YuE2-3B, retrained on about 1,800 hours of music. Non-commercial only." },
+  { id: "ftw", title: "FTW 4.6B", blurb: "Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Non-commercial only." },
+];
 
-export function Yue2Models({ settings, update }: Props) {
-  const status = useYue2Status();
+export function Yue2SongModels({ settings, update }: Props) {
+  const installed = useYue2Status().data?.installed;
   const setup = useSetupState();
-  const installed = status.data?.installed;
+  const files = useFileDownload();
   const quality = resolveQuality(ditQualities.yue2, settings.modelQuality);
   const have = setup.data?.installedQualities.yue2 ?? installed?.lm ?? [];
-  const complete = !!installed && installed.engine && (installed.lm.length > 0 || installed.ftw) && installed.vae;
+  const pick = (backbone: Yue2Backbone) => update({ yue2: { ...settings.yue2, backbone } });
+
+  return (
+    <SettingsSection
+      plain
+      title="Song model"
+      body="YuE2 writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. Clicking one makes it the model for every YuE2 song, it loads on the next song. Quality is shared with the ACE-Step sound models and only changes the stock model, BF16 needs SheetSage2 unloaded on 12 GB cards."
+      action={<Segmented label="YuE2 quality" value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />}
+    >
+      <CardGrid>
+        {backbones.map((b) => {
+          const path = `yue2/${b.id === "stock" ? ditFile("yue2", quality) : yue2BackboneFiles[b.id]}.gguf`;
+          const on = b.id === "stock" ? have.includes(quality) : b.id === "ftw" ? !!installed?.ftw : !!installed?.rsTw;
+          const label = `${b.title}${b.id === "stock" ? ` ${quality}` : ""}`;
+          return (
+            <ModelCard
+              key={b.id}
+              title={b.title}
+              blurb={b.blurb}
+              meta={[fileGb([path]), b.id === "stock" ? quality : "Q8_0"].filter(Boolean).join(" · ")}
+              selected={settings.yue2.backbone === b.id}
+              installed={on}
+              otherInstalled={b.id === "stock" ? have.filter((q) => q !== quality) : []}
+              onClick={() => pick(b.id)}
+              {...files.card(label, [{ path, label }])}
+            />
+          );
+        })}
+      </CardGrid>
+    </SettingsSection>
+  );
+}
+
+export function Yue2Decoders({ settings, update }: Props) {
+  const installed = useYue2Status().data?.installed;
+  const files = useFileDownload();
+  const options: { id: Yue2Vae; title: string; blurb: string; file: string; on: boolean }[] = [
+    { id: "standard", title: "Standard", blurb: "The current YuE2-Vae release. Turns YuE2's output into 48 kHz stereo audio.", file: yue2Files.vae, on: !!installed?.vae },
+    { id: "legacy", title: "Legacy", blurb: "The older release the YuE2 benchmarks were scored with. Same model, sounds a little different.", file: yue2Files.vaeLegacy, on: !!installed?.vaeLegacy },
+  ];
+
+  return (
+    <SettingsSection plain title="Decoder" body="Which audio codec turns YuE2's output into sound. Every render needs one. Switching takes a second on the next song.">
+      <CardGrid>
+        {options.map((o) => {
+          const path = `yue2/${o.file}.gguf`;
+          const label = `YuE2 ${o.title.toLowerCase()} decoder`;
+          return <ModelCard key={o.id} title={o.title} blurb={o.blurb} meta={fileGb([path])} selected={settings.yue2.vae === o.id} installed={o.on} onClick={() => update({ yue2: { ...settings.yue2, vae: o.id } })} {...files.card(label, [{ path, label }])} />;
+        })}
+      </CardGrid>
+    </SettingsSection>
+  );
+}
+
+export function Yue2Listening({ settings, update }: Props) {
+  const installed = useYue2Status().data?.installed;
+  const files = useFileDownload();
+  const transcribers: { id: Yue2Transcriber; title: string; blurb: string; file: string; on: boolean }[] = [
+    { id: "refined", title: "SheetSage2 Refined", blurb: "anime-song's fine tune of SheetSage2. Gets chords, keys and odd meters right more often. Non-commercial only.", file: yue2Files.transcriberRefined, on: !!installed?.transcriberRefined },
+    { id: "stock", title: "SheetSage2", blurb: "The original release.", file: yue2Files.transcriber, on: !!installed?.transcriber },
+  ];
+  const tokenizers: { id: Yue2Tokenizer; title: string; blurb: string; file: string; on: boolean }[] = [
+    { id: "wannabe", title: "Wannabe V3", blurb: "ManyOtherFunctions' tokenizer, fine tuned on real songs. Stays closer to the original's sound. Non-commercial only.", file: yue2Files.tokenizerWannabe, on: !!installed?.tokenizerWannabe },
+    { id: "v9", title: "v9", blurb: "Mothersuperior's joint v9 head, the original one. Non-commercial only.", file: yue2Files.tokenizer, on: !!installed?.tokenizer },
+  ];
 
   return (
     <>
-    <SettingsSection
-      plain
-      title="Parts"
-      body="YuE2 writes a lead sheet before singing, and covers re-sing the transcribed melody instead of reusing the recording. No LoRAs, voices or edits, and no downloads yet, the files come from the YuE2-3B.cpp project."
-    >
-      <CardGrid>
-        <ModelCard
-          title="YuE2 3B"
-          blurb="The song model, planner and performance in one file. Q8_0 is the one for 12 GB cards."
-          meta={`${gb(yue2Bytes[yue2LmFile(quality)] ?? 0)} · ${quality}`}
-          selected={false}
-          installed={have.includes(quality)}
-          otherInstalled={have.filter((q) => q !== quality)}
-        />
-        <ModelCard
-          title="YuE2 audio codec"
-          blurb="Turns the model's latents into 48 kHz stereo audio. Needed for every render."
-          meta={gb(yue2Bytes[yue2Files.vae] ?? 0)}
-          selected={false}
-          installed={!!installed?.vae}
-        />
-        <ModelCard
-          title="SheetSage2 transcriber"
-          blurb="Listens to a source song and writes down its melody as a score. Only covers need it."
-          meta={gb(yue2Bytes[yue2Files.transcriber] ?? 0)}
-          selected={false}
-          installed={!!installed?.transcriber}
-        />
-        <ModelCard
-          title="SheetSage2 Refined transcriber"
-          blurb="A fine tune of SheetSage2 that hears chords, keys and odd meters better and writes richer chords. Covers use it when it is installed. Non-commercial only."
-          meta={gb(yue2Bytes[yue2Files.transcriberRefined] ?? 0)}
-          selected={false}
-          installed={!!installed?.transcriberRefined}
-        />
-        <ModelCard
-          title="YuE2 audio tokenizer"
-          blurb="Turns a source song into YuE2's own audio tokens so covers can borrow its sound. Only Audio Influence on a YuE2 cover needs one."
-          meta={gb(yue2Bytes[yue2Files.tokenizerWannabe] ?? 0)}
-          selected={false}
-          installed={!!(installed?.tokenizerWannabe || installed?.tokenizer)}
-        />
-        <ModelCard
-          title="Runo engine"
-          blurb="YuE2 runs inside the Runo engine with ACE-Step and Flash."
-          meta={status.data?.device ? `Running on ${status.data.device}` : !installed?.engine ? "Not found" : "Starts on the first YuE2 song"}
-          selected={false}
-          installed={!!installed?.engine}
-        />
-      </CardGrid>
-      {!complete && (
-        <SettingsNote>
-          YuE2 is not fully installed. <Link to="/setup" className="text-foreground-primary underline-offset-2 hover:underline">Run Setup</Link> and pick YuE2 to download the model, its audio codec, the melody transcriber and the audio tokenizer.
-        </SettingsNote>
-      )}
-    </SettingsSection>
-
-    <SettingsSection title="Which files it uses" body="Picks between the versions of each part. Switching loads the other file on the next song.">
-        <SettingsRow title="Quality" body="Shared with the ACE-Step sound models. BF16 is the released weights and needs SheetSage2 to be unloaded on 12 GB cards, Q8_0 sounds the same in casual listening.">
-          <Segmented label="YuE2 quality" value={quality} onChange={(v) => update({ modelQuality: v })} options={ditQualities.yue2} />
-        </SettingsRow>
-        <SettingsRow title="Model" body="Stock is m-a-p's YuE2-3B. RS-TW is Ruach Studio's fine-tune of it, retrained on about 1,800 hours of music. FTW 4.6B is Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Both Ruach models are non-commercial only. Switching loads the other model on the next song.">
-          <Select
-            ariaLabel="YuE2 model"
-            value={settings.yue2.backbone}
-            onChange={(backbone) => update({ yue2: { ...settings.yue2, backbone } })}
-            options={[
-              { value: "stock" as Yue2Backbone, label: "Stock", description: "YuE2-3B as released" },
-              { value: "rs-tw" as Yue2Backbone, label: "RS-TW 2.0", description: installed?.rsTw ? "Ruach Studio's Tsunami Wave fine-tune, Q8_0" : "Not installed on this server", disabled: !installed?.rsTw },
-              { value: "ftw" as Yue2Backbone, label: "FTW 4.6B", description: installed?.ftw ? "Ruach Studio's 38 layer YuE2, Q8_0" : "Not installed on this server", disabled: !installed?.ftw },
-            ]}
-          />
-        </SettingsRow>
-        <SettingsRow title="Decoder" body="Which VAE turns YuE2's output into audio. Same model either way, the two releases just sound a little different. Switching takes a second on the next song.">
-          <Select
-            ariaLabel="YuE2 decoder"
-            value={settings.yue2.vae}
-            onChange={(vae) => update({ yue2: { ...settings.yue2, vae } })}
-            options={[
-              { value: "standard" as Yue2Vae, label: "Standard", description: "The current YuE2-Vae release" },
-              { value: "legacy" as Yue2Vae, label: "Legacy", description: installed?.vaeLegacy ? "The older release the YuE2 benchmarks were scored with" : "Not installed on this server", disabled: !installed?.vaeLegacy },
-            ]}
-          />
-        </SettingsRow>
-        <SettingsRow title="Transcriber" body="Which model writes down a source song's melody and chords for covers. Refined is a fine tune of SheetSage2 that gets chords, keys and odd meters right more often. Switching transcribes each source again the next time it is used.">
-          <Select
-            ariaLabel="YuE2 transcriber"
-            value={settings.yue2.transcriber}
-            onChange={(transcriber) => update({ yue2: { ...settings.yue2, transcriber } })}
-            options={[
-              { value: "refined" as Yue2Transcriber, label: "SheetSage2 Refined", description: installed?.transcriberRefined ? "anime-song's fine tune with helper heads" : "Not installed on this server", disabled: !installed?.transcriberRefined },
-              { value: "stock" as Yue2Transcriber, label: "SheetSage2", description: installed?.transcriber ? "The original release" : "Not installed on this server", disabled: !installed?.transcriber },
-            ]}
-          />
-        </SettingsRow>
-        <SettingsRow title="Audio tokenizer" body="Which tokenizer turns a source song into YuE2's audio tokens for Audio Influence on covers. Wannabe V3 stays closer to the original's sound. Both are non-commercial only. Switching reads each source again the next time it is used.">
-          <Select
-            ariaLabel="YuE2 audio tokenizer"
-            value={settings.yue2.tokenizer}
-            onChange={(tokenizer) => update({ yue2: { ...settings.yue2, tokenizer } })}
-            options={[
-              { value: "wannabe" as Yue2Tokenizer, label: "Wannabe V3", description: installed?.tokenizerWannabe ? "ManyOtherFunctions' tokenizer, fine tuned on real songs" : "Not installed on this server", disabled: !installed?.tokenizerWannabe },
-              { value: "v9" as Yue2Tokenizer, label: "v9", description: installed?.tokenizer ? "Mothersuperior's joint v9 head, the original one" : "Not installed on this server", disabled: !installed?.tokenizer },
-            ]}
-          />
-        </SettingsRow>
-    </SettingsSection>
+      <SettingsSection plain title="Transcriber" body="Writes down a source song's melody and chords as a score. Only covers need it. Switching transcribes each source again the next time it is used.">
+        <CardGrid>
+          {transcribers.map((o) => {
+            const path = `common/${o.file}.gguf`;
+            return <ModelCard key={o.id} title={o.title} blurb={o.blurb} meta={fileGb([path])} selected={settings.yue2.transcriber === o.id} installed={o.on} onClick={() => update({ yue2: { ...settings.yue2, transcriber: o.id } })} {...files.card(o.title, [{ path, label: o.title }])} />;
+          })}
+        </CardGrid>
+      </SettingsSection>
+      <SettingsSection plain title="Audio tokenizer" body="Turns a source song into YuE2's own audio tokens for Audio Influence on covers. Switching reads each source again the next time it is used.">
+        <CardGrid>
+          {tokenizers.map((o) => {
+            const path = `common/${o.file}.gguf`;
+            const label = `YuE2 ${o.title} tokenizer`;
+            return <ModelCard key={o.id} title={o.title} blurb={o.blurb} meta={fileGb([path])} selected={settings.yue2.tokenizer === o.id} installed={o.on} onClick={() => update({ yue2: { ...settings.yue2, tokenizer: o.id } })} {...files.card(label, [{ path, label }])} />;
+          })}
+        </CardGrid>
+      </SettingsSection>
     </>
   );
 }

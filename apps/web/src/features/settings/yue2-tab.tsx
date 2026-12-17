@@ -1,4 +1,4 @@
-import { AudioWaveform, Boxes, Cpu, ScrollText } from "lucide-react";
+import { AudioWaveform, Boxes, Cpu, Ear, ScrollText, Waves } from "lucide-react";
 import { Settings, yue2Steps, yue2WriterLabels, Yue2WriterProvider, type Yue2Solver, type Yue2WriterEffort } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -6,7 +6,8 @@ import { ResetButton } from "./reset-button";
 import { SectionSplit, type SplitItem } from "./section-split";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
-import { Yue2Models } from "./yue2-models";
+import { DownloadsSection } from "./downloads-section";
+import { Yue2Decoders, Yue2Listening, Yue2SongModels } from "./yue2-models";
 
 const yue2SolverOptions: { value: Yue2Solver; label: string; description: string }[] = [
   { value: "midpoint", label: "Midpoint", description: "Default, deterministic, two passes per step" },
@@ -105,7 +106,9 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
   );
 
   const items: SplitItem[] = [
-    { id: "parts", label: "Parts", blurb: "Model, codec and helpers", icon: Boxes, panel: <Yue2Models settings={settings} update={update} /> },
+    { id: "model", label: "Song model", blurb: "Stock, RS-TW or FTW", icon: Boxes, panel: <Yue2SongModels settings={settings} update={update} /> },
+    { id: "decoder", label: "Decoder", blurb: "Standard or legacy codec", icon: Waves, panel: <Yue2Decoders settings={settings} update={update} /> },
+    { id: "listening", label: "Hearing songs", blurb: "Transcriber and tokenizer", icon: Ear, panel: <Yue2Listening settings={settings} update={update} /> },
     { id: "rendering", label: "Rendering", blurb: "Quality, solver, guidance", icon: AudioWaveform, panel: rendering },
     { id: "covers", label: "Covers and scores", blurb: "Reference clip and writer", icon: ScrollText, panel: covers },
     { id: "memory", label: "Memory", blurb: "Queues and video memory", icon: Cpu, panel: memory },
@@ -115,5 +118,10 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
     <ResetButton inline title="Reset YuE2 settings?" description="This puts the YuE2 render quality, solver, dual guidance, reference clip, score writer, running alongside ACE-Step, composing clips together and compact memory back to their defaults. The parts you picked stay." onReset={reset} disabled={pending} />
   );
 
-  return <SectionSplit label="YuE2" items={items} footer={resetButton} />;
+  return (
+    <div className="flex flex-col gap-8 lg:min-h-0 lg:flex-1">
+      <DownloadsSection />
+      <SectionSplit label="YuE2" items={items} footer={resetButton} />
+    </div>
+  );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { tierInfo, type DownloadItem, type HardwareInfo, type SetupPlan, type SetupPlanInput, type SetupState, type Settings } from "@runo/shared";
+import { tierInfo, type DownloadItem, type HardwareInfo, type RunoFilesBody, type SetupPlan, type SetupPlanInput, type SetupState, type Settings } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 
@@ -21,6 +21,7 @@ export function useSetupState() {
           return { ...prev, downloads, downloading: downloads.some((d) => d.state === "downloading" || d.state === "pending") };
         });
         if (event.item.state === "done" || event.item.state === "error") void client.invalidateQueries({ queryKey: setupKeys.state });
+        if (event.item.state === "done") void client.invalidateQueries({ queryKey: ["engine"] });
       }),
     [client],
   );
@@ -102,6 +103,14 @@ export function useFinishSetup() {
       void client.invalidateQueries({ queryKey: ["engine"] });
       void client.invalidateQueries({ queryKey: setupKeys.state });
     },
+  });
+}
+
+export function useDownloadFiles() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (files: RunoFilesBody["files"]) => api.post<{ items: DownloadItem[] }>("/setup/files", { files }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: setupKeys.state }),
   });
 }
 

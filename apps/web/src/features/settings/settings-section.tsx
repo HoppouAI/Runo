@@ -90,7 +90,7 @@ export function SettingsNote({ tone = "info", children }: { tone?: "info" | "war
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: readonly T[]; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({ value, options, onChange, label, labels }: { value: T; options: readonly T[]; onChange: (v: T) => void; label: string; labels?: Partial<Record<T, string>> }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex h-9 items-center gap-0.5 rounded-full bg-background-tertiary p-1">
       {options.map((o) => (
@@ -105,7 +105,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
             value === o ? "bg-background-button-primary text-foreground-button-primary" : "text-foreground-tertiary hover:bg-background-glass-thin hover:text-foreground-primary",
           )}
         >
-          {o}
+          {labels?.[o] ?? o}
         </button>
       ))}
     </div>

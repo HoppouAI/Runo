@@ -1,12 +1,12 @@
 import { Hono } from "hono";
-import { flashLmPrecisions, SetupPlan, yue2SetupModels, type DownloadItem, type ModelTier, type SetupState, type Settings } from "@runo/shared";
+import { flashLmPrecisions, RunoFilesBody, SetupPlan, yue2SetupModels, type DownloadItem, type ModelTier, type SetupState, type Settings } from "@runo/shared";
 import type { AppContext } from "../context";
 import { startPreloaded } from "../engine/preload";
-import { parseBody } from "./validate";
+import { badRequest, parseBody } from "./validate";
 import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, installedTiers, modelItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
 import { detectHardware } from "../setup/hardware";
-import { engineGb, engineItems, runoInstalled } from "../setup/runo-manifest";
+import { engineGb, engineItems, runoBytes, runoInstalled, runoModelDir, runoModelItem } from "../setup/runo-manifest";
 import { itemsGb, lyricsAlignerItems, lyricsAlignerPath, yue2Items, yue2Ready } from "../setup/yue2-manifest";
 import { flashItems, flashReady } from "../setup/flash-manifest";
 import { currentUserId } from "../auth/scope";
@@ -83,6 +83,18 @@ export function setupRoutes(ctx: AppContext) {
     const wanted = modelItems(body.tiers ?? [], body.lm ?? settings.lmSize, body.modelQuality ?? settings.modelQuality, body.lmQuality ?? settings.lmQuality);
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(wanted);
+    return c.json({ items: ctx.downloader.items() });
+  });
+
+  app.post("/files", async (c) => {
+    const body = await parseBody(c, RunoFilesBody);
+    const items = body.files.map((f) => {
+      const dir = runoModelDir(f.path);
+      if (!dir || !runoBytes(f.path)) badRequest(`${f.label} is not a file Runo can download`);
+      return runoModelItem(f.path, f.label, dir);
+    });
+    ctx.downloader.clearFinished();
+    ctx.downloader.enqueue(items);
     return c.json({ items: ctx.downloader.items() });
   });
 
