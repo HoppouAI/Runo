@@ -11,7 +11,7 @@ import type { SettingsRepo } from "../db/repos/settings";
 import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import type { LocalLlama } from "../assist/local";
-import { loudnessFilter, toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
+import { f32ToFloatWavFile, loudnessFilter, toF32Pcm48k, toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
 import { latentDuration, songMasterPath, songMp3Path, songSourcePath, songVaePath } from "../audio/files";
 import { masterFilter } from "../audio/master";
 import { matchSong } from "../audio/match";
@@ -22,11 +22,12 @@ import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type Transcr
 import { describeAudio } from "../transcribe/caption";
 import { songFeel } from "../transcribe/feel";
 import type { Yue2Supervisor } from "./yue2/supervisor";
+import type { FlashSupervisor } from "./flash/supervisor";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { cleanupDownload, downloadAudio, ensureYtdlp } from "../youtube/ytdlp";
 
-export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number; master?: { style: MasterStyle; intensity: MasterIntensity; sourceId: string; reference?: Song } }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean; normalize?: boolean };
+export type IngestItem = { job: Job; songId: string; sourcePath?: string; edit?: { filter: string; bitrate: number; master?: { style: MasterStyle; intensity: MasterIntensity; sourceId: string; reference?: Song }; dehiss?: number }; youtube?: { url: string }; mono?: Promise<Buffer>; owner?: User; skipAnalysis?: boolean; seconds?: number; reencode?: boolean; normalize?: boolean };
 
 const youtubeDir = (songId: string) => resolve(paths.tmp, `youtube-${songId}`);
 
@@ -47,7 +48,15 @@ export class Ingest {
     private eta: QueueEta,
     private onQueue: () => void,
     private yue2: Yue2Supervisor,
+    private flash: FlashSupervisor,
   ) {}
+
+  private async removeHiss(input: string, strength: number, dest: string) {
+    if (!this.flash.isReady()) await this.flash.start();
+    if (!this.flash.isReady()) throw new Error(this.flash.status().message || "ACE Music Flash is not running");
+    await f32ToFloatWavFile(await this.flash.client.dehiss(await toF32Pcm48k(input), strength), dest);
+    return dest;
+  }
 
   private workload(item: IngestItem): Workload {
     const s = this.settings.server();
@@ -173,11 +182,17 @@ export class Ingest {
     const master = edit?.master;
     if (master) this.progress.phase(item.job.id, "encode", master.style === "match" ? `Matching it to ${master.reference?.title ?? "the other song"}` : "Mastering the song");
     if (master?.style === "match" && master.reference) sourcePath = await matchSong(master.sourceId, sourcePath, master.reference.id, songSourcePath(master.reference.id));
+    const dehissed = edit?.dehiss ? resolve(paths.tmp, `dehiss-${songId}.wav`) : "";
+    if (edit?.dehiss) {
+      this.progress.phase(item.job.id, "encode", "Removing the hiss");
+      sourcePath = await this.removeHiss(sourcePath, edit.dehiss, dehissed);
+    }
     const mastered = master && master.style !== "match" ? await masterFilter(sourcePath, master.style, master.intensity) : "";
     const filter = [edit?.filter, mastered, level].filter(Boolean).join(",") || undefined;
     const [mp3, wav] = await Promise.all([toMp3(sourcePath, edit?.bitrate, filter), toWav48k(sourcePath, filter)]);
     await writeFile(songMp3Path(songId), mp3);
     if (master || /\.(wav|flac|aiff?)$/i.test(sourcePath)) await writeFlac(wav, songMasterPath(songId));
+    if (dehissed) await rm(dehissed, { force: true });
     const duration = wavDuration(wav);
     if (duration < 1) throw new Error("The file is shorter than a second");
     if (duration > 600) throw new Error("Audio longer than 10 minutes cannot be used as a source");

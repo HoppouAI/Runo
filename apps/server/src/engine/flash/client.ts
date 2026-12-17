@@ -50,6 +50,12 @@ export class FlashClient {
     return Buffer.from(await res.arrayBuffer());
   }
 
+  async dehiss(pcm: Buffer, strength: number, signal?: AbortSignal) {
+    const res = await this.call(`/dehiss?strength=${strength}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(pcm), signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return Buffer.from(await res.arrayBuffer());
+  }
+
   async tokenize(latent: Buffer, caption: string, lyrics: string, signal?: AbortSignal) {
     const head = Buffer.from(JSON.stringify({ caption, lyrics }));
     const size = Buffer.alloc(4);

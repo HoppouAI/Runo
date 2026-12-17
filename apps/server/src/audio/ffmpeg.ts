@@ -114,6 +114,10 @@ export function f32ToWav(pcm: Buffer) {
   return run(["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "pipe:0", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"], pcm);
 }
 
+export function f32ToFloatWavFile(pcm: Buffer, dest: string) {
+  return run(["-y", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "pipe:0", "-f", "wav", "-acodec", "pcm_f32le", dest], pcm);
+}
+
 export function toFlac48k(input: string, filter?: string) {
   return runToPath(["-i", input, "-vn", ...af(filter), "-ac", "2", "-ar", "48000", "-c:a", "flac", "-f", "flac"]);
 }

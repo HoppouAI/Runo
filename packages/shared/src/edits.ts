@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const editKinds = ["crop", "reverse", "speed", "fade-in", "fade-out", "normalize", "master"] as const;
+export const editKinds = ["crop", "reverse", "speed", "fade-in", "fade-out", "normalize", "master", "dehiss"] as const;
+
+export const dehissLevels = [0.5, 1, 1.5, 2] as const;
 export const EditKind = z.enum(editKinds);
 export type EditKind = z.infer<typeof EditKind>;
 
@@ -39,6 +41,7 @@ export const SongEditRequest = z.object({
   masterStyle: MasterStyle.default("balanced"),
   masterIntensity: MasterIntensity.default("normal"),
   referenceId: z.string().min(1).optional(),
+  dehissStrength: z.number().min(0.25).max(2).default(1),
 });
 export type SongEditRequest = z.infer<typeof SongEditRequest>;
 export type SongEditRequestInput = z.input<typeof SongEditRequest>;
@@ -61,12 +64,14 @@ export const editLabels: Record<EditKind, string> = {
   "fade-out": "Fade Out",
   normalize: "Normalize Volume",
   master: "Master",
+  dehiss: "Remove Hiss",
 };
 
 export function editSuffix(edit: SongEditRequest) {
   if (edit.kind === "crop") return "Cropped";
   if (edit.kind === "reverse") return "Reversed";
   if (edit.kind === "normalize") return "Normalized";
+  if (edit.kind === "dehiss") return "Hiss Removed";
   if (edit.kind === "master") {
     if (edit.masterStyle === "match") return "Matched Master";
     const level = edit.masterIntensity === "normal" ? "" : `, ${masterIntensityInfo[edit.masterIntensity].label}`;

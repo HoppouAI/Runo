@@ -91,7 +91,7 @@ export function createContext(): AppContext {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   } });
-  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow(), yue2);
+  const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow(), yue2, flash);
   pipeline.imports = () => ingest.snapshot();
   const downloader = new Downloader(events, () => {
     for (const sup of [engine, yue2, flash]) sup.modelsChanged();

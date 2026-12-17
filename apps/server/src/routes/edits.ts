@@ -7,6 +7,7 @@ import { newId, nowIso } from "../db/database";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { checkQueueLimit } from "../auth/limits";
 import { loudnessFilter } from "../audio/ffmpeg";
+import { flashInstalled } from "../setup/flash-manifest";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -36,6 +37,7 @@ export function editFilter(edit: SongEditRequest, duration: number) {
       return `afade=t=out:st=${Math.max(0, round2(duration - edit.fadeSeconds))}:d=${edit.fadeSeconds}`;
     case "normalize":
     case "master":
+    case "dehiss":
       return "";
   }
 }
@@ -55,6 +57,7 @@ export function editRoutes(ctx: AppContext) {
       if (edit.end - edit.start < cropMinSeconds) return badRequest(`The crop has to be longer than ${cropMinSeconds} second`);
       if (edit.start <= 0.05 && edit.end >= source.duration - 0.05) return badRequest("Move the handles in to crop something off");
     }
+    if (edit.kind === "dehiss" && !flashInstalled().hissy) return badRequest("The hiss filter is not installed on this server, add it on the ACE Music Flash page in Settings");
     const reference = edit.kind === "master" && edit.masterStyle === "match" ? readyReference(ctx, edit.referenceId, source.id) : null;
     if (reference && "error" in reference) return badRequest(reference.error);
     const level = edit.kind === "normalize" ? await loudnessFilter(songSourcePath(source.id)) : "";
@@ -89,7 +92,7 @@ export function editRoutes(ctx: AppContext) {
     const fullJob = ctx.jobs.get(job.id) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });
     const master = edit.kind === "master" ? { style: edit.masterStyle, intensity: edit.masterIntensity, sourceId: source.id, reference: reference?.song } : undefined;
-    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songSourcePath(source.id), edit: { filter: level || editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate, master } });
+    ctx.ingest.enqueue({ job: fullJob, songId: id, sourcePath: songSourcePath(source.id), edit: { filter: level || editFilter(edit, source.duration), bitrate: ctx.settings.get().mp3Bitrate, master, dehiss: edit.kind === "dehiss" ? edit.dehissStrength : undefined } });
     return c.json({ song, job: fullJob }, 201);
   });
 
