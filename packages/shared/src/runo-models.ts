@@ -21,6 +21,8 @@ export const runoModelBytes: Record<string, number> = {
   "flash/lm-Q4_K_M.gguf": 1547020160,
   "flash/lm-Q8_0.gguf": 2293199008,
   "flash/lm-audiotok.gguf": 4119343648,
+  "flash/lm-audiotok-Q8_0.gguf": 2293199008,
+  "flash/audiotok-lora.safetensors": 125070624,
   "flash/lm-king-balance-Q4_K_M.gguf": 1547020128,
   "flash/lm-king-balance-Q8_0.gguf": 2293198976,
   "flash/lm-king-balance.gguf": 4119343616,

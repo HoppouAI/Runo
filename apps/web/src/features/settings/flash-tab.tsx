@@ -145,7 +145,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
     <>
       <SettingsSection plain title="Listening models" body="What Flash uses to hear a source song for covers, Extend and Audio Influence. Plain songs from a prompt need none of them.">
         <CardGrid>
-          {part("Language model tokenizer", "A copy of Flash's language model trained to read audio. Covers hear the source through it.", !!installed?.audiotok, ["flash/lm-audiotok.gguf", "flash/audiotok-proj.gguf"])}
+          {part("Language model tokenizer", "A small add-on that teaches Flash's language model to read audio, so covers hear the source through it. At 4 bit it uses its own 8 bit copy, since the add-on reads poorly there.", !!installed?.audiotok, ["flash/audiotok-lora.safetensors", "flash/audiotok-proj.gguf"])}
           {part("Flash audio tokenizer", "The separate tokenizer covers fall back to when the one above is off or missing.", !!yue2?.tokenizerFlash, ["common/flash-audiotok-v1-f16.gguf"])}
           {part("Song encoder", "Reads a real song into Flash's own sound, for Extend, Replace Section and borrowing a voice.", !!installed?.encoder, ["flash/encoder-ms2.gguf"])}
           {part("Melody transcriber", "SheetSage2 Refined. Writes down a source song's melody and chords as a score for covers.", !!yue2?.transcriberRefined || !!yue2?.transcriber, ["common/sheetsage2-refined-f16.gguf"])}

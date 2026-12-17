@@ -17,6 +17,8 @@ export const flashFiles = {
   encoderMs2: "encoder-ms2",
   hissy: "hissyfilter",
   audiotok: "lm-audiotok",
+  audiotokQ8: "lm-audiotok-Q8_0",
+  audiotokLora: "audiotok-lora",
   audiotokProjector: "audiotok-proj",
 } as const;
 
