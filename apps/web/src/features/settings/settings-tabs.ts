@@ -9,9 +9,9 @@ type TabDef = { id: string; label: string; blurb: string; icon: LucideIcon; scop
 
 export const settingsTabs = [
   { id: "general", group: "Personal", label: "Personal", icon: Sparkles, scope: "you", blurb: "Your own defaults for creating, uploads and covers. They only change your songs." },
+  { id: "flash", group: "Models", label: "ACE Music Flash", icon: Zap, scope: "server", blurb: "Flash's language model, how it writes songs, and how covers hear the original." },
   { id: "ace", group: "Models", label: "ACE-Step", icon: AudioWaveform, scope: "server", blurb: "ACE-Step's sound models and composers, the values every song uses, and how it uses the graphics card." },
   { id: "yue2", group: "Models", label: "YuE2", icon: Music4, scope: "server", blurb: "The model that writes a lead sheet before it sings: its parts, defaults and memory." },
-  { id: "flash", group: "Models", label: "ACE Music Flash", icon: Zap, scope: "server", blurb: "Flash's language model, how it writes songs, and how covers hear the original." },
   { id: "picker", group: "Models", label: "Model picker", icon: ListChecks, scope: "server", blurb: "The default model, and which models people can pick on Create." },
   { id: "system", group: "Server", label: "Engine", icon: Monitor, scope: "server", blurb: "The Runo engine every model runs in, the graphics card it uses, its memory and the log." },
   { id: "servers", group: "Server", label: "Servers", icon: Server, scope: "server", blurb: "Other computers that make songs for this one, and how the queue is shared between them." },
@@ -25,7 +25,7 @@ export type SettingsTabId = (typeof settingsTabs)[number]["id"];
 export const tabAliases: Record<string, SettingsTabId> = {
   advanced: "general",
   covers: "general",
-  models: "ace",
+  models: "flash",
   generation: "ace",
   engine: "ace",
   offload: "servers",

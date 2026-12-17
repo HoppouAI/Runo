@@ -13,7 +13,7 @@ type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
 type Entry = { key: string; group: string; name: string; meta: string; fallback: string; selected: boolean; pick: Partial<Settings> };
 
-const groupOrder = ["My models", "ACE-Step", "YuE2", "ACE Music Flash"];
+const groupOrder = ["ACE Music Flash", "My models", "ACE-Step", "YuE2"];
 
 function tidy(models: Record<string, PickerModel>) {
   return Object.fromEntries(Object.entries(models).filter(([, v]) => v.off || v.name?.trim() || v.blurb.trim()));

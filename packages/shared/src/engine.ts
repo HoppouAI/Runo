@@ -199,6 +199,9 @@ export const tierInfo: Record<ModelTier, TierInfo> = {
 
 export const aceTiers = modelTiers.filter((tier) => tierInfo[tier].engine === "ace");
 
+const enginePriority: Record<TierInfo["engine"], number> = { flash: 0, ace: 1, yue2: 2 };
+export const byEnginePriority = (tiers: readonly ModelTier[]) => [...tiers].sort((a, b) => enginePriority[tierInfo[a].engine] - enginePriority[tierInfo[b].engine]);
+
 export const ditQualities: Record<ModelTier, ModelQuality[]> = {
   fast: [...modelQualities],
   quality: [...modelQualities],

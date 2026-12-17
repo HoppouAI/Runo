@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown, Trash2 } from "lucide-react";
-import { bakedLoraClash, customModelBlurb, pickerBlurb, pickerCustomKey, pickerName, pickerShown, pickerTierKey, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
+import { bakedLoraClash, byEnginePriority, customModelBlurb, pickerBlurb, pickerCustomKey, pickerName, pickerShown, pickerTierKey, tierInfo, type CustomModel, type ModelTier } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -34,11 +34,11 @@ export function ModelPicker() {
   const tier = settings.data?.modelTier ?? "fast";
   const picks = settings.data?.pickerModels ?? {};
   const mine = (customs.data ?? []).filter((m) => pickerShown(picks, pickerCustomKey(m.file)));
-  const tiers = (Object.keys(tierInfo) as ModelTier[]).filter((t) => installed.includes(t) && pickerShown(picks, pickerTierKey(t)));
+  const tiers = byEnginePriority((Object.keys(tierInfo) as ModelTier[]).filter((t) => installed.includes(t) && pickerShown(picks, pickerTierKey(t))));
   const active = (customs.data ?? []).find((m) => m.file === settings.data?.customModel && m.tier === tier) ?? null;
   const label = active ? pickerName(picks, pickerCustomKey(active.file), active.name) : pickerName(picks, pickerTierKey(tier), tierInfo[tier].label);
   const turnedOff = !!settings.data && customs.isSuccess && !pickerShown(picks, active ? pickerCustomKey(active.file) : pickerTierKey(tier));
-  const fallback = mine[0] ?? tiers[0] ?? null;
+  const fallback = tiers[0] ?? mine[0] ?? null;
 
   const pickTier = (t: ModelTier) => update.mutate({ modelTier: t, customModel: "" });
   const pickCustom = (m: CustomModel) => {
@@ -70,6 +70,17 @@ export function ModelPicker() {
           <Menu.Positioner align="end" sideOffset={10} className="z-50 outline-none">
             <Menu.Popup className="popup max-h-(--available-height) w-76 overflow-y-auto p-1">
               <MenuArrow />
+              {tiers.length === 0 && mine.length === 0 && <p className="px-2.5 py-3 text-sm text-foreground-tertiary">{engine.isLoading ? "Checking which models are installed" : "No models are installed yet"}</p>}
+              {mine.length > 0 && tiers.length > 0 && <GroupLabel>All models</GroupLabel>}
+              {tiers.map((t) => (
+                <Menu.Item key={t} onClick={() => pickTier(t)} className={itemClass}>
+                  <Check size={14} className={cn("mt-0.5 shrink-0 text-accent-brand", (active || tier !== t) && "invisible")} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-foreground-primary">{pickerName(picks, pickerTierKey(t), tierInfo[t].label)}</span>
+                    <span className="text-xs text-foreground-tertiary">{pickerBlurb(picks, pickerTierKey(t), tierInfo[t].blurb)}</span>
+                  </span>
+                </Menu.Item>
+              ))}
               {mine.length > 0 && (
                 <>
                   <GroupLabel>My models</GroupLabel>
@@ -96,19 +107,8 @@ export function ModelPicker() {
                       )}
                     </Menu.Item>
                   ))}
-                  {tiers.length > 0 && <GroupLabel>All models</GroupLabel>}
                 </>
               )}
-              {tiers.length === 0 && mine.length === 0 && <p className="px-2.5 py-3 text-sm text-foreground-tertiary">{engine.isLoading ? "Checking which models are installed" : "No models are installed yet"}</p>}
-              {tiers.map((t) => (
-                <Menu.Item key={t} onClick={() => pickTier(t)} className={itemClass}>
-                  <Check size={14} className={cn("mt-0.5 shrink-0 text-accent-brand", (active || tier !== t) && "invisible")} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-foreground-primary">{pickerName(picks, pickerTierKey(t), tierInfo[t].label)}</span>
-                    <span className="text-xs text-foreground-tertiary">{pickerBlurb(picks, pickerTierKey(t), tierInfo[t].blurb)}</span>
-                  </span>
-                </Menu.Item>
-              ))}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
