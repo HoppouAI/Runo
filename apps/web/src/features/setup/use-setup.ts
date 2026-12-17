@@ -25,7 +25,17 @@ export function useSetupState() {
       }),
     [client],
   );
-  return useQuery({ queryKey: setupKeys.state, queryFn: () => api.get<SetupState>("/setup/state") });
+  return useQuery({
+    queryKey: setupKeys.state,
+    queryFn: async () => {
+      const prev = client.getQueryData<SetupState>(setupKeys.state);
+      const next = await api.get<SetupState>("/setup/state");
+      const finished = next.downloads.some((d) => d.state === "done" && prev?.downloads.some((p) => p.id === d.id && p.state !== "done"));
+      if (finished) void client.invalidateQueries({ queryKey: ["engine"] });
+      return next;
+    },
+    refetchInterval: (query) => (query.state.data?.downloading ? 2000 : false),
+  });
 }
 
 export function useHardware(enabled = true) {
