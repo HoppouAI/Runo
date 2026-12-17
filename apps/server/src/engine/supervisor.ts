@@ -81,7 +81,6 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
       stemsReady: this.missingSep(["vocals", "karaoke", "multi", "dereverb"]).length === 0,
-      megaReady: this.missingSep(["mega"]).length === 0,
       features: this.features(),
     };
   }

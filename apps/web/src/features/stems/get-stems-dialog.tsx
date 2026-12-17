@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Pause, Play, Plus, Search, X } from "lucide-react";
-import { autoParts, megaStems, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type SongSummary, type SplitTarget } from "@runo/shared";
+import { autoParts, sepLabels, sepParts, splitHints, splitTargets, type SepPart, type SeparateMode, type SongSummary, type SplitTarget } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -14,7 +14,6 @@ import { useSongPeaks } from "@/features/create/use-audio-source";
 import { Waveform } from "@/features/create/waveform";
 import { usePlayer } from "@/features/player/player-store";
 import { useSeparate } from "@/features/songs/use-songs";
-import { useSettings } from "@/features/setup/use-setup";
 import { StudioExtract } from "./studio-extract";
 
 type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
@@ -42,9 +41,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
   const [separator, setSeparator] = useState<Separator>("uvr");
   const status = useEngineStatus();
   const separate = useSeparate();
-  const megaOn = useSettings().data?.megaStems ?? false;
-  const shown = megaOn ? [...tabs, { value: "mega" as const, label: "Mega split" }] : tabs;
-  const ready = mode === "mega" ? (status.data?.megaReady ?? false) : (status.data?.stemsReady ?? false);
+  const ready = status.data?.stemsReady ?? false;
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +53,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
 
   const ordered = useMemo(() => sepParts.filter((p) => parts.includes(p)), [parts]);
   const hasVocal = ordered.some((p) => vocalParts.has(p));
-  const count = mode === "mega" ? megaStems.length : mode === "auto" ? autoParts.length : mode === "split" ? 2 : ordered.length + (dry && hasVocal ? 1 : 0);
+  const count = mode === "auto" ? autoParts.length : mode === "split" ? 2 : ordered.length + (dry && hasVocal ? 1 : 0);
   const canSubmit = ready && !separate.isPending && (mode !== "advanced" || ordered.length > 0);
 
   const toggle = (p: SepPart) => setParts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
@@ -64,7 +61,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
   const submit = () => {
     if (!canSubmit) return;
     const body = mode === "split" ? { mode, target } : mode === "advanced" ? { mode, parts: ordered, dry: dry && hasVocal } : { mode };
-    const many = mode === "mega" || mode === "auto";
+    const many = mode === "auto";
     separate.mutate(
       { id: song.id, body },
       {
@@ -114,7 +111,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
             ) : (
               <>
                 <div className="flex gap-1.5" role="tablist" aria-label="Split mode">
-                  {shown.map((t) => (
+                  {tabs.map((t) => (
                     <button
                       key={t.value}
                       type="button"
@@ -136,9 +133,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-center gap-1.5">
                     {!ready ? (
-                      <span className="text-xs text-accent-warning">{status.isLoading ? "Checking the stem models" : mode === "mega" ? "The 53 stem model is missing from the models folder" : "The stem models are missing from the models folder"}</span>
-                    ) : mode === "mega" ? (
-                      <span className="text-xs text-foreground-primary/40">One big model, up to {megaStems.length} instruments. Silent ones are skipped. Takes about as long as the song.</span>
+                      <span className="text-xs text-accent-warning">{status.isLoading ? "Checking the stem models" : "The stem models are missing from the models folder"}</span>
                     ) : mode === "auto" ? (
                       <span className="text-xs text-foreground-primary/40">Auto extract from a list of {autoParts.length} instruments. Silent ones are skipped.</span>
                     ) : mode === "split" ? (
@@ -160,7 +155,7 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
           </div>
         </div>
         {separator === "uvr" && !ready && !status.isLoading && (
-          <p className="mt-3 text-xs text-foreground-tertiary">{mode === "mega" ? "Mega split needs bs-roformer-mega53-mvsep-F16.gguf in the models folder." : "Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo."}</p>
+          <p className="mt-3 text-xs text-foreground-tertiary">Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo.</p>
         )}
       </div>
     </DialogShell>

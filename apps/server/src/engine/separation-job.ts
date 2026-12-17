@@ -83,7 +83,7 @@ export class SeparationJob {
       const songId = songIds[i];
       if (!songId) continue;
       const part = parts.find((p) => p.name === out.track);
-      const quiet = plan.dropSilent && (peaks.get(out.track) ?? 1) < (plan.minPeak ?? silentPeak);
+      const quiet = plan.dropSilent && (peaks.get(out.track) ?? 1) < silentPeak;
       if (quiet) this.dropSong(songId);
       else if (!part) this.h.setSongStatus(songId, "failed", "The engine did not return this stem");
       else kept.push({ songId, wav: Buffer.from(part.body), label: out.label });

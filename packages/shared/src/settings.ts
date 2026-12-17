@@ -133,7 +133,6 @@ export const Settings = z.object({
   assistModel: z.string().max(64).default(""),
   assistQuality: z.string().max(16).default(""),
   fastStudio: z.boolean().default(false),
-  megaStems: z.boolean().default(false),
   pickerModels: z.record(z.string().max(300), PickerModel).default({}),
   advanced: AdvancedOverrides.prefault({}),
   yue2: Yue2Settings.prefault({}),
@@ -204,7 +203,6 @@ export const SettingsPatch = z.object({
   assistModel: z.string().max(64),
   assistQuality: z.string().max(16),
   fastStudio: z.boolean(),
-  megaStems: z.boolean(),
   pickerModels: z.record(z.string().max(300), z.object({ off: z.boolean(), name: z.string().max(60).default(""), blurb: z.string().max(200) })),
   advanced: z
     .object({

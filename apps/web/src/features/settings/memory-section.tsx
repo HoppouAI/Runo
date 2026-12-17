@@ -1,11 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { Loader2, MemoryStick } from "lucide-react";
 import { idleUnloads, type IdleUnload, type ModelMemory } from "@runo/shared";
-import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { toast } from "@/components/ui/toaster";
-import { api } from "@/lib/api";
-import { useRunoStatus } from "@/features/engine/use-engine";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 
@@ -26,14 +20,6 @@ const idleOptions: { value: string; label: string; description: string }[] = [
 const toIdle = (v: string): IdleUnload => idleUnloads.find((t) => t === Number(v)) ?? 0;
 
 export function MemorySection({ settings, update }: Omit<TabProps, "pending">) {
-  const state = useRunoStatus().data?.state;
-  const running = state === "ready" || state === "busy";
-  const free = useMutation({
-    mutationFn: () => api.post<{ freed_mb: number; free_mb: number }>("/engine/free-memory"),
-    onSuccess: (r) => toast.success(r.freed_mb > 0 ? `Freed ${(r.freed_mb / 1024).toFixed(1)} GB, ${(r.free_mb / 1024).toFixed(1)} GB free now` : "Nothing was loaded"),
-    onError: (e) => toast.error(e.message),
-  });
-
   return (
     <SettingsSection title="Video memory" body="Shared by ACE-Step, YuE2 and Flash. When one model needs room, the others give up whatever they are not using.">
       <SettingsRow title="Model memory" tag="Restarts the models" body="What stays on the graphics card between songs. Pick Low memory if songs fail with out of memory errors or the card spills into system memory.">
@@ -51,12 +37,6 @@ export function MemorySection({ settings, update }: Omit<TabProps, "pending">) {
         checked={settings.prewarm}
         onChange={(prewarm) => update({ prewarm })}
       />
-      <SettingsRow title="Free memory now" body="Unloads every model that is not making a song right now. Handy before starting a game.">
-        <Button size="sm" variant="tertiary" disabled={!running || free.isPending} onClick={() => free.mutate()} className="gap-1.5">
-          {free.isPending ? <Loader2 size={14} className="animate-spin" /> : <MemoryStick size={14} />}
-          Free memory
-        </Button>
-      </SettingsRow>
     </SettingsSection>
   );
 }

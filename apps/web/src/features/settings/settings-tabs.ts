@@ -14,7 +14,7 @@ export const settingsTabs = [
   { id: "yue2", group: "Models", label: "YuE2", icon: Music4, scope: "server", blurb: "The model that writes a lead sheet before it sings: its parts, defaults and memory." },
   { id: "flash", group: "Models", label: "ACE Music Flash", icon: Zap, scope: "server", blurb: "Flash's language model, how it writes songs, and how covers hear the original." },
   { id: "picker", group: "Models", label: "Model picker", icon: ListChecks, scope: "server", blurb: "The default model, and which models people can pick on Create." },
-  { id: "system", group: "Server", label: "Engine", icon: Monitor, scope: "server", blurb: "The Runo engine every model runs in, the graphics card it uses, extra features and the log." },
+  { id: "system", group: "Server", label: "Engine", icon: Monitor, scope: "server", blurb: "The Runo engine every model runs in, the graphics card it uses, its memory and the log." },
   { id: "servers", group: "Server", label: "Servers", icon: Server, scope: "server", blurb: "Other computers that make songs for this one, and how the queue is shared between them." },
   { id: "storage", group: "Server", label: "Storage", icon: HardDrive, scope: "server", blurb: "What takes up space on this computer, and where models and LoRAs live." },
   { id: "helpers", group: "AI", label: "AI helpers", icon: Wand2, scope: "server", blurb: "Who listens to imported songs, and who writes styles and lyrics when someone asks." },

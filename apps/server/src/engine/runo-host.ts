@@ -53,6 +53,19 @@ export class RunoHost extends ProcessRunner implements EngineHost {
     return body.engines.find((e) => e.name === engine) ?? { state: "unreachable", message: `runo-server has no ${engine} engine` };
   }
 
+  async hardware() {
+    if (!this.isReady()) return { device: null, version: "" };
+    try {
+      const res = await fetch(`${this.base()}/engines`, { signal: AbortSignal.timeout(3000) });
+      const body = (await res.json()) as { version?: string; devices?: { name: string; description: string; free: number; total: number }[] };
+      const gpu = body.devices?.find((d) => !/^cpu/i.test(d.name) && d.total > 0);
+      const mb = (b: number) => Math.round(b / 1048576);
+      return { device: gpu ? { name: gpu.description || gpu.name, usedMb: mb(gpu.total - gpu.free), totalMb: mb(gpu.total) } : null, version: (body.version ?? "").split(" ")[0] ?? "" };
+    } catch {
+      return { device: null, version: "" };
+    }
+  }
+
   async freeMemory() {
     if (!this.isReady()) return { freed_mb: 0, free_mb: 0 };
     const res = await fetch(`${this.base()}/memory/free`, { method: "POST", signal: AbortSignal.timeout(60000) });

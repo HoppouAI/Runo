@@ -47,5 +47,7 @@ export const RunoStatus = z.object({
   port: z.number().int(),
   backend: GpuBackend,
   engines: z.array(z.object({ name: ModelEngine, label: z.string(), state: EngineState, message: z.string() })),
+  device: z.object({ name: z.string(), usedMb: z.number(), totalMb: z.number() }).nullable().default(null),
+  version: z.string().default(""),
 });
 export type RunoStatus = z.infer<typeof RunoStatus>;
