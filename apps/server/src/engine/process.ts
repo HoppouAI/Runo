@@ -1,6 +1,6 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, renameSync, statSync, type WriteStream } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { createWriteStream, existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, type WriteStream } from "node:fs";
+import { basename, resolve } from "node:path";
 import type { EngineState } from "@runo/shared";
 import { paths } from "../config";
 import type { EventBus } from "../events";
@@ -19,6 +19,53 @@ function exited(child: ChildProcess, ms: number) {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function alive(pid: number) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function runs(pid: number, binary: string) {
+  const name = basename(binary).toLowerCase();
+  try {
+    if (process.platform === "win32") return execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true }).toLowerCase().includes(`"${name}"`);
+    return readFileSync(`/proc/${pid}/comm`, "utf8").trim().toLowerCase() === name.slice(0, 15);
+  } catch {
+    return false;
+  }
+}
+
+async function clearLeftover(pidFile: string, binary: string) {
+  let pid = 0;
+  try {
+    pid = Number(readFileSync(pidFile, "utf8").trim());
+  } catch {
+    return false;
+  }
+  rmSync(pidFile, { force: true });
+  if (!pid || pid === process.pid || !runs(pid, binary)) return false;
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch {
+    return false;
+  }
+  for (let i = 0; i < 25 && alive(pid); i++) await wait(200);
+  return true;
+}
+
+function writePid(pidFile: string, pid: number | undefined) {
+  if (!pid) return false;
+  try {
+    writeFileSync(pidFile, String(pid));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export class LogRing {
   private lines: string[] = [];
@@ -64,6 +111,10 @@ export abstract class ProcessRunner {
     return this.state === "ready";
   }
 
+  private pidFile() {
+    return resolve(paths.logs, this.logName.replace(/\.log$/, "") + ".pid");
+  }
+
   isRunning() {
     return this.child !== null;
   }
@@ -91,8 +142,10 @@ export abstract class ProcessRunner {
     const args = this.args();
     this.pushLog(`[Runo] ${new Date().toISOString()} starting ${this.label} ${args.join(" ")}`);
     this.partial = "";
+    if (await clearLeftover(this.pidFile(), this.binary())) this.pushLog(`[Runo] stopped a ${this.label} left running by an earlier Runo`);
     const child = spawn(this.binary(), args, { cwd: resolve(this.binary(), ".."), env: { ...process.env }, windowsHide: true });
     this.child = child;
+    writePid(this.pidFile(), child.pid);
     child.stderr?.on("data", (chunk: Buffer) => this.onOutput(chunk));
     child.stdout?.on("data", (chunk: Buffer) => this.onOutput(chunk));
     child.on("exit", (code) => this.onExit(child, code));
@@ -171,6 +224,7 @@ export abstract class ProcessRunner {
   }
 
   private onExit(child: ChildProcess, code: number | null) {
+    if (!this.child || this.child === child) rmSync(this.pidFile(), { force: true });
     if (this.child !== child) return;
     this.child = null;
     if (this.stopping) return;
