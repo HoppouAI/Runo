@@ -47,9 +47,8 @@ export function ProgressBar({ position, duration, onSeek, disabled, live, buffer
         </Slider.Control>
       </Slider.Root>
       {live ? (
-        <span className="flex min-w-8 items-center gap-1 text-left text-[10px] font-medium tracking-wide text-accent-brand" title={`${formatDuration(buffered)} ready so far`}>
-          <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current" />
-          LIVE
+        <span className="min-w-8 text-left text-xs whitespace-nowrap text-foreground-secondary tabular-nums" title={`${formatDuration(buffered)} ready so far`}>
+          Streaming <span className="text-foreground-tertiary">({formatDuration(buffered)})</span>
         </span>
       ) : (
         <span className="min-w-8 text-left text-xs tabular-nums text-foreground-tertiary">{formatDuration(duration)}</span>
