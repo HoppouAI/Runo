@@ -1,9 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { Bot, Captions, Cpu, Globe, KeyRound, Mic, ScrollText, Sparkle, type LucideIcon } from "lucide-react";
+import { Bot, Captions, Cpu, Globe, KeyRound, Mic, ScrollText, Sparkle } from "lucide-react";
 import { Settings, assistModelInfo, assistQuality, lyricsSearchReady, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
-import { cn } from "@/lib/cn";
 import { useSetupState } from "@/features/setup/use-setup";
 import { AgentSection } from "./agent-section";
 import { ClaudeSection } from "./claude-section";
@@ -13,6 +11,7 @@ import { LyricsAlignerSection } from "./lyrics-aligner-section";
 import { OpenAiSection } from "./openai-section";
 import { ResearchSection } from "./research-section";
 import { ResetButton } from "./reset-button";
+import { SectionSplit, type SplitItem } from "./section-split";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { useAssistState, useDownloadWhisperModel } from "./use-assist";
@@ -43,44 +42,10 @@ const transcribeOptions = (r: Readiness) => [
   { value: "openai" as TranscribeProvider, label: "OpenAI", description: r.openai ? "OpenAI's transcription in the cloud, or your own server." : needs("OpenAI"), disabled: !r.openai },
 ];
 
-type ServiceId = "gemini" | "openai" | "claude" | "local" | "whisper" | "sync" | "agent" | "lookup";
-type Service = { id: ServiceId; label: string; blurb: string; icon: LucideIcon; ready: boolean; status: string; panel: ReactNode };
-
-function ServiceList({ services, open, onOpen }: { services: Service[]; open: ServiceId; onOpen: (id: ServiceId) => void }) {
-  return (
-    <div role="tablist" aria-label="Services" aria-orientation="vertical" className="grid grid-cols-1 gap-1 self-start rounded-2xl border border-border-primary bg-background-glass-thin p-1.5 sm:grid-cols-2 lg:sticky lg:top-36 lg:grid-cols-1">
-      {services.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          role="tab"
-          aria-selected={open === s.id}
-          onClick={() => onOpen(s.id)}
-          className={cn(
-            "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus/60",
-            open === s.id ? "bg-background-fog-thick ring-1 ring-border-secondary" : "hover:bg-background-glass-thick",
-          )}
-        >
-          <s.icon size={16} strokeWidth={1.85} className={cn("shrink-0", open === s.id ? "text-foreground-primary" : "text-foreground-tertiary")} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-medium text-foreground-primary">{s.label}</span>
-            <span className="truncate text-[11px] text-foreground-tertiary">{s.blurb}</span>
-          </span>
-          <span className={cn("flex shrink-0 items-center gap-1.5 text-[11px]", s.ready ? "text-foreground-secondary" : "text-foreground-inactive")}>
-            <span className={cn("size-1.5 rounded-full", s.ready ? "bg-accent-success" : "bg-foreground-inactive")} />
-            {s.status}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function AiTab({ settings, update, pending }: TabProps) {
   const assist = useAssistState();
   const aligner = !!useSetupState().data?.lyricsAligner;
   const downloadWhisper = useDownloadWhisperModel();
-  const [open, setOpen] = useState<ServiceId>("gemini");
 
   const info = assistModelInfo(settings.assistModel);
   const localInstalled = info ? (assist.data?.installed[info.id] ?? []).includes(assistQuality(info, settings.assistQuality)) : false;
@@ -97,7 +62,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
 
   const downloadWhisperModel = (id: string) => downloadWhisper.mutate({ model: id }, { onSuccess: () => toast.success("Started downloading the Whisper model"), onError: (e) => toast.error(e.message) });
 
-  const services: Service[] = [
+  const services: SplitItem[] = [
     { id: "gemini", label: "Gemini", blurb: "Imports and writing", icon: Sparkle, ready: r.gemini, status: keyStatus(r.gemini), panel: <GeminiSection settings={settings} update={update} /> },
     { id: "openai", label: "OpenAI", blurb: "Cloud or your server", icon: Bot, ready: r.openai, status: keyStatus(r.openai), panel: <OpenAiSection settings={settings} update={update} /> },
     { id: "claude", label: "Claude", blurb: "Writing helpers", icon: KeyRound, ready: r.claude, status: keyStatus(r.claude), panel: <ClaudeSection settings={settings} update={update} /> },
@@ -115,7 +80,6 @@ export function AiTab({ settings, update, pending }: TabProps) {
     { id: "agent", label: "Score agent", blurb: "Revise for YuE2", icon: ScrollText, ready: agentReady, status: keyStatus(agentReady), panel: <AgentSection settings={settings} update={update} /> },
     { id: "lookup", label: "Lyric lookup", blurb: "SearXNG search", icon: Globe, ready: lookupReady, status: lookupReady ? "On" : "Off", panel: <ResearchSection settings={settings} update={update} /> },
   ];
-  const current = services.find((s) => s.id === open) ?? services[0]!;
 
   const reset = () => {
     const d = Settings.parse({});
@@ -149,7 +113,11 @@ export function AiTab({ settings, update, pending }: TabProps) {
       <SettingsSection title="Imported songs" body="Who listens to songs people upload or pull in from YouTube. The same choices drive Retranscribe and Redescribe in Song Details.">
         <ToggleRow
           title="Gemini only"
-          body={r.gemini ? "Skips the engine's own listening step, which is what makes imports slow, and lets Gemini write the lyrics and the style description instead. Tempo, key and time signature stay blank. Overrides the two choices below." : "Add a Gemini key under Services first, without one the engine has to do the listening."}
+          body={
+            r.gemini
+              ? "Skips the engine's own listening step, which is what makes imports slow, and lets Gemini write the lyrics and the style description instead. Tempo, key and time signature stay blank. Overrides the two choices below."
+              : "Add a Gemini key under Services first, without one the engine has to do the listening."
+          }
           label="Gemini only imports"
           checked={settings.geminiOnlyImports}
           disabled={!r.gemini}
@@ -173,20 +141,10 @@ export function AiTab({ settings, update, pending }: TabProps) {
       </SettingsSection>
 
       <SettingsSection plain title="Services" body="Keys, servers and local models the jobs above can use. Keys stay on this computer. Pick one on the left to set it up.">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-          <ServiceList services={services} open={current.id} onOpen={setOpen} />
-          <div role="tabpanel" aria-label={current.label} className="min-w-0">
-            {current.panel}
-          </div>
-        </div>
+        <SectionSplit label="Services" param="service" items={services} />
       </SettingsSection>
 
-      <ResetButton
-        title="Reset AI settings?"
-        description="This resets who does each job, lyric lookup, and the OpenAI, Whisper and local model setup back to defaults. The Gemini and Claude keys and the score agent stay."
-        onReset={reset}
-        disabled={pending}
-      />
+      <ResetButton title="Reset AI settings?" description="This resets who does each job, lyric lookup, and the OpenAI, Whisper and local model setup back to defaults. The Gemini and Claude keys and the score agent stay." onReset={reset} disabled={pending} />
     </div>
   );
 }

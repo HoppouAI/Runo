@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, KeyRound, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useSearchParams } from "react-router";
+import { Copy, KeyRound, ListOrdered, Loader2, Plus, RefreshCw, Server, Share2, Trash2 } from "lucide-react";
 import { maxServers, serverName, serverTaskInfo, serverTasks, type ServerLink, type ServerServing, type ServerStatus, type Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -7,6 +8,7 @@ import { toast } from "@/components/ui/toaster";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { settingsKeys } from "@/features/setup/use-setup";
+import { SectionSplit, type SplitItem } from "./section-split";
 import { TextSetting } from "./setting-input";
 import { Chip, SettingsCard, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
@@ -58,46 +60,72 @@ export function ServersTab({ settings, update }: TabProps) {
     update({ servers });
     refresh();
   };
-  const add = () => save([...settings.servers, { id: `s-${crypto.randomUUID().slice(0, 8)}`, name: "", url: "", key: "", enabled: true, both: true, tasks: { generate: true, decode: true, encode: true, analyze: true, lyrics: true, stems: true } }]);
+  const [, setParams] = useSearchParams();
+  const add = () => {
+    const id = `s-${crypto.randomUUID().slice(0, 8)}`;
+    save([...settings.servers, { id, name: "", url: "", key: "", enabled: true, both: true, tasks: { generate: true, decode: true, encode: true, analyze: true, lyrics: true, stems: true } }]);
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("section", id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const making = (view.data?.local ?? 0) + (view.data?.servers.reduce((n, s) => n + s.making, 0) ?? 0);
   const full = settings.servers.length >= maxServers;
 
-  return (
-    <>
-      <SettingsSection
-        title="Servers"
-        body="Other computers running Runo in server mode can make songs and do side work for this one. Every waiting song goes to whichever machine is free and has its models, so several generate at once and the queue clears faster. If a server drops out, its songs are made somewhere else."
-        action={
-          <>
-            <Button size="sm" variant="tertiary" disabled={!settings.servers.length || check.isPending} onClick={() => check.mutate()} className="gap-1.5">
-              <RefreshCw size={14} className={cn(check.isPending && "animate-spin")} />
-              Check all
-            </Button>
-            <Button size="sm" disabled={full} onClick={add} className="gap-1.5">
-              <Plus size={14} />
-              Add a server
-            </Button>
-          </>
-        }
-      >
-        <div className="flex items-center gap-3 py-4">
-          <span className={cn("size-3 shrink-0 rounded-full", making ? "animate-pulse bg-accent-brand" : "bg-foreground-inactive")} />
-          <span className="text-sm text-foreground-secondary">{making ? `Making ${plural(making, "song", "songs")} right now${view.data?.local ? ", one of them on this computer" : ""}` : "Nothing is generating right now"}</span>
-        </div>
-        <ToggleRow
-          title="This computer makes songs too"
-          body="On, this computer takes songs from the queue alongside the servers. Off, it only makes the songs no server can, like YuE2 songs or ones that need a model or LoRA the servers do not have, and otherwise keeps to the site, the library and the queue."
-          label="This computer makes songs too"
-          checked={settings.localSongs}
-          onChange={(localSongs) => update({ localSongs })}
-        />
-      </SettingsSection>
-      {settings.servers.map((server) => (
-        <ServerCard key={server.id} server={server} status={view.data?.servers.find((s) => s.id === server.id)} change={(patch) => save(settings.servers.map((s) => (s.id === server.id ? { ...s, ...patch } : s)))} remove={() => save(settings.servers.filter((s) => s.id !== server.id))} />
-      ))}
-      {view.data?.serving.enabled && <ServingCard serving={view.data.serving} settings={settings} />}
-    </>
+  const queue = (
+    <SettingsSection
+      title="Servers"
+      body="Other computers running Runo in server mode can make songs and do side work for this one. Every waiting song goes to whichever machine is free and has its models, so several generate at once and the queue clears faster. If a server drops out, its songs are made somewhere else."
+      action={
+        <>
+          <Button size="sm" variant="tertiary" disabled={!settings.servers.length || check.isPending} onClick={() => check.mutate()} className="gap-1.5">
+            <RefreshCw size={14} className={cn(check.isPending && "animate-spin")} />
+            Check all
+          </Button>
+          <Button size="sm" disabled={full} onClick={add} className="gap-1.5">
+            <Plus size={14} />
+            Add a server
+          </Button>
+        </>
+      }
+    >
+      <div className="flex items-center gap-3 py-4">
+        <span className={cn("size-3 shrink-0 rounded-full", making ? "animate-pulse bg-accent-brand" : "bg-foreground-inactive")} />
+        <span className="text-sm text-foreground-secondary">{making ? `Making ${plural(making, "song", "songs")} right now${view.data?.local ? ", one of them on this computer" : ""}` : "Nothing is generating right now"}</span>
+      </div>
+      <ToggleRow
+        title="This computer makes songs too"
+        body="On, this computer takes songs from the queue alongside the servers. Off, it only makes the songs no server can, like YuE2 songs or ones that need a model or LoRA the servers do not have, and otherwise keeps to the site, the library and the queue."
+        label="This computer makes songs too"
+        checked={settings.localSongs}
+        onChange={(localSongs) => update({ localSongs })}
+      />
+    </SettingsSection>
   );
+
+  const items: SplitItem[] = [
+    { id: "queue", label: "Queue", blurb: making ? `Making ${plural(making, "song", "songs")}` : "Nothing generating", icon: ListOrdered, panel: queue },
+    ...settings.servers.map((server): SplitItem => {
+      const status = view.data?.servers.find((s) => s.id === server.id);
+      const state = !server.enabled || !server.url ? "off" : (status?.state ?? "connecting");
+      return {
+        id: server.id,
+        label: server.url || server.name ? serverName(server) : "New server",
+        blurb: server.url ? (server.name ? server.url : "Server") : "Not set up yet",
+        icon: Server,
+        ready: state === "online",
+        status: server.url ? stateText[state] : "New",
+        panel: <ServerCard server={server} status={status} change={(patch) => save(settings.servers.map((s) => (s.id === server.id ? { ...s, ...patch } : s)))} remove={() => save(settings.servers.filter((s) => s.id !== server.id))} />,
+      };
+    }),
+    ...(view.data?.serving.enabled ? [{ id: "serving", label: "This computer", blurb: "Serving other installs", icon: Share2, ready: true, status: "On", panel: <ServingCard serving={view.data.serving} settings={settings} /> }] : []),
+  ];
+
+  return <SectionSplit label="Servers" items={items} />;
 }
 
 type CardProps = { server: ServerLink; status: ServerStatus | undefined; change: (patch: Partial<ServerLink>) => void; remove: () => void };

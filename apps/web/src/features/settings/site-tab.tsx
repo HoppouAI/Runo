@@ -10,7 +10,7 @@ import { TextSetting } from "./setting-input";
 import { SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 
-export function SiteTab({ settings, update }: TabProps) {
+export function SiteTab({ settings, update, part }: TabProps & { part: "look" | "discord" | "access" }) {
   const input = useRef<HTMLInputElement>(null);
   const { upload, remove } = useSiteIcon();
   const auth = useAuth().data;
@@ -30,8 +30,8 @@ export function SiteTab({ settings, update }: TabProps) {
     void navigator.clipboard.writeText(redirects.join("\n")).then(() => toast.success(redirects.length > 1 ? "Copied both, add each one on its own line in Discord" : "Copied the redirect address"));
   };
 
-  return (
-    <div className="flex flex-col gap-8">
+  if (part === "look")
+    return (
       <SettingsSection title="Look" body="How the site shows up in browser tabs and in links shared on Discord and other apps.">
         <SettingsRow title="Site name" body="Shown instead of Runo in tab titles, on the sign in page and on shared song cards. Leave empty to show Runo.">
           <TextSetting ariaLabel="Site name" value={settings.loginName} maxLength={60} placeholder="Runo" className="w-56 text-left" onCommit={(v) => update({ loginName: v.trim() })} />
@@ -39,7 +39,16 @@ export function SiteTab({ settings, update }: TabProps) {
         <SettingsRow title="Site icon" body="Used as the tab icon and next to the site name on shared song cards. A square PNG, JPG or SVG under 1 MB works best.">
           <div className="flex items-center gap-2">
             <img src={icon} alt="" className="size-9 rounded-lg object-cover ring-1 ring-border-primary" />
-            <input ref={input} type="file" accept="image/png,image/jpeg,image/svg+xml" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+            <input
+              ref={input}
+              type="file"
+              accept="image/png,image/jpeg,image/svg+xml"
+              className="hidden"
+              onChange={(e) => {
+                pick(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
             <Button variant="tertiary" size="sm" disabled={upload.isPending} onClick={() => input.current?.click()}>
               {settings.siteIcon ? "Change" : "Upload"}
             </Button>
@@ -54,7 +63,10 @@ export function SiteTab({ settings, update }: TabProps) {
           <TextSetting ariaLabel="Public address" value={settings.publicUrl} maxLength={300} placeholder={window.location.origin} className="w-64 text-left" onCommit={(v) => update({ publicUrl: v })} />
         </SettingsRow>
       </SettingsSection>
+    );
 
+  if (part === "discord")
+    return (
       <SettingsSection title="Discord sign in" body="Make an application at discord.com/developers, open OAuth2, paste the redirect address below into Redirects, then copy the client id and secret here.">
         <SettingsRow title={redirects.length > 1 ? "Redirect addresses" : "Redirect address"} body={<span className="font-mono break-all">{redirects.join(" and ")}</span>}>
           <Button variant="tertiary" size="sm" onClick={copy} className="gap-1.5">
@@ -69,21 +81,28 @@ export function SiteTab({ settings, update }: TabProps) {
           <TextSetting ariaLabel="Discord client secret" type="password" value={settings.discordClientSecret} maxLength={200} className="w-64 text-left font-mono text-xs" onCommit={(v) => update({ discordClientSecret: v })} />
         </SettingsRow>
         <SettingsRow title="Your Discord" body={me?.discordLinked ? `Signed in as @${me.username}` : "Link it first so you stay staff once sign in is required."}>
-          {me?.discordLinked ? <UserAvatar user={me} /> : <a href="/api/auth/discord" aria-disabled={!ready} className={buttonClass("secondary", "sm", "pill", ready ? "" : "pointer-events-none opacity-40")}>Link Discord</a>}
+          {me?.discordLinked ? (
+            <UserAvatar user={me} />
+          ) : (
+            <a href="/api/auth/discord" aria-disabled={!ready} className={buttonClass("secondary", "sm", "pill", ready ? "" : "pointer-events-none opacity-40")}>
+              Link Discord
+            </a>
+          )}
         </SettingsRow>
       </SettingsSection>
+    );
 
-      <SettingsSection title="Access" body="Who can get in. Both need Discord sign in set up above.">
-        <ToggleRow
-          title="Require sign in"
-          body={auth?.forcedLocal ? "Turned off by the RUNO_AUTH environment variable." : "Everyone has to sign in with Discord and gets their own songs and folders."}
-          label="Require sign in"
-          checked={settings.loginRequired}
-          disabled={!ready || auth?.forcedLocal}
-          onChange={(v) => update({ loginRequired: v })}
-        />
-        <ToggleRow title="Approve new accounts" body="New people wait until someone on staff lets them in from the Everyone list below." label="Approve new accounts" checked={settings.approveNewUsers} onChange={(v) => update({ approveNewUsers: v })} />
-      </SettingsSection>
-    </div>
+  return (
+    <SettingsSection title="Access" body="Who can get in. Both need Discord sign in set up first.">
+      <ToggleRow
+        title="Require sign in"
+        body={auth?.forcedLocal ? "Turned off by the RUNO_AUTH environment variable." : "Everyone has to sign in with Discord and gets their own songs and folders."}
+        label="Require sign in"
+        checked={settings.loginRequired}
+        disabled={!ready || auth?.forcedLocal}
+        onChange={(v) => update({ loginRequired: v })}
+      />
+      <ToggleRow title="Approve new accounts" body="New people wait until someone on staff lets them in from the People list." label="Approve new accounts" checked={settings.approveNewUsers} onChange={(v) => update({ approveNewUsers: v })} />
+    </SettingsSection>
   );
 }

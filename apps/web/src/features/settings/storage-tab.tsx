@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, RotateCw } from "lucide-react";
+import { Copy, FolderOpen, HardDrive, RotateCw } from "lucide-react";
 import type { StorageFolder, StorageFolderKey } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
 import { LocationsSection } from "./locations-section";
+import { SectionSplit, type SplitItem } from "./section-split";
 import { SettingsSection } from "./settings-section";
 import { useClearStorage, useStorage } from "./use-storage";
 
@@ -56,20 +57,15 @@ export function StorageTab() {
   const total = data?.totalBytes ?? 0;
   const folders = data?.folders ?? [];
 
-  return (
-    <div className="flex flex-col gap-8">
+  const space = (
+    <>
       <div className="flex flex-col gap-4 rounded-2xl border border-border-primary bg-background-glass-thin p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-medium text-foreground-tertiary">Data folder</span>
             <div className="flex items-center gap-2">
               <span className="truncate font-mono text-xs text-foreground-secondary">{data?.dataDir || "..."}</span>
-              <button
-                type="button"
-                onClick={copyPath}
-                aria-label="Copy data folder path"
-                className="flex size-6 shrink-0 items-center justify-center rounded-md text-foreground-tertiary transition-colors hover:bg-background-glass-thick hover:text-foreground-primary"
-              >
+              <button type="button" onClick={copyPath} aria-label="Copy data folder path" className="flex size-6 shrink-0 items-center justify-center rounded-md text-foreground-tertiary transition-colors hover:bg-background-glass-thick hover:text-foreground-primary">
                 <Copy size={14} strokeWidth={1.75} />
               </button>
             </div>
@@ -99,8 +95,6 @@ export function StorageTab() {
         </div>
       </div>
 
-      <LocationsSection />
-
       <SettingsSection
         title="What is using space"
         body="Everything Runo keeps in the data folder. Caches can be cleared safely, they fill back up as needed."
@@ -111,40 +105,51 @@ export function StorageTab() {
           </Button>
         }
       >
-          {isLoading && (
-            <div className="flex flex-col gap-3 py-4">
-              <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
-              <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
-              <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
-            </div>
-          )}
+        {isLoading && (
+          <div className="flex flex-col gap-3 py-4">
+            <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
+            <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
+            <div className="h-10 w-full animate-pulse rounded-lg bg-background-glass-thick" />
+          </div>
+        )}
 
-          {!isLoading &&
-            folders.map((f) => (
-              <div key={f.key} className="flex items-center justify-between gap-4 py-3.5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className={cn("size-2.5 shrink-0 rounded-full", folderColors[f.key])} />
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-sm font-medium text-foreground-primary">{f.label}</span>
-                    <span className="truncate text-xs text-foreground-tertiary">{f.body}</span>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-4">
-                  <span className="hidden text-xs tabular-nums text-foreground-tertiary sm:inline">
-                    {f.files} {f.files === 1 ? "file" : "files"}
-                  </span>
-                  <span className="w-18 text-right text-sm tabular-nums font-medium text-foreground-primary">{formatBytes(f.bytes)}</span>
-                  <div className="w-16 text-right">
-                    {f.clearable && (
-                      <Button variant="tertiary" size="sm" onClick={() => ask(f)} disabled={clearMutation.isPending && target?.key === f.key}>
-                        Clear
-                      </Button>
-                    )}
-                  </div>
+        {!isLoading &&
+          folders.map((f) => (
+            <div key={f.key} className="flex items-center justify-between gap-4 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={cn("size-2.5 shrink-0 rounded-full", folderColors[f.key])} />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-sm font-medium text-foreground-primary">{f.label}</span>
+                  <span className="truncate text-xs text-foreground-tertiary">{f.body}</span>
                 </div>
               </div>
-            ))}
+              <div className="flex shrink-0 items-center gap-4">
+                <span className="hidden text-xs tabular-nums text-foreground-tertiary sm:inline">
+                  {f.files} {f.files === 1 ? "file" : "files"}
+                </span>
+                <span className="w-18 text-right text-sm tabular-nums font-medium text-foreground-primary">{formatBytes(f.bytes)}</span>
+                <div className="w-16 text-right">
+                  {f.clearable && (
+                    <Button variant="tertiary" size="sm" onClick={() => ask(f)} disabled={clearMutation.isPending && target?.key === f.key}>
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
       </SettingsSection>
+    </>
+  );
+
+  const items: SplitItem[] = [
+    { id: "space", label: "Space used", blurb: total ? formatBytes(total) : "What takes up room", icon: HardDrive, panel: space },
+    { id: "folders", label: "Folders", blurb: "Where models and LoRAs live", icon: FolderOpen, panel: <LocationsSection /> },
+  ];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <SectionSplit label="Storage" items={items} />
 
       <Dialog
         open={open}
@@ -162,9 +167,7 @@ export function StorageTab() {
           </>
         }
       >
-        <p className="text-sm text-foreground-secondary">
-          {target && `${fCount(target.files)} taking up ${formatBytes(target.bytes)} will be removed.`}
-        </p>
+        <p className="text-sm text-foreground-secondary">{target && `${fCount(target.files)} taking up ${formatBytes(target.bytes)} will be removed.`}</p>
       </Dialog>
     </div>
   );
