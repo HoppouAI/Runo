@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { SettingsNote } from "@/features/settings/settings-section";
 import { useLocations } from "@/features/settings/use-storage";
+import { prefillFirstSong } from "./first-song";
 import { engineCards } from "./plans";
 
 type Props = { finished: Pick<SetupState, "ready" | "engineInstalled"> | undefined; engines: ModelEngine[]; primary: ModelEngine; runsOn: string; nothingNew: boolean; versions: Partial<Record<ModelEngine, string>> };
@@ -112,7 +113,15 @@ export function ReadyStep({ finished, engines, primary, runsOn, nothingNew, vers
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="aura" size="lg" onClick={() => void navigate("/create")} className="gap-2">
+        <Button
+          variant="aura"
+          size="lg"
+          onClick={() => {
+            prefillFirstSong();
+            void navigate("/create");
+          }}
+          className="gap-2"
+        >
           <Sparkles size={16} />
           Make your first song
         </Button>
