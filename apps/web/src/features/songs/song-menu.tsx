@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
 import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
@@ -35,7 +35,6 @@ function download(href: string, name: string) {
 }
 
 export function useSongMenu(song: SongSummary | Song, onRename: () => void): { items: MenuItemSpec[]; dialogs: ReactNode } {
-  const navigate = useNavigate();
   const action = useSongAction();
   const bulk = useBulkSongs();
   const workspaces = useWorkspaces();
@@ -232,13 +231,14 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
   return { items, dialogs };
 }
 
-export function SongMenu({ song, onRename, contextMenu }: { song: SongSummary | Song; onRename: () => void; contextMenu?: boolean }) {
+export function SongMenu({ song, onRename, contextMenu, defaultOpen }: { song: SongSummary | Song; onRename: () => void; contextMenu?: boolean; defaultOpen?: boolean }) {
   const { items, dialogs } = useSongMenu(song, onRename);
   const selectedIds = useSelection((s) => (contextMenu && s.ids.length > 1 && s.ids.includes(song.id) ? s.ids : null));
   return (
     <>
       <Menu
         items={items}
+        defaultOpen={defaultOpen}
         trigger={
           <Button variant="standard" size="icon" aria-label="More options">
             <MoreHorizontal size={16} strokeWidth={1.75} />

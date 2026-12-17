@@ -82,11 +82,12 @@ type Props = {
   popupClassName?: string;
   itemClassName?: string;
   arrow?: boolean;
+  defaultOpen?: boolean;
 };
 
-export function Menu({ trigger, items, align = "end", side = "bottom", popupClassName, itemClassName, arrow = true }: Props) {
+export function Menu({ trigger, items, align = "end", side = "bottom", popupClassName, itemClassName, arrow = true, defaultOpen }: Props) {
   return (
-    <BaseMenu.Root>
+    <BaseMenu.Root defaultOpen={defaultOpen}>
       <BaseMenu.Trigger render={trigger} />
       <BaseMenu.Portal>
         <BaseMenu.Positioner align={align} side={side} sideOffset={arrow ? 10 : 6} className="z-50 outline-none">

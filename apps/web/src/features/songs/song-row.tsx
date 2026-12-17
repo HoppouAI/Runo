@@ -1,7 +1,8 @@
 import { memo, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
+import { navigate } from "@/lib/navigate";
 import { latentReady, songLabel, type Song, type SongSummary } from "@runo/shared";
-import { Download, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
+import { Download, MoreHorizontal, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -57,7 +58,6 @@ export const kindLabel: Partial<Record<Song["kind"], string>> = {
 export const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "hoppouai-fast": "hoppouai fast", hoppouai: "hoppouai", "hoppouai-v2": "hoppouai v2", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", "turbo-studio": "turbo studio", yue2: "yue2" };
 
 export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) {
-  const navigate = useNavigate();
   const queue = () => (typeof queueProp === "function" ? queueProp() : queueProp);
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
   const isPlaying = usePlayer((s) => s.playing && s.queue[s.index]?.id === song.id);
@@ -72,6 +72,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   const patch = usePatchSong();
   const cancel = useCancelJob();
   const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState<"ready" | "open" | null>(null);
   const [draft, setDraft] = useState(song.title);
   const ready = song.status === "done";
   const busy = !ready && song.status !== "failed" && song.status !== "cancelled";
@@ -133,6 +134,8 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
         aria-label={song.title}
         className={cn("@container group flex shrink-0 items-center justify-between gap-2 rounded-[1.25rem] p-3 max-md:py-2.5 transition-colors [contain-intrinsic-size:auto_110px] [content-visibility:auto] hover:bg-background-fog-thin animate-fade-in data-popup-open:bg-background-fog-thin", (current || inDetails) && "bg-background-fog-thin", song.disliked && "opacity-60")}
         onClick={onRowClick}
+        onPointerEnter={() => setMenu((m) => m ?? "ready")}
+        onFocus={() => setMenu((m) => m ?? "ready")}
         onDoubleClick={onPlay}
         onMouseDown={(e) => e.shiftKey && e.preventDefault()}
       >
@@ -214,7 +217,13 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
           <Wand2 size={16} strokeWidth={1.75} />
           Remix
         </Button>
-        <SongMenu song={song} onRename={() => setEditing(true)} contextMenu />
+        {menu ? (
+          <SongMenu song={song} onRename={() => setEditing(true)} contextMenu defaultOpen={menu === "open"} />
+        ) : (
+          <Button variant="standard" size="icon" aria-label="More options" onClick={() => setMenu("open")}>
+            <MoreHorizontal size={16} strokeWidth={1.75} />
+          </Button>
+        )}
       </div>
       </ContextMenu.Trigger>
     </ContextMenu.Root>
