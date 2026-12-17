@@ -105,6 +105,14 @@ export function useFinishSetup() {
   });
 }
 
+export function useDownloadLyricsAligner() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ items: DownloadItem[] }>("/setup/lyrics-aligner"),
+    onSuccess: () => void client.invalidateQueries({ queryKey: setupKeys.state }),
+  });
+}
+
 export function useDownloadModels() {
   const client = useQueryClient();
   return useMutation({

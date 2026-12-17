@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { Bot, Cpu, Globe, KeyRound, Mic, ScrollText, Sparkle, type LucideIcon } from "lucide-react";
+import { Bot, Captions, Cpu, Globe, KeyRound, Mic, ScrollText, Sparkle, type LucideIcon } from "lucide-react";
 import { Settings, assistModelInfo, assistQuality, lyricsSearchReady, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
+import { useSetupState } from "@/features/setup/use-setup";
 import { AgentSection } from "./agent-section";
 import { ClaudeSection } from "./claude-section";
 import { GeminiSection } from "./gemini-section";
 import { LocalLlmSection } from "./local-llm-section";
+import { LyricsAlignerSection } from "./lyrics-aligner-section";
 import { OpenAiSection } from "./openai-section";
 import { ResearchSection } from "./research-section";
 import { ResetButton } from "./reset-button";
@@ -41,7 +43,7 @@ const transcribeOptions = (r: Readiness) => [
   { value: "openai" as TranscribeProvider, label: "OpenAI", description: r.openai ? "OpenAI's transcription in the cloud, or your own server." : needs("OpenAI"), disabled: !r.openai },
 ];
 
-type ServiceId = "gemini" | "openai" | "claude" | "local" | "whisper" | "agent" | "lookup";
+type ServiceId = "gemini" | "openai" | "claude" | "local" | "whisper" | "sync" | "agent" | "lookup";
 type Service = { id: ServiceId; label: string; blurb: string; icon: LucideIcon; ready: boolean; status: string; panel: ReactNode };
 
 function ServiceList({ services, open, onOpen }: { services: Service[]; open: ServiceId; onOpen: (id: ServiceId) => void }) {
@@ -76,6 +78,7 @@ function ServiceList({ services, open, onOpen }: { services: Service[]; open: Se
 
 export function AiTab({ settings, update, pending }: TabProps) {
   const assist = useAssistState();
+  const aligner = !!useSetupState().data?.lyricsAligner;
   const downloadWhisper = useDownloadWhisperModel();
   const [open, setOpen] = useState<ServiceId>("gemini");
 
@@ -108,6 +111,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
       status: keyStatus(r.whisper),
       panel: <WhisperSection settings={settings} update={update} whisperInstalled={assist.data?.whisperInstalled ?? []} vadInstalled={assist.data?.vadInstalled ?? false} downloads={assist.data?.downloads ?? []} onDownload={downloadWhisperModel} />,
     },
+    { id: "sync", label: "Lyric sync", blurb: "Times synced lyrics", icon: Captions, ready: aligner, status: aligner ? "Ready" : "Not installed", panel: <LyricsAlignerSection /> },
     { id: "agent", label: "Score agent", blurb: "Revise for YuE2", icon: ScrollText, ready: agentReady, status: keyStatus(agentReady), panel: <AgentSection settings={settings} update={update} /> },
     { id: "lookup", label: "Lyric lookup", blurb: "SearXNG search", icon: Globe, ready: lookupReady, status: lookupReady ? "On" : "Off", panel: <ResearchSection settings={settings} update={update} /> },
   ];

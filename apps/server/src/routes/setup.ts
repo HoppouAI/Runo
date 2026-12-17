@@ -7,7 +7,7 @@ import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, in
 import { qualityOptions } from "../setup/availability";
 import { detectHardware } from "../setup/hardware";
 import { engineGb, engineItems, runoInstalled } from "../setup/runo-manifest";
-import { itemsGb, lyricsAlignerItems, yue2Items, yue2Ready } from "../setup/yue2-manifest";
+import { itemsGb, lyricsAlignerItems, lyricsAlignerPath, yue2Items, yue2Ready } from "../setup/yue2-manifest";
 import { flashItems, flashReady } from "../setup/flash-manifest";
 import { currentUserId } from "../auth/scope";
 
@@ -22,6 +22,7 @@ export function setupRoutes(ctx: AppContext) {
       coreModelsInstalled: coreModelsInstalled(),
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
+      lyricsAligner: lyricsAlignerPath() !== null,
       downloads: ctx.downloader.items(),
       downloading: ctx.downloader.active(),
       qualityOptions: qualityOptions(),
@@ -82,6 +83,12 @@ export function setupRoutes(ctx: AppContext) {
     const wanted = modelItems(body.tiers ?? [], body.lm ?? settings.lmSize, body.modelQuality ?? settings.modelQuality, body.lmQuality ?? settings.lmQuality);
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(wanted);
+    return c.json({ items: ctx.downloader.items() });
+  });
+
+  app.post("/lyrics-aligner", (c) => {
+    ctx.downloader.clearFinished();
+    ctx.downloader.enqueue(lyricsAlignerItems());
     return c.json({ items: ctx.downloader.items() });
   });
 

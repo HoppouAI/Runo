@@ -27,6 +27,7 @@ export const SetupState = z.object({
   coreModelsInstalled: z.boolean(),
   installedTiers: z.array(ModelTier),
   installedLm: z.array(LmSize),
+  lyricsAligner: z.boolean().default(false),
   downloads: z.array(DownloadItem),
   downloading: z.boolean(),
   qualityOptions: z.object({
