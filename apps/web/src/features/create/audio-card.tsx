@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { ArrowLeftToLine, ArrowRightToLine, AudioWaveform, Blend, ChevronDown, Combine, Disc3, ListMusic, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Shuffle, Sparkles, Trash2, WandSparkles, X } from "lucide-react";
+import { ArrowLeftRight, ArrowLeftToLine, ArrowRightToLine, AudioWaveform, Blend, ChevronDown, Combine, Disc3, ListMusic, Loader2, Mic2, Pause, Play, RefreshCw, Replace, Shuffle, Sparkles, Trash2, WandSparkles } from "lucide-react";
 import { flashKeepLimits, joinLimits, joinLyrics, sampleLimits, songCodes, type AudioMode, type Song } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { songArtUrl } from "@/lib/format";
+import { formatDuration, songArtUrl } from "@/lib/format";
 import { usePlayer } from "@/features/player/player-store";
 import { useEngineStatus, useFlashStatus } from "@/features/engine/use-engine";
 import { useModelEngine, useScoreEngine } from "@/features/setup/use-setup";
@@ -144,7 +144,7 @@ function JoinRow({ first }: { first: Song | undefined }) {
   );
 }
 
-function ReplaceZone({ mode }: { mode: AudioMode }) {
+function useReplace(mode: AudioMode, enabled: boolean) {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const upload = useUploadAudio();
   const askAnalysis = useAskAnalysis();
@@ -172,26 +172,22 @@ function ReplaceZone({ mode }: { mode: AudioMode }) {
     );
   };
 
-  return (
-    <>
-      <button
-        type="button"
-        data-audio-drop
-        onClick={() => setBrowse(true)}
-        onDragOver={(e) => {
+  const dropProps = enabled
+    ? {
+        "data-audio-drop": true,
+        onDragOver: (e: React.DragEvent) => {
           if (!Array.from(e.dataTransfer.types).includes("Files")) return;
           e.preventDefault();
           setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => void onDrop(e)}
-        className={cn("mx-2 rounded-2xl border border-dashed p-5 text-sm transition-colors", over ? "border-accent-brand bg-accent-brand/5 text-foreground-primary" : "border-ink-450 text-foreground-inactive hover:text-foreground-tertiary")}
-      >
-        {progress ? transferText(progress) : "Drop here to replace"}
-      </button>
-      <LibraryPicker audioOnly={scored} open={browse} onOpenChange={setBrowse} onPick={(song) => guardedAttach(song, mode)} />
-    </>
-  );
+        },
+        onDragLeave: (e: React.DragEvent) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+        },
+        onDrop: (e: React.DragEvent) => void onDrop(e),
+      }
+    : {};
+  const picker = <LibraryPicker audioOnly={scored} open={browse} onOpenChange={setBrowse} onPick={(song) => guardedAttach(song, mode)} />;
+  return { over: enabled && over, progress, dropProps, pick: () => setBrowse(true), picker };
 }
 
 export function AudioCard() {
@@ -216,6 +212,7 @@ export function AudioCard() {
   const [open, setOpen] = useState(true);
   const installed = useFlashStatus().data?.installed;
   const translator = !!(installed?.translator || installed?.encoder);
+  const replace = useReplace(audio?.mode ?? "cover", !!audio && audio.mode !== "mashup");
   if (!audio) return null;
   const mode = yue2 ? yue2AudioMode(audio.mode, flash) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
   const duration = song?.duration || audio.duration;
@@ -269,23 +266,25 @@ export function AudioCard() {
   };
 
   return (
-    <section className="flex flex-col gap-2 overflow-hidden rounded-2xl bg-background-fog-thin pb-2 text-sm animate-fade-in">
+    <section {...replace.dropProps} className="relative flex flex-col gap-2 overflow-hidden rounded-2xl bg-background-fog-thin pb-2 text-sm animate-fade-in">
       <div className="flex items-center gap-1 pt-2 pr-2 pl-4">
         <span className="flex-1 text-sm">Audio</span>
         <Select ariaLabel="Audio mode" variant="standard" value={mode} onChange={changeMode} options={options} icon={modeIcons[mode]} className="pr-3 text-sm" />
-        <Button variant="tertiary" size="icon" aria-label="Remove audio" onClick={remove}>
+        {mode !== "mashup" && (
+          <Button variant="tertiary" size="icon" aria-label="Replace audio" title="Replace audio, or drop a file on this card" onClick={replace.pick}>
+            <ArrowLeftRight size={16} strokeWidth={1.75} />
+          </Button>
+        )}
+        <Button variant="tertiary" size="icon" aria-label="Remove audio" title="Remove audio" onClick={remove}>
           <Trash2 size={16} strokeWidth={1.75} />
         </Button>
       </div>
       {mode === "mashup" ? (
         <MashupSongs yue2={yue2} flash={flash} />
       ) : (
-        <div className="mx-2 flex flex-col gap-2 rounded-[20px] bg-background-glass-thin py-2">
-          <div className="flex items-center gap-2 px-3">
-            <Button variant="tertiary" size="icon" aria-label={open ? "Collapse" : "Expand"} aria-expanded={open} onClick={() => setOpen(!open)} className="-ml-1">
-              <ChevronDown size={16} strokeWidth={1.75} className={cn("transition-transform duration-200", !open && "-rotate-90")} />
-            </Button>
-            <button type="button" onClick={onPlay} disabled={!song || song.status !== "done"} aria-label={current && playing ? "Pause" : "Play"} className="group relative size-10 shrink-0 overflow-hidden rounded-xl">
+        <div className="mx-2 flex flex-col gap-3 rounded-[20px] bg-background-glass-thin p-3">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={onPlay} disabled={!song || song.status !== "done"} aria-label={current && playing ? "Pause" : "Play"} className="group relative size-11 shrink-0 overflow-hidden rounded-xl">
               <img src={songArtUrl(song?.artSeed ?? audio.songId)} alt="" className={cn("size-full object-cover", status && "animate-shimmer")} />
               {song?.status === "done" && (
                 <span className={cn("absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity", current && playing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
@@ -294,20 +293,18 @@ export function AudioCard() {
               )}
             </button>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{song?.title ?? audio.title}</p>
-              {(status || failed) && (
-                <p className={cn("flex items-center gap-1 text-xs", failed ? "text-accent-error" : "text-foreground-tertiary")}>
-                  {status && <Loader2 size={12} className="animate-spin" />}
-                  {failed ? song?.error || "Import failed" : status}
-                </p>
-              )}
+              <p className="truncate text-sm font-medium leading-5">{song?.title ?? audio.title}</p>
+              <p className={cn("flex items-center gap-1 truncate text-xs", failed ? "text-accent-error" : "text-foreground-tertiary")}>
+                {(status || replace.progress) && <Loader2 size={12} className="shrink-0 animate-spin" />}
+                {replace.progress ? transferText(replace.progress) : failed ? song?.error || "Import failed" : status || (duration > 0 ? formatDuration(duration) : "")}
+              </p>
             </div>
-            <Button variant="tertiary" size="icon" aria-label="Remove audio" onClick={remove}>
-              <X size={16} strokeWidth={1.75} />
+            <Button variant="tertiary" size="icon-sm" aria-label={open ? "Collapse" : "Expand"} aria-expanded={open} onClick={() => setOpen(!open)}>
+              <ChevronDown size={16} strokeWidth={1.75} className={cn("transition-transform duration-200", open && "rotate-180")} />
             </Button>
           </div>
           {open && (
-            <div className="flex flex-col gap-2 px-3">
+            <div className="flex flex-col gap-3">
               {!peaks.data ? (
                 <div className={cn("h-20 w-full rounded-xl border border-white/20 bg-background-secondary", ranged && "mt-[15px]")} />
               ) : ranged ? (
@@ -355,7 +352,10 @@ export function AudioCard() {
           )}
         </div>
       )}
-      {mode !== "mashup" && <ReplaceZone mode={mode} />}
+      {replace.over && (
+        <div className="pointer-events-none absolute inset-1 flex items-center justify-center rounded-[14px] border-2 border-dashed border-accent-brand bg-background-primary/75 text-sm font-medium text-foreground-primary backdrop-blur-sm">Drop to replace the audio</div>
+      )}
+      {replace.picker}
     </section>
   );
 }

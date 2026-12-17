@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { bakedLoraClash, flashAttribution, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
+import { bakedLoraClash, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -171,15 +171,6 @@ export function CreateForm() {
             {engineMissing ? "Finish setup" : create.isPending ? "Sending..." : mashupShort ? "Add another song" : audioBlocked ? "Preparing audio..." : "Create"}
           </Button>
         </div>
-        {flash && (
-          <p className="text-center text-xs text-foreground-tertiary">
-            Made with{" "}
-            <a href={flashAttribution.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground-secondary">
-              {flashAttribution.label}
-            </a>{" "}
-            v1 Flash
-          </p>
-        )}
       </div>
     </div>
   );

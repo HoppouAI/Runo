@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, Minus, PenLine, Plus, RotateCcw, ScrollText, X } from "lucide-react";
+import { ChevronDown, Loader2, Minus, PenLine, Plus, RefreshCw, RotateCcw, ScrollText, X } from "lucide-react";
 import { evenBars, yue2ArrangementInfo, yue2KeepMax, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
@@ -30,6 +30,22 @@ function OptionRow<T extends string>({ ariaLabel, value, onChange, info }: { ari
         <p className="font-medium text-foreground-primary">{info[value].label}</p>
         <p>{info[value].body}.</p>
       </InfoTip>
+    </div>
+  );
+}
+
+function ScoreHead({ info, busy, children, actions }: { info: ReactNode; busy?: boolean; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-glass-thick text-foreground-secondary">{busy ? <Loader2 size={15} className="animate-spin" /> : <ScrollText size={15} strokeWidth={1.75} />}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1 text-sm font-medium leading-5">
+          Score
+          {info}
+        </div>
+        {children}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
     </div>
   );
 }
@@ -74,32 +90,22 @@ export function MashupScore({ flash = false }: { flash?: boolean }) {
   const mode = useCreateStore((s) => s.yue2Cover);
   const fit = useCreateStore((s) => s.yue2Fit);
   const set = useCreateStore((s) => s.set);
-  if (flash) {
-    return (
-      <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-3">
-        <div className="-my-1 flex items-center gap-1.5">
-          <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
-          <span className="text-sm">Score</span>
-          <InfoTip label="How Flash mashups work">
-            Both songs get written down as lead sheets when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Flash plans the song, then plays that combined score in your styles.
-          </InfoTip>
-        </div>
-        <p className="px-1 text-xs text-foreground-tertiary">Leave the lyrics empty to keep each section's own words, or write your own.</p>
-      </div>
-    );
-  }
+  const info = flash ? (
+    <InfoTip label="How Flash mashups work">
+      Both songs get written down as lead sheets when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Flash plans the song, then plays that combined score in your styles.
+    </InfoTip>
+  ) : (
+    <InfoTip label="How YuE2 mashups work">
+      YuE2 writes down both melodies when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Then YuE2 sings it all as one song in your style.
+    </InfoTip>
+  );
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-3">
-      <div className="-my-1 flex items-center gap-1.5">
-        <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
-        <span className="text-sm">Score</span>
-        <InfoTip label="How YuE2 mashups work">
-          YuE2 writes down both melodies when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Then YuE2 sings it all as one song in your style.
-        </InfoTip>
-      </div>
-      <OptionRow ariaLabel="What YuE2 keeps from the songs" value={mode} onChange={(next) => set({ yue2Cover: next })} info={yue2ScoreModeInfo} />
-      <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />
-      <p className="px-1 text-xs text-foreground-tertiary">Leave the lyrics empty to keep each section's own words, or write your own.</p>
+    <div className="flex flex-col gap-3 rounded-[20px] bg-background-glass-thin p-3">
+      <ScoreHead info={info}>
+        <p className="truncate text-xs text-foreground-tertiary">Leave the lyrics empty to keep each section's own words</p>
+      </ScoreHead>
+      {!flash && <OptionRow ariaLabel="What YuE2 keeps from the songs" value={mode} onChange={(next) => set({ yue2Cover: next })} info={yue2ScoreModeInfo} />}
+      {!flash && <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />}
     </div>
   );
 }
@@ -141,21 +147,55 @@ export function CoverScore({ songId, title, continuation = false, flash = false,
   };
   const start = (force: boolean) => transcribe.mutate(force, { onSuccess: runner.follow, onError: (err) => toast.error(err.message) });
 
+  const info = flash ? (
+    <InfoTip label="How Flash covers work">The source is written down as a lead sheet, melody and chords with its sections, tempo and key. Flash plans the song first, then plays this score in your styles and lyrics instead of writing its own, so the tune stays and everything else changes. Edit the score to change notes or chords before you create.</InfoTip>
+  ) : continuation ? (
+    <InfoTip label="How Continue Melody works">YuE2 writes down the melody, keeps the opening sections you pick exactly as they are, then writes the rest of the score itself and sings the whole song in your style.</InfoTip>
+  ) : (
+    <InfoTip label="How YuE2 covers work">YuE2 writes down the melody, then sings it again with your lyrics and style. Audio Influence in More Options lets it hear a clip of the original first, so some of its singer, groove and mix comes along.</InfoTip>
+  );
+  const has = !!abc || !!edited;
+  const actions = busy ? (
+    runner.running ? (
+      <Button variant="tertiary" size="icon-xs" aria-label="Stop transcribing" onClick={runner.cancel}>
+        <X size={14} strokeWidth={1.75} />
+      </Button>
+    ) : null
+  ) : !has ? (
+    <Button variant="standard" size="xs" onClick={() => start(false)}>
+      <PenLine size={13} strokeWidth={1.75} />
+      Transcribe
+    </Button>
+  ) : (
+    <>
+      {changed && (
+        <Button variant="tertiary" size="icon-xs" aria-label="Revert to the transcribed score" title="Revert to the transcribed score" onClick={() => set({ yue2Abc: "" })}>
+          <RotateCcw size={14} strokeWidth={1.75} />
+        </Button>
+      )}
+      {!own && (
+        <Button variant="tertiary" size="icon-xs" aria-label="Redo transcription" title="Redo transcription" onClick={() => start(true)} disabled={!abc && !!edited}>
+          <RefreshCw size={14} strokeWidth={1.75} />
+        </Button>
+      )}
+      <Button variant="standard" size="xs" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {open ? "Hide" : "View"}
+        <ChevronDown size={13} strokeWidth={2} className={cn("transition-transform", open && "rotate-180")} />
+      </Button>
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-background-glass-thin p-3">
-      <div className="-my-1 flex items-center gap-1.5">
-        <ScrollText size={15} strokeWidth={1.75} className="text-foreground-tertiary" />
-        <span className="text-sm">Score</span>
-        {flash ? (
-          <InfoTip label="How Flash covers work">The source is written down as a lead sheet, melody and chords with its sections, tempo and key. Flash plans the song first, then plays this score in your styles and lyrics instead of writing its own, so the tune stays and everything else changes. Edit the score to change notes or chords before you create.</InfoTip>
-        ) : continuation ? (
-          <InfoTip label="How Continue Melody works">YuE2 writes down the melody, keeps the opening sections you pick exactly as they are, then writes the rest of the score itself and sings the whole song in your style.</InfoTip>
+    <div className="flex flex-col gap-3 border-t border-white/[0.06] pt-3">
+      <ScoreHead info={info} busy={busy} actions={actions}>
+        {busy ? (
+          <p className="truncate text-xs text-foreground-tertiary">{runner.task?.detail || "Waiting for the engine"}</p>
+        ) : has ? (
+          <ScoreSummary abc={score} lead={changed ? "Your edit" : own ? "Its own score" : "Transcribed"} />
         ) : (
-          <InfoTip label="How YuE2 covers work">
-            YuE2 writes down the melody, then sings it again with your lyrics and style. Audio Influence in More Options lets it hear a clip of the original first, so some of its singer, groove and mix comes along.
-          </InfoTip>
+          <p className="truncate text-xs text-foreground-tertiary">Written down when you hit Create</p>
         )}
-      </div>
+      </ScoreHead>
       {!flash && <OptionRow ariaLabel="What YuE2 keeps from the source" value={mode} onChange={switchMode} info={yue2ScoreModeInfo} />}
       {continuation ? (
         <KeepRow abc={score} />
@@ -165,44 +205,6 @@ export function CoverScore({ songId, title, continuation = false, flash = false,
         <OptionRow ariaLabel="How YuE2 arranges the cover" value={arrange} onChange={(next) => set({ yue2Arrange: next })} info={yue2ArrangementInfo} />
       )}
       {!flash && <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />}
-      {busy ? (
-        <div className="flex items-center gap-2 rounded-lg bg-background-glass-thin px-3 py-2 text-xs text-foreground-secondary">
-          <Loader2 size={14} className="animate-spin" />
-          <span className="min-w-0 flex-1 truncate">{runner.task?.detail || "Waiting for the engine"}</span>
-          {runner.running && (
-            <Button variant="tertiary" size="icon-xs" aria-label="Stop transcribing" onClick={runner.cancel}>
-              <X size={14} strokeWidth={1.75} />
-            </Button>
-          )}
-        </div>
-      ) : !abc && !edited ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 px-1 text-xs text-foreground-tertiary">Transcribed when you hit Create, or now to read or edit it first.</p>
-          <Button variant="standard" size="xs" onClick={() => start(false)}>
-            <PenLine size={14} strokeWidth={1.75} />
-            Transcribe now
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5 px-1 text-left">
-            <ChevronDown size={14} strokeWidth={2} className={cn("shrink-0 transition-transform", !open && "-rotate-90")} />
-            <span className="shrink-0 text-xs text-foreground-secondary">{changed ? "Your edit" : own ? "Its own score" : "Transcribed"}</span>
-            <ScoreSummary abc={score} />
-          </button>
-          {changed && (
-            <Button variant="tertiary" size="xs" onClick={() => set({ yue2Abc: "" })}>
-              <RotateCcw size={13} strokeWidth={1.75} />
-              Revert
-            </Button>
-          )}
-          {!own && (
-            <Button variant="tertiary" size="xs" onClick={() => start(true)} disabled={!abc && !!edited}>
-              Redo transcription
-            </Button>
-          )}
-        </div>
-      )}
       {!busy && !changed && !own && !flash && odd > 0 && (
         <div className="flex items-center gap-2 px-1">
           <Switch checked={even} onChange={(next) => set({ yue2EvenBars: next })} label="Drop odd bars" size="sm" />

@@ -46,10 +46,14 @@ const views: { value: ScoreView; label: string }[] = [
   { value: "text", label: "ABC" },
 ];
 
-export function ScoreSummary({ abc }: { abc: string }) {
+export function ScoreSummary({ abc, lead, className }: { abc: string; lead?: string; className?: string }) {
   const check = useMemo(() => checkAbc(sheetAbc(abc)), [abc]);
-  const bits = [`${check.measures} bars`, `${check.sections.length} ${check.sections.length === 1 ? "section" : "sections"}`, hasChords(abc) ? "melody and chords" : "melody only"];
-  return <span className="block truncate text-xs text-foreground-tertiary">{bits.join(" · ")}</span>;
+  const bits = [...(lead ? [lead] : []), `${check.measures} bars`, `${check.sections.length} ${check.sections.length === 1 ? "section" : "sections"}`, hasChords(abc) ? "melody and chords" : "melody only"];
+  return (
+    <span title={bits.join(" · ")} className={cn("block truncate text-xs text-foreground-tertiary", className)}>
+      {bits.join(" · ")}
+    </span>
+  );
 }
 
 export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChange, actions, className, bodyClassName, extraDownloads = [], sheetTitle }: Props) {
