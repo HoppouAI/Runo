@@ -112,7 +112,7 @@ export const AceRequest = z.object({
   solver: Solver.default("euler"),
   lm_mode: LmMode.default("generate"),
   output_format: OutputFormat.default("mp3"),
-  mp3_bitrate: z.number().int().default(192),
+  mp3_bitrate: z.number().int().default(320),
   synth_model: z.string().default(""),
   lm_model: z.string().default(""),
   vae_model: z.string().optional(),

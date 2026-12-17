@@ -92,7 +92,7 @@ export const Settings = z.object({
   backend: GpuBackend.default("auto"),
   decodeTile: DecodeTile.default(0),
   clipsPerCreate: z.number().int().min(1).max(8).default(2),
-  mp3Bitrate: z.number().int().min(96).max(320).default(192),
+  mp3Bitrate: z.number().int().min(96).max(320).default(320),
   modelMemory: ModelMemory.default("fit"),
   idleUnload: IdleUnload.default(0),
   prewarm: z.boolean().default(true),

@@ -433,7 +433,7 @@ export class Pipeline {
   }
 
   private async saveClip(songId: string, track: TrackResult, request: AceRequestInput, engineSeed: number, plan: Plan) {
-    const bitrate = Number(plan.base.mp3_bitrate ?? 192);
+    const bitrate = Number(plan.base.mp3_bitrate ?? 320);
     const audio = track.audioType.includes("wav") ? await toMp3(track.audio, bitrate) : track.audio;
     await writeSongFiles(songId, audio, track.latent);
     const requested = Number(request.seed ?? -1);

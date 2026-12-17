@@ -40,7 +40,7 @@ export const Yue2Request = z.object({
   ode_steps: z.number().int().default(0),
   solver: Yue2Solver.optional(),
   output_format: OutputFormat.default("mp3"),
-  mp3_bitrate: z.number().int().default(192),
+  mp3_bitrate: z.number().int().default(320),
   stage: z.enum(["plan", "semantic", "audio"]).default("audio"),
   model: z.string().default(""),
   vae: z.string().optional(),
