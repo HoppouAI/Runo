@@ -1,6 +1,24 @@
 import { useCreateStore } from "@/features/create/create-store";
 
-type Jingle = { title: string; styles: string; lyrics: string };
+type Jingle = { title: string; styles: string; lyrics: string | ((now: Date) => string) };
+
+const hours = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
+const pasts = ["", "five past", "ten past", "quarter past", "twenty past", "twenty five past", "half past", "twenty five to", "twenty to", "quarter to", "ten to", "five to"];
+
+function spokenTime(now: Date) {
+  const step = Math.round(now.getMinutes() / 5) % 12;
+  const carry = Math.round(now.getMinutes() / 5) === 12 || step > 6 ? 1 : 0;
+  const hour = (now.getHours() + carry) % 24;
+  if (step === 0 && hour === 0) return "midnight";
+  if (step === 0 && hour === 12) return "noon";
+  const word = hours[hour % 12]!;
+  return step === 0 ? `${word} o'clock` : `${pasts[step]} ${word}`;
+}
+
+function partOfDay(now: Date) {
+  const h = now.getHours();
+  return h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : h >= 17 && h < 21 ? "evening" : "night";
+}
 
 const jingles: Jingle[] = [
   {
@@ -51,11 +69,11 @@ const jingles: Jingle[] = [
   {
     title: "Hello World",
     styles: "cheerful acoustic folk jingle, strummed guitar, ukulele, whistling, warm male and female duet, bright, 115 bpm",
-    lyrics: "[Verse]\nSay hello to a brand new tune\nSinging it out on a Sunday afternoon\n\n[Chorus]\nHello world, here I go\nPlaying it fast and playing it slow\nHello world, la la la\nLook at the song I made, ha ha\n\n[Outro]\nHello world",
+    lyrics: (now) => `[Verse]\n${now.toLocaleDateString("en-US", { weekday: "long" })} ${partOfDay(now)}, ${spokenTime(now)}, the speakers are on\nSay hello to my very first song\n\n[Chorus]\nHello world, here I go\nPlaying it fast and playing it slow\nHello world, la la la\nLook at the song I made, ha ha\n\n[Outro]\nHello world`,
   },
 ];
 
 export function prefillFirstSong() {
   const pick = jingles[Math.floor(Math.random() * jingles.length)]!;
-  useCreateStore.getState().set({ mode: "advanced", title: pick.title, styles: pick.styles, lyrics: pick.lyrics, instrumental: false, audio: null, reference: null, voiceId: null });
+  useCreateStore.getState().set({ mode: "advanced", title: pick.title, styles: pick.styles, lyrics: typeof pick.lyrics === "string" ? pick.lyrics : pick.lyrics(new Date()), instrumental: false, audio: null, reference: null, voiceId: null });
 }
