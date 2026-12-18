@@ -57,7 +57,7 @@ export class FlashClient {
   }
 
   async tokenize(latent: Buffer, caption: string, lyrics: string, signal?: AbortSignal, spread = 0) {
-    const head = Buffer.from(JSON.stringify({ caption, lyrics, ...(spread ? { spread } : {}) }));
+    const head = Buffer.from(JSON.stringify({ caption, lyrics, spread }));
     const size = Buffer.alloc(4);
     size.writeUInt32LE(head.length);
     const res = await this.call("/tokenize", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(Buffer.concat([size, head, latent])), signal });
@@ -67,7 +67,7 @@ export class FlashClient {
 
   async tokenizeClips(latents: Buffer[], caption: string, lyrics: string[], signal?: AbortSignal, spread = 0) {
     const clips = latents.map((l, i) => ({ frames: l.length / (128 * 4), lyrics: lyrics[i] ?? "" }));
-    const head = Buffer.from(JSON.stringify({ caption, lyrics: lyrics[0] ?? "", clips, ...(spread ? { spread } : {}) }));
+    const head = Buffer.from(JSON.stringify({ caption, lyrics: lyrics[0] ?? "", clips, spread }));
     const size = Buffer.alloc(4);
     size.writeUInt32LE(head.length);
     const res = await this.call("/tokenize", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(Buffer.concat([size, head, ...latents])), signal });
