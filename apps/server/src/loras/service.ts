@@ -6,7 +6,8 @@ import type { EngineSupervisor } from "../engine/supervisor";
 import type { Downloader } from "../setup/downloads";
 import { importUpload } from "./import";
 import { planLoraDownloads } from "./fetch";
-import { findUv, mergeLoras } from "./merge";
+import { findUv, pythonReady } from "../setup/python-env";
+import { mergeLoras } from "./merge";
 import { scanLoras, type ScannedLora } from "./scan";
 
 export class LoraService {
@@ -89,7 +90,7 @@ export class LoraService {
   }
 
   canMerge() {
-    return !!findUv();
+    return pythonReady() || !!findUv();
   }
 
   async merge(req: LoraMergeRequest) {

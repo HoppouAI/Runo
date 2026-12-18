@@ -9,6 +9,7 @@ import { detectHardware } from "../setup/hardware";
 import { engineGb, engineItems, runoBytes, runoInstalled, runoModelDir, runoModelItem } from "../setup/runo-manifest";
 import { itemsGb, lyricsAlignerItems, lyricsAlignerPath, yue2Items, yue2Ready } from "../setup/yue2-manifest";
 import { flashItems, flashReady } from "../setup/flash-manifest";
+import { pythonGb, pythonItems, pythonReady } from "../setup/python-env";
 import { currentUserId } from "../auth/scope";
 
 export function setupRoutes(ctx: AppContext) {
@@ -28,7 +29,7 @@ export function setupRoutes(ctx: AppContext) {
       qualityOptions: qualityOptions(),
       installedQualities: installedQualities(),
       packGb: {
-        engine: runoInstalled() ? 0 : engineGb[hw.backend === "cuda" ? "cuda" : "vulkan"],
+        engine: (runoInstalled() ? 0 : engineGb[hw.backend === "cuda" ? "cuda" : "vulkan"]) + (pythonReady() ? 0 : pythonGb),
         yue2: Object.fromEntries(yue2SetupModels.map((m) => [m, itemsGb(yue2Items(m))])) as SetupState["packGb"]["yue2"],
         flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb(flashItems(b))])) as SetupState["packGb"]["flash"],
       },
@@ -47,6 +48,7 @@ export function setupRoutes(ctx: AppContext) {
     const wantsYue2 = plan.engines.includes("yue2") || yue2Render;
     if (wantsYue2) items.push(...yue2Items(plan.yue2Model));
     if (plan.engines.includes("flash")) items.push(...flashItems(plan.flashBits));
+    items.push(...pythonItems());
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(dedupe(items));
     ctx.settings.resetPrefs(currentUserId(), ["modelTier"]);

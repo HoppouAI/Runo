@@ -40,7 +40,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173. The first launch walks you through where your data and songs should live, which models to get, and downloads the engine and models for you. When it is done it offers to make a short first song so you can hear it working.
+Open http://localhost:5173. The first launch walks you through where your data and songs should live, which models to get, and downloads the engine and models for you. It also grabs a portable copy of [uv](https://github.com/astral-sh/uv) and sets up a small Python environment inside the `bin` folder for Match a Song and LoRA merging, so you don't need Python installed yourself. When it is done it offers to make a short first song so you can hear it working.
 
 ## The engine
 

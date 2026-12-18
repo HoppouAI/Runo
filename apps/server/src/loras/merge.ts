@@ -1,34 +1,23 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { delimiter, join, resolve } from "node:path";
-import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { LoraMergeResult, type LoraMergeRequest, type LoraMergeResult as MergeResult } from "@runo/shared";
 import { config } from "../config";
+import { helperCommand } from "../setup/python-env";
 import { LoraImportError } from "./import";
 import type { ScannedLora } from "./scan";
 
 const script = resolve(import.meta.dirname, "../../python/merge_lora.py");
 
-function uvCandidates() {
-  const exe = process.platform === "win32" ? "uv.exe" : "uv";
-  const local = [resolve(config.binDir, exe), resolve(homedir(), ".local", "bin", exe), resolve(homedir(), ".cargo", "bin", exe)];
-  const onPath = (process.env.PATH ?? "").split(delimiter).filter(Boolean).map((dir) => resolve(dir, exe));
-  return [...local, ...onPath];
-}
-
-export function findUv() {
-  return uvCandidates().find((p) => existsSync(p)) ?? null;
-}
-
-function run(uv: string, spec: string) {
+function run(helper: { cmd: string; args: string[] }, spec: string) {
   return new Promise<string>((done, fail) => {
-    const child = spawn(uv, ["run", "--quiet", "--script", script, "--spec", spec], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(helper.cmd, [...helper.args, "--spec", spec], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     child.stdout.on("data", (d: Buffer) => out.push(d));
     child.stderr.on("data", (d: Buffer) => err.push(d));
-    child.on("error", (e) => fail(new LoraImportError(`Could not start uv: ${e.message}`)));
+    child.on("error", (e) => fail(new LoraImportError(`Could not start the Python helper: ${e.message}`)));
     child.on("close", (code) => {
       const stdout = Buffer.concat(out).toString("utf8").trim();
       if (code === 0 && stdout) return done(stdout);
@@ -39,8 +28,8 @@ function run(uv: string, spec: string) {
 }
 
 export async function mergeLoras(req: LoraMergeRequest, resolveLora: (id: string) => ScannedLora | null): Promise<MergeResult> {
-  const uv = findUv();
-  if (!uv) throw new LoraImportError("uv was not found. Install it from astral.sh/uv so merging can run its Python helper.");
+  const helper = await helperCommand(script);
+  if (!helper) throw new LoraImportError("The Python helpers are not installed. Run setup again from Settings and it downloads them.");
 
   const inputs = req.inputs.map((part) => {
     const found = resolveLora(part.id);
@@ -60,7 +49,7 @@ export async function mergeLoras(req: LoraMergeRequest, resolveLora: (id: string
 
   const spec = JSON.stringify({ inputs, out: dest, mode: req.mode, rank: req.rank, name: safe });
   try {
-    const raw = await run(uv, spec);
+    const raw = await run(helper, spec);
     const last = raw.split("\n").filter(Boolean).pop() ?? "";
     const parsed = JSON.parse(last) as { ok?: boolean; error?: string };
     if (!parsed.ok) throw new LoraImportError(parsed.error || "The merge failed");

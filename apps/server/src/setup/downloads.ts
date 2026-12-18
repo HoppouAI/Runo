@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import type { DownloadItem } from "@runo/shared";
 import type { EventBus } from "../events";
 import { fetchRanges, RangesUnsupported } from "./fetch-ranges";
+import { ensurePython, unpackUv } from "./python-env";
 import { authHeaders } from "./runo-manifest";
 
 export class Downloader {
@@ -70,6 +71,7 @@ export class Downloader {
   }
 
   private async download(it: DownloadItem, signal: AbortSignal) {
+    if (it.id === "tool:python") return this.buildPython(it);
     mkdirSync(dirname(it.dest), { recursive: true });
     const part = `${it.dest}.part`;
     try {
@@ -77,6 +79,7 @@ export class Downloader {
       if (remote > 0) it.bytes = remote;
       if (existsSync(it.dest) && (remote === 0 || statSync(it.dest).size === remote)) {
         if (it.id.startsWith("engine:")) await unpack(it.dest);
+        if (it.id === "tool:uv") await unpackUv(it.dest);
         this.update(it, { state: "done", received: it.bytes });
         return;
       }
@@ -105,11 +108,22 @@ export class Downloader {
       renameSync(part, it.dest);
       const bytes = statSync(it.dest).size;
       if (it.id.startsWith("engine:")) await unpack(it.dest);
+      if (it.id === "tool:uv") await unpackUv(it.dest);
       this.update(it, { state: "done", received: bytes, bytes });
       if (it.id.startsWith("model:") || it.id.startsWith("lora:") || it.id.startsWith("engine:")) this.onModelDone();
     } catch (err) {
       const message = signal.aborted ? "cancelled" : err instanceof Error ? err.message : String(err);
       this.update(it, { state: signal.aborted ? "skipped" : "error", error: message });
+    }
+  }
+
+  private async buildPython(it: DownloadItem) {
+    this.update(it, { state: "downloading", received: 0 });
+    try {
+      await ensurePython();
+      this.update(it, { state: "done" });
+    } catch (err) {
+      this.update(it, { state: "error", error: err instanceof Error ? err.message : String(err) });
     }
   }
 

@@ -4,7 +4,7 @@ import { readdir, rename, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { paths } from "../config";
-import { findUv } from "../loras/merge";
+import { helperCommand } from "../setup/python-env";
 import { toFloatWavFile } from "./ffmpeg";
 
 const script = resolve(import.meta.dirname, "../../python/match_master.py");
@@ -26,10 +26,10 @@ class Worker {
   private idle: NodeJS.Timeout | null = null;
   private stderr = "";
 
-  private start() {
-    const uv = findUv();
-    if (!uv) throw new MatchError("uv was not found. Install it from astral.sh/uv so matching can run its Python helper.");
-    const child = spawn(uv, ["run", "--quiet", "--script", script], { stdio: ["pipe", "pipe", "pipe"] });
+  private async start() {
+    const helper = await helperCommand(script);
+    if (!helper) throw new MatchError("The Python helpers are not installed. Run setup again from Settings and it downloads them.");
+    const child = spawn(helper.cmd, helper.args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     this.stderr = "";
     child.stderr.on("data", (d: Buffer) => (this.stderr = (this.stderr + d.toString("utf8")).slice(-2000)));
     createInterface({ input: child.stdout }).on("line", (line) => {
@@ -43,7 +43,7 @@ class Worker {
       if (this.child === child) this.child = null;
       for (const w of this.waiting.splice(0)) w({ ok: false, error: message });
     };
-    child.on("error", (e) => fail(`Could not start uv: ${e.message}`));
+    child.on("error", (e) => fail(`Could not start the Python helper: ${e.message}`));
     child.on("close", () => fail(this.stderr.trim().split("\n").slice(-3).join("\n") || "The matching helper stopped"));
     this.child = child;
     return this.next();
