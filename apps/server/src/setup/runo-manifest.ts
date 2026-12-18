@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { runoFileBytes, type DownloadItem, type GpuBackend } from "@runo/shared";
+import { runoFileBytes, type DownloadItem } from "@runo/shared";
 import { paths } from "../config";
 
 const onWindows = process.platform === "win32";
@@ -25,18 +25,18 @@ export function runoInstalled() {
   return existsSync(runoBinary());
 }
 
-export function engineAsset(backend: GpuBackend) {
-  const gpu = backend === "cuda" ? "cuda" : "vulkan";
-  if (onWindows) return `runo-server-windows-${gpu}.zip`;
-  if (process.platform === "linux" && process.arch === "x64" && gpu === "cuda") return "runo-server-linux-cuda.tar.gz";
+export function engineAsset() {
+  if (process.arch !== "x64") return null;
+  if (onWindows) return "runo-server-windows-vulkan.zip";
+  if (process.platform === "linux") return "runo-server-linux-vulkan.tar.gz";
   return null;
 }
 
-export const engineGb: Record<"cuda" | "vulkan", number> = { cuda: 0.5, vulkan: 0.03 };
+export const engineGb = 0.03;
 
-export function engineItems(backend: GpuBackend): DownloadItem[] {
+export function engineItems(): DownloadItem[] {
   if (runoInstalled()) return [];
-  const asset = engineAsset(backend);
+  const asset = engineAsset();
   if (!asset) return [];
   return [{ id: `engine:${asset}`, label: "Runo engine", url: `${releaseBase}${asset}`, dest: resolve(paths.runoEngine, asset), bytes: 0, received: 0, state: "pending", error: "" }];
 }

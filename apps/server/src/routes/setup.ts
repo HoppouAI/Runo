@@ -16,7 +16,6 @@ export function setupRoutes(ctx: AppContext) {
   const app = new Hono();
 
   app.get("/state", async (c) => {
-    const hw = await detectHardware();
     const state: SetupState = {
       engineInstalled: runoInstalled(),
       ready: { ace: aceReady(), yue2: yue2Ready(), flash: flashReady() },
@@ -29,7 +28,7 @@ export function setupRoutes(ctx: AppContext) {
       qualityOptions: qualityOptions(),
       installedQualities: installedQualities(),
       packGb: {
-        engine: (runoInstalled() ? 0 : engineGb[hw.backend === "cuda" ? "cuda" : "vulkan"]) + (pythonReady() ? 0 : pythonGb),
+        engine: (runoInstalled() ? 0 : engineGb) + (pythonReady() ? 0 : pythonGb),
         yue2: Object.fromEntries(yue2SetupModels.map((m) => [m, itemsGb(yue2Items(m))])) as SetupState["packGb"]["yue2"],
         flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb([...flashItems(b), ...listenItems(), ...lyricsAlignerItems()])])) as SetupState["packGb"]["flash"],
       },
@@ -41,8 +40,7 @@ export function setupRoutes(ctx: AppContext) {
 
   app.post("/plan", async (c) => {
     const plan = await parseBody(c, SetupPlan);
-    const backend = plan.backend === "auto" ? (await detectHardware()).backend : plan.backend;
-    const items: DownloadItem[] = [...engineItems(backend)];
+    const items: DownloadItem[] = [...engineItems()];
     if (plan.engines.includes("ace")) items.push(...modelItems(plan.tiers.length ? plan.tiers : ["fast"], plan.lm, plan.modelQuality, plan.lmQuality), ...lyricsAlignerItems());
     const yue2Render = plan.engines.includes("flash") && plan.flashYue2Render === true;
     const wantsYue2 = plan.engines.includes("yue2") || yue2Render;
