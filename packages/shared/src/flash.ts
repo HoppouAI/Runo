@@ -80,7 +80,7 @@ export const flashReferenceParts = ["spread", "chorus", "start", "verse", "loude
 export const FlashReferencePart = z.enum(flashReferenceParts);
 export type FlashReferencePart = z.infer<typeof FlashReferencePart>;
 export const flashReferencePartInfo: Record<FlashReferencePart, { label: string; hint: string }> = {
-  spread: { label: "Clips across the song, default", hint: "A few short clips from different sections, so Flash hears the whole song's sound without one long stretch to copy" },
+  spread: { label: "Clips across the song, default", hint: "Whole phrases from sections at the front, middle and back of the song, cut on the bar lines" },
   chorus: { label: "First chorus", hint: "Starts where the first chorus does, the fullest stretch of most songs" },
   start: { label: "Start of the song", hint: "Starts at the very beginning, intro included" },
   verse: { label: "First verse", hint: "Starts where the first verse does, usually a quieter and sparser arrangement" },

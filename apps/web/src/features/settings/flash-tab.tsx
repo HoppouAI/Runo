@@ -199,7 +199,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
           </SettingsRow>
         )}
         {f.audioInfluence && f.referenceSeconds !== 0 && (
-          <SettingsRow title="Reference part" body="Where the reference is cut from. Clips across the song takes two to four short clips from different sections, so Flash hears the whole song's sound without one long stretch to copy. The sections come from the song's transcription, and songs without one get clips spaced evenly instead.">
+          <SettingsRow title="Reference part" body="Where the reference is cut from. Clips across the song takes two to four whole phrases from sections at the front, middle and back, each starting on a section and ending on a bar line, so Flash hears the whole song's sound without one long stretch to copy. Each clip is listened to on its own with just its own lyrics. The sections come from the song's transcription, and songs without one get clips spaced evenly instead.">
             <Select ariaLabel="Flash reference part" value={f.referencePart} onChange={(referencePart) => set({ referencePart })} options={flashReferenceParts.map((v) => ({ value: v, label: flashReferencePartInfo[v].label, description: flashReferencePartInfo[v].hint }))} />
           </SettingsRow>
         )}

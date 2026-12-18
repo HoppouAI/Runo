@@ -65,6 +65,16 @@ export class FlashClient {
     return ((await res.json()) as { codes: number[] }).codes ?? [];
   }
 
+  async tokenizeClips(latents: Buffer[], caption: string, lyrics: string[], signal?: AbortSignal) {
+    const clips = latents.map((l, i) => ({ frames: l.length / (128 * 4), lyrics: lyrics[i] ?? "" }));
+    const head = Buffer.from(JSON.stringify({ caption, lyrics: lyrics[0] ?? "", clips }));
+    const size = Buffer.alloc(4);
+    size.writeUInt32LE(head.length);
+    const res = await this.call("/tokenize", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(Buffer.concat([size, head, ...latents])), signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return ((await res.json()) as { codes: number[] }).codes ?? [];
+  }
+
   async describe(codes: number[], lyrics: string, signal?: AbortSignal) {
     const res = await this.call("/describe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codes, lyrics }), signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);

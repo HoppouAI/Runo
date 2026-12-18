@@ -9,7 +9,7 @@ import type { AceClient } from "../client";
 import type { PipelineDeps } from "../pipeline";
 import { missingSepModels } from "../separate";
 import { TranscribeError } from "../yue2/abc";
-import { sectionStart, sectionTimes, type BarTime } from "../yue2/reference";
+import { sectionStart, sectionTimes, type BarTime, type SectionTime } from "../yue2/reference";
 import { claimYue2 } from "../yue2/run";
 import { songWords, type FlashHear } from "./keep";
 
@@ -38,9 +38,50 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
   });
 }
 
-async function hearClip(hear: FlashHear, source: Song, wav: Buffer, vocalFree: boolean, signal: AbortSignal) {
-  const latent = await hear.client.encode(await wavToF32(wav), signal);
-  return hear.client.tokenize(latent, source.caption.trim(), vocalFree ? "[Instrumental]" : songWords(source), signal);
+type Clip = { start: number; seconds: number; label?: string; vocal?: boolean };
+
+const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+function lyricBlock(lyrics: string, label: string) {
+  const blocks: { tag: string; lines: string[] }[] = [];
+  for (const line of lyrics.split("\n")) {
+    const tag = line.trim().match(/^\[([^\]]+)\]$/);
+    if (tag) blocks.push({ tag: tag[1]!, lines: [] });
+    else if (line.trim() && blocks.length) blocks[blocks.length - 1]!.lines.push(line.trim());
+  }
+  const hit = blocks.find((b) => plain(b.tag) === plain(label) && b.lines.length);
+  return hit ? `[${hit.tag}]\n${hit.lines.join("\n")}` : null;
+}
+
+function clipWords(source: Song, clip: Clip, vocalFree: boolean) {
+  if (vocalFree || source.instrumental || clip.vocal === false) return "[Instrumental]";
+  return (clip.label && lyricBlock(source.lyrics, clip.label)) || songWords(source);
+}
+
+function phraseSeconds(section: SectionTime, measures: BarTime[], target: number) {
+  const bars = measures.slice(section.bar, section.bar + section.bars);
+  if (bars.length < 2) return Math.min(section.seconds, target * 1.5);
+  const span = (n: number) => bars[n - 1]!.end - bars[0]!.start;
+  const counts = [...Array.from({ length: Math.floor(bars.length / 4) }, (_, i) => (i + 1) * 4), bars.length];
+  return span(counts.reduce((a, b) => (Math.abs(span(b) - target) < Math.abs(span(a) - target) ? b : a)));
+}
+
+function sectionClips(source: Song, total: number, abc: string, measures: BarTime[]): Clip[] | null {
+  const list = sectionTimes(abc, measures);
+  const inner = list.filter((s) => !/^(intro|outro)/i.test(s.label));
+  const pool = inner.length ? inner : list;
+  const count = total <= 20 ? 2 : total <= 60 ? 3 : 4;
+  if (pool.length < count) return null;
+  const picked: SectionTime[] = [];
+  for (let k = 0; k < count; k++) {
+    const from = (k * source.duration) / count;
+    const to = ((k + 1) * source.duration) / count;
+    const free = pool.filter((s) => !picked.includes(s));
+    const inside = free.filter((s) => s.start >= from && s.start < to);
+    const mid = (from + to) / 2;
+    picked.push(inside.find((s) => s.vocal) ?? inside[0] ?? free.reduce((a, b) => (Math.abs(b.start - mid) < Math.abs(a.start - mid) ? b : a)));
+  }
+  return picked.sort((a, b) => a.start - b.start).map((s) => ({ start: s.start, seconds: phraseSeconds(s, measures, total / count), label: s.label, vocal: s.vocal }));
 }
 
 async function yue2Clip(deps: PipelineDeps, wav: Buffer, model: string, signal: AbortSignal) {
@@ -52,20 +93,14 @@ async function yue2Clip(deps: PipelineDeps, wav: Buffer, model: string, signal: 
   return (await client.resultJson<{ codes: number[] }>(id)).codes ?? [];
 }
 
-function spreadClips(source: Song, total: number, abc: string, measures: BarTime[]) {
+function spreadClips(source: Song, total: number, abc: string, measures: BarTime[]): Clip[] {
   const duration = source.duration;
   if (duration <= total + 5) return [{ start: 0, seconds: duration }];
+  const fromSections = sectionClips(source, total, abc, measures);
+  if (fromSections) return fromSections;
   const count = total <= 20 ? 2 : total <= 60 ? 3 : 4;
   const seconds = total / count;
-  const latest = duration - seconds;
-  const inner = sectionTimes(abc, measures).filter((s) => !/^(intro|outro)/i.test(s.label));
-  const picks = inner.length >= count ? Array.from({ length: count }, (_, i) => inner[Math.round((i * (inner.length - 1)) / (count - 1))]!.start) : Array.from({ length: count }, (_, i) => ((i + 0.5) / count) * duration - seconds / 2);
-  const clips: { start: number; seconds: number }[] = [];
-  for (const pick of picks.sort((a, b) => a - b)) {
-    const after = clips.length ? clips[clips.length - 1]!.start + seconds : 0;
-    clips.push({ start: Math.min(Math.max(pick, after, 0), latest), seconds });
-  }
-  return clips;
+  return Array.from({ length: count }, (_, i) => ({ start: Math.min(Math.max(0, ((i + 0.5) / count) * duration - seconds / 2), duration - seconds), seconds }));
 }
 
 async function clipStart(part: FlashReferencePart, source: Song, seconds: number, abc: string, measures: BarTime[]) {
@@ -83,7 +118,8 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   const clipSeconds = flash.referenceSeconds ?? 40;
   const part = flash.referencePart ?? "start";
   const length = clipSeconds === 40 ? "" : clipSeconds ? `${clipSeconds}s.` : "full.";
-  const file = cachePath(source.id, `${length}${clipSeconds && part !== "chorus" ? `${part}.` : ""}${split ? "" : "mix."}${model}`);
+  const tag = !clipSeconds || part === "chorus" ? "" : part === "spread" ? "sections." : `${part}.`;
+  const file = cachePath(source.id, `${length}${tag}${split ? "" : "mix."}${model}`);
   if (existsSync(file)) {
     try {
       const saved = JSON.parse(await readFile(file, "utf8")) as SoundReference;
@@ -95,24 +131,32 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   const preparing = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing cover" });
   preparing(split ? "Preparing the cover, taking the vocals out of the reference" : "Preparing the cover, cutting the reference");
   const latest = Math.max(0, source.duration - clipSeconds);
-  const clips = !clipSeconds ? null : part === "spread" ? spreadClips(source, clipSeconds, abc, measures) : [{ start: Math.min(Math.max(0, await clipStart(part, source, clipSeconds, abc, measures)), latest), seconds: clipSeconds }];
-  const start = clips?.[0]?.start ?? 0;
-  if (clips && clips.length > 1) console.log(`flash reference for ${source.title}: ${clips.map((c) => `${c.start.toFixed(1)}s`).join(", ")}, ${clips[0]!.seconds.toFixed(1)}s each`);
-  const cut = (c: { start: number; seconds: number }) => `atrim=start=${c.start.toFixed(2)}:duration=${c.seconds.toFixed(2)},asetpts=PTS-STARTPTS`;
-  const select = !clips ? undefined : clips.length === 1 ? cut(clips[0]!) : `asplit=${clips.length}${clips.map((_, i) => `[s${i}]`).join("")};${clips.map((c, i) => `[s${i}]${cut(c)}[c${i}]`).join(";")};${clips.map((_, i) => `[c${i}]`).join("")}concat=n=${clips.length}:v=0:a=1`;
-  const mix = await toWav48k(songMp3Path(source.id), select);
-  const band = !split
-    ? null
-    : await withoutVocals(deps, mix, signal).catch((err: unknown) => {
-        if (signal.aborted) throw err;
-        console.warn(`flash reference keeps its vocals: ${err instanceof Error ? err.message : String(err)}`);
-        return null;
-      });
-  preparing("Preparing the cover, listening to the reference");
-  const codes = hear ? await hearClip(hear, source, band ?? mix, !!band, signal) : await yue2Clip(deps, band ?? mix, tokenizer, signal);
-  if (!codes?.length) throw new TranscribeError("The source came back with no audio tokens");
-  const reference = { tokens: codes, vocalFree: !!band, start };
-  if (band || !split) {
+  const clips: Clip[] = !clipSeconds ? [{ start: 0, seconds: 0 }] : part === "spread" ? spreadClips(source, clipSeconds, abc, measures) : [{ start: Math.min(Math.max(0, await clipStart(part, source, clipSeconds, abc, measures)), latest), seconds: clipSeconds }];
+  if (clips.length > 1) console.log(`flash reference for ${source.title}: ${clips.map((c) => `${c.label ?? "clip"} at ${c.start.toFixed(1)}s for ${c.seconds.toFixed(1)}s`).join(", ")}`);
+  const tokens: number[] = [];
+  const latents: Buffer[] = [];
+  const words: string[] = [];
+  let vocalFree = split;
+  for (const clip of clips) {
+    const mix = await toWav48k(songMp3Path(source.id), clip.seconds ? `atrim=start=${clip.start.toFixed(2)}:duration=${clip.seconds.toFixed(2)},asetpts=PTS-STARTPTS` : undefined);
+    const band = !split
+      ? null
+      : await withoutVocals(deps, mix, signal).catch((err: unknown) => {
+          if (signal.aborted) throw err;
+          console.warn(`flash reference keeps its vocals: ${err instanceof Error ? err.message : String(err)}`);
+          return null;
+        });
+    if (!band) vocalFree = false;
+    preparing("Preparing the cover, listening to the reference");
+    if (hear) {
+      latents.push(await hear.client.encode(await wavToF32(band ?? mix), signal));
+      words.push(clipWords(source, clip, !!band));
+    } else tokens.push(...((await yue2Clip(deps, band ?? mix, tokenizer, signal)) ?? []));
+  }
+  if (hear) tokens.push(...(latents.length > 1 ? await hear.client.tokenizeClips(latents, source.caption.trim(), words, signal) : await hear.client.tokenize(latents[0]!, source.caption.trim(), words[0]!, signal)));
+  if (!tokens.length) throw new TranscribeError("The source came back with no audio tokens");
+  const reference = { tokens, vocalFree, start: clips[0]!.start };
+  if (vocalFree || !split) {
     await mkdir(paths.abcCache, { recursive: true });
     await writeFile(file, JSON.stringify(reference));
   }

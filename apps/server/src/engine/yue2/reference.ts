@@ -7,7 +7,7 @@ const maxSeconds = 40;
 
 export type BarTime = { start: number; end: number };
 
-type Section = { label: string; text: string; start: number; seconds: number; vocal: boolean };
+type Section = { label: string; text: string; start: number; seconds: number; vocal: boolean; bar: number; bars: number };
 
 export type Reference = { abc: string; lyrics: string; tokens: number[]; label: string; start: number; seconds: number };
 
@@ -32,7 +32,7 @@ function sections(abc: string, measures: BarTime[]): { head: string; list: Secti
     const seconds = first && last ? last.end - first.start : (abcSeconds(head + text) ?? 0);
     const lines = text.split("\n");
     const vocal = lines.some((line, i) => line.startsWith("V: Vocal") && /[a-gA-G]/.test((lines[i + 1] ?? "").replace(/"[^"]*"/g, "").replace(/[Zz]\d*/g, "")));
-    list.push({ label, text, start: from, seconds, vocal });
+    list.push({ label, text, start: from, seconds, vocal, bar, bars });
     start = from + seconds;
     bar += bars;
   }
@@ -45,8 +45,10 @@ export function sectionStart(abc: string, measures: BarTime[] = [], kind: "choru
   return pick ? pick.start : null;
 }
 
-export function sectionTimes(abc: string, measures: BarTime[] = []): { label: string; start: number; seconds: number }[] {
-  return (sections(abc, measures)?.list ?? []).filter((s) => s.seconds > 0).map(({ label, start, seconds }) => ({ label, start, seconds }));
+export type SectionTime = { label: string; start: number; seconds: number; vocal: boolean; bar: number; bars: number };
+
+export function sectionTimes(abc: string, measures: BarTime[] = []): SectionTime[] {
+  return (sections(abc, measures)?.list ?? []).filter((s) => s.seconds > 0).map(({ label, start, seconds, vocal, bar, bars }) => ({ label, start, seconds, vocal, bar, bars }));
 }
 
 export function sectionsBetween(abc: string, measures: BarTime[], start: number, end: number): { abc: string; seconds: number } | null {
