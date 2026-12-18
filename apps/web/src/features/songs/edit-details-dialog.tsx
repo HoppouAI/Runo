@@ -66,7 +66,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
   const settings = useSettings();
   const provider = settings.data ? transcriptionProvider(settings.data) : "engine";
   const writer = settings.data ? captionWriter(settings.data) : "engine";
-  const listener = writer === "flash" ? "ACE Music Flash" : "Gemini";
+  const listener = writer === "flash" ? " with ACE Music Flash" : writer === "gemini" ? " with Gemini" : "";
   const canTranscribe = song.status === "done" && !transcribe.isPending;
   const canDescribe = song.status === "done" && !describe.isPending;
   const reencode = useReencodeSong();
@@ -82,10 +82,6 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
   const dirty = Object.keys(patch).length > 0;
 
   const retranscribe = () => {
-    if (provider === "engine") {
-      toast.error(settings.data?.transcribeProvider === "engine" ? "Set Lyrics to Gemini or Whisper in Settings under AI first" : "Add a Gemini key or set up Whisper in Settings under AI first");
-      return;
-    }
     transcribe.mutate(song.id, {
       onSuccess: (t) => {
         setForm((f) => ({
@@ -107,10 +103,6 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not re-encode the audio"),
     });
   const redescribe = () => {
-    if (writer === "engine") {
-      toast.error("Set Style description to ACE Music Flash or Gemini in Settings under AI first");
-      return;
-    }
     describe.mutate(song.id, {
       onSuccess: (result) => {
         set({
@@ -172,7 +164,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
                 size="xs"
                 onClick={redescribe}
                 disabled={!canDescribe}
-                title={writer !== "engine" ? `Listen to the song again with ${listener} and rewrite the style description` : "Needs Style description set to ACE Music Flash or Gemini in Settings"}
+                title={`Listen to the song again${listener} and rewrite the style description`}
                 className="gap-1.5 px-2.5"
               >
                 {describe.isPending ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} strokeWidth={2} />}
@@ -197,7 +189,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
             </label>
             <div className="flex items-center gap-3">
               <span className="text-xs text-foreground-tertiary">{form.instrumental ? "Instrumental" : `${form.lyrics.length}/7500`}</span>
-              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "whisper" ? "Listen to the song again with Whisper and rewrite the lyrics" : provider === "openai" ? "Listen to the song again with OpenAI and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Needs Gemini or Whisper in Settings"} className="gap-1.5 px-2.5">
+              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "whisper" ? "Listen to the song again with Whisper and rewrite the lyrics" : provider === "openai" ? "Listen to the song again with OpenAI and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Listen to the song again and rewrite the lyrics, Gemini or Whisper in Settings under AI do this better"} className="gap-1.5 px-2.5">
                 {transcribe.isPending ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} strokeWidth={2} />}
                 {transcribe.isPending ? "Listening" : "Retranscribe"}
               </Button>
