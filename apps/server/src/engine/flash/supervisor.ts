@@ -1,5 +1,6 @@
 import { FlashLmPrecision, flashLmFile, type FlashLmModel, type FlashStatus } from "@runo/shared";
 import { config, paths } from "../../config";
+import { deviceArgs } from "../devices";
 import type { SettingsRepo } from "../../db/repos/settings";
 import type { EventBus } from "../../events";
 import { flashInstalled, flashInstalledLm, flashReady } from "../../setup/flash-manifest";
@@ -77,7 +78,9 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
     args.push("--memory", s.modelMemory === "all" ? "keep" : s.modelMemory === "unload" ? "low" : "fit");
     if (s.idleUnload && s.modelMemory !== "unload") args.push("--idle-unload", String(s.idleUnload * 60));
     if (s.preload.includes("flash")) args.push("--prewarm");
-    if (config.flashDecoderGpu) args.push("--device", `CUDA${config.flashGpu || 0}`, "--decoder-device", `CUDA${config.flashDecoderGpu}`);
+    const picked = deviceArgs(s, true);
+    if (picked.length) args.push(...picked);
+    else if (config.flashDecoderGpu) args.push("--device", `CUDA${config.flashGpu || 0}`, "--decoder-device", `CUDA${config.flashDecoderGpu}`);
     else if (config.flashGpu && this.settings.get().backend !== "cpu") args.push("--gpu", config.flashGpu);
     args.push(...(process.env.RUNO_FLASH_ARGS ?? "").split(/\s+/).filter(Boolean));
     return args;

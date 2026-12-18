@@ -40,7 +40,7 @@ export function settingsRoutes(ctx: AppContext) {
     const before = ctx.settings.server();
     ctx.settings.update(patch, staff);
     const after = ctx.settings.server();
-    const engineChanged = before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile || before.idleUnload !== after.idleUnload;
+    const engineChanged = before.modelMemory !== after.modelMemory || before.decodeTile !== after.decodeTile || before.idleUnload !== after.idleUnload || before.mainGpu !== after.mainGpu || before.helperGpu !== after.helperGpu;
     const added = after.preload.filter((e) => !before.preload.includes(e));
     if (JSON.stringify(before.servers) !== JSON.stringify(after.servers) || before.localSongs !== after.localSongs) void ctx.engine.servers.check().then(() => ctx.pipeline.serversChanged());
     if (before.maintenance !== after.maintenance || before.maintenanceMessage !== after.maintenanceMessage) ctx.events.emit({ type: "maintenance", on: after.maintenance, message: after.maintenanceMessage });

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ditFile, lmFileFor, maxClips, tierInfo, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
 import { config } from "../config";
+import { mainDevice } from "./devices";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
 import { coreModelsInstalled, installedLmSizes, installedTiers, resolveInstalledModel } from "../setup/manifest";
@@ -128,7 +129,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
     }
     const tile = s.decodeTile || (s.backend === "vulkan" ? 512 : 0);
     if (tile) args.push("--vae-chunk", String(tile));
-    const forced = backendDevice[s.backend];
+    const forced = mainDevice(s) || backendDevice[s.backend];
     if (forced) args.push("--device", forced);
     return args;
   }

@@ -54,3 +54,6 @@ export const RunoStatus = z.object({
   version: z.string().default(""),
 });
 export type RunoStatus = z.infer<typeof RunoStatus>;
+
+export const EngineDevice = z.object({ name: z.string(), description: z.string(), totalMb: z.number() });
+export type EngineDevice = z.infer<typeof EngineDevice>;

@@ -40,6 +40,8 @@ export function engineRoutes(ctx: AppContext) {
 
   app.get("/runo", async (c) => c.json(await runoView()));
 
+  app.get("/devices", async (c) => c.json({ devices: await ctx.runo.devices() }));
+
   app.post("/runo/stop", async (c) => {
     await ctx.runo.restartAll();
     return c.json(await runoView());

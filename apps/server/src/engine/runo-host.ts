@@ -1,3 +1,4 @@
+import type { EngineDevice } from "@runo/shared";
 import { config } from "../config";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
@@ -63,6 +64,17 @@ export class RunoHost extends ProcessRunner implements EngineHost {
       return { device: gpu ? { name: gpu.description || gpu.name, usedMb: mb(gpu.total - gpu.free), totalMb: mb(gpu.total) } : null, version: (body.version ?? "").split(" ")[0] ?? "" };
     } catch {
       return { device: null, version: "" };
+    }
+  }
+
+  async devices(): Promise<EngineDevice[]> {
+    if (!this.isReady()) return [];
+    try {
+      const res = await fetch(`${this.base()}/engines`, { signal: AbortSignal.timeout(3000) });
+      const body = (await res.json()) as { devices?: { name: string; description: string; total: number }[] };
+      return (body.devices ?? []).filter((d) => !/^cpu/i.test(d.name) && d.total > 0).map((d) => ({ name: d.name, description: d.description, totalMb: Math.round(d.total / 1048576) }));
+    } catch {
+      return [];
     }
   }
 
