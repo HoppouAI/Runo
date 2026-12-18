@@ -112,7 +112,7 @@ export const Settings = z.object({
   geminiApiKey: z.string().max(200).default(""),
   geminiTranscribeModels: z.array(z.string().max(80)).default(geminiTranscribeDefaults),
   transcribeProvider: TranscribeProvider.default("auto"),
-  captionProvider: CaptionProvider.default("engine"),
+  captionProvider: CaptionProvider.default("flash"),
   geminiOnlyImports: z.boolean().default(false),
   lyricsSearch: z.boolean().default(false),
   searxngUrl: z.string().max(300).default(""),

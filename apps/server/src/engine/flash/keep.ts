@@ -38,10 +38,35 @@ async function ownCodes(song: Song) {
 
 export const songWords = (song: Song) => (song.instrumental ? "[Instrumental]" : song.lyrics.trim());
 
-async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, encoder: boolean, hear?: FlashHear) {
+export async function flashSongTokens(song: Song, hear: FlashHear, say: (detail: string) => void, signal: AbortSignal) {
   const file = songSourcePath(song.id);
   const size = statSync(file).size;
-  const model = hear && encoder ? `audiotok.${hear.version}` : flashTokenizerModel(deps);
+  const model = `audiotok.${hear.version}`;
+  if (existsSync(heardPath(song.id))) {
+    try {
+      const saved = JSON.parse(await readFile(heardPath(song.id), "utf8")) as Heard;
+      if (saved.size === size && saved.model === model && saved.tokens.length > 0) return saved.tokens;
+    } catch {
+      await rm(heardPath(song.id), { force: true });
+    }
+  }
+  let tokens = await ownCodes(song);
+  if (!tokens) {
+    const latent = await songLatent(song.id, hear.client, say, signal);
+    say("Listening to the song");
+    tokens = await hear.client.tokenize(latent, song.caption.trim(), songWords(song), signal);
+    if (!tokens.length) throw new TranscribeError("Flash heard no audio tokens in the song");
+  }
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(heardPath(song.id), JSON.stringify({ size, model, tokens } satisfies Heard));
+  return tokens;
+}
+
+async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => void, signal: AbortSignal, encoder: boolean, hear?: FlashHear) {
+  if (hear && encoder) return { tokens: await flashSongTokens(song, hear, say, signal), latent: null };
+  const file = songSourcePath(song.id);
+  const size = statSync(file).size;
+  const model = flashTokenizerModel(deps);
   if (existsSync(heardPath(song.id)) && (encoder || existsSync(latentPath(song.id)))) {
     try {
       const saved = JSON.parse(await readFile(heardPath(song.id), "utf8")) as Heard;
@@ -51,12 +76,6 @@ async function listen(deps: PipelineDeps, song: Song, say: (detail: string) => v
     }
   }
   let tokens = await ownCodes(song);
-  if (!tokens && hear && encoder) {
-    const latent = await songLatent(song.id, hear.client, say, signal);
-    say("Listening to the song");
-    tokens = await hear.client.tokenize(latent, song.caption.trim(), songWords(song), signal);
-    if (!tokens.length) throw new TranscribeError("Flash heard no audio tokens in the song");
-  }
   if (tokens && encoder) {
     await mkdir(paths.abcCache, { recursive: true });
     await writeFile(heardPath(song.id), JSON.stringify({ size, model, tokens } satisfies Heard));

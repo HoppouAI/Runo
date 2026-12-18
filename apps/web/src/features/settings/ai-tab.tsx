@@ -2,6 +2,7 @@ import { Bot, Captions, Cpu, Globe, KeyRound, Mic, ScrollText, Sparkle } from "l
 import { Settings, assistModelInfo, assistQuality, lyricsSearchReady, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
+import { useFlashStatus } from "@/features/engine/use-engine";
 import { useSetupState } from "@/features/setup/use-setup";
 import { AgentSection } from "./agent-section";
 import { ClaudeSection } from "./claude-section";
@@ -17,7 +18,7 @@ import type { TabProps } from "./settings-tabs";
 import { useAssistState, useDownloadWhisperModel } from "./use-assist";
 import { WhisperSection } from "./whisper-section";
 
-type Readiness = { gemini: boolean; local: boolean; openai: boolean; whisper: boolean; claude: boolean };
+type Readiness = { gemini: boolean; local: boolean; openai: boolean; whisper: boolean; claude: boolean; flash: boolean };
 
 const needs = (what: string) => `Set up ${what} under Services below first.`;
 
@@ -30,6 +31,7 @@ const providerOptions = (r: Readiness, builtIn = "Runs on your GPU with the ACE-
 ];
 
 const captionOptions = (r: Readiness) => [
+  { value: "flash" as CaptionProvider, label: "ACE Music Flash", description: r.flash ? "Listens on your GPU and writes the style, tempo, key and time signature, about a minute per song." : "Needs Flash's song encoder and language model tokenizer, see the ACE Music Flash tab.", disabled: !r.flash },
   { value: "engine" as CaptionProvider, label: "Built in analysis", description: "The engine's own listen, quick but often vague." },
   { value: "gemini" as CaptionProvider, label: "Gemini", description: r.gemini ? "Listens to the import and writes a proper style prompt." : needs("Gemini"), disabled: !r.gemini },
 ];
@@ -45,6 +47,7 @@ const transcribeOptions = (r: Readiness) => [
 export function AiTab({ settings, update, pending }: TabProps) {
   const assist = useAssistState();
   const aligner = !!useSetupState().data?.lyricsAligner;
+  const flashParts = useFlashStatus().data?.installed;
   const downloadWhisper = useDownloadWhisperModel();
 
   const info = assistModelInfo(settings.assistModel);
@@ -55,6 +58,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
     claude: settings.anthropicApiKey.trim().length > 0 && settings.anthropicModel.trim().length > 0,
     whisper: settings.whisperMode === "server" ? settings.whisperEndpoint.trim().length > 0 && settings.whisperServerModel.trim().length > 0 : (assist.data?.whisperInstalled ?? []).includes(settings.whisperModel),
     local: Boolean(info),
+    flash: !!(settings.flash.audiotok && flashParts?.engine && flashParts.lm.length && flashParts.encoder && flashParts.audiotok),
   };
   const agentReady = settings.agentEndpoint.trim().length > 0 && settings.agentModel.trim().length > 0;
   const lookupReady = lyricsSearchReady(settings);

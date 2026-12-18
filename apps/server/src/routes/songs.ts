@@ -16,6 +16,7 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
+import { flashCanDescribe, flashDescribe } from "../engine/flash/describe";
 import { songFeel } from "../transcribe/feel";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
@@ -238,7 +239,13 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
     const settings = ctx.settings.get();
-    if (captionWriter(settings) !== "gemini") badRequest("Add a Gemini API key in Settings under Connections first");
+    if (captionWriter(settings) === "flash") {
+      if (!flashCanDescribe(settings)) badRequest("Flash needs its song encoder and language model tokenizer to describe songs, add them in Settings under ACE Music Flash");
+      const said = await flashDescribe(ctx.flash, song, () => undefined, c.req.raw.signal);
+      if (!said.caption) badRequest("Flash did not describe the sound, try again");
+      return c.json({ caption: said.caption, model: "ACE Music Flash", bpm: said.bpm, keyscale: said.keyscale, timesignature: said.timesignature, language: said.language } satisfies DescribeResult);
+    }
+    if (captionWriter(settings) !== "gemini") badRequest("Set Style description to Flash, or add a Gemini API key in Settings under AI first");
     const [audio, feel] = await Promise.all([toMonoMp3(songMp3Path(id)), songFeel(song, ctx.yue2, c.req.raw.signal)]);
     const result = await describeAudio({
       apiKey: settings.geminiApiKey.trim(),

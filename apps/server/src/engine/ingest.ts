@@ -20,6 +20,7 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
+import { flashCanDescribe, flashDescribe } from "./flash/describe";
 import { songFeel } from "../transcribe/feel";
 import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { FlashSupervisor } from "./flash/supervisor";
@@ -209,6 +210,7 @@ export class Ingest {
     if (!latent) {
       await this.applyCaption(item, caption());
       await this.applyTranscript(item, transcript, provider);
+      if (!light) await this.applyFlash(item);
       this.setSong(songId, { status: "done", error: "" });
       this.stage(item, "done");
       this.events.toast("info", edit ? "Edited without latents because the engine is not running, so this version cannot be a source yet" : "Audio imported without latents because the engine is not running, start it and import again to use it as a source");
@@ -222,6 +224,7 @@ export class Ingest {
     }
     await this.applyCaption(item, caption());
     await this.applyTranscript(item, transcript, provider);
+    await this.applyFlash(item);
     this.progress.phase(item.job.id, "save", "Saving the song");
     this.setSong(songId, { status: "done", error: "" });
     this.stage(item, "done");
@@ -287,6 +290,26 @@ export class Ingest {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.events.toast("error", geminiOnlyImports(this.settings.get()) ? `No style description was added, Gemini could not describe the sound: ${message}` : `Kept the engine description, Gemini could not describe the sound: ${message}`);
+    }
+  }
+
+  private async applyFlash(item: IngestItem) {
+    const settings = this.settings.get();
+    const song = this.songs.get(item.songId);
+    if (!song || captionWriter(settings) !== "flash" || !flashCanDescribe(settings)) return;
+    this.progress.phase(item.job.id, "analyze", "Describing the sound with Flash");
+    try {
+      const said = await flashDescribe(this.flash, song, (detail) => this.progress.phase(item.job.id, "analyze", detail), new AbortController().signal);
+      const patch: Partial<Song> = {};
+      if (said.caption) patch.caption = said.caption;
+      if (said.bpm) patch.bpm = said.bpm;
+      if (said.keyscale) patch.keyscale = said.keyscale;
+      if (said.timesignature) patch.timesignature = said.timesignature;
+      if (said.language && !song.vocalLanguage && !song.instrumental) patch.vocalLanguage = said.language;
+      this.setSong(item.songId, patch);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.events.toast("error", `Kept the engine description, Flash could not describe the sound: ${message}`);
     }
   }
 

@@ -65,7 +65,8 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
   const describe = useDescribeSong();
   const settings = useSettings();
   const provider = settings.data ? transcriptionProvider(settings.data) : "engine";
-  const geminiCaptions = settings.data ? captionWriter(settings.data) === "gemini" : false;
+  const writer = settings.data ? captionWriter(settings.data) : "engine";
+  const listener = writer === "flash" ? "ACE Music Flash" : "Gemini";
   const canTranscribe = song.status === "done" && !transcribe.isPending;
   const canDescribe = song.status === "done" && !describe.isPending;
   const reencode = useReencodeSong();
@@ -106,14 +107,19 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not re-encode the audio"),
     });
   const redescribe = () => {
-    if (!geminiCaptions) {
-      toast.error("Set Style description to Gemini in Settings under AI first");
+    if (writer === "engine") {
+      toast.error("Set Style description to ACE Music Flash or Gemini in Settings under AI first");
       return;
     }
     describe.mutate(song.id, {
       onSuccess: (result) => {
-        set({ caption: result.caption });
-        toast.success("Styles rewritten, hit Save to keep them");
+        set({
+          caption: result.caption,
+          ...(result.bpm ? { bpm: String(result.bpm) } : {}),
+          ...(result.keyscale ? { keyscale: result.keyscale } : {}),
+          ...(result.timesignature ? { timesignature: result.timesignature } : {}),
+        });
+        toast.success(result.bpm ? "Styles, tempo, key and time signature rewritten, hit Save to keep them" : "Styles rewritten, hit Save to keep them");
       },
       onError: (err) => toast.error(err instanceof Error ? err.message : "Could not describe the sound"),
     });
@@ -166,7 +172,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
                 size="xs"
                 onClick={redescribe}
                 disabled={!canDescribe}
-                title={geminiCaptions ? "Listen to the song again with Gemini and rewrite the style description" : "Needs Style description set to Gemini in Settings"}
+                title={writer !== "engine" ? `Listen to the song again with ${listener} and rewrite the style description` : "Needs Style description set to ACE Music Flash or Gemini in Settings"}
                 className="gap-1.5 px-2.5"
               >
                 {describe.isPending ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} strokeWidth={2} />}

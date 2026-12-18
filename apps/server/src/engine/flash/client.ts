@@ -65,6 +65,18 @@ export class FlashClient {
     return ((await res.json()) as { codes: number[] }).codes ?? [];
   }
 
+  async describe(codes: number[], lyrics: string, signal?: AbortSignal) {
+    const res = await this.call("/describe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codes, lyrics }), signal });
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return ((await res.json()) as { id: string }).id;
+  }
+
+  async resultJson<T>(id: string): Promise<T> {
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}&result=1`);
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return (await res.json()) as T;
+  }
+
   async status(id: string, signal?: AbortSignal) {
     const res = await this.call(`/job?id=${encodeURIComponent(id)}`, { signal });
     if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
