@@ -17,7 +17,7 @@ const allowed: Record<Target, [string, RegExp][]> = {
   ],
   flash: [
     ["GET", /^\/(health|props|job)$/],
-    ["POST", /^\/(job|synth)$/],
+    ["POST", /^\/(job|synth|encode|tokenize|describe|dehiss)$/],
   ],
 };
 
