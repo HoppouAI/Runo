@@ -40,6 +40,8 @@ async function withoutVocals(deps: PipelineDeps, wav: Buffer, signal: AbortSigna
 
 type Clip = { start: number; seconds: number; label?: string; vocal?: boolean };
 
+const referenceSpread = 50;
+
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function lyricBlock(lyrics: string, label: string) {
@@ -112,7 +114,7 @@ async function clipStart(part: FlashReferencePart, source: Song, seconds: number
 }
 
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], tokenizer: string, signal: AbortSignal, hear?: FlashHear): Promise<SoundReference> {
-  const model = hear ? `audiotok.${hear.version}` : tokenizer;
+  const model = hear ? `audiotok.spread${referenceSpread}.${hear.version}` : tokenizer;
   const flash = deps.settings.get().flash;
   const split = flash.referenceVocals === false;
   const clipSeconds = flash.referenceSeconds ?? 40;
@@ -153,7 +155,7 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
       words.push(clipWords(source, clip, !!band));
     } else tokens.push(...((await yue2Clip(deps, band ?? mix, tokenizer, signal)) ?? []));
   }
-  if (hear) tokens.push(...(latents.length > 1 ? await hear.client.tokenizeClips(latents, source.caption.trim(), words, signal) : await hear.client.tokenize(latents[0]!, source.caption.trim(), words[0]!, signal)));
+  if (hear) tokens.push(...(latents.length > 1 ? await hear.client.tokenizeClips(latents, source.caption.trim(), words, signal, referenceSpread) : await hear.client.tokenize(latents[0]!, source.caption.trim(), words[0]!, signal, referenceSpread)));
   if (!tokens.length) throw new TranscribeError("The source came back with no audio tokens");
   const reference = { tokens, vocalFree, start: clips[0]!.start };
   if (vocalFree || !split) {
