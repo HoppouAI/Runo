@@ -125,10 +125,10 @@ export function EngineChoice({ id, version, selected, primary, many, size, needs
           {gb(size)} · needs {needs} GB
         </span>
         {selected && many && (primary ? (
-          <span className="font-medium text-foreground-primary">Default model</span>
+          <span className="font-medium text-foreground-primary">Opens on Create</span>
         ) : (
           <button type="button" onClick={onPrimary} className="text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
-            Make default
+            Open this on Create
           </button>
         ))}
       </div>

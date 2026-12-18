@@ -16,6 +16,7 @@ export const SetupPlan = z.object({
   lmQuality: ModelQuality.default("Q8_0"),
   yue2Model: Yue2SetupModel.default("3b"),
   flashBits: FlashLmPrecision.default("8"),
+  flashYue2Render: z.boolean().optional(),
   preload: z.array(ModelEngine).max(3).optional(),
 });
 export type SetupPlan = z.infer<typeof SetupPlan>;

@@ -43,7 +43,9 @@ export function setupRoutes(ctx: AppContext) {
     const backend = plan.backend === "auto" ? (await detectHardware()).backend : plan.backend;
     const items: DownloadItem[] = [...engineItems(backend)];
     if (plan.engines.includes("ace")) items.push(...modelItems(plan.tiers.length ? plan.tiers : ["fast"], plan.lm, plan.modelQuality, plan.lmQuality), ...lyricsAlignerItems());
-    if (plan.engines.includes("yue2")) items.push(...yue2Items(plan.yue2Model));
+    const yue2Render = plan.engines.includes("flash") && plan.flashYue2Render === true;
+    const wantsYue2 = plan.engines.includes("yue2") || yue2Render;
+    if (wantsYue2) items.push(...yue2Items(plan.yue2Model));
     if (plan.engines.includes("flash")) items.push(...flashItems(plan.flashBits));
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(dedupe(items));
@@ -51,8 +53,8 @@ export function setupRoutes(ctx: AppContext) {
     const current = ctx.settings.server();
     const patch: Partial<Settings> = { backend: plan.backend, modelTier: primaryTier(plan) };
     if (plan.engines.includes("ace")) Object.assign(patch, { lmSize: plan.lm, modelQuality: plan.modelQuality, lmQuality: plan.lmQuality });
-    if (plan.engines.includes("yue2")) patch.yue2 = { ...current.yue2, backbone: plan.yue2Model === "ftw" ? "ftw" : "stock" };
-    if (plan.engines.includes("flash")) patch.flash = { ...current.flash, bits: plan.flashBits };
+    if (wantsYue2) patch.yue2 = { ...current.yue2, backbone: plan.yue2Model === "ftw" ? "ftw" : "stock" };
+    if (plan.engines.includes("flash")) patch.flash = { ...current.flash, bits: plan.flashBits, ...(plan.flashYue2Render === undefined ? {} : { yue2Render: plan.flashYue2Render }) };
     if (plan.preload) patch.preload = [...new Set(plan.preload)];
     ctx.settings.updateServer(patch);
     return c.json({ items: ctx.downloader.items() });

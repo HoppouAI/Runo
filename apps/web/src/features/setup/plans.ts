@@ -102,6 +102,38 @@ export function recommendedFlashBits(hw: HardwareInfo | undefined): FlashLmPreci
   return vram >= 20 ? "16" : vram >= 14 ? "8" : "4";
 }
 
-export function recommendedYue2(hw: HardwareInfo | undefined): Yue2SetupModel {
-  return bestVram(hw) >= 12 ? "ftw" : "3b";
+export function recommendedYue2(hw: HardwareInfo | undefined, besideFlash = false): Yue2SetupModel {
+  const vram = bestVram(hw);
+  if (besideFlash && vram <= 12) return "3b";
+  return vram >= 12 ? "ftw" : "3b";
 }
+
+export function recommendedYue2Render(hw: HardwareInfo | undefined, backend: string) {
+  const vram = bestVram(hw);
+  return backend !== "cpu" && vram > 0 && vram <= 12;
+}
+
+export function cardAdvice(hw: HardwareInfo | undefined, backend: string): { title: string; lines: string[] } {
+  const vram = bestVram(hw);
+  if (!hw) return { title: "Checking your card", lines: [] };
+  if (backend === "cpu" || !hw.gpus.length) return { title: "No graphics card in use", lines: ["ACE-Step works, a song takes several minutes instead of seconds.", "Flash and YuE2 need a graphics card to be usable."] };
+  if (vram < 7) return { title: `What a ${vram} GB card runs`, lines: ["ACE-Step with the fast model and the small composer runs well.", "Flash and YuE2 want 8 GB or more, they would run out of memory here."] };
+  if (vram < 10) return { title: `What a ${vram} GB card runs`, lines: ["ACE-Step runs everything, the balanced composer fits.", "YuE2 3B fits and streams songs while it writes them.", "Flash wants 10 GB, it may run out of memory here."] };
+  if (vram <= 12)
+    return {
+      title: `What a ${vram} GB card runs`,
+      lines: ["Flash runs with its 4 bit composer, the best songs and covers here.", "Flash's own renderer does not fit next to its composer on this card, so setup has Flash songs rendered by YuE2 instead. They start playing within seconds while Flash writes.", "ACE-Step and YuE2 both run well too."],
+    };
+  if (vram < 20) return { title: `What a ${vram} GB card runs`, lines: ["Flash runs with its 8 bit composer and streams songs with its own renderer.", "ACE-Step XL models and YuE2 FTW both fit.", "Everything runs, pick by what you want to make."] };
+  return { title: `What a ${vram} GB card runs`, lines: ["Everything runs at full precision, Flash with its 16 bit composer.", "Several models can stay loaded at once, so switching between them is quick."] };
+}
+
+export const glossary: { term: string; body: string }[] = [
+  { term: "Video memory", body: "The memory on your graphics card. Models have to fit in it to run fast, which is why setup picks sizes for your card." },
+  { term: "Composer", body: "The part that writes the lyrics, the song plan and the music notes. Flash and ACE-Step both have one." },
+  { term: "Renderer", body: "The part that turns what the composer wrote into actual sound." },
+  { term: "Streaming", body: "The song starts playing while it is still being made, instead of after it is finished." },
+  { term: "Bits and quality", body: "Smaller files use less video memory and sound almost the same. 4 bit and Q5 are the smallest, 16 bit and Q8_0 the closest to the original." },
+  { term: "LoRA", body: "A small add-on that teaches a model a style or a voice. You can train your own in the LoRA Lab." },
+  { term: "Load at startup", body: "Models picked here load when Runo starts, so your first song does not wait for them." },
+];

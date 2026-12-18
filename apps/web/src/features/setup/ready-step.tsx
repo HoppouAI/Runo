@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { ModelEngine, SetupState } from "@runo/shared";
-import { AlertTriangle, ArrowRight, BookOpen, Check, Loader2, Settings2, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, BookOpen, Check, Loader2, Puzzle, Settings2, Sparkles, Upload, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { SettingsNote } from "@/features/settings/settings-section";
@@ -9,7 +9,13 @@ import { useLocations } from "@/features/settings/use-storage";
 import { prefillFirstSong } from "./first-song";
 import { engineCards } from "./plans";
 
-type Props = { finished: Pick<SetupState, "ready" | "engineInstalled"> | undefined; engines: ModelEngine[]; primary: ModelEngine; runsOn: string; nothingNew: boolean; versions: Partial<Record<ModelEngine, string>> };
+type Props = { finished: Pick<SetupState, "ready" | "engineInstalled"> | undefined; engines: ModelEngine[]; primary: ModelEngine; runsOn: string; nothingNew: boolean; versions: Partial<Record<ModelEngine, string>>; flashRender?: "yue2" | "flash" };
+
+const firstSteps: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: Sparkles, title: "Describe a song", body: "On Create, type what you want to hear, like a sunny pop song about a road trip. Runo writes the lyrics and makes two takes." },
+  { icon: Upload, title: "Bring your own song", body: "Add an mp3 or a YouTube link with the Audio button in the Library, then cover it in a new style, remix it or extend it." },
+  { icon: Puzzle, title: "Teach it a style", body: "The LoRA Lab trains a small add-on from your own songs so new ones sound like them." },
+];
 
 function Status({ state }: { state: "checking" | "ready" | "missing" }) {
   if (state === "checking")
@@ -36,7 +42,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function ReadyStep({ finished, engines, primary, runsOn, nothingNew, versions }: Props) {
+export function ReadyStep({ finished, engines, primary, runsOn, nothingNew, versions, flashRender }: Props) {
   const navigate = useNavigate();
   const locations = useLocations().data;
   const folder = (key: "models" | "songs") => locations?.find((l) => l.key === key)?.path ?? "";
@@ -87,7 +93,29 @@ export function ReadyStep({ finished, engines, primary, runsOn, nothingNew, vers
             </div>
           ))}
         </div>
+        {flashRender === "yue2" && (
+          <SettingsNote>
+            Flash songs render with YuE2, so they start playing within seconds while Flash writes them. Flash's own renderer does not fit next to its composer on cards with 12 GB or less. To switch,{" "}
+            <Link to="/settings/flash?section=writing" className="underline underline-offset-2 hover:text-foreground-primary">
+              open Flash's Rendering settings
+            </Link>{" "}
+            and turn off Render with YuE2.
+          </SettingsNote>
+        )}
         {missing.length > 0 && <SettingsNote tone="warning">{missing.map((c) => c.label).join(" and ")} {missing.length === 1 ? "is" : "are"} missing some files. Open its settings page to download what is left, or run setup again.</SettingsNote>}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold text-foreground-primary">Things to try first</h2>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {firstSteps.map((f) => (
+            <div key={f.title} className="flex flex-col gap-2 rounded-2xl border border-border-primary bg-background-glass-thin p-4">
+              <f.icon size={16} className="text-foreground-tertiary" />
+              <span className="text-sm font-semibold text-foreground-primary">{f.title}</span>
+              <span className="text-xs leading-5 text-foreground-tertiary">{f.body}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="flex flex-col gap-3">

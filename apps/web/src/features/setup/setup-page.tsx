@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { aceTiers, ditQualities, lmQualities, modelQualities, resolveQuality, tierInfo, type FlashLmPrecision, type GpuBackend, type LmSize, type ModelEngine, type ModelQuality, type ModelTier, type SetupState, type Yue2SetupModel } from "@runo/shared";
 import { AlertTriangle, ArrowLeft, ArrowRight, Cpu, HardDrive, Loader2, MemoryStick, MonitorSmartphone, Sparkles } from "lucide-react";
+import { CardAdvice, FlashRenderChoice, Glossary, SetupSummary } from "./explain";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { toast } from "@/components/ui/toaster";
@@ -18,6 +19,7 @@ import { ReadyStep } from "./ready-step";
 import { Choice, EngineChoice, Fact, gb, Recommended, Stepper, type Step } from "./setup-parts";
 import {
   bestVram,
+  cardAdvice,
   engineCards,
   flashOptions,
   presets,
@@ -26,6 +28,7 @@ import {
   recommendedPreset,
   recommendedQuality,
   recommendedYue2,
+  recommendedYue2Render,
   skipSetupKey,
   yue2Options,
   type PresetId,
@@ -58,6 +61,7 @@ export function SetupPage() {
   const [qualityPick, setQuality] = useState<ModelQuality | null>(null);
   const [yue2Pick, setYue2] = useState<Yue2SetupModel | null>(null);
   const [flashPick, setFlash] = useState<FlashLmPrecision | null>(null);
+  const [yue2RenderPick, setYue2Render] = useState<boolean | null>(null);
   const [preloadPick, setPreload] = useState<ModelEngine[] | null>(null);
   const [nothingNew, setNothingNew] = useState(false);
   const storage = useStorageDraft();
@@ -76,8 +80,12 @@ export function SetupPage() {
   const lm = preset === "custom" ? (lmPick ?? "1.7B") : (chosen?.lm ?? "1.7B");
   const quality = qualityPick ?? recommendedQuality(hw);
   const lmQuality = resolveQuality(lmQualities[lm], quality);
-  const yue2Model = yue2Pick ?? recommendedYue2(hw);
   const flashBits = flashPick ?? recommendedFlashBits(hw);
+  const yue2RenderAdvised = recommendedYue2Render(hw, backend);
+  const yue2Render = engines.includes("flash") && (yue2RenderPick ?? yue2RenderAdvised);
+  const yue2Wanted = engines.includes("yue2") || yue2Render;
+  const yue2Advised = recommendedYue2(hw, yue2Render);
+  const yue2Model = yue2Pick ?? yue2Advised;
   const loadable = (Object.keys(engineLabel) as ModelEngine[]).filter((e) => engines.includes(e) || s?.ready[e]);
   const preload = (preloadPick ?? (s?.engineInstalled && Object.values(s.ready).some(Boolean) && settings.data ? settings.data.preload : [primary])).filter((e) => loadable.includes(e));
 
@@ -122,12 +130,13 @@ export function SetupPage() {
     flash: s?.packGb.flash[flashBits] ?? 0,
   };
   const engineGb = s?.packGb.engine ?? 0;
-  const totalGb = engineGb + engines.reduce((n, e) => n + packGb[e], 0);
+  const totalGb = engineGb + engines.reduce((n, e) => n + packGb[e], 0) + (yue2Render && !engines.includes("yue2") ? packGb.yue2 : 0);
   const freeGb = driveOf(storage.path("models"), storage.drives?.drives ?? [])?.freeGb ?? hw?.freeDiskGb ?? 0;
   const tooBig = freeGb > 0 && totalGb + 1 > freeGb;
   const noEngine = !!hw && !hw.canDownloadEngine && !s?.engineInstalled;
   const needs = (e: ModelEngine) => (e === "yue2" ? (yue2Options.find((o) => o.value === yue2Model)?.needs ?? 8) : e === "flash" ? (flashOptions.find((o) => o.value === flashBits)?.needs ?? 10) : 6);
   const tight = (e: ModelEngine) => backend !== "cpu" && vram > 0 && vram < needs(e);
+  const advice = cardAdvice(hw, backend);
 
   const qualities = useMemo(() => {
     const available = new Set<ModelQuality>();
@@ -151,7 +160,7 @@ export function SetupPage() {
       }
     }
     startPlan.mutate(
-      { backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, preload },
+      { backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, flashYue2Render: engines.includes("flash") ? yue2Render : undefined, preload },
       {
         onSuccess: (res) => {
           setNothingNew(res.items.length === 0);
@@ -253,6 +262,7 @@ export function SetupPage() {
                 ))}
               </div>
             </SettingsSection>
+            {!hardware.isLoading && <CardAdvice title={advice.title} lines={advice.lines} />}
             {backend === "cpu" && <SettingsNote tone="warning">Without a graphics card a song takes several minutes. It works, it is just slow.</SettingsNote>}
             {noEngine && (
               <SettingsNote tone="warning">
@@ -269,6 +279,7 @@ export function SetupPage() {
               <p className="max-w-2xl text-sm text-foreground-tertiary">
                 {vram ? `Picked for a ${vram} GB card. ` : ""}Take one or more. They all run in the same engine and you switch between them on the Create page. You can add more later from here.
               </p>
+              <Glossary />
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {engineCards.map((c) => (
@@ -341,18 +352,6 @@ export function SetupPage() {
               </SettingsSection>
             )}
 
-            {engines.includes("yue2") && (
-              <SettingsSection plain title="YuE2 model" body="Both come with the YuE2 audio codec, plus the melody transcriber and audio tokenizer that covers use.">
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {yue2Options.map((o) => (
-                    <Choice key={o.value} selected={yue2Model === o.value} onClick={() => setYue2(o.value)} title={o.label} body={o.body} tag={recommendedYue2(hw) === o.value ? <Recommended /> : undefined}>
-                      <span className="mt-1 text-[11px] tabular-nums text-foreground-tertiary">{gb(s?.packGb.yue2[o.value] ?? 0)}</span>
-                    </Choice>
-                  ))}
-                </div>
-              </SettingsSection>
-            )}
-
             {engines.includes("flash") && (
               <SettingsSection plain title="ACE Music Flash composer" body="The language model that writes the plan, score and music. The rest of Flash is the same whichever you pick, and covers get the audio encoder and tokenizer too.">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -365,9 +364,25 @@ export function SetupPage() {
               </SettingsSection>
             )}
 
+            {engines.includes("flash") && <FlashRenderChoice on={yue2Render} advised={yue2RenderAdvised} haveYue2={engines.includes("yue2")} onChange={setYue2Render} />}
+
+            {yue2Wanted && (
+              <SettingsSection plain title="YuE2 model" body={engines.includes("yue2") ? "Both come with the YuE2 audio codec, plus the melody transcriber and audio tokenizer that covers use." : "Renders your Flash songs. You never have to make songs with YuE2 itself, it only needs to be downloaded."}>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {yue2Options.map((o) => (
+                    <Choice key={o.value} selected={yue2Model === o.value} onClick={() => setYue2(o.value)} title={o.label} body={o.body} tag={yue2Advised === o.value ? <Recommended /> : undefined}>
+                      <span className="mt-1 text-[11px] tabular-nums text-foreground-tertiary">{gb(s?.packGb.yue2[o.value] ?? 0)}</span>
+                    </Choice>
+                  ))}
+                </div>
+              </SettingsSection>
+            )}
+
             <SettingsSection plain title="Load at startup" body="Picked ones load as soon as Runo starts, so the first song does not wait. The rest load the first time you use them. Pick none to keep the graphics card free until you make something. You can change this later on the System page in Settings.">
               <PreloadPicker value={preload} onChange={setPreload} only={loadable} />
             </SettingsSection>
+
+            <SetupSummary engines={engines} primary={primary} yue2Render={yue2Render} preload={preload} totalGb={totalGb} labels={engineLabel} />
 
             {engines.some(tight) && (
               <SettingsNote tone="warning">
@@ -403,6 +418,7 @@ export function SetupPage() {
             primary={primary}
             runsOn={backendOptions.find((o) => o.value === (settings.data?.backend ?? backend))?.label ?? backend}
             nothingNew={nothingNew}
+            flashRender={picked.includes("flash") && settings.data ? (settings.data.flash.yue2Render ? "yue2" : "flash") : undefined}
             versions={{ yue2: settings.data ? { stock: "3B", "rs-tw": "RS-TW 3B", ftw: "FTW 4.6B" }[settings.data.yue2.backbone] : undefined, flash: settings.data ? `v1, ${settings.data.flash.bits} bit` : undefined }}
           />
         )}
