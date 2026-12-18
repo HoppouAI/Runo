@@ -102,8 +102,24 @@ export function modelInstalled(name: string) {
   return expected > 0 ? statSync(file).size === expected : statSync(file).size > 0;
 }
 
+function aceDitTiers() {
+  return aceTiers.filter((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
+}
+
+export function aceListenReady() {
+  return modelInstalled(vaeFile) && installedLmSizes().length > 0 && aceDitTiers().length > 0;
+}
+
+export function listenItems(): DownloadItem[] {
+  const items: DownloadItem[] = [];
+  if (!modelInstalled(vaeFile)) items.push(modelItem(vaeFile, "Audio codec"));
+  if (aceDitTiers().length === 0) items.push(modelItem(ditFile("fast", "Q8_0"), "Audio tokenizer"));
+  if (installedLmSizes().length === 0) items.push(modelItem(lmFileFor("1.7B", "Q8_0"), "Song listener"));
+  return items;
+}
+
 export function installedTiers(): ModelTier[] {
-  const ace = aceTiers.filter((tier) => ditQualities[tier].some((quality) => modelInstalled(ditFile(tier, quality))));
+  const ace = coreModelsInstalled() && installedLmSizes().length > 0 ? aceDitTiers() : [];
   return [...ace, ...(yue2Ready() ? (["yue2"] as const) : []), ...(flashReady() ? (["flash"] as const) : [])];
 }
 

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, stemHasVocals, captionWriter, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -16,7 +16,7 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
-import { flashCanDescribe, flashDescribe } from "../engine/flash/describe";
+import { flashCanDescribe, flashDescribe, styleWriter } from "../engine/flash/describe";
 import { songFeel } from "../transcribe/feel";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
@@ -26,6 +26,14 @@ import { planSeparation } from "../engine/separate";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
+
+  const engineListen = async (song: Song, signal: AbortSignal) => {
+    const latent = await ensureLatent(ctx, song);
+    if (!latent) badRequest("This song has no audio the engine can listen to");
+    const heard = await ctx.ingest.listen(latent, signal);
+    if (!heard) badRequest("The engine is not running, start it under Settings and try again");
+    return heard;
+  };
 
   app.get("/", (c) => c.json(ctx.songs.list(parseQuery(c, SongQuery))));
 
@@ -196,6 +204,12 @@ export function songRoutes(ctx: AppContext) {
       if (!t.instrumental && !hasWords(t)) badRequest("OpenAI could not hear any lyrics in this song");
       return c.json(transcriptResult(t));
     }
+    if (provider === "engine") {
+      const heard = await engineListen(song, c.req.raw.signal);
+      const instrumental = /^\s*\[instrumental\]\s*$/i.test(heard.lyrics);
+      if (!instrumental && !heard.lyrics.trim()) badRequest("The engine could not hear any lyrics in this song");
+      return c.json({ lyrics: heard.lyrics.trim(), instrumental, language: heard.vocal_language.slice(0, 8).toLowerCase(), title: "", confidence: "low", model: "Built in analysis", source: "" } satisfies LyricsTranscript);
+    }
     const apiKey = settings.geminiApiKey.trim();
     if (!apiKey) badRequest("Add a Gemini or OpenAI setup in Settings under Connections first");
     const audio = await toMonoMp3(songMp3Path(id));
@@ -239,13 +253,19 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
     const settings = ctx.settings.get();
-    if (captionWriter(settings) === "flash") {
+    const writer = styleWriter(settings, ctx.ingest.canListen());
+    if (writer === "engine") {
+      const heard = await engineListen(song, c.req.raw.signal);
+      if (!heard.caption) badRequest("The engine did not describe the sound, try again");
+      return c.json({ caption: heard.caption, model: "Built in analysis", bpm: heard.bpm || undefined, keyscale: heard.keyscale || undefined, timesignature: heard.timesignature || undefined, language: heard.vocal_language || undefined } satisfies DescribeResult);
+    }
+    if (writer === "flash") {
       if (!flashCanDescribe(settings)) badRequest("Flash needs its song encoder and language model tokenizer to describe songs, add them in Settings under ACE Music Flash");
       const said = await flashDescribe(ctx.flash, song, () => undefined, c.req.raw.signal);
       if (!said.caption) badRequest("Flash did not describe the sound, try again");
       return c.json({ caption: said.caption, model: "ACE Music Flash", bpm: said.bpm, keyscale: said.keyscale, timesignature: said.timesignature, language: said.language } satisfies DescribeResult);
     }
-    if (captionWriter(settings) !== "gemini") badRequest("Set Style description to Flash, or add a Gemini API key in Settings under AI first");
+    if (writer !== "gemini") badRequest("Add a Gemini API key in Settings under AI first");
     const [audio, feel] = await Promise.all([toMonoMp3(songMp3Path(id)), songFeel(song, ctx.yue2, c.req.raw.signal)]);
     const result = await describeAudio({
       apiKey: settings.geminiApiKey.trim(),

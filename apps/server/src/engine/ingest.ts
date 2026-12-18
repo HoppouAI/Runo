@@ -20,7 +20,8 @@ import { localTranscribe } from "../transcribe/local";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
-import { flashCanDescribe, flashDescribe } from "./flash/describe";
+import { flashCanDescribe, flashDescribe, styleWriter } from "./flash/describe";
+import { aceListenReady } from "../setup/manifest";
 import { songFeel } from "../transcribe/feel";
 import type { Yue2Supervisor } from "./yue2/supervisor";
 import type { FlashSupervisor } from "./flash/supervisor";
@@ -296,7 +297,7 @@ export class Ingest {
   private async applyFlash(item: IngestItem) {
     const settings = this.settings.get();
     const song = this.songs.get(item.songId);
-    if (!song || captionWriter(settings) !== "flash" || !flashCanDescribe(settings)) return;
+    if (!song || styleWriter(settings, this.canListen()) !== "flash" || !flashCanDescribe(settings)) return;
     this.progress.phase(item.job.id, "analyze", "Describing the sound with Flash");
     try {
       const said = await flashDescribe(this.flash, song, (detail) => this.progress.phase(item.job.id, "analyze", detail), new AbortController().signal);
@@ -350,11 +351,15 @@ export class Ingest {
     }
   }
 
-  private async understand(songId: string, latent: Buffer, jobId: string) {
-    const listen = async (client: AceClient) => {
+  canListen() {
+    return aceListenReady() || this.engine.servers.usable("analyze");
+  }
+
+  listen(latent: Buffer, signal?: AbortSignal, jobId?: string) {
+    const work = async (client: AceClient) => {
       const lm = client === this.engine.client ? this.engine.customLm() : null;
       const id = await client.submitUnderstand({ srcLatents: latent }, lm ? { lm_model: lm } : {});
-      const status = await client.wait(id, { onProgress: (s) => this.progress.engine(jobId, s) });
+      const status = await client.wait(id, { signal, onProgress: jobId ? (s) => this.progress.engine(jobId, s) : undefined });
       if (status !== "done") throw new Error("The engine could not listen to the song");
       const parts = await client.resultParts(id);
       const json = parts.find((p) => p.contentType.startsWith("application/json"));
@@ -362,8 +367,12 @@ export class Ingest {
       const [raw] = JSON.parse(json.body.toString("utf8")) as unknown[];
       return AceRequest.parse(raw);
     };
+    return this.engine.servers.use("analyze", {}, work, () => this.onMain(work));
+  }
+
+  private async understand(songId: string, latent: Buffer, jobId: string) {
     try {
-      const filled = await this.engine.servers.use("analyze", {}, listen, () => this.onMain(listen));
+      const filled = await this.listen(latent, undefined, jobId);
       if (!filled) return;
       const current = this.songs.get(songId);
       this.setSong(songId, {

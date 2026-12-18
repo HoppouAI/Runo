@@ -5,7 +5,7 @@ import { config } from "../config";
 import { mainDevice } from "./devices";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
-import { coreModelsInstalled, installedLmSizes, installedTiers, resolveInstalledModel } from "../setup/manifest";
+import { aceListenReady, coreModelsInstalled, installedLmSizes, installedTiers, resolveInstalledModel } from "../setup/manifest";
 import { findCustomLm } from "../setup/custom-models";
 import { runoBinary, runoInstalled } from "../setup/runo-manifest";
 import { AceClient } from "./client";
@@ -135,7 +135,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
   }
 
   protected installed() {
-    return runoInstalled() && coreModelsInstalled() && installedTiers().some((tier) => tier !== "yue2" && tier !== "flash");
+    return runoInstalled() && ((coreModelsInstalled() && installedTiers().some((tier) => tier !== "yue2" && tier !== "flash")) || aceListenReady());
   }
 
   protected missingMessage() {

@@ -3,7 +3,7 @@ import { flashLmPrecisions, RunoFilesBody, SetupPlan, yue2SetupModels, type Down
 import type { AppContext } from "../context";
 import { startPreloaded } from "../engine/preload";
 import { badRequest, parseBody } from "./validate";
-import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, installedTiers, modelItems } from "../setup/manifest";
+import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, installedTiers, listenItems, modelItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
 import { detectHardware } from "../setup/hardware";
 import { engineGb, engineItems, runoBytes, runoInstalled, runoModelDir, runoModelItem } from "../setup/runo-manifest";
@@ -31,7 +31,7 @@ export function setupRoutes(ctx: AppContext) {
       packGb: {
         engine: (runoInstalled() ? 0 : engineGb[hw.backend === "cuda" ? "cuda" : "vulkan"]) + (pythonReady() ? 0 : pythonGb),
         yue2: Object.fromEntries(yue2SetupModels.map((m) => [m, itemsGb(yue2Items(m))])) as SetupState["packGb"]["yue2"],
-        flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb(flashItems(b))])) as SetupState["packGb"]["flash"],
+        flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb([...flashItems(b), ...listenItems(), ...lyricsAlignerItems()])])) as SetupState["packGb"]["flash"],
       },
     };
     return c.json(state);
@@ -48,6 +48,7 @@ export function setupRoutes(ctx: AppContext) {
     const wantsYue2 = plan.engines.includes("yue2") || yue2Render;
     if (wantsYue2) items.push(...yue2Items(plan.yue2Model));
     if (plan.engines.includes("flash")) items.push(...flashItems(plan.flashBits));
+    if (plan.engines.includes("flash") && !plan.engines.includes("ace")) items.push(...listenItems(), ...lyricsAlignerItems());
     items.push(...pythonItems());
     ctx.downloader.clearFinished();
     ctx.downloader.enqueue(dedupe(items));

@@ -1,4 +1,4 @@
-import type { Settings, Song } from "@runo/shared";
+import { captionWriter, type CaptionProvider, type Settings, type Song } from "@runo/shared";
 import { flashInstalled } from "../../setup/flash-manifest";
 import type { FlashSupervisor } from "./supervisor";
 import { flashSongTokens, songWords } from "./keep";
@@ -10,6 +10,11 @@ type DescribeJson = { metadata?: Record<string, string> };
 export function flashCanDescribe(settings: Settings) {
   const installed = flashInstalled();
   return settings.flash.audiotok && installed.engine && installed.lm.length > 0 && installed.encoder && installed.audiotok;
+}
+
+export function styleWriter(settings: Settings, engineCanListen: boolean): CaptionProvider {
+  const writer = captionWriter(settings);
+  return writer === "engine" && !engineCanListen && flashCanDescribe(settings) ? "flash" : writer;
 }
 
 export async function flashDescribe(flash: FlashSupervisor, song: Song, say: (detail: string) => void, signal: AbortSignal): Promise<FlashDescription> {

@@ -353,7 +353,7 @@ export function SetupPage() {
             )}
 
             {engines.includes("flash") && (
-              <SettingsSection plain title="ACE Music Flash composer" body="The language model that writes the plan, score and music. The rest of Flash is the same whichever you pick, and covers get the audio encoder and tokenizer too.">
+              <SettingsSection plain title="ACE Music Flash composer" body={`The language model that writes the plan, score and music. The rest of Flash is the same whichever you pick, and covers get the audio encoder and tokenizer too.${engines.includes("ace") ? "" : " It also comes with the ACE-Step parts that listen to uploads for their lyrics, tempo and key, and the lyrics aligner."}`}>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   {flashOptions.map((o) => (
                     <Choice key={o.value} selected={flashBits === o.value} onClick={() => setFlash(o.value)} title={o.label} body={`Needs about ${o.needs} GB of video memory${o.value === "4" ? ", drifts a little" : o.value === "16" ? ", the release weights" : ""}`} tag={recommendedFlashBits(hw) === o.value ? <Recommended /> : undefined}>
