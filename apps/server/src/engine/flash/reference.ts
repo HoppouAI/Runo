@@ -65,7 +65,7 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   const flash = deps.settings.get().flash;
   const split = flash.referenceVocals === false;
   const clipSeconds = flash.referenceSeconds ?? 40;
-  const part = flash.referencePart ?? "loudest";
+  const part = flash.referencePart ?? "start";
   const length = clipSeconds === 40 ? "" : clipSeconds ? `${clipSeconds}s.` : "full.";
   const file = cachePath(source.id, `${length}${clipSeconds && part !== "chorus" ? `${part}.` : ""}${split ? "" : "mix."}${model}`);
   if (existsSync(file)) {
