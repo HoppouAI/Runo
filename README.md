@@ -6,6 +6,8 @@
 
 **Open source AI music generation you run yourself, on your own graphics card.**
 
+*Runo is Finnish for poem, the old sung kind from the Kalevala.*
+
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE) ![Node](https://img.shields.io/badge/node-22.12%2B-5FA04E?logo=nodedotjs&logoColor=white) ![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![React](https://img.shields.io/badge/React-149ECA?logo=react&logoColor=white) ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey) [![Engine](https://img.shields.io/badge/engine-runo.cpp-orange)](https://github.com/HoppouAI/runo.cpp)
 
 </div>
