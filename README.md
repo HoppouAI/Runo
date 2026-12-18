@@ -44,6 +44,18 @@ You pick which ones to install during setup and switch between them on the Creat
 
 Everything stays on your machine unless you turn on an online service yourself, like Gemini for lyrics.
 
+## Docs
+
+Step by step guides with screenshots of every screen live in the [docs](docs/README.md) folder:
+
+- [Setup](docs/SETUP.md), installing and the first launch wizard
+- [Making a song](docs/CREATE.md), the Create page, styles, lyrics and More Options
+- [Covers, remixes and more](docs/COVERS.md), Cover, Remix, Mashup, Sample, Extend and Replace Section
+- [Editing and mastering](docs/EDITING.md), quick edits, Master, Match a Song and stems
+- [Library and player](docs/LIBRARY.md), workspaces, the queue, downloads and sharing
+- [LoRAs](docs/LORAS.md), getting, using and merging LoRAs
+- [Settings](docs/SETTINGS.md), video memory, two cards, other computers and imports
+
 ## Requirements
 
 | | |

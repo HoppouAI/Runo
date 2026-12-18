@@ -1,0 +1,110 @@
+# Settings
+
+What the Settings pages do and when you would change them. Changes save as you go. Rows marked **Restarts the engine** or **Restarts the models** ask first, since anything rendering at that moment gets cut off.
+
+- [How Settings is laid out](#how-settings-is-laid-out)
+- [The engine](#the-engine)
+- [Video memory](#video-memory)
+- [Two graphics cards](#two-graphics-cards)
+- [ACE Music Flash](#ace-music-flash)
+- [More than one computer](#more-than-one-computer)
+- [Imports and writing helpers](#imports-and-writing-helpers)
+- [Access](#access)
+
+## How Settings is laid out
+
+The bar across the top has:
+
+- **Personal**: your own defaults for Create, uploads and covers. Everyone sees this one.
+- **Models**: one page each for ACE Music Flash, ACE-Step and YuE2, plus the **Model picker** page for what people can pick on Create.
+- **Server**: **Engine**, **Servers** and **Storage**.
+- **AI**: who listens to imports and who writes styles and lyrics.
+- **Access**: the site name, Discord sign in, limits and everyone who uses your Runo.
+
+Everything except Personal is for staff. **Run setup again** in the top right opens the setup wizard, see [Setup](SETUP.md#running-setup-again).
+
+## The engine
+
+<p align="center"><img src="images/settings-engine.webp" width="900" alt="The Engine page showing the Runo engine running, which models are loaded and how much video memory is in use"></p>
+
+All three models run inside one Runo engine. The bar at the top of the Engine page shows whether it is running, which models are loaded, and how much of the card's memory is in use, with these buttons:
+
+- **Free memory** unloads every model that is not making a song right now. Handy before you start a game.
+- **Restart** and **Stop** do what they say.
+
+The **Log** section shows what the engine printed. When something fails, this is where it explains itself, so copy it into a bug report.
+
+## Video memory
+
+<p align="center"><img src="images/settings-memory.webp" width="900" alt="The Video memory section with Model memory, Free memory when idle and Load at startup"></p>
+
+| Row | What it does |
+|---|---|
+| Model memory | What stays on the card between songs. **Keep what fits** is the default. Pick **Low memory** if songs fail with out of memory errors or the card spills into system memory, it keeps one big model loaded at a time |
+| Free memory when idle | Unloads every model after nobody has made a song for that long, so games and other apps get the card back. The next song loads them again, which adds a few seconds |
+| Load at startup | Which models load as soon as Runo starts, so the first song does not wait. Pick none to keep the card free until you make something |
+
+## Two graphics cards
+
+<p align="center"><img src="images/settings-gpu.webp" width="900" alt="The Graphics card section with the Hardware picker"></p>
+
+**Hardware** picks what every model runs on: CUDA, Vulkan or the CPU. Changing it restarts the engine.
+
+With a second card in the computer, two more choices show up here. Pick a **Second card** and the language models stay on the main card while these move to the second one:
+
+| Model | Moves to the second card |
+|---|---|
+| Flash | The renderer, the audio decoder and the encoders |
+| YuE2 | The audio decoder, SheetSage2 and the audio tokenizer |
+| ACE-Step | Stays on the main card |
+
+**Main card** picks which card that is. Both lists show the cards by name, the way the engine sees them. With one card the page just says so, like in the screenshot.
+
+## ACE Music Flash
+
+<p align="center"><img src="images/settings-flash.webp" width="900" alt="The ACE Music Flash page with the language model choices and precision"></p>
+
+The Flash page has three sections:
+
+- **Language model**: which composer Flash uses, and its precision. 16 bit is the release weights and needs about 12 GB, 8 bit about 10 GB and 4 bit about 9 GB. The **Drafter** is a small helper that makes the plan and score stages faster. To add a style on top, pick a Flash LoRA on the Create page instead, see [LoRAs](LORAS.md).
+- **Rendering**: the renderer, the decoder and the hiss filter, plus the defaults for writing a score first and for Render with YuE2.
+- **Hearing other songs**: the tokenizers, encoder and transcriber that covers, Extend and Audio Influence use to listen to a song.
+
+<p align="center"><img src="images/settings-flash-render.webp" width="900" alt="The Rendering section with the renderer, decoder and hiss filter, Write a score first and Render with YuE2"></p>
+
+**Render with YuE2** has Flash write the plan, score and music as usual and then lets YuE2's renderer and decoder turn it into sound. On cards with 12 GB or less, Flash's own renderer does not fit next to its language model, so songs would only start playing once they are fully written, while YuE2's renderer fits and starts within seconds. Setup turns it on for those cards. Extend, Replace Section and Start From Recording always use Flash's own renderer. It needs YuE2 installed.
+
+## More than one computer
+
+<p align="center"><img src="images/settings-servers.webp" width="900" alt="The Servers page with Add a server and This computer makes songs too"></p>
+
+Other computers running Runo can make songs for this one, so several songs generate at once.
+
+1. On the other computer, install Runo with its models as usual and start it with `run.bat server`. It prints an address like `http://192.168.1.20:8788` and a key.
+2. On your main Runo, open Settings, **Server**, **Servers**, press **Add a server** and paste both.
+3. Pick what that computer takes: song generation, encoding and decoding, song analysis, lyric sync or stem separation.
+
+The queue hands every waiting song to whichever computer is free and has the models it needs. If one drops out, its songs get made somewhere else. **This computer makes songs too** decides whether your main computer keeps making songs or only takes the ones no server can, like YuE2 songs.
+
+Windows may ask to let Node through the firewall the first time. Allow it on private networks.
+
+## Imports and writing helpers
+
+<p align="center"><img src="images/settings-ai.webp" width="900" alt="The AI page with the Imported songs and Writing helpers sections"></p>
+
+- **Imported songs** picks who listens to songs you upload or pull in from YouTube. **Lyrics** writes down the words, **Style description** writes the style text that covers and extensions of the song start from. The same choices are used by Retranscribe and Redescribe in Song Details.
+- **Writing helpers** picks who writes when you press **Enhance** on the Styles box or the wand on the Lyrics box. The built in composer runs on your card and needs nothing else.
+- **Services** further down is where you set up Gemini, OpenAI, Claude, a local language model, Whisper, the score agent and Lyric lookup. A choice above stays grayed out until its service is set up.
+
+The engine's own lyrics guess for imports is rough and often wrong about the words, so a Gemini key or Whisper is worth setting up. Nothing on this page is required, and nothing leaves your computer unless you turn on an outside service yourself.
+
+**Lyric lookup** has Gemini check a published lyric sheet while it transcribes, through your own SearXNG instance. To set it up, switch it on, paste the address of your instance (for example `http://127.0.0.1:8888`) and press **Test**. SearXNG needs its JSON output on: open its `settings.yml`, add `json` to the `formats` list under `search`, and restart it.
+
+## Access
+
+For letting other people use your Runo:
+
+- The site name and icon show in browser tabs, on the sign in page and on shared song cards.
+- Discord sign in needs an application from the Discord developer portal. Copy the redirect address shown on the page into its OAuth2 Redirects, then paste the client id and secret back. Link your own Discord before you turn on **Require sign in**, so you stay staff.
+- **Approve new accounts** makes new people wait until staff lets them in.
+- The queue limit caps how many songs one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite.
