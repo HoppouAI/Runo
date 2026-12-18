@@ -22,6 +22,8 @@ import {
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
+import { bestVram } from "@/features/setup/plans";
+import { useHardware } from "@/features/setup/use-setup";
 import { DownloadsSection } from "./downloads-section";
 import { CardGrid, ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
@@ -36,6 +38,8 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   const status = useFlashStatus().data;
   const yue2 = useYue2Status().data?.installed;
   const yue2Ready = !!yue2 && yue2.lm.length > 0 && yue2.vae;
+  const vram = bestVram(useHardware().data);
+  const smallCard = vram > 0 && vram <= 12;
   const f = settings.flash;
   const set = (patch: Partial<Settings["flash"]>) => update({ flash: { ...f, ...patch } });
   const installed = status?.installed;
@@ -114,7 +118,8 @@ export function FlashTab({ settings, update, pending }: TabProps) {
         <ToggleRow title="Write a score first" body="Flash writes a lead sheet before the music by default, the recipe it scored best with. Off goes straight to the music." label="Flash writes a score first" checked={f.score} onChange={(score) => set({ score })} />
         <ToggleRow
           title="Render with YuE2"
-          body="Flash still writes the plan, score and music, then YuE2's renderer and decoder turn that music into sound instead of Flash's own. Same song note for note, YuE2's sound, and it still streams while Flash writes. Flash's renderer stays out of memory. Extend, Replace Section and Start From Recording keep Flash's renderer. Needs YuE2 installed."
+          tag={smallCard ? `Recommended for your ${Math.round(vram)} GB card` : undefined}
+          body="Flash still writes the plan, score and music, then YuE2's renderer and decoder turn that music into sound instead of Flash's own. Same song note for note, YuE2's sound, and it still streams while Flash writes. Flash's renderer stays out of memory. Recommended on cards with 12 GB or less: Flash's own renderer does not fit beside its language model there, so songs only start playing once they are fully written, while YuE2's fits and starts playing within seconds. Extend, Replace Section and Start From Recording keep Flash's renderer. Needs YuE2 installed."
           label="Render Flash songs with YuE2"
           checked={f.yue2Render}
           disabled={!yue2Ready}
