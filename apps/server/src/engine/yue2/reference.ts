@@ -45,6 +45,10 @@ export function sectionStart(abc: string, measures: BarTime[] = [], kind: "choru
   return pick ? pick.start : null;
 }
 
+export function sectionTimes(abc: string, measures: BarTime[] = []): { label: string; start: number; seconds: number }[] {
+  return (sections(abc, measures)?.list ?? []).filter((s) => s.seconds > 0).map(({ label, start, seconds }) => ({ label, start, seconds }));
+}
+
 export function sectionsBetween(abc: string, measures: BarTime[], start: number, end: number): { abc: string; seconds: number } | null {
   const parsed = sections(abc, measures);
   if (!parsed || !parsed.list.length) return null;

@@ -76,12 +76,13 @@ export const flashDehissLevels = [0, 0.5, 1, 1.5, 2] as const;
 export const FlashDehiss = z.union([z.literal(0), z.literal(0.5), z.literal(1), z.literal(1.5), z.literal(2)]);
 export type FlashDehiss = z.infer<typeof FlashDehiss>;
 
-export const flashReferenceParts = ["chorus", "start", "verse", "loudest", "middle", "end"] as const;
+export const flashReferenceParts = ["spread", "chorus", "start", "verse", "loudest", "middle", "end"] as const;
 export const FlashReferencePart = z.enum(flashReferenceParts);
 export type FlashReferencePart = z.infer<typeof FlashReferencePart>;
 export const flashReferencePartInfo: Record<FlashReferencePart, { label: string; hint: string }> = {
+  spread: { label: "Clips across the song, default", hint: "A few short clips from different sections, so Flash hears the whole song's sound without one long stretch to copy" },
   chorus: { label: "First chorus", hint: "Starts where the first chorus does, the fullest stretch of most songs" },
-  start: { label: "Start of the song, default", hint: "Starts at the very beginning, intro included" },
+  start: { label: "Start of the song", hint: "Starts at the very beginning, intro included" },
   verse: { label: "First verse", hint: "Starts where the first verse does, usually a quieter and sparser arrangement" },
   loudest: { label: "Loudest part", hint: "Finds the loudest stretch of that length, wherever it is" },
   middle: { label: "Middle of the song", hint: "Centers the clip on the middle of the song" },
@@ -99,7 +100,7 @@ export const FlashSettings = z.object({
   voicePick: z.boolean().default(false),
   referenceVocals: z.boolean().default(true),
   referenceSeconds: FlashReferenceSeconds.default(40),
-  referencePart: FlashReferencePart.default("start"),
+  referencePart: FlashReferencePart.default("spread"),
   referenceHide: FlashReferenceHide.default(0),
   audiotok: z.boolean().default(true),
   yue2Render: z.boolean().default(false),

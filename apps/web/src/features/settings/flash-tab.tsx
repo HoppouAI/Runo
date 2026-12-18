@@ -181,7 +181,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
           onChange={(audioInfluence) => set({ audioInfluence })}
         />
         {f.audioInfluence && (
-          <SettingsRow title="Reference length" body="How much of the source Audio Influence plays to Flash. Short clips give the sound without a whole performance to copy, the full song follows the original closest and takes the longest to prepare and compose.">
+          <SettingsRow title="Reference length" body="How much of the source Audio Influence plays to Flash in total, split across the clips when Reference part is Clips across the song. Short clips give the sound without a whole performance to copy, the full song follows the original closest and takes the longest to prepare and compose.">
             <Select
               ariaLabel="Flash reference length"
               value={String(f.referenceSeconds)}
@@ -199,7 +199,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
           </SettingsRow>
         )}
         {f.audioInfluence && f.referenceSeconds !== 0 && (
-          <SettingsRow title="Reference part" body="Which part of the source the clip is cut from. The first chorus and first verse come from the song's transcribed sections, and fall back to a quarter of the way in when it has none.">
+          <SettingsRow title="Reference part" body="Where the reference is cut from. Clips across the song takes two to four short clips from different sections, so Flash hears the whole song's sound without one long stretch to copy. The sections come from the song's transcription, and songs without one get clips spaced evenly instead.">
             <Select ariaLabel="Flash reference part" value={f.referencePart} onChange={(referencePart) => set({ referencePart })} options={flashReferenceParts.map((v) => ({ value: v, label: flashReferencePartInfo[v].label, description: flashReferencePartInfo[v].hint }))} />
           </SettingsRow>
         )}

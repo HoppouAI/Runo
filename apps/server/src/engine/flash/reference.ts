@@ -9,7 +9,7 @@ import type { AceClient } from "../client";
 import type { PipelineDeps } from "../pipeline";
 import { missingSepModels } from "../separate";
 import { TranscribeError } from "../yue2/abc";
-import { sectionStart, type BarTime } from "../yue2/reference";
+import { sectionStart, sectionTimes, type BarTime } from "../yue2/reference";
 import { claimYue2 } from "../yue2/run";
 import { songWords, type FlashHear } from "./keep";
 
@@ -52,12 +52,28 @@ async function yue2Clip(deps: PipelineDeps, wav: Buffer, model: string, signal: 
   return (await client.resultJson<{ codes: number[] }>(id)).codes ?? [];
 }
 
+function spreadClips(source: Song, total: number, abc: string, measures: BarTime[]) {
+  const duration = source.duration;
+  if (duration <= total + 5) return [{ start: 0, seconds: duration }];
+  const count = total <= 20 ? 2 : total <= 60 ? 3 : 4;
+  const seconds = total / count;
+  const latest = duration - seconds;
+  const inner = sectionTimes(abc, measures).filter((s) => !/^(intro|outro)/i.test(s.label));
+  const picks = inner.length >= count ? Array.from({ length: count }, (_, i) => inner[Math.round((i * (inner.length - 1)) / (count - 1))]!.start) : Array.from({ length: count }, (_, i) => ((i + 0.5) / count) * duration - seconds / 2);
+  const clips: { start: number; seconds: number }[] = [];
+  for (const pick of picks.sort((a, b) => a - b)) {
+    const after = clips.length ? clips[clips.length - 1]!.start + seconds : 0;
+    clips.push({ start: Math.min(Math.max(pick, after, 0), latest), seconds });
+  }
+  return clips;
+}
+
 async function clipStart(part: FlashReferencePart, source: Song, seconds: number, abc: string, measures: BarTime[]) {
   if (part === "start") return 0;
   if (part === "end") return source.duration - seconds;
   if (part === "middle") return (source.duration - seconds) / 2;
   if (part === "loudest") return loudestStart((await measureLoudness(songMp3Path(source.id))).shortTerm, seconds);
-  return sectionStart(abc, measures, part) ?? source.duration * 0.25;
+  return sectionStart(abc, measures, part === "verse" ? "verse" : "chorus") ?? source.duration * 0.25;
 }
 
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], tokenizer: string, signal: AbortSignal, hear?: FlashHear): Promise<SoundReference> {
@@ -79,8 +95,12 @@ export async function soundReference(deps: PipelineDeps, jobId: string, source: 
   const preparing = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing cover" });
   preparing(split ? "Preparing the cover, taking the vocals out of the reference" : "Preparing the cover, cutting the reference");
   const latest = Math.max(0, source.duration - clipSeconds);
-  const start = clipSeconds ? Math.min(Math.max(0, await clipStart(part, source, clipSeconds, abc, measures)), latest) : 0;
-  const mix = await toWav48k(songMp3Path(source.id), clipSeconds ? `atrim=start=${start.toFixed(2)}:duration=${clipSeconds},asetpts=PTS-STARTPTS` : undefined);
+  const clips = !clipSeconds ? null : part === "spread" ? spreadClips(source, clipSeconds, abc, measures) : [{ start: Math.min(Math.max(0, await clipStart(part, source, clipSeconds, abc, measures)), latest), seconds: clipSeconds }];
+  const start = clips?.[0]?.start ?? 0;
+  if (clips && clips.length > 1) console.log(`flash reference for ${source.title}: ${clips.map((c) => `${c.start.toFixed(1)}s`).join(", ")}, ${clips[0]!.seconds.toFixed(1)}s each`);
+  const cut = (c: { start: number; seconds: number }) => `atrim=start=${c.start.toFixed(2)}:duration=${c.seconds.toFixed(2)},asetpts=PTS-STARTPTS`;
+  const select = !clips ? undefined : clips.length === 1 ? cut(clips[0]!) : `asplit=${clips.length}${clips.map((_, i) => `[s${i}]`).join("")};${clips.map((c, i) => `[s${i}]${cut(c)}[c${i}]`).join(";")};${clips.map((_, i) => `[c${i}]`).join("")}concat=n=${clips.length}:v=0:a=1`;
+  const mix = await toWav48k(songMp3Path(source.id), select);
   const band = !split
     ? null
     : await withoutVocals(deps, mix, signal).catch((err: unknown) => {
