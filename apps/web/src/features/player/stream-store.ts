@@ -23,7 +23,7 @@ export const useStreams = create<StreamState>((set) => ({
 
 export function streamable(song: Pick<Song, "id" | "status"> | null, stream: SongStream | null | undefined) {
   if (!song || !stream || stream.chunks === 0) return false;
-  return song.status === "generating" || song.status === "finishing";
+  return song.status !== "done" && song.status !== "failed" && song.status !== "cancelled";
 }
 
 export function useSongStream(song: Pick<Song, "id" | "status"> | null) {

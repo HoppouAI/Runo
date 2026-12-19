@@ -309,7 +309,7 @@ async function keptKey(score: string, source: Song | null | undefined) {
 
 function streamFeed(deps: PipelineDeps, client: FlashClient, songId: string, engineJob: string, kept: Kept | null = null) {
   const { streams } = deps.flash;
-  streams.start(songId, currentUserId());
+  deps.events.emit({ type: "songStream", stream: streams.start(songId, currentUserId()) });
   let fetched = 0;
   let seconds = 0;
   const publish = async (wav: Buffer) => {

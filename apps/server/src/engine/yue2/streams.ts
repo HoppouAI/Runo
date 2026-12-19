@@ -9,7 +9,9 @@ export class StreamCache {
 
   start(songId: string, owner: string) {
     this.drop(songId);
-    this.entries.set(songId, { owner, chunks: [], seconds: 0, final: false, timer: null });
+    const entry: Entry = { owner, chunks: [], seconds: 0, final: false, timer: null };
+    this.entries.set(songId, entry);
+    return this.view(songId, entry);
   }
 
   add(songId: string, chunk: Buffer, seconds: number) {

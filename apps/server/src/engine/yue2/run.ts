@@ -333,7 +333,7 @@ function showLyrics(deps: PipelineDeps, songIds: string[], lyrics: string) {
 
 function streamFeed(deps: PipelineDeps, songId: string, engineJob: string) {
   const { streams, client } = deps.yue2;
-  streams.start(songId, currentUserId());
+  deps.events.emit({ type: "songStream", stream: streams.start(songId, currentUserId()) });
   let fetched = 0;
   let seconds = 0;
   let chain = Promise.resolve();
