@@ -12,7 +12,14 @@ type StreamState = {
 export const useStreams = create<StreamState>((set) => ({
   streams: {},
   set: (stream) => set((s) => ({ streams: { ...s.streams, [stream.songId]: stream } })),
-  seed: (list) => set((s) => ({ streams: { ...s.streams, ...Object.fromEntries(list.map((l) => [l.songId, l])) } })),
+  seed: (list) =>
+    set((s) => {
+      const fresh = list.filter((l) => {
+        const had = s.streams[l.songId];
+        return !had || l.chunks > had.chunks || (l.final && !had.final);
+      });
+      return fresh.length ? { streams: { ...s.streams, ...Object.fromEntries(fresh.map((l) => [l.songId, l])) } } : {};
+    }),
   remove: (songId) =>
     set((s) => {
       if (!s.streams[songId]) return {};

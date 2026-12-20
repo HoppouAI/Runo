@@ -106,10 +106,24 @@ export function useServerEvents() {
       handlers.forEach((h) => h(event));
     };
 
+    let polling = false;
+    const poll = setInterval(() => {
+      if (closed || polling || document.hidden || Object.keys(useProgress.getState().jobs).length === 0) return;
+      polling = true;
+      void api
+        .get<{ streams?: SongStream[] }>("/jobs")
+        .then((data) => useStreams.getState().seed(data.streams ?? []))
+        .catch(() => undefined)
+        .finally(() => {
+          polling = false;
+        });
+    }, 3000);
+
     connect();
     return () => {
       closed = true;
       clearInterval(watchdog);
+      clearInterval(poll);
       source?.close();
     };
   }, [client]);
