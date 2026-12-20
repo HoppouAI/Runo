@@ -5,7 +5,7 @@
   # yt-dlp has to keep up with youtube, the stable one goes stale
   inputs.nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.runo-cpp = {
-    url = "github:HoppouAI/runo.cpp/feat/nix";
+    url = "github:HoppouAI/runo.cpp";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
