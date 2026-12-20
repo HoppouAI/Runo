@@ -111,7 +111,7 @@ Anything else, you build it yourself. The steps are in the [runo.cpp README](htt
 
 ### Nix
 
-There is a Nix flake and a NixOS service module (see [nix/README.md](nix/README.md)), but heads up, they still build the older ACE-Step only engine and have not been moved over to runo.cpp yet. Until they are, build runo.cpp yourself as above.
+There is a Nix flake and a NixOS service module, see [nix/README.MD](nix/README.MD). They build runo.cpp for you, with Vulkan by default or CUDA if you ask for it. `nix develop` gives you a shell with node, pnpm and a Vulkan engine ready, `nix develop .#cuda` has the CUDA one.
 
 ## Importing songs
 

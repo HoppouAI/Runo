@@ -5,15 +5,18 @@
 let
   cfg = config.services.runo;
   system = pkgs.stdenv.hostPlatform.system;
+  cudaEngine =
+    if cfg.cudaArchitectures == null then self.packages.${system}.runo-cpp-cuda
+    else self.packages.${system}.runo-cpp-cuda.override { inherit (cfg) cudaArchitectures; };
   chosenEngine =
     if cfg.enginePackage != null then cfg.enginePackage
-    else if cfg.engine == "cpu" then self.packages.${system}.acestep
-    else if cfg.engine == "cuda" then self.packages.${system}.acestep-cuda
+    else if cfg.engine == "vulkan" then self.packages.${system}.runo-cpp
+    else if cfg.engine == "cuda" then cudaEngine
     else null;
   stateRoot = "/var/lib/runo";
   extraWriteDirs = builtins.filter (p: !lib.hasPrefix stateRoot p) [ cfg.dataDir cfg.modelsDir cfg.adaptersDir cfg.assistModelsDir cfg.whisperModelsDir ];
   gpuLibs = [ pkgs.stdenv.cc.cc.lib pkgs.vulkan-loader ] ++ lib.optionals (cfg.engine == "cuda") [ pkgs.cudaPackages.cuda_cudart pkgs.cudaPackages.libcublas ];
-  engineEnv = lib.optionalAttrs (chosenEngine != null) { RUNO_ENGINE = "${chosenEngine}/libexec/acestep"; };
+  engineEnv = lib.optionalAttrs (chosenEngine != null) { RUNO_CPP_ENGINE = "${chosenEngine}/bin"; };
 in
 {
   options.services.runo = {
@@ -22,13 +25,24 @@ in
     package = lib.mkPackageOption self.packages.${system} "runo" { };
 
     engine = lib.mkOption {
-      type = lib.types.enum [ "cpu" "cuda" "custom" ];
-      default = "cpu";
+      type = lib.types.enum [ "vulkan" "cuda" "custom" ];
+      default = "vulkan";
       description = ''
-        Engine build from the flake that serves generation on the engine port.
-        cpu brings Vulkan and CPU for any GPU vendor, cuda adds NVIDIA support and only
-        exists on x86_64. custom points RUNO_ENGINE at your own folder through the
+        runo.cpp build that serves generation on the engine port.
+        vulkan brings Vulkan and CPU for any GPU vendor, cuda adds NVIDIA support and only
+        exists on x86_64. custom points RUNO_CPP_ENGINE at your own folder through the
         environment option.
+      '';
+    };
+
+    cudaArchitectures = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "120a-real";
+      description = ''
+        CMAKE_CUDA_ARCHITECTURES list the cuda engine is built for. Unset builds every
+        card generation the toolkit supports, which takes a long while. Naming just
+        your own generation builds much faster.
       '';
     };
 
@@ -37,8 +51,8 @@ in
       default = null;
       description = ''
         Engine package overriding the engine choice, built outside the flake.
-        The layout must ship ace-server next to the libggml libraries. The
-        engine option still decides the GPU runtime libraries on LD_LIBRARY_PATH.
+        The layout must ship bin/runo-server. The engine option still decides
+        the GPU runtime libraries on LD_LIBRARY_PATH.
       '';
     };
 
@@ -56,8 +70,8 @@ in
 
     enginePort = lib.mkOption {
       type = lib.types.port;
-      default = 8085;
-      description = "Local port the ace server engine speaks on";
+      default = 8084;
+      description = "Local port runo-server, the engine, speaks on";
     };
 
     dataDir = lib.mkOption {
@@ -106,16 +120,16 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = (cfg.engine != "cuda") || (builtins.elem system [ "x86_64-linux" ] && self.packages.${system} ? acestep-cuda);
-        message = "The cuda engine build is x86_64 linux only, choose the cpu or custom engine";
+        assertion = (cfg.engine != "cuda") || (builtins.elem system [ "x86_64-linux" ] && self.packages.${system} ? runo-cpp-cuda);
+        message = "The cuda engine build is x86_64 linux only, choose the vulkan or custom engine";
       }
       {
-        assertion = (cfg.engine != "cpu") || self.packages.${system} ? acestep;
-        message = "The cpu engine build exists on linux only, choose the custom engine";
+        assertion = (cfg.engine != "vulkan") || self.packages.${system} ? runo-cpp;
+        message = "The vulkan engine build exists on linux only, choose the custom engine";
       }
       {
-        assertion = (cfg.engine != "custom") || cfg.environment ? RUNO_ENGINE;
-        message = "The custom engine needs RUNO_ENGINE set through the environment option";
+        assertion = (cfg.engine != "custom") || cfg.environment ? RUNO_CPP_ENGINE;
+        message = "The custom engine needs RUNO_CPP_ENGINE set through the environment option";
       }
     ];
 
@@ -144,7 +158,7 @@ in
         RUNO_ASSIST_MODELS = cfg.assistModelsDir;
         RUNO_WHISPER_MODELS = cfg.whisperModelsDir;
         RUNO_ADAPTERS = cfg.adaptersDir;
-        ACE_PORT = toString cfg.enginePort;
+        RUNO_CPP_PORT = toString cfg.enginePort;
         LD_LIBRARY_PATH = "${lib.makeLibraryPath gpuLibs}:/run/opengl-driver/lib";
       } // engineEnv // cfg.environment;
 

@@ -29,15 +29,27 @@ The web UI answers on `http://127.0.0.1:8787`. The first visit shows the setup s
 
 `engine` picks the build:
 
-- `cpu`, the default, Vulkan plus CPU variants, works on any GPU vendor
+- `vulkan`, the default, Vulkan plus CPU, works on any GPU vendor
 - `cuda`, adds NVIDIA, x86_64 only, the host needs its NVIDIA driver enabled
-- `custom`, point `RUNO_ENGINE` at your own engine folder through the `environment` option
+- `custom`, point `RUNO_CPP_ENGINE` at your own engine folder through the `environment` option
+
+The engine is [runo.cpp](https://github.com/HoppouAI/runo.cpp), pulled in as a flake input.
+
+The `cuda` engine builds for every card generation the toolkit supports, and that takes a long while. Name your own generation and it builds much faster:
+
+```nix
+services.runo = {
+  engine = "cuda";
+  cudaArchitectures = "120a-real";
+};
+```
 
 ## Options
 
 - `host`, address the web server listens on, default `127.0.0.1`
 - `port`, web port, default 8787
-- `enginePort`, engine port, default 8085
+- `enginePort`, engine port, default 8084
+- `cudaArchitectures`, the card generations the `cuda` engine is built for, every one by default
 - `openFirewall`, opens the web port in the firewall, default off
 - `dataDir`, `modelsDir`, `adaptersDir`, `assistModelsDir`, `whisperModelsDir`, where songs, caches and model files live, all under `/var/lib/runo` by default. Paths you set outside it are created and made writable for the service
 - `environment`, extra environment variables, handy for the custom engine
@@ -48,16 +60,11 @@ The service runs as its own user, only the configured directories are writable, 
 
 ## Bring your own engine source
 
-The engine packages build from the upstream snapshot pinned in `flake.nix`. Both are overridable, so a private mirror or a local checkout works without forking anything. Example with the CUDA engine from a mirror:
+The engine builds from the runo.cpp commit pinned in `flake.lock`. To build from a fork, a mirror or a local checkout instead, point the input somewhere else from your own flake, nothing needs forking here:
 
 ```nix
-services.runo.enginePackage = runo.packages.x86_64-linux.acestep-cuda.override {
-  engineSrc = builtins.fetchGit {
-    url = "https://gitea.example.com/yourname/ace-step.cpp.git";
-    rev = "the commit hash the flake pins";
-    submodules = true;
-  };
-};
+inputs.runo.url = "github:HoppouAI/Runo";
+inputs.runo.inputs.runo-cpp.url = "git+https://gitea.example.com/yourname/runo.cpp.git";
 ```
 
-Keep `engine` on `cuda` there, it decides the GPU runtime libraries the service gets on `LD_LIBRARY_PATH`; `enginePackage` only swaps the binaries. An engine folder is one `ace-server` binary next to `neural-codec`, `mp3-codec` and the `libggml` shared libraries, exactly what `nix build .#acestep-cuda` produces.
+`enginePackage` swaps in a package you built some other way. Keep `engine` on `cuda` there if it is an NVIDIA build, it decides the GPU runtime libraries the service gets on `LD_LIBRARY_PATH`; `enginePackage` only swaps the binary. An engine package is one `bin/runo-server`, exactly what `nix build .#runo-cpp-cuda` produces.

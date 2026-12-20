@@ -18,7 +18,29 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "runo-cpp": "runo-cpp"
+      }
+    },
+    "runo-cpp": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797737845,
+        "narHash": "sha256-vjj2POCM6oF0OlK2Fi9rmfgyWXuGi8MAefi/CYN8WsI=",
+        "owner": "HoppouAI",
+        "repo": "runo.cpp",
+        "rev": "9de23e068e227f7e9a5c7c1cfcf3b78560a3570f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "HoppouAI",
+        "ref": "feat/nix",
+        "repo": "runo.cpp",
+        "type": "github"
       }
     }
   },
