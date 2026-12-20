@@ -21,8 +21,6 @@ The flake ships a service module that runs Runo headless as a systemd service, w
 services.runo.enable = true;
 ```
 
-The module rides `main` once this lands; until then point the input at the nix branch. Run `nixos-rebuild test --flake .#mybox` to try it, switch when happy.
-
 The web UI answers on `http://127.0.0.1:8787`. The first visit shows the setup screen where the models for your chosen quality download, a few GB, into the models directory. The engine starts with the service, the two come up and go down together.
 
 ## Engines
