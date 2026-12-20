@@ -151,7 +151,6 @@ in
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
-      path = [ pkgs.uv ];
 
       environment = {
         RUNO_PORT = toString cfg.port;
@@ -200,8 +199,13 @@ in
         UMask = "0027";
       };
 
+      # setup looks for uv at bin/uv/uv before it downloads one, the release build would not run here
       preStart = lib.optionalString (builtins.length extraWriteDirs > 0) ''
         mkdir -p ${lib.concatMapStringsSep " " lib.escapeShellArg extraWriteDirs}
+      '' + ''
+        mkdir -p ${stateRoot}/bin/uv
+        rm -f ${stateRoot}/bin/uv/*.tar.gz
+        ln -sfn ${lib.getExe pkgs.uv} ${stateRoot}/bin/uv/uv
       '';
     };
   };
