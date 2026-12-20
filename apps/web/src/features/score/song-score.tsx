@@ -69,7 +69,7 @@ export function SongScoreCard({ song }: { song: Song }) {
             </div>
             <DialogClose />
           </div>
-          <ScoreEditor abc={abc} title={`${song.title} score`} sheetTitle={song.title} className="min-h-0 flex-1 px-5 pb-5" bodyClassName="min-h-0 flex-1" />
+          <ScoreEditor abc={abc} title={`${song.title} score`} sheetTitle={song.title} className="min-h-0 flex-1 px-5 pb-5" bodyClassName="min-h-0 flex-1" singer={flash ? "Flash" : "YuE2"} />
         </DialogShell>
       )}
     </div>

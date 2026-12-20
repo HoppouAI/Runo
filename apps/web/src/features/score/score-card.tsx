@@ -88,7 +88,7 @@ export function ScoreCard() {
         )}
         {abc ? (
           <>
-            <ScoreEditor abc={abc} onChange={(next) => set({ yue2Abc: next })} title={`${title.trim() || (flash ? "Flash" : "YuE2")} score`} sheetTitle={title.trim() || undefined} view={view} onViewChange={setView} bodyClassName="max-h-[28rem]" />
+            <ScoreEditor abc={abc} onChange={(next) => set({ yue2Abc: next })} title={`${title.trim() || (flash ? "Flash" : "YuE2")} score`} sheetTitle={title.trim() || undefined} view={view} onViewChange={setView} bodyClassName="max-h-[28rem]" singer={who} />
             <p className="text-xs text-foreground-tertiary">
               {flash
                 ? "Flash plays this score instead of writing its own, its tempo, key and time signature go into the plan."

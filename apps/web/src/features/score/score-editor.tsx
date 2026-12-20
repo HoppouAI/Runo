@@ -39,6 +39,7 @@ type Props = {
   bodyClassName?: string;
   extraDownloads?: { label: string; onClick: () => void }[];
   sheetTitle?: string;
+  singer?: string;
 };
 
 const views: { value: ScoreView; label: string }[] = [
@@ -56,7 +57,7 @@ export function ScoreSummary({ abc, lead, className }: { abc: string; lead?: str
   );
 }
 
-export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChange, actions, className, bodyClassName, extraDownloads = [], sheetTitle }: Props) {
+export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChange, actions, className, bodyClassName, extraDownloads = [], sheetTitle, singer = "YuE2" }: Props) {
   const [own, setOwn] = useState<ScoreView>("sheet");
   const view = controlled ?? own;
   const setView = onViewChange ?? setOwn;
@@ -120,7 +121,7 @@ export function ScoreEditor({ abc, onChange, title, view: controlled, onViewChan
               <span className="font-mono text-foreground-tertiary">line {issue.line}</span> {issue.message}
             </li>
           ))}
-          <li className="pt-1 text-foreground-tertiary">YuE2 can still try to sing it, but bars that do not add up often come out rushed or dropped.</li>
+          <li className="pt-1 text-foreground-tertiary">{singer} can still try to sing it, but bars that do not add up often come out rushed or dropped.</li>
         </ul>
       )}
       <div className={cn("min-h-0 overflow-auto rounded-xl bg-background-glass-thin", bodyClassName)}>

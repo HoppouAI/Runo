@@ -223,6 +223,7 @@ export function CoverScore({ songId, title, continuation = false, flash = false,
           onChange={(next) => set({ yue2Abc: next })}
           title={`${title} score`}
           bodyClassName="max-h-96"
+          singer={flash ? "Flash" : "YuE2"}
           extraDownloads={source.data?.hasMidi ? [{ label: "MIDI timed to the source", onClick: () => saveUrl(midiUrl(songId, mode)) }] : []}
         />
       )}
