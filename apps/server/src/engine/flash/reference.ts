@@ -10,7 +10,7 @@ import type { PipelineDeps } from "../pipeline";
 import { missingSepModels } from "../separate";
 import { TranscribeError } from "../yue2/abc";
 import { sectionStart, sectionTimes, type BarTime, type SectionTime } from "../yue2/reference";
-import { claimYue2 } from "../yue2/run";
+import { claimYue2, flashTokenizerModel } from "../yue2/run";
 import { songWords, type FlashHear } from "./keep";
 
 export type SoundReference = { tokens: number[]; vocalFree: boolean; start: number };
@@ -111,6 +111,40 @@ async function clipStart(part: FlashReferencePart, source: Song, seconds: number
   if (part === "middle") return (source.duration - seconds) / 2;
   if (part === "loudest") return loudestStart((await measureLoudness(songMp3Path(source.id))).shortTerm, seconds);
   return sectionStart(abc, measures, part === "verse" ? "verse" : "chorus") ?? source.duration * 0.25;
+}
+
+export type RenderReference = { tokens: number[]; latents: number[] };
+
+export const renderReferenceSeconds = (influence: number) => (influence <= 33 ? 5 : influence <= 66 ? 10 : 20);
+
+export async function renderReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], seconds: number, signal: AbortSignal): Promise<RenderReference> {
+  const tokenizer = flashTokenizerModel(deps) ?? "";
+  const file = resolve(paths.abcCache, `${source.id}.render.${seconds}s.${tokenizer || "default"}.json`);
+  if (existsSync(file)) {
+    try {
+      const saved = JSON.parse(await readFile(file, "utf8")) as RenderReference;
+      if (saved.tokens?.length && saved.latents?.length === saved.tokens.length * 64) return saved;
+    } catch {
+      await rm(file, { force: true });
+    }
+  }
+  deps.progress.stepTo(jobId, "analyze", "Preparing the cover, cutting a clip for the renderer", 0, 0, { activity: "Preparing cover" });
+  const length = Math.min(seconds, source.duration);
+  const start = Math.min(Math.max(0, sectionStart(abc, measures, "chorus") ?? source.duration * 0.25), Math.max(0, source.duration - length));
+  const mix = await toWav48k(songMp3Path(source.id), `atrim=start=${start.toFixed(2)}:duration=${length.toFixed(2)},asetpts=PTS-STARTPTS`);
+  const tokens = await yue2Clip(deps, mix, tokenizer, signal);
+  const client = deps.yue2.client;
+  const id = await client.submitVaeEncode(await toMp3(mix));
+  const { status, error } = await client.wait(id, { signal });
+  if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "The renderer clip could not be encoded");
+  const raw = (await client.resultRaw(id)).body;
+  const frames = Math.min(tokens.length, Math.floor(raw.length / 256));
+  if (!frames) throw new Error("The renderer clip came back empty");
+  const latents = Array.from(new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + frames * 256)), (v) => Math.round(v * 1e4) / 1e4);
+  const reference = { tokens: tokens.slice(0, frames), latents };
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(file, JSON.stringify(reference));
+  return reference;
 }
 
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], tokenizer: string, signal: AbortSignal, hear?: FlashHear): Promise<SoundReference> {

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -19,7 +19,7 @@ import { retuneScore, scoreBpm } from "./retune";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
-import { soundReference } from "./reference";
+import { renderReference, renderReferenceSeconds, soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 
@@ -212,6 +212,15 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
         ...(s.yue2.solver !== "midpoint" ? { solver: s.yue2.solver } : {}),
         ...(server ? {} : { model: resolveYue2Model(s.modelQuality, s.yue2.backbone), vae: s.yue2.vae === "legacy" && yue2ModelInstalled(yue2Files.vaeLegacy) ? yue2Files.vaeLegacy : yue2Files.vae }),
       };
+      if (cover && source && request.reference_guidance && heard.length && s.flash.renderReference !== false) {
+        const seconds = renderReferenceSeconds(flashReferenceInfluence(request.reference_guidance) * 100);
+        const ref = await renderReference(deps, jobId, source, layout.abc, layout.measures, seconds, signal).catch((err: unknown) => {
+          if (signal.aborted) throw err;
+          console.warn(`renderer clip skipped: ${err instanceof Error ? err.message : String(err)}`);
+          return null;
+        });
+        if (ref) Object.assign(request.yue2, { ref_tokens: ref.tokens, ref_latents: ref.latents });
+      }
     }
   }
   const bitrate = deps.settings.get().mp3Bitrate;

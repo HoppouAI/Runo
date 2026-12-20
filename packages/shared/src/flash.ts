@@ -104,6 +104,7 @@ export const FlashSettings = z.object({
   referenceHide: FlashReferenceHide.default(0),
   audiotok: z.boolean().default(true),
   yue2Render: z.boolean().default(false),
+  renderReference: z.boolean().default(true),
   dehiss: FlashDehiss.default(0),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
@@ -172,7 +173,7 @@ export const FlashRequestInput = z.object({
   lora_scale: z.number().optional(),
   sampling: z.object({ plan: FlashStageSampling, abc: FlashStageSampling, music: FlashStageSampling }).partial().optional(),
   renderer: z.enum(["flash", "yue2"]).optional(),
-  yue2: z.object({ tags: z.string(), lyrics: z.string(), model: z.string(), vae: z.string(), solver: z.string(), steps: z.number().int() }).partial().optional(),
+  yue2: z.object({ tags: z.string(), lyrics: z.string(), model: z.string(), vae: z.string(), solver: z.string(), steps: z.number().int(), ref_tokens: z.array(z.number().int()), ref_latents: z.array(z.number()) }).partial().optional(),
 });
 export type FlashRequestInput = z.infer<typeof FlashRequestInput>;
 

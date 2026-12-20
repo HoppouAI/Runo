@@ -125,6 +125,15 @@ export function FlashTab({ settings, update, pending }: TabProps) {
           disabled={!yue2Ready}
           onChange={(yue2Render) => set({ yue2Render })}
         />
+        {f.yue2Render && (
+          <ToggleRow
+            title="Renderer hears the original"
+            body="On covers with Audio Influence above 0, YuE2's renderer also hears a clip of the original song while it renders, so more of the original's singer and mix comes through. Audio Influence sets the clip length: 5 seconds up to 33, 10 seconds up to 66, 20 seconds above that. Adds a few seconds to each cover."
+            label="YuE2's renderer hears a clip of the original on covers"
+            checked={f.renderReference}
+            onChange={(renderReference) => set({ renderReference })}
+          />
+        )}
         {!f.yue2Render && (
           <SettingsRow title="Sampler" body="How the renderer steps from noise to sound.">
             <Select ariaLabel="Flash sampler" value={f.sampler} onChange={(sampler) => set({ sampler })} options={flashSamplers.map((v) => ({ value: v, label: flashSamplerInfo[v].label, description: flashSamplerInfo[v].hint }))} />
