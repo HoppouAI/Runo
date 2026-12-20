@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -226,7 +226,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
-  const parallel = await client.props(signal).then((p) => p.parallel, () => 1);
+  const props = await client.props(signal).catch(() => null);
+  const parallel = props?.parallel ?? 1;
+  if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
   const together = songIds.length > 1 && parallel > 1;
   if (!server && parallel > 1) deps.flash.holdSlots(jobId, songIds.length);
   const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;

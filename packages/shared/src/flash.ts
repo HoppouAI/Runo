@@ -39,14 +39,15 @@ export const flashLmModelInfo: Record<FlashLmModel, { label: string; hint: strin
 };
 export const flashLmFile = (model: FlashLmModel, bits: FlashLmPrecision) => flashFiles.lm[bits].replace(/^lm/, flashLmModelInfo[model].stem);
 
-export const flashSamplers =["ab3", "ab3x30", "midpoint", "euler16", "euler50"] as const;
+export const flashSamplers =["ab3", "ab3x30", "midpoint", "er_sde", "euler16", "euler50"] as const;
 export const FlashSampler = z.enum(flashSamplers);
 export type FlashSampler = z.infer<typeof FlashSampler>;
-export type FlashEngineSampler = "ab3" | "midpoint" | "euler16" | "euler50";
+export type FlashEngineSampler = "ab3" | "midpoint" | "er_sde" | "euler16" | "euler50";
 export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: number; engine: FlashEngineSampler; hint: string }> = {
   ab3: { label: "AB3, 15 steps", steps: 15, engine: "ab3", hint: "The recipe Flash was evaluated with, 16 model passes" },
   ab3x30: { label: "AB3, 30 steps", steps: 30, engine: "ab3", hint: "Same solver with twice the steps, 31 passes, the render takes about twice as long" },
   midpoint: { label: "Midpoint, 15 steps", steps: 15, engine: "midpoint", hint: "A second model pass in the middle of every step, like the YuE2 midpoint solver. 30 passes, the render takes about twice as long" },
+  er_sde: { label: "ER-SDE, 16 steps", steps: 16, engine: "er_sde", hint: "Adds a little fresh noise every step, like the ER-SDE solver for ACE-Step and YuE2. Same cost as AB3, 16 model passes" },
   euler16: { label: "Euler, 16 steps", steps: 16, engine: "euler16", hint: "Plain Euler at the same cost, a little softer" },
   euler50: { label: "Euler, 50 steps", steps: 50, engine: "euler50", hint: "About three times the render time for small gains" },
 };
@@ -149,7 +150,7 @@ export const FlashRequestInput = z.object({
   prior_guidance: z.number().optional(),
   prior_stages: z.string().optional(),
   steps: z.number().int().optional(),
-  sampler: z.enum(["ab3", "midpoint", "euler", "euler16", "euler50"]).optional(),
+  sampler: z.enum(["ab3", "midpoint", "er_sde", "euler", "euler16", "euler50"]).optional(),
   stream: z.boolean().optional(),
   master: z.boolean().optional(),
   dehiss: z.number().optional(),
@@ -209,6 +210,7 @@ export const FlashProps = z.object({
   max_batch: z.number().int().default(1),
   parallel: z.number().int().default(1),
   yue2_renderer: z.boolean().default(false),
+  samplers: z.array(z.string()).default([]),
 });
 export type FlashProps = z.infer<typeof FlashProps>;
 
