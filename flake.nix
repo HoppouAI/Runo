@@ -2,12 +2,14 @@
   description = "Runo, local AI music studio, dev environment";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  # yt-dlp has to keep up with youtube, the stable one goes stale
+  inputs.nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.runo-cpp = {
     url = "github:HoppouAI/runo.cpp/feat/nix";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = { self, nixpkgs, runo-cpp }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, runo-cpp }:
     let
       pnpmVersion = "10.33.0";
       pnpmHash = "sha256-v8wby60nmxOlFsRGp1s8WLaQS0XVehlRQRAV5Qt1GoA=";
@@ -126,6 +128,7 @@
         nixpkgs.lib.optionalAttrs (onLinux system) {
           runo = mkRuno pkgs;
           runo-cpp = runo-cpp.packages.${system}.runo-cpp;
+          yt-dlp = nixpkgs-unstable.legacyPackages.${system}.yt-dlp;
         } // nixpkgs.lib.optionalAttrs (onCuda system) {
           runo-cpp-cuda = runo-cpp.packages.${system}.runo-cpp-cuda;
         });
@@ -149,6 +152,9 @@
                 echo "engine from $RUNO_CPP_ENGINE"
               ''}
               ${llamaEnv}
+              ${nixpkgs.lib.optionalString (onLinux system) ''
+                export RUNO_YTDLP="''${RUNO_YTDLP:-${self.packages.${system}.yt-dlp}/bin}"
+              ''}
               echo "Runo dev shell, node ${nodejs.version}, pnpm ${pnpmVersion}"
               echo "pnpm install once, then pnpm dev"
             '';

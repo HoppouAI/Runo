@@ -46,6 +46,10 @@ in
       '';
     };
 
+    ytdlpPackage = lib.mkPackageOption self.packages.${system} "yt-dlp" {
+      extraDescription = "Downloads the audio for YouTube imports. Comes from nixpkgs unstable so it keeps up with YouTube.";
+    };
+
     enginePackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = null;
@@ -158,6 +162,7 @@ in
         RUNO_ASSIST_MODELS = cfg.assistModelsDir;
         RUNO_WHISPER_MODELS = cfg.whisperModelsDir;
         RUNO_ADAPTERS = cfg.adaptersDir;
+        RUNO_YTDLP = "${cfg.ytdlpPackage}/bin";
         RUNO_CPP_PORT = toString cfg.enginePort;
         LD_LIBRARY_PATH = "${lib.makeLibraryPath gpuLibs}:/run/opengl-driver/lib";
       } // engineEnv // cfg.environment;

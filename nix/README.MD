@@ -54,6 +54,7 @@ services.runo = {
 - `dataDir`, `modelsDir`, `adaptersDir`, `assistModelsDir`, `whisperModelsDir`, where songs, caches and model files live, all under `/var/lib/runo` by default. Paths you set outside it are created and made writable for the service
 - `environment`, extra environment variables, handy for the custom engine
 - `package`, replace the app package outright
+- `ytdlpPackage`, the yt-dlp that YouTube imports use, from nixpkgs unstable by default so it keeps up with YouTube
 - `enginePackage`, replace the engine package, see below
 
 The service runs as its own user, only the configured directories are writable, and engine and helpers spawn as children that get cleaned up on stop.
