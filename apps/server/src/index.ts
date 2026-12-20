@@ -18,7 +18,7 @@ import { embedRoutes } from "./routes/embed";
 import { withInviteMeta, withShareMeta } from "./embed/meta";
 import { startServerMode } from "./offload/serve";
 import { siteIconFile } from "./site-icon";
-import { immutableAssets, jsonEtag } from "./http-cache";
+import { immutableAssets, jsonEtag, noStoreErrors } from "./http-cache";
 
 const ctx = createContext();
 const app = new Hono();
@@ -31,6 +31,7 @@ app.onError((err, c) => {
 });
 
 app.use("*", compress());
+app.use("*", noStoreErrors);
 
 const guard = authMiddleware(ctx.auth, () => ctx.settings.server().publicUrl);
 app.use("/api/*", guard);

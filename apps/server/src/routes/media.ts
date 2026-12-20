@@ -104,7 +104,7 @@ export function mediaRoutes(ctx: AppContext) {
     if (!chunk) return notFound("stream");
     return new Response(new Uint8Array(chunk), {
       status: 200,
-      headers: { "content-type": "audio/flac", "content-length": String(chunk.byteLength), "cache-control": "private, max-age=600" },
+      headers: { "content-type": "audio/flac", "content-length": String(chunk.byteLength), "cache-control": "private, no-store" },
     });
   });
 

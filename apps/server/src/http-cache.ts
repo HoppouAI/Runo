@@ -14,6 +14,11 @@ export const jsonEtag: MiddlewareHandler = async (c, next) => {
   c.res.headers.delete("content-length");
 };
 
+export const noStoreErrors: MiddlewareHandler = async (c, next) => {
+  await next();
+  if (c.res.status >= 400) c.res.headers.set("cache-control", "no-store");
+};
+
 export const immutableAssets: MiddlewareHandler = async (c, next) => {
   await next();
   if (c.res.status === 200) c.res.headers.set("cache-control", "public, max-age=31536000, immutable");
