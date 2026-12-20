@@ -128,18 +128,18 @@ const timeOptions = [
 const bpmLabel = (v: number) => (v === 0 ? "Auto" : `${v} BPM`);
 const fixBpm = (v: number) => (v > 0 && v < bpmLimits.min ? bpmLimits.min : v);
 
-function BpmRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function BpmRow({ value, onChange, hint = "Tempo of the new song. Auto lets the composer pick one that fits the style" }: { value: number; onChange: (v: number) => void; hint?: string }) {
   return (
-    <Row label="BPM" hint="Tempo of the new song. Auto lets the composer pick one that fits the style" onReset={value === 0 ? undefined : () => onChange(0)}>
+    <Row label="BPM" hint={hint} onReset={value === 0 ? undefined : () => onChange(0)}>
       <TickSlider label="BPM" value={value} min={0} max={bpmLimits.max} step={1} ticks={12} onChange={(v) => onChange(fixBpm(v))} thresholdLabel={bpmLabel} />
       <EditableValue label="BPM" value={value} onCommit={(v) => onChange(fixBpm(v))} onClear={() => onChange(0)} text={value === 0 ? "Auto" : String(value)} suffix="" clamp={(v) => Math.min(bpmLimits.max, Math.max(0, Math.round(v)))} title="Double click to type a tempo, leave the box empty for Auto" />
     </Row>
   );
 }
 
-function KeyRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function KeyRow({ value, onChange, hint = "Musical key of the new song. Auto lets the composer pick" }: { value: string; onChange: (v: string) => void; hint?: string }) {
   return (
-    <Row label="Key" hint="Musical key of the new song. Auto lets the composer pick" onReset={value === "" ? undefined : () => onChange("")}>
+    <Row label="Key" hint={hint} onReset={value === "" ? undefined : () => onChange("")}>
       <div className="-mr-2 flex flex-1 justify-end">
         <Select ariaLabel="Key" size="sm" value={value} onChange={onChange} options={keyOptions} />
       </div>
@@ -223,6 +223,8 @@ export function MoreOptionsCard() {
   const yue2Cover = yue2 && s.audio?.mode === "cover" && !writing && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe) && settings?.yue2.referenceClip !== false;
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && s.audio?.mode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (s.audio?.mode === "cover" || s.audio?.mode === "mashup");
+  const flashCoverMeta = flash && s.audio?.mode === "cover";
+  const remixCover = flashCoverMeta && s.flashRemix;
   const flashHears = flash && s.audio?.mode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe || yue2Status.data?.installed.tokenizerFlash);
   const flashOwnRender = !settings?.flash.yue2Render || (s.audio ? s.audio.mode === "extend" || s.audio.mode === "sample" || s.audio.mode === "replace" : !!s.reference);
   const flashHiss = flash && flashOwnRender && !!flashStatus.data?.installed.hissy;
@@ -360,6 +362,8 @@ export function MoreOptionsCard() {
             {duration}
             {showMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} />}
             {showMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} />}
+            {flashCoverMeta && <BpmRow value={s.bpm} onChange={(v) => s.set({ bpm: v })} hint={remixCover ? "Tempo of the remix. Auto leaves it up to Flash" : "Tempo of the cover. The score is sped up or slowed down to match and the song gets shorter or longer. Auto keeps the original tempo"} />}
+            {flashCoverMeta && <KeyRow value={s.keyscale} onChange={(v) => s.set({ keyscale: v })} hint={remixCover ? "Key of the remix. Auto leaves it up to Flash" : "Key of the cover. The melody and chords move to this key. A minor song stays minor, so picking C major for one gives you A minor. Auto keeps the original key"} />}
             {showMeta && <ChoiceRow label="Time Signature" hint="Beats per bar. Auto lets the composer pick" value={s.timesignature} options={timeOptions} onChange={(v) => s.set({ timesignature: s.timesignature === v ? "" : v })} />}
             <ChoiceRow label="Vocal Gender" hint="Adds male or female vocals to the style prompt" value={s.vocalGender} options={genders} onChange={(v) => s.set({ vocalGender: s.vocalGender === v ? "any" : v })} />
           </Group>

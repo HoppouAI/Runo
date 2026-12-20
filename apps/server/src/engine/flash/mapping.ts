@@ -108,6 +108,8 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   if (mode === "cover" && source && req.flash.recording > 0 && !req.flash.rewrite && !remix) {
     flash.init_noise = flashRecordingNoise(req.flash.recording);
     flash.duration = round4(source.duration);
+    delete flash.bpm;
+    delete flash.keyscale;
   }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;

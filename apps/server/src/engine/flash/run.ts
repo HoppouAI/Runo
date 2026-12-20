@@ -15,6 +15,7 @@ import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
 import { mashupWords, priorPlan } from "./remix";
+import { retuneScore, scoreBpm } from "./retune";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
@@ -98,6 +99,11 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (request.score && plan.extras?.score_origin === "supplied" && (cover || mashupIds.length > 0) && (await keptKey(request.score, source))) request.score = flashVocalRegister(request.score).abc;
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);
   if (cover && plan.extras?.melody_only && request.score) request.score = melodyOnlyScore(request.score);
+  if (cover && source && !mashupIds.length && !plan.extras?.remix && !request.init_noise && request.score && (request.bpm || request.keyscale)) {
+    const was = scoreBpm(request.score);
+    request.score = retuneScore(request.score, request.bpm ?? 0, request.keyscale ?? "");
+    if (request.bpm && was > 0 && !request.duration && source.duration > 0) request.duration = Math.round((source.duration * was) / request.bpm);
+  }
   if (cover && source && plan.extras?.remix && request.score) {
     const language = String(plan.base.vocal_language ?? "");
     request.prior_score = request.score;
