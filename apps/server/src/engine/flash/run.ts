@@ -203,7 +203,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   }
   if (deps.settings.get().flash.yue2Render && !kept && !keptPart.init_latent && !request.suffix_tokens && !request.prefix_tokens) {
     if (!server) await claimYue2(deps).catch(() => undefined);
-    if (await client.props(signal).then((p) => p.yue2_renderer, () => false)) {
+    if (server?.yue2Render() || (await client.props(signal).then((p) => p.yue2_renderer, () => false))) {
       const s = deps.settings.get();
       request.renderer = "yue2";
       request.yue2 = {

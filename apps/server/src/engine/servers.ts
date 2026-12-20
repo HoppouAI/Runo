@@ -126,6 +126,10 @@ export class RemoteServer {
     return need.sep ? missingRemoteSep(m.sep, need.sep).length === 0 : m.sep.length > 0;
   }
 
+  yue2Render() {
+    return this.engines.yue2Render;
+  }
+
   flashModel(): FlashLmModel {
     const want = this.settings.server().flash.model;
     return this.engines.flashLm.includes(want) ? want : "stock";

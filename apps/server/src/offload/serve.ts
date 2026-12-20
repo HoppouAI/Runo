@@ -7,6 +7,7 @@ import { config } from "../config";
 import type { AppContext } from "../context";
 import { yue2Parallel } from "../engine/yue2/run";
 import { flashInstalledLm, flashReady } from "../setup/flash-manifest";
+import { yue2Ready } from "../setup/yue2-manifest";
 
 type Target = "ace" | "flash";
 
@@ -97,7 +98,28 @@ export function startServerMode(ctx: AppContext) {
     await next();
   });
 
-  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0) } satisfies ServerEngines));
+  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0), yue2Render: flashReady() && yue2Ready() } satisfies ServerEngines));
+
+  const readyYue2 = async () => {
+    if (ctx.yue2.isReady()) return true;
+    if (!yue2Ready()) return false;
+    await ctx.yue2.start().catch(() => undefined);
+    return ctx.yue2.isReady();
+  };
+
+  const synthBody = async (raw: string) => {
+    let body: { renderer?: string; yue2?: unknown };
+    try {
+      body = JSON.parse(raw) as typeof body;
+    } catch {
+      return raw;
+    }
+    if (body.renderer !== "yue2" || (await readyYue2())) return raw;
+    console.warn("server mode: yue2 could not start, this song renders with flash's own renderer");
+    delete body.renderer;
+    delete body.yue2;
+    return JSON.stringify(body);
+  };
 
   app.all("*", async (c) => {
     const method = c.req.method;
@@ -114,12 +136,13 @@ export function startServerMode(ctx: AppContext) {
     const base = target === "flash" ? ctx.flash.baseUrl() : ctx.engine.baseUrl();
     const search = new URL(c.req.url).search;
     const type = c.req.header("content-type");
+    const json = target === "flash" && path === "/synth" && (type ?? "").includes("json") ? await synthBody(await c.req.text()) : null;
     let res: Response;
     try {
       res = await fetch(`${base}${path}${search}`, {
         method,
         headers: type ? { "content-type": type } : undefined,
-        body: method === "GET" ? undefined : c.req.raw.body,
+        body: method === "GET" ? undefined : (json ?? c.req.raw.body),
         duplex: "half",
         signal: c.req.raw.signal,
       } as RequestInit);

@@ -56,6 +56,7 @@ export type ServerStatus = {
 export const ServerEngines = z.object({
   flash: z.boolean().default(false),
   flashLm: z.array(z.string()).default([]),
+  yue2Render: z.boolean().default(false),
 });
 export type ServerEngines = z.infer<typeof ServerEngines>;
 
