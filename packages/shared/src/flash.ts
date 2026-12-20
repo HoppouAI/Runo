@@ -54,11 +54,11 @@ export const flashSamplerFor = (engine: unknown, steps: unknown): FlashSampler |
 
 export const flashReferenceWeight = (influence: number) => {
   const v = Math.min(100, Math.max(0, influence));
-  return Math.round((v <= 50 ? v * 0.024 : 1.2 + (v - 50) * 0.076) * 1e4) / 1e4;
+  return Math.round((v <= 50 ? v * 0.024 : 1.2 + (v - 50) * 0.046) * 1e4) / 1e4;
 };
 export const flashRemixWeight = (influence: number) => Math.round((1 + Math.min(100, Math.max(0, influence)) / 100) * 1e4) / 1e4;
 export const flashRemixInfluence = (weight: number) => Math.min(1, Math.max(0, weight - 1));
-export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1.2 ? weight / 0.024 : 50 + (weight - 1.2) / 0.076) / 100));
+export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1.2 ? weight / 0.024 : 50 + (weight - 1.2) / 0.046) / 100));
 
 export const flashLoopDepths = [1, 2, 3] as const;
 export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -155,6 +155,7 @@ export const FlashRequestInput = z.object({
   music: z.boolean().optional(),
   guidance: z.number().optional(),
   guidance_exclude: z.string().optional(),
+  guidance_within: z.boolean().optional(),
   reference_guidance: z.number().optional(),
   reference_hide: z.number().optional(),
   reference: z.string().optional(),
