@@ -226,9 +226,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const bitrate = deps.settings.get().mp3Bitrate;
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
-  const parallel = server ? 1 : await client.props(signal).then((p) => p.parallel, () => 1);
+  const parallel = await client.props(signal).then((p) => p.parallel, () => 1);
   const together = songIds.length > 1 && parallel > 1;
-  if (parallel > 1) deps.flash.holdSlots(jobId, songIds.length);
+  if (!server && parallel > 1) deps.flash.holdSlots(jobId, songIds.length);
   const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;
   const running = new Set<number>();
   let shown = -1;

@@ -128,9 +128,10 @@ export function startServerMode(ctx: AppContext) {
     if (!allowed[target].some(([m, re]) => m === method && re.test(path))) return c.json({ error: "Not available in server mode" }, 404);
     const work = method === "POST" && path !== "/job";
     const swap = work && (path === "/synth" || path === "/lm") && c.req.header(serverBothHeader) !== "1" && !yue2Parallel(ctx);
-    if (target === "flash" && !work && !ctx.flash.isReady()) return c.json({ error: "ACE Music Flash on that server is not running" }, 503);
+    const asks = target === "flash" && path === "/props";
+    if (target === "flash" && !work && !asks && !ctx.flash.isReady()) return c.json({ error: "ACE Music Flash on that server is not running" }, 503);
     if (work || path === "/job") used[target] = Date.now();
-    const problem = target === "flash" ? (work ? await readyFlash(c.req.header(serverFlashHeader), swap) : "") : await readyAce(swap);
+    const problem = target === "flash" ? (work || asks ? await readyFlash(c.req.header(serverFlashHeader), swap) : "") : await readyAce(swap);
     if (problem) return c.json({ error: problem }, 503);
     if (work || path === "/job") used[target] = Date.now();
     const base = target === "flash" ? ctx.flash.baseUrl() : ctx.engine.baseUrl();
