@@ -5,7 +5,7 @@ const labelNames: Record<string, string> = { intro: "Intro", verse: "Verse", cho
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
 
 type Block = { tag: string | null; lines: string[] };
-export type SectionLyrics = { label: string; lines: string[] };
+export type SectionLyrics = { label: string; lines: string[]; at?: number[]; kind?: "chorus" | "verse"; hook?: number };
 
 export function labeledBlocks(text: string): Block[] {
   const lyrics = stripLyricCues(text.replace(/\r\n/g, "\n"));

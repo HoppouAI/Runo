@@ -8,13 +8,12 @@ import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { readCachedAbc, transcribeSong } from "../yue2/abc";
 import { sectionsBetween, type BarTime } from "../yue2/reference";
 import { claimYue2, flashTokenizerModel, transcribeDetail } from "../yue2/run";
-import { buildMashup } from "../yue2/scores";
-import { styleTempo } from "../yue2/arrange";
+import { mashupSource } from "../yue2/mashup";
 import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
-import { mashupWords, priorPlan } from "./remix";
+import { mashupTurn, priorPlan, priorTurn } from "./remix";
 import { retuneScore, scoreBpm } from "./retune";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
@@ -24,6 +23,11 @@ import { renderReference, renderReferenceSeconds, soundReference } from "./refer
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+function skipScore(request: FlashRequestInput) {
+  request.abc = false;
+  if (request.prior_guidance) request.prior_stages = "music";
+}
 
 export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: AbortSignal, setSongStatus: SetStatus, server: RemoteServer | null = null) {
   const { plan, songIds } = item;
@@ -46,47 +50,25 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const songs = mashupIds.map((id) => deps.songs.get(id)).filter((s): s is Song => !!s);
     const [a, b] = songs;
     if (!a || !b) throw new Error("One of the mashup songs is gone, pick the two songs again");
-    const scores: string[] = [];
-    for (const [i, song] of songs.entries()) {
-      const which = i === 0 ? "First song" : "Second song";
-      deps.progress.phase(jobId, "analyze", `${which}: transcribing ${song.title}`);
-      const t = await transcribeSong(deps.yue2.client, song.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}: ${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
-      scores.push(t.abc);
-    }
+    const opts = { mode: "full" as const, signal, say: (detail: string) => deps.progress.phase(jobId, "analyze", detail), stage: (p: Yue2JobStatus["progress"]) => transcribeDetail[p.stage] ?? "Transcribing the melody" };
+    const first = await mashupSource(deps, deps.yue2.client, a, "First song", opts);
+    const second = await mashupSource(deps, deps.yue2.client, b, "Second song", opts);
     deps.progress.phase(jobId, "analyze", "Trading sections between the songs");
-    let words = "";
-    try {
-      words = buildMashup(
-        [
-          { abc: scores[0] ?? "", lyrics: a.lyrics, instrumental: a.instrumental },
-          { abc: scores[1] ?? "", lyrics: b.lyrics, instrumental: b.instrumental },
-        ],
-        styleTempo(request.caption),
-      ).lyrics;
-    } catch {
-      words = "";
-    }
-    const language = String(plan.base.vocal_language ?? "");
-    const turn = (song: Song, abc: string) => ({
-      caption: request.caption,
-      lyrics: song.instrumental ? "[Instrumental]" : song.lyrics.trim() || "[Instrumental]",
-      plan: priorPlan(abc, request.caption, song.duration, song.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en"),
-      score: abc,
-    });
-    const first = turn(a, scores[0] ?? "");
-    const second = turn(b, scores[1] ?? "");
-    request.priors = [first];
-    request.prior_caption = second.caption;
-    request.prior_lyrics = second.lyrics;
-    request.prior_plan = second.plan;
-    request.prior_score = second.score;
+    const built = mashupTurn(a, first, b, second);
     if (!request.lyrics.trim()) {
-      request.lyrics = words || mashupWords(a, b);
+      request.lyrics = built.lyrics;
       for (const songId of songIds) {
         const song = deps.songs.update(songId, { lyrics: request.lyrics });
         if (song) deps.events.emit({ type: "song", song });
       }
     }
+    const [last, ...before] = built.turns.map((t) => priorTurn(plan.instrumental ? { ...t, score: instrumentalScore(t.score) } : t, request.caption, String(plan.base.vocal_language ?? ""))).reverse();
+    if (before.length) request.priors = before;
+    request.prior_caption = last!.caption;
+    request.prior_lyrics = !built.spliced || plan.extras?.remix_lyrics ? last!.lyrics : request.lyrics;
+    request.prior_plan = last!.plan;
+    request.prior_score = last!.score;
+    if (plan.extras?.remix_no_score) skipScore(request);
   } else if (cover && source && !request.score && !plan.extras?.reference_cover) {
     for (const songId of songIds) setSongStatus(songId, "planning");
     deps.progress.phase(jobId, "analyze", "Transcribing the melody");
@@ -110,10 +92,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     request.prior_lyrics = plan.extras.remix_lyrics ? (source.instrumental ? "[Instrumental]" : source.lyrics.trim() || request.lyrics) : request.lyrics;
     request.prior_plan = priorPlan(request.score, request.caption, source.duration, source.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en");
     delete request.score;
-    if (plan.extras.remix_no_score) {
-      request.abc = false;
-      if (request.prior_guidance) request.prior_stages = "music";
-    }
+    if (plan.extras.remix_no_score) skipScore(request);
   }
   const opening = cover && plan.extras?.score_rewrite && request.score ? scoreOpening(request.score) : "";
   if (opening && request.score) {

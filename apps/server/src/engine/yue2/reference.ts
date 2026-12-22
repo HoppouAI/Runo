@@ -1,5 +1,5 @@
-import { abcSeconds, checkAbc } from "@runo/shared";
-import { fitLyrics, sungLines } from "./arrange";
+import { abcSeconds, checkAbc, isTagLine, stripLyricCues } from "@runo/shared";
+import { fitLyrics, sectionLabel, sungLines, type SectionLyrics } from "./arrange";
 
 const tokenHz = 25;
 const minSeconds = 10;
@@ -43,6 +43,35 @@ export function sectionStart(abc: string, measures: BarTime[] = [], kind: "choru
   const list = sections(abc, measures)?.list ?? [];
   const pick = list.find((s) => s.label.toLowerCase().startsWith(kind)) ?? list.find((s) => !/^intro/i.test(s.label));
   return pick ? pick.start : null;
+}
+
+export function sectionWords(abc: string, measures: BarTime[], lines: { text: string; start: number; end: number }[]): SectionLyrics[] | null {
+  const list = sections(abc, measures)?.list;
+  if (!list?.length || !measures.length) return null;
+  const out = list.map((s) => ({ label: sectionLabel(s.label), lines: [] as string[], at: [] as number[], tags: [] as string[] }));
+  let tag = "";
+  for (const line of lines) {
+    if (isTagLine(line.text)) {
+      tag = line.text.trim().slice(1).toLowerCase();
+      continue;
+    }
+    const text = stripLyricCues(line.text).trim();
+    if (!text) continue;
+    const held = Math.max(0, line.end - line.start);
+    const time = held > 8 ? line.end - 1 : line.start + Math.min(1, held / 2);
+    const i = Math.max(0, list.findLastIndex((s) => s.seconds > 0 && s.start <= time));
+    out[i]!.lines.push(text);
+    out[i]!.at.push(Math.max(0, line.start - list[i]!.start) / Math.max(1, list[i]!.seconds));
+    out[i]!.tags.push(tag);
+  }
+  if (!out.some((s) => s.lines.length > 0)) return null;
+  const tagged = out.some((s) => s.tags.some((t) => /^(chorus|hook)/.test(t)));
+  return out.map(({ tags, ...s }) => {
+    if (!tagged || !tags.length) return s;
+    const hook = tags.filter((t) => /^(chorus|hook)/.test(t)).length / tags.length;
+    const verse = tags.filter((t) => t.startsWith("verse")).length / tags.length;
+    return { ...s, hook, ...(hook > 0.5 ? { kind: "chorus" as const } : verse > 0.5 ? { kind: "verse" as const } : {}) };
+  });
 }
 
 export type SectionTime = { label: string; start: number; seconds: number; vocal: boolean; bar: number; bars: number };

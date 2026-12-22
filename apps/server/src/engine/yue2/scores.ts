@@ -302,7 +302,7 @@ export function repairScore(abc: string) {
   return emit(score.head, sections);
 }
 
-type Source = { abc: string; lyrics: string; instrumental: boolean };
+export type MashupSource = { abc: string; lyrics: string; instrumental: boolean; words?: SectionLyrics[] | null };
 type Picked = { song: number; section: Section; index: number; slot: Section };
 
 function lineBars(line: string) {
@@ -339,12 +339,15 @@ function vocalSection(section: Section) {
   return section.lines.some((line, i) => line.startsWith("V: Vocal") && /[a-gA-G]/.test((section.lines[i + 1] ?? "").replace(/"[^"]*"/g, "").replace(/[Zz]\d*/g, "")));
 }
 
-function pickSections(a: Section[], b: Section[]): Picked[] {
+const relabel = (sections: Section[], words: SectionLyrics[] | null | undefined) => sections.map((s, i) => (words?.[i]?.kind ? { ...s, label: words[i]!.kind! } : s));
+
+function pickSections(a: Section[], b: Section[], wordsB?: SectionLyrics[] | null): Picked[] {
   const keepA = a.map((section, index) => ({ section, index })).filter((s) => !dropped(s.section.label));
   const fromB = b.map((section, index) => ({ section, index })).filter((s) => !dropped(s.section.label));
   const bVocal = fromB.filter((s) => vocalSection(s.section));
   const sungChorus = bVocal.filter((s) => chorusLike(s.section.label));
-  const bChorus = sungChorus.length > 0 ? sungChorus : fromB.filter((s) => chorusLike(s.section.label));
+  const clean = sungChorus.filter((s) => (wordsB?.[s.index]?.hook ?? 0) >= 0.75);
+  const bChorus = clean.length > 0 ? clean : sungChorus.length > 0 ? sungChorus : fromB.filter((s) => chorusLike(s.section.label));
   if (keepA.some((s) => chorusLike(s.section.label)) && bChorus.length > 0) {
     let next = 0;
     return keepA.map((s) => (chorusLike(s.section.label) ? { song: 1, ...bChorus[next++ % bChorus.length]!, slot: s.section } : { song: 0, ...s, slot: s.section }));
@@ -359,7 +362,7 @@ function pickSections(a: Section[], b: Section[]): Picked[] {
   });
 }
 
-export function buildMashup(sources: [Source, Source], bpm: number | null): Mashup {
+export function buildMashup(sources: [MashupSource, MashupSource], bpm: number | null): Mashup {
   const [a, b] = sources.map((s) => parseScore(s.abc));
   if (!a || !b) throw new ScoreError("One of the songs has no sections in its score, so it cannot be mashed up");
   const meterA = field(a.head, "M") || "4/4";
@@ -375,9 +378,10 @@ export function buildMashup(sources: [Source, Source], bpm: number | null): Mash
     const scaled = scaleLengths(lines, Math.round(from / unit));
     return song === 1 && keyA && keyB ? transposeLines(scaled, keyB, keyShift(keyB, keyA), keyA.fifths) : scaled;
   };
-  const picked = pickSections(a.sections, b.sections);
+  const [heardA, heardB] = sources.map((s) => (s.instrumental ? null : s.words));
+  const picked = pickSections(relabel(a.sections, heardA), relabel(b.sections, heardB), heardB);
   if (!picked.some((p) => p.song === 1)) throw new ScoreError("The first song has no sung sections to trade, put the song with vocals first");
-  const words = sources.map((s) => (s.instrumental || !s.lyrics.trim() ? null : sectionLyrics(s.abc, s.lyrics)));
+  const words = sources.map((s) => (s.instrumental || !s.lyrics.trim() ? null : (s.words ?? sectionLyrics(s.abc, s.lyrics))));
   const cut = picked.map((p) => {
     if (p.song === 0) return { lines: p.section.lines, share: 1 };
     const lines = trimBars(p.section.lines, sectionBars(p.slot.lines));
@@ -385,8 +389,10 @@ export function buildMashup(sources: [Source, Source], bpm: number | null): Mash
   });
   const sections = picked.map((p, i) => ({ label: p.section.label, lines: fit(cut[i]!.lines, p.song === 0 ? unitA : unitB, p.song) }));
   const lyrics: SectionLyrics[] = picked.map((p, i) => {
-    const all = words[p.song]?.[p.index]?.lines ?? [];
-    return { label: sectionLabel(p.section.label), lines: all.slice(0, Math.ceil(all.length * cut[i]!.share)) };
+    const own = words[p.song]?.[p.index];
+    const all = own?.lines ?? [];
+    const { share } = cut[i]!;
+    return { label: sectionLabel(p.section.label), lines: own?.at ? all.filter((_, k) => share >= 1 || own.at![k]! < share - 0.02) : all.slice(0, Math.ceil(all.length * share)) };
   });
   const abc = emit(head, sections);
   const sung = lyrics.some((s) => s.lines.length > 0);

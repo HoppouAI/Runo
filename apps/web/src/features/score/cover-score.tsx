@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, Minus, PenLine, Plus, RefreshCw, RotateCcw, ScrollText, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Loader2, Minus, PenLine, Plus, RefreshCw, RotateCcw, ScrollText, X } from "lucide-react";
 import { evenBars, yue2ArrangementInfo, yue2KeepMax, yue2LyricFitInfo, yue2ScoreModeInfo, type Yue2ScoreMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/info-tip";
@@ -90,19 +90,31 @@ export function MashupScore({ flash = false }: { flash?: boolean }) {
   const mode = useCreateStore((s) => s.yue2Cover);
   const fit = useCreateStore((s) => s.yue2Fit);
   const set = useCreateStore((s) => s.set);
+  const audio = useCreateStore((s) => s.audio);
+  const swap = () => {
+    const [a, b] = audio?.mashup ?? [];
+    if (audio && a && b) set({ audio: { ...audio, mashup: [b, a], songId: b.songId, title: b.title, duration: b.duration } });
+  };
   const info = flash ? (
     <InfoTip label="How Flash mashups work">
-      Both songs get written down as lead sheets when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Flash plans the song, then plays that combined score in your styles.
+      Both songs get written down as lead sheets when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Flash reads that combined song as one it already wrote and remixes it in your styles, with its own tempo, key and arrangement. Swap the songs to trade which one brings the verses. Leave the lyrics empty to keep each section's own words.
     </InfoTip>
   ) : (
     <InfoTip label="How YuE2 mashups work">
-      YuE2 writes down both melodies when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Then YuE2 sings it all as one song in your style.
+      YuE2 writes down both melodies when you hit Create. The first song keeps its form, intro, verses and all, and its choruses are swapped for the second song's, moved into the first song's key and tempo. Then YuE2 sings it all as one song in your style. Leave the lyrics empty to keep each section's own words.
     </InfoTip>
   );
   return (
     <div className="flex flex-col gap-3 rounded-[20px] bg-background-glass-thin p-3">
-      <ScoreHead info={info}>
-        <p className="truncate text-xs text-foreground-tertiary">Leave the lyrics empty to keep each section's own words</p>
+      <ScoreHead
+        info={info}
+        actions={
+          <Button variant="tertiary" size="icon-xs" aria-label="Swap the songs" onClick={swap}>
+            <ArrowUpDown size={14} strokeWidth={1.75} />
+          </Button>
+        }
+      >
+        <p className="truncate text-xs text-foreground-tertiary">First song's verses, second song's choruses</p>
       </ScoreHead>
       {!flash && <OptionRow ariaLabel="What YuE2 keeps from the songs" value={mode} onChange={(next) => set({ yue2Cover: next })} info={yue2ScoreModeInfo} />}
       {!flash && <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />}

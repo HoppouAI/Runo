@@ -1,7 +1,26 @@
-import type { Song } from "@runo/shared";
-import { field, parseKey } from "../yue2/scores";
+import { abcSeconds, type Song } from "@runo/shared";
+import { buildMashup, field, parseKey, ScoreError, type MashupSource } from "../yue2/scores";
 
-export function mashupWords(a: Song, b: Song) {
+export type Turn = { lyrics: string; score: string; seconds: number };
+
+export function mashupTurn(a: Song, first: MashupSource, b: Song, second: MashupSource): { turns: Turn[]; lyrics: string; spliced: boolean } {
+  try {
+    const built = buildMashup([first, second], null);
+    return { turns: [{ lyrics: built.lyrics, score: built.abc, seconds: abcSeconds(built.abc) ?? a.duration }], lyrics: built.lyrics, spliced: true };
+  } catch (err) {
+    if (!(err instanceof ScoreError)) throw err;
+    console.warn(`mashup keeps the two songs apart: ${err.message}`);
+    const own = (song: Song, source: MashupSource): Turn => ({ lyrics: song.instrumental ? "[Instrumental]" : song.lyrics.trim() || "[Instrumental]", score: source.abc, seconds: song.duration });
+    return { turns: [own(a, first), own(b, second)], lyrics: mashupWords(a, b), spliced: false };
+  }
+}
+
+export function priorTurn(turn: Turn, caption: string, language: string) {
+  const sung = turn.lyrics.trim() !== "[Instrumental]";
+  return { caption, lyrics: turn.lyrics, score: turn.score, plan: priorPlan(turn.score, caption, turn.seconds, !sung ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en") };
+}
+
+function mashupWords(a: Song, b: Song) {
   const blocks = (s: Song) => (s.instrumental ? [] : s.lyrics.replace(/\r/g, "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean));
   const chorus = (p: string) => /^\[(pre-?)?chorus|^\[hook/i.test(p);
   const first = blocks(a);

@@ -1,6 +1,8 @@
-import type { Song, SongSections } from "@runo/shared";
+import { latentReady, type Song, type SongSections } from "@runo/shared";
+import type { PipelineDeps } from "../engine/pipeline";
+import { lyricsAlignerPath } from "../setup/yue2-manifest";
 import { latentFrameBytes, latentHz, readLatent } from "./files";
-import { readLyricSync } from "./lyric-sync";
+import { readLyricSync, syncSongLyrics } from "./lyric-sync";
 
 const channels = latentFrameBytes / 4;
 const minGap = 12;
@@ -73,6 +75,17 @@ export function detectSections(latent: Buffer, bpm: number) {
 }
 
 export const hasSungLyrics = (song: Song) => !song.instrumental && !!song.lyrics.trim() && song.lyrics.trim() !== "[Instrumental]";
+
+export async function timedLines(deps: PipelineDeps, song: Song) {
+  if (!hasSungLyrics(song)) return null;
+  const saved = await readLyricSync(song.id);
+  if (saved) return saved.lines;
+  if (!lyricsAlignerPath() && (!latentReady(song) || !(deps.engine.status().state === "ready" || deps.engine.servers.usable("lyrics")))) return null;
+  return syncSongLyrics(deps, song).then(
+    (sync) => sync.lines,
+    () => null,
+  );
+}
 
 const isTag = (text: string) => /^\[[^\]]*\]$/.test(text.trim());
 

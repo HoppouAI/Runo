@@ -10,6 +10,7 @@ import { pickReference, type BarTime } from "./reference";
 import { tokenizeSong, transcribeSong } from "./abc";
 import { yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { fitLyrics, fitOpening, labeledBlocks, setTempo, styleTempo, sungLines } from "./arrange";
+import { mashupSource } from "./mashup";
 import { buildMashup, keepOpening, scoreOpening } from "./scores";
 import { writeScore, type WriterMode, type WriterProgress, type WriterSource } from "../../assist/score-writer";
 import { abcMetadata } from "./mapping";
@@ -210,21 +211,11 @@ async function prepareMashup(deps: PipelineDeps, item: QueuedJob, client: Yue2Cl
   const [a, b] = songs;
   if (!a || !b) throw new Error("One of the mashup songs is gone, pick the two songs again");
   const mode = request.cot === "full" ? "full" : "melody";
-  const scores: string[] = [];
-  for (const [i, song] of songs.entries()) {
-    const which = i === 0 ? "First song" : "Second song";
-    deps.progress.phase(jobId, "analyze", `${which}: transcribing ${song.title}`);
-    const transcription = await transcribeSong(client, song.id, { mode, signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", `${which}: ${transcribeDetail[p.stage] ?? "Transcribing the melody"}`) });
-    scores.push(transcription.abc);
-  }
+  const opts = { mode, signal, say: (detail: string) => deps.progress.phase(jobId, "analyze", detail), stage: (p: Yue2Progress) => transcribeDetail[p.stage] ?? "Transcribing the melody" } as const;
+  const first = await mashupSource(deps, client, a, "First song", opts);
+  const second = await mashupSource(deps, client, b, "Second song", opts);
   deps.progress.phase(jobId, "analyze", "Trading sections between the songs");
-  const built = buildMashup(
-    [
-      { abc: scores[0] ?? "", lyrics: a.lyrics, instrumental: a.instrumental },
-      { abc: scores[1] ?? "", lyrics: b.lyrics, instrumental: b.instrumental },
-    ],
-    styleTempo(request.style ?? ""),
-  );
+  const built = buildMashup([first, second], styleTempo(request.style ?? ""));
   request.abc = built.abc;
   const typed = (request.lyrics ?? "").trim();
   if (!typed) {
