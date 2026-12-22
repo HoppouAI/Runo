@@ -11,7 +11,9 @@ import { LibraryPicker } from "./library-picker";
 import { addMashupSong, loadSections } from "./mashup-lyrics";
 import { MashupScore } from "@/features/score/cover-score";
 
-function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void }) {
+const parts = ["Verses", "Choruses"];
+
+function SongRow({ item, number, part, onRemove }: { item: MashupSong; number: number; part?: string; onRemove: () => void }) {
   const song = useSong(item.songId).data?.song;
   const current = usePlayer((s) => s.queue[s.index]?.id === item.songId);
   const playing = usePlayer((s) => s.playing);
@@ -30,7 +32,13 @@ function SongRow({ item, onRemove }: { item: MashupSong; onRemove: () => void })
           {current && playing ? <Pause size={14} fill="currentColor" strokeWidth={0} /> : <Play size={14} fill="currentColor" strokeWidth={0} className="ml-0.5" />}
         </span>
       </button>
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.title}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium" title={item.title}>{item.title}</p>
+        <p className="truncate text-xs text-foreground-tertiary">
+          <span className="font-medium text-foreground-primary">Song {number}</span>
+          {part && <span className="ml-2">{part}</span>}
+        </p>
+      </div>
       <Button variant="tertiary" size="icon" aria-label={`Remove ${item.title}`} onClick={onRemove}>
         <X size={16} strokeWidth={1.75} />
       </Button>
@@ -58,8 +66,8 @@ export function MashupSongs({ yue2 = false, flash = false }: { yue2?: boolean; f
 
   return (
     <div className="flex flex-col gap-2 px-2">
-      {songs.map((item) => (
-        <SongRow key={item.songId} item={item} onRemove={() => remove(item.songId)} />
+      {songs.map((item, i) => (
+        <SongRow key={item.songId} item={item} number={i + 1} part={yue2 ? parts[i] : undefined} onRemove={() => remove(item.songId)} />
       ))}
       {songs.length < mashupLimits.songs && (
         <button type="button" onClick={() => setBrowse(true)} className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/15 text-sm text-foreground-primary transition-colors hover:border-white/30 hover:bg-background-glass-thin">

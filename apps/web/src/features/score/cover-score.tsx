@@ -114,7 +114,7 @@ export function MashupScore({ flash = false }: { flash?: boolean }) {
           </Button>
         }
       >
-        <p className="truncate text-xs text-foreground-tertiary">First song's verses, second song's choruses</p>
+        <p className="truncate text-xs text-foreground-tertiary">Swap to trade verses and choruses</p>
       </ScoreHead>
       {!flash && <OptionRow ariaLabel="What YuE2 keeps from the songs" value={mode} onChange={(next) => set({ yue2Cover: next })} info={yue2ScoreModeInfo} />}
       {!flash && <OptionRow ariaLabel="How your lyrics meet the score" value={fit} onChange={(next) => set({ yue2Fit: next })} info={yue2LyricFitInfo} />}
