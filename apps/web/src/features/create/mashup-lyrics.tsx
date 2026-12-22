@@ -78,7 +78,7 @@ export async function addMashupSong(song: Song, yue2 = false) {
   store.set({ audio: { ...audio, mashup: next, songId: first.songId, title: first.title, duration: first.duration } });
   if (yue2) {
     const own = next.map((s) => s.lyrics.trim());
-    if (own.includes(store.lyrics.trim())) store.set({ lyrics: "", instrumental: false });
+    if (own.includes(store.lyrics.trim()) || (!store.lyrics.trim() && next.some((s) => s.instrumental))) store.set({ lyrics: "", instrumental: next.length > 1 && next.every((s) => s.instrumental) });
     return;
   }
   await loadSections();

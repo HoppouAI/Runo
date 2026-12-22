@@ -58,11 +58,12 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (!request.lyrics.trim()) {
       request.lyrics = built.lyrics;
       for (const songId of songIds) {
-        const song = deps.songs.update(songId, { lyrics: request.lyrics });
+        const song = deps.songs.update(songId, { lyrics: request.lyrics, instrumental: request.lyrics === "[Instrumental]" });
         if (song) deps.events.emit({ type: "song", song });
       }
     }
-    const [last, ...before] = built.turns.map((t) => priorTurn(plan.instrumental ? { ...t, score: instrumentalScore(t.score) } : t, request.caption, String(plan.base.vocal_language ?? ""))).reverse();
+    const silent = request.lyrics.trim() === "[Instrumental]";
+    const [last, ...before] = built.turns.map((t) => priorTurn(silent ? { ...t, lyrics: "[Instrumental]", score: instrumentalScore(t.score) } : t, request.caption, String(plan.base.vocal_language ?? ""))).reverse();
     if (before.length) request.priors = before;
     request.prior_caption = last!.caption;
     request.prior_lyrics = !built.spliced || plan.extras?.remix_lyrics ? last!.lyrics : request.lyrics;
