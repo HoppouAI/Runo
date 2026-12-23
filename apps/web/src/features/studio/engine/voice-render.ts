@@ -1,11 +1,12 @@
 import type { StudioSungNote } from "@runo/shared";
 import { smooth, type VoiceReading } from "./voice-read";
+import { retimed, type TimeMap } from "./voice-time";
 
 const n = (data: Float32Array, i: number) => data[i] as number;
 export const bends = (s: StudioSungNote) => Math.abs(s.shift) > 0.004 || Math.abs(s.drift - 1) > 0.01 || Math.abs(s.vibrato - 1) > 0.01;
-export const touched = (s: StudioSungNote) => bends(s) || s.formant !== 0 || s.gain !== 0 || s.muted;
+export const touched = (s: StudioSungNote) => bends(s) || s.formant !== 0 || s.gain !== 0 || s.muted || s.lane !== "" || retimed(s);
 
-const bell = Float32Array.from({ length: 2050 }, (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * Math.min(i, 2048)) / 2048));
+export const bell = Float32Array.from({ length: 2050 }, (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * Math.min(i, 2048)) / 2048));
 
 export function shapeCurve({ step, notes }: VoiceReading, sung: StudioSungNote[]) {
   const by = new Float32Array(notes.length);
@@ -110,23 +111,28 @@ function placeMarks(mono: Float32Array, from: number, to: number, periodAt: (at:
   return [...walk(peak, -1).reverse(), peak, ...walk(peak, 1)];
 }
 
-function bendRun(channels: Float32Array[], out: Float32Array[], marks: number[], shiftAt: (at: number) => number, throatAt: (at: number) => number) {
-  const first = marks[0] as number;
-  const last = marks[marks.length - 1] as number;
-  const lead = (marks[1] as number) - first;
-  const tail = last - (marks[marks.length - 2] as number);
+export type Run = { marks: number[]; shiftAt: (at: number) => number; throatAt: (at: number) => number };
+const still: TimeMap = { to: (x) => x, from: (x) => x };
+
+export function bendRun(channels: Float32Array[], out: Float32Array[], base: number, { marks, shiftAt, throatAt }: Run, place = still) {
+  const lead = (marks[1] as number) - (marks[0] as number);
+  const tail = (marks[marks.length - 1] as number) - (marks[marks.length - 2] as number);
+  const first = place.to(marks[0] as number) - base;
+  const last = place.to(marks[marks.length - 1] as number) - base;
   const a = Math.max(0, Math.ceil(first - lead));
   const b = Math.min(out[0]?.length ?? 0, Math.floor(last + tail));
+  if (b <= a) return;
   const wet = channels.map(() => new Float32Array(b - a));
   let i = 0;
   for (let to = first; to <= last + 0.5; ) {
-    while (i < marks.length - 1 && Math.abs((marks[i + 1] as number) - to) <= Math.abs((marks[i] as number) - to)) i++;
+    const here = place.from(to + base);
+    while (i < marks.length - 1 && Math.abs((marks[i + 1] as number) - here) <= Math.abs((marks[i] as number) - here)) i++;
     const at = marks[i] as number;
     const left = at - (marks[i - 1] ?? at - lead);
     const right = (marks[i + 1] ?? at + tail) - at;
-    const shift = shiftAt(to);
+    const shift = shiftAt(here);
     const ratio = Math.pow(2, shift / 12);
-    const throat = Math.pow(2, throatAt(to) / 12);
+    const throat = Math.pow(2, throatAt(here) / 12);
     const gain = Math.sqrt(throat / ratio);
     const from = Math.max(a, Math.ceil(to - left / throat));
     const end = Math.min(b, Math.ceil(to + right / throat));
@@ -139,32 +145,58 @@ function bendRun(channels: Float32Array[], out: Float32Array[], marks: number[],
       }
     });
     let next = right / ratio;
-    if (Math.abs(shift) < 0.03 && i + 1 < marks.length) next += clampTo((marks[i + 1] as number) - to - next, right * 0.06);
+    if (Math.abs(shift) < 0.03 && i + 1 < marks.length) {
+      const wanted = place.to(marks[i + 1] as number) - base;
+      if (Math.abs(wanted + base - place.to(at) - right) < right * 0.02) next += clampTo(wanted - to - next, right * 0.06);
+    }
     to += Math.max(8, next);
   }
-  channels.forEach((c, ch) => {
-    const o = out[ch] as Float32Array;
+  out.forEach((o, ch) => {
     const w = wet[ch] as Float32Array;
     for (let k = a; k < b; k++) {
       const dry = k < first ? 1 - n(bell, Math.round(2048 * Math.max(0, 1 - (first - k) / lead))) : k > last ? 1 - n(bell, Math.round(2048 * Math.max(0, 1 - (k - last) / tail))) : 0;
-      o[k] = n(c, k) * dry + n(w, k - a);
+      o[k] = n(o, k) * dry + n(w, k - a);
     }
   });
 }
 
 const clampTo = (x: number, most: number) => Math.max(-most, Math.min(most, x));
 
-export function renderVoice(channels: Float32Array[], mono: Float32Array, sampleRate: number, reading: VoiceReading, sung: StudioSungNote[]) {
-  const out = channels.map((c) => c.slice());
-  const { step, notes } = reading;
-  const { by, throat, busy } = shapeCurve(reading, sung);
+export function runFinder(mono: Float32Array, sampleRate: number, { step, notes }: VoiceReading, { by, throat }: Pick<ReturnType<typeof shapeCurve>, "by" | "throat">) {
   const jump = step * sampleRate;
-  const frame = (at: number) => Math.max(0, Math.min(notes.length - 1, Math.round(at / jump)));
   const between = (data: Float32Array, at: number) => {
     const x = Math.max(0, Math.min(notes.length - 1.001, at / jump));
     const i = Math.floor(x);
     return n(data, i) + (n(data, i + 1) - n(data, i)) * (x - i);
   };
+  return (from: number, to: number, a: number, b: number): Run | null => {
+    const marks = placeMarks(mono, from, to, (at) => {
+      const f = Math.max(a, Math.min(b - 1, Math.round(at / jump)));
+      return sampleRate / (440 * Math.pow(2, (n(notes, f) - 69) / 12));
+    });
+    return marks.length > 3 ? { marks, shiftAt: (at) => between(by, at), throatAt: (at) => between(throat, at) } : null;
+  };
+}
+
+export function applyGain(out: Float32Array[], sampleRate: number, start: number, end: number, gain: number) {
+  const ramp = Math.round(sampleRate * 0.008);
+  const from = Math.round(start * sampleRate);
+  const to = Math.round(end * sampleRate);
+  for (const o of out) {
+    for (let k = Math.max(0, from - ramp); k < Math.min(o.length, to + ramp); k++) {
+      const w = Math.min(1, (k - from + ramp) / (ramp * 2), (to + ramp - k) / (ramp * 2));
+      o[k] = n(o, k) * (1 + (gain - 1) * n(bell, Math.round(2048 * Math.max(0, w))));
+    }
+  }
+}
+
+export function renderPitch(channels: Float32Array[], mono: Float32Array, sampleRate: number, reading: VoiceReading, sung: StudioSungNote[]) {
+  const out = channels.map((c) => c.slice());
+  const { step, notes } = reading;
+  const curve = shapeCurve(reading, sung);
+  const { busy } = curve;
+  const jump = step * sampleRate;
+  const find = runFinder(mono, sampleRate, reading, curve);
   for (let a = 0; a < notes.length; a++) {
     if (!n(notes, a)) continue;
     let b = a;
@@ -173,30 +205,11 @@ export function renderVoice(channels: Float32Array[], mono: Float32Array, sample
       if (!busy[i]) continue;
       let e = i;
       for (let quiet = 0; e < b && quiet < 24; e++) quiet = busy[e] ? 0 : quiet + 1;
-      const from = Math.round(Math.max(a, i - 4) * jump);
-      const to = Math.round(e * jump);
-      const periodAt = (at: number) => {
-        const f = Math.max(a, Math.min(b - 1, frame(at)));
-        return sampleRate / (440 * Math.pow(2, (n(notes, f) - 69) / 12));
-      };
-      const marks = placeMarks(mono, from, to, periodAt);
-      if (marks.length > 3) bendRun(channels, out, marks, (at) => between(by, at), (at) => between(throat, at));
+      const run = find(Math.round(Math.max(a, i - 4) * jump), Math.round(e * jump), a, b);
+      if (run) bendRun(channels, out, 0, run);
       i = e;
     }
     a = b;
-  }
-  const ramp = Math.round(sampleRate * 0.008);
-  for (const s of sung) {
-    if (!s.muted && s.gain === 0) continue;
-    const gain = s.muted ? 0 : Math.pow(10, s.gain / 20);
-    const from = Math.round(s.start * sampleRate);
-    const to = Math.round(s.end * sampleRate);
-    for (const o of out) {
-      for (let k = Math.max(0, from - ramp); k < Math.min(o.length, to + ramp); k++) {
-        const w = Math.min(1, (k - from + ramp) / (ramp * 2), (to + ramp - k) / (ramp * 2));
-        o[k] = n(o, k) * (1 + (gain - 1) * n(bell, Math.round(2048 * Math.max(0, w))));
-      }
-    }
   }
   return out;
 }

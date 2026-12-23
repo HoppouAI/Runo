@@ -21,7 +21,7 @@ export function useFrame(callback: () => void) {
   }, []);
 }
 
-export function dragScroll(e: { clientX: number; clientY: number; pointerId: number }, el: HTMLElement, edge: { left: number; top: number; sideways: boolean }, move: (event: PointerEvent) => void, done: (moved: boolean) => void) {
+export function dragScroll(e: { clientX: number; clientY: number; pointerId: number }, el: HTMLElement, edge: { left: number; top: number; sideways: boolean; upright: boolean }, move: (event: PointerEvent) => void, done: (moved: boolean) => void) {
   let last: PointerEvent | null = null;
   let frame = 0;
   const push = (at: number, from: number, to: number) => {
@@ -32,7 +32,7 @@ export function dragScroll(e: { clientX: number; clientY: number; pointerId: num
     if (!last || !el.isConnected) return;
     const box = el.getBoundingClientRect();
     const [x, y] = [el.scrollLeft, el.scrollTop];
-    el.scrollTop += push(last.clientY - box.top, edge.top, el.clientHeight);
+    if (edge.upright) el.scrollTop += push(last.clientY - box.top, edge.top, el.clientHeight);
     if (edge.sideways) el.scrollLeft += push(last.clientX - box.left, edge.left, el.clientWidth);
     if (el.scrollLeft !== x || el.scrollTop !== y) move(last);
     frame = requestAnimationFrame(tick);

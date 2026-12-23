@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { StudioDoc, StudioNote, StudioRegion, StudioTrack } from "@runo/shared";
+import type { StudioDoc, StudioNote, StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
@@ -25,6 +25,7 @@ type StudioState = {
   noteIds: string[];
   clipboard: Clip[];
   noteClipboard: StudioNote[];
+  sungClip: { region: StudioRegion; notes: StudioSungNote[] } | null;
   pxPerBeat: number;
   snap: boolean;
   grid: GridSize;
@@ -95,6 +96,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   noteIds: [],
   clipboard: [],
   noteClipboard: [],
+  sungClip: null,
   pxPerBeat: 19,
   snap: true,
   grid: "smart",
@@ -119,6 +121,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       doc: project.doc,
       past: [],
       future: [],
+      sungClip: null,
       mergeKey: "",
       revision: 0,
       saveState: "saved",
@@ -235,7 +238,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       const found = findRegion(doc, id);
       return found ? [{ trackId: found.track.id, region: found.region }] : [];
     });
-    if (clipboard.length > 0) set({ clipboard });
+    if (clipboard.length > 0) set({ clipboard, sungClip: null });
   },
 
   pasteRegions: (beat) => {

@@ -1,17 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
+import { ContextMenu, ContextMenuPopup } from "@/components/ui/menu";
 import { IconButton } from "../controls";
 import { loadReading, useAssets, voiceReading } from "../engine/assets";
 import { player } from "../engine/player";
+import { endOf, lengthOf, placeOf } from "../engine/voice-time";
 import { dragScroll, useFrame } from "../frames";
-import { clamp, scaleNotes, secondsPerBeat, tint } from "../model";
+import { clamp, gridBeats, scaleNotes, secondsPerBeat, tint } from "../model";
 import { useStudio } from "../studio-store";
 import { hearNote, highest, inRegion, lowest, moveAll, moveRoom, snappedMove, splitNote, sungNotes, sungTime, type EditorLook } from "../sung-edits";
+import { regionBounds, shiftNotes, sizeNote, sizeRoom, snapSeconds, timeRoom, type Side } from "../sung-time";
 import { drawRuler } from "../timeline/ruler";
 import { fitCanvas } from "../timeline/view";
 import { useBox } from "./audio-editor";
 import { drawName, drawNotes, drawRows, keysWidth, pitchAt, rowY, topHeight, type SungView } from "./sung-draw";
+import { sungMenu } from "./sung-menu";
 
 export function SungNotes({ track, region, look }: { track: StudioTrack; region: StudioRegion; look: EditorLook }) {
   const version = useAssets((s) => s.version);
@@ -29,7 +33,8 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
   const [row, setRow] = useState(17);
   const [draft, setDraft] = useState<StudioSungNote[] | null>(null);
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [held, setHeld] = useState("");
+  const [held, setHeld] = useState<{ id: string; text: string } | null>(null);
+  const [menuAt, setMenuAt] = useState({ id: "", beat: 0 });
   const [error, setError] = useState("");
   const { assetId } = region;
   const reading = assetId ? voiceReading(assetId) : null;
@@ -66,6 +71,11 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     if (last - first > room) {
       if (middle < el.scrollTop || middle > el.scrollTop + room) el.scrollTop = middle - room / 2;
     } else el.scrollTop = clamp(el.scrollTop, last - room, first);
+    if (picked.length === 0) return;
+    const sides = picked.flatMap((n) => [time.beatOf(placeOf(n)) * px, time.beatOf(endOf(n)) * px]);
+    const [left, right] = [Math.min(...sides) - 12, Math.max(...sides) + 12];
+    if (right - left < width) el.scrollLeft = clamp(el.scrollLeft, right - width, left);
+    else if (right < el.scrollLeft || left > el.scrollLeft + width) el.scrollLeft = left;
   }, [region.sung, region.semitones]);
 
   useEffect(() => {
@@ -107,14 +117,17 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     if (!g || !k) return;
     const view: SungView = { width, height: box.height, row, top: scroll.y, xOf, semitones: region.semitones };
     drawRows(g, k, view, key === null ? null : scaleNotes(key, scale));
-    const first = Math.ceil((region.start + scroll.x / px) - 1e-6);
-    for (let beat = first; (beat - region.start) * px < scroll.x + width && px > 5; beat++) {
-      g.fillStyle = `rgba(255,248,235,${beat % beatsPerBar === 0 ? 0.2 : 0.07})`;
+    const fine = gridBeats(look.grid, 4, 40);
+    const between = look.snap && fine * px >= 9 ? fine : 1;
+    const whole = (x: number) => Math.abs(x - Math.round(x)) < 1e-6;
+    for (let i = Math.ceil((region.start + scroll.x / px) / between - 1e-6); (i * between - region.start) * px < scroll.x + width && px > 5; i++) {
+      const beat = i * between;
+      g.fillStyle = `rgba(255,248,235,${whole(beat / beatsPerBar) ? 0.2 : whole(beat) ? 0.09 : 0.035})`;
       g.fillRect(Math.round((beat - region.start) * px - scroll.x), topHeight, 1, box.height);
     }
     if (reading) drawNotes(g, view, reading, { notes: shown, picked: new Set(noteIds), ink: tint(track.color, 0.1), loudest });
-    const named = held && shown.find((n) => n.id === held);
-    if (named) drawName(g, view, named);
+    const named = held && shown.find((n) => n.id === held.id);
+    if (named) drawName(g, view, named, held.text);
     const end = span * px - scroll.x;
     g.fillStyle = "#0f0e11";
     if (end < width) g.fillRect(end, topHeight, width - end, box.height);
@@ -123,7 +136,7 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     drawRuler(g, scroll.x + region.start * px, width, topHeight, px, beatsPerBar);
     k.fillStyle = "#1b1a1d";
     k.fillRect(0, 0, keysWidth, topHeight);
-  }, [box, width, scroll, row, px, region, reading, shown, held, noteIds, key, scale, track.color, beatsPerBar, span, loudest, time]);
+  }, [box, width, scroll, row, px, region, reading, shown, held, noteIds, key, scale, track.color, beatsPerBar, span, loudest, time, look.grid, look.snap]);
 
   useFrame(() => {
     if (!head.current) return;
@@ -142,13 +155,18 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     let best: StudioSungNote | null = null;
     let far = Math.max(row * 0.9, 9);
     for (const n of shown) {
-      const [a, b] = [xOf(n.start), xOf(n.end)];
+      const [a, b] = [xOf(placeOf(n)), xOf(endOf(n))];
       const away = Math.abs(rowY(view, n.pitch + n.shift + region.semitones) - y);
-      if (x < Math.min(a, b) || x > Math.max(a, b) || away >= far) continue;
+      if (x < Math.min(a, b) || x > Math.max(a, b) || away > far) continue;
       best = n;
       far = away;
     }
     return best;
+  };
+  const sideAt = (n: StudioSungNote, x: number): Side | null => {
+    const [a, b] = [xOf(placeOf(n)), xOf(endOf(n))];
+    const grip = Math.min(7, Math.abs(b - a) / 4);
+    return Math.abs(b - a) < 12 ? null : Math.abs(x - a) < grip ? "start" : Math.abs(x - b) < grip ? "end" : null;
   };
 
   const pick = (e: PointerEvent, el: HTMLElement, x: number, y: number) => {
@@ -159,14 +177,14 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     dragScroll(
       e,
       el,
-      { left: keysWidth, top: topHeight, sideways: true },
+      { left: keysWidth, top: topHeight, sideways: true, upright: true },
       (event) => {
         const to = place(event, el);
         const [x1, y1] = [to.x + el.scrollLeft, to.y + el.scrollTop];
         const area = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
         setMarquee({ ...area, x: area.x - el.scrollLeft, y: area.y - el.scrollTop });
         const hits = shown.filter((n) => {
-          const [a, b] = [time.beatOf(n.start) * px, time.beatOf(n.end) * px];
+          const [a, b] = [time.beatOf(placeOf(n)) * px, time.beatOf(endOf(n)) * px];
           const at = rowY({ row, top: 0 }, n.pitch + n.shift + region.semitones);
           return Math.max(a, b) > area.x && Math.min(a, b) < area.x + area.w && at > area.y && at < area.y + area.h;
         });
@@ -193,22 +211,44 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     const from = hit.pitch + hit.shift + region.semitones;
     const grab = from - pitchAt({ row, top: el.scrollTop }, y);
     const room = moveRoom(notes.filter((n) => group.has(n.id)), region.semitones);
+    const edge = { left: keysWidth, top: topHeight, sideways: false, upright: true };
+    const side = sideAt(hit, x);
+    const bounds = regionBounds(region, time);
+    const x0 = x + el.scrollLeft;
+    const snap = snapSeconds(region, time, look.grid);
+    let way: "pitch" | "time" | Side | null = side;
     let next: StudioSungNote[] | null = null;
+    const inTime = (delta: number, free: boolean) => {
+      if (way !== "time" && way !== "start" && way !== "end") return;
+      const front = way === "end" || (way === "time" && region.reversed) ? endOf(hit) : placeOf(hit);
+      const by = clamp((free ? front + delta : snap(front + delta)) - front, ...(way === "time" ? timeRoom(notes, group, bounds) : sizeRoom(notes, hit.id, way, bounds)));
+      next = way === "time" ? shiftNotes(notes, group, by) : sizeNote(notes, hit.id, way, by);
+      const ms = Math.round((by * 1000) / region.rate) * (region.reversed ? -1 : 1);
+      setHeld({ id: hit.id, text: way === "time" ? `${ms > 0 ? "+" : ""}${ms} ms` : `${(((lengthOf(hit) + (way === "end" ? by : -by)) / region.rate) * 1000).toFixed(0)} ms long` });
+    };
     dragScroll(
       e,
       el,
-      { left: keysWidth, top: topHeight, sideways: false },
+      edge,
       (event) => {
-        const wanted = pitchAt({ row, top: el.scrollTop }, place(event, el).y) + grab;
+        const at = place(event, el);
         const free = !look.snap || event.ctrlKey || event.altKey;
-        next = moveAll(notes, group, free ? clamp(wanted - from, ...room) : snappedMove(from, wanted, room, doc));
-        setHeld(hit.id);
+        const [across, along] = [Math.abs(at.x + el.scrollLeft - x0), Math.abs(at.y - y)];
+        if (!way && Math.max(across, along) < 6) return;
+        way ??= across > along ? "time" : "pitch";
+        edge.sideways = way !== "pitch";
+        edge.upright = way === "pitch";
+        if (way === "pitch") {
+          const wanted = pitchAt({ row, top: el.scrollTop }, at.y) + grab;
+          next = moveAll(notes, group, free ? clamp(wanted - from, ...room) : snappedMove(from, wanted, room, doc));
+          setHeld({ id: hit.id, text: "" });
+        } else inTime(time.secondsOf((at.x + el.scrollLeft) / px) - time.secondsOf(x0 / px), free);
         setDraft(next);
       },
       () => {
         if (next) editRegion(region.id, { sung: next });
         setDraft(null);
-        setHeld("");
+        setHeld(null);
         if (look.listen) void hearNote(region.id, hit.id);
       },
     );
@@ -218,7 +258,17 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     const el = ref.current;
     if (!el || e.buttons) return;
     const { x, y } = place(e, el);
-    el.style.cursor = x > 0 && y > topHeight && under(x, y) ? "ns-resize" : "";
+    const hit = x > 0 && y > topHeight ? under(x, y) : null;
+    el.style.cursor = !hit ? "" : sideAt(hit, x) ? "ew-resize" : "move";
+  };
+
+  const menu = (e: React.MouseEvent) => {
+    const el = ref.current;
+    if (!el) return;
+    const { x, y } = place(e, el);
+    const hit = x > 0 && y > topHeight ? under(x, y) : null;
+    if (hit && !noteIds.includes(hit.id)) useStudio.getState().set({ noteIds: [hit.id] });
+    setMenuAt({ id: hit?.id ?? "", beat: clamp((x + scroll.x) / px, 0, span) });
   };
 
   const double = (e: React.MouseEvent) => {
@@ -245,9 +295,12 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
         <div ref={head} className="absolute top-0 bottom-0 left-0 w-px bg-foreground-primary" />
         {marquee && <div className="absolute rounded-sm border border-accent-brand bg-accent-brand/15" style={{ left: marquee.x + keysWidth, top: marquee.y, width: marquee.w, height: marquee.h }} />}
       </div>
-      <div ref={ref} aria-label="Sung notes" onPointerDown={down} onPointerMove={hover} onDoubleClick={double} className="size-full overflow-auto overscroll-contain">
-        <div style={{ width: keysWidth + span * px, height: topHeight + (highest - lowest + 1) * row }} />
-      </div>
+      <ContextMenu.Root>
+        <ContextMenu.Trigger render={<div ref={ref} aria-label="Sung notes" onPointerDown={down} onPointerMove={hover} onDoubleClick={double} onContextMenu={menu} className="size-full overflow-auto overscroll-contain" />}>
+          <div style={{ width: keysWidth + span * px, height: topHeight + (highest - lowest + 1) * row }} />
+        </ContextMenu.Trigger>
+        <ContextMenuPopup items={sungMenu(track, region, menuAt)} />
+      </ContextMenu.Root>
       {(!ready || shown.length === 0) && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-foreground-secondary">{error || (ready ? "No sung notes were found in this region" : "Finding the notes")}</div>
       )}

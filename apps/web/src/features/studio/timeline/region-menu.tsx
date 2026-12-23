@@ -1,4 +1,4 @@
-import { AudioWaveform, Copy, CopyPlus, Download, FlipHorizontal2, Gauge, MicVocal, Pencil, Repeat, Scissors, SquareSplitHorizontal, Timer, Trash2, Volume2 } from "lucide-react";
+import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, MicVocal, Pencil, Repeat, Scissors, SquareSplitHorizontal, Timer, Trash2, Volume2 } from "lucide-react";
 import { studioPatternNames, type StudioRegion } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -9,6 +9,7 @@ import { saveBlob } from "../engine/render";
 import { gridBeats, secondsPerBeat, snapTo } from "../model";
 import { useStudio } from "../studio-store";
 import { useEditorLook } from "../sung-edits";
+import { makeMidi } from "../sung-midi";
 
 export function readTempo(region: StudioRegion) {
   const found = guessTempo(region);
@@ -75,6 +76,7 @@ export function regionMenu(region: StudioRegion, on: { rename: () => void; edit:
         { label: "Put back to normal", onClick: change((r) => withSpeed({ ...r, semitones: 0 }, 1)) },
       ],
     },
+    { label: "Turn Into MIDI Notes", icon: <FileMusic />, onClick: () => void makeMidi(region.id) },
     { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
     { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },
     { label: "Normalize", icon: <Volume2 />, onClick: change((r) => normalized(r, spb)) },

@@ -1,7 +1,7 @@
 import type { StudioSungNote } from "@runo/shared";
 import { measurePeaks, type Peaks } from "./peaks";
 import { mixDown, readVoice, type VoiceReading } from "./voice-read";
-import { renderVoice } from "./voice-render";
+import { renderVoice } from "./voice-warp";
 
 type Change = { kind: "change"; channels: Float32Array[]; sampleRate: number; rate: number; semitones: number; reversed: boolean; voice: { reading: VoiceReading; sung: StudioSungNote[] } | null };
 type Listen = { kind: "listen"; channels: Float32Array[]; sampleRate: number };

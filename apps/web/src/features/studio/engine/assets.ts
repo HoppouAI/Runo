@@ -6,6 +6,7 @@ import { audioJob, Outdated } from "./audio-jobs";
 import { measurePeaks, peakStep, type Peaks } from "./peaks";
 import type { VoiceReading } from "./voice-read";
 import { touched } from "./voice-render";
+import { lanesOf, retimed, timeMap } from "./voice-time";
 
 export const studioRate = 48000;
 type Look = Pick<StudioRegion, "assetId" | "rate" | "semitones" | "reversed" | "sung">;
@@ -33,8 +34,9 @@ function sungKey(sung: StudioSungNote[] | null) {
   if (key === undefined) {
     key = sung
       .filter(touched)
-      .map((s) => [s.start, s.end, s.pitch, s.shift, s.drift, s.vibrato, s.formant, s.gain, s.muted ? 1 : 0].map((x) => Math.round(x * 1e4)).join(","))
+      .map((s) => [s.start, s.end, s.pitch, s.shift, s.drift, s.vibrato, s.formant, s.gain, s.muted ? 1 : 0, s.move, s.stretch].map((x) => Math.round(x * 1e4)).join(",") + s.lane)
       .join(";");
+    if (key && !sung.some((s) => !s.lane)) key += ";alone";
     sungKeys.set(sung, key);
   }
   return key;
@@ -97,7 +99,7 @@ export const voiceReading = (id: string) => readings.get(id) ?? null;
 function changedRegion(region: Look, id: string, key: string) {
   return track(key, async () => {
     const source = await loadAsset(id);
-    const sung = region.sung?.filter(touched) ?? [];
+    const sung = (region.sung?.some((s) => s.lane || retimed(s)) ? region.sung : region.sung?.filter(touched)) ?? [];
     const voice = sung.length > 0 ? { reading: await loadReading(id), sung } : null;
     const { rate, semitones, reversed } = region;
     const outdated = () => current.size > 0 && !current.has(key) && !needed.has(key);
@@ -133,8 +135,10 @@ export function regionWave(region: Look): RegionWave | null {
   if (buffer) return { peaks: bufferPeaks(buffer), sampleRate: buffer.sampleRate, seconds: buffer.duration, at: (time) => time };
   const source = region.assetId ? ready.get(region.assetId) : undefined;
   if (!source) return null;
-  const { rate, reversed } = region;
-  return { peaks: bufferPeaks(source), sampleRate: source.sampleRate, seconds: source.duration / rate, at: (time) => (reversed ? source.duration - time * rate : time * rate) };
+  const { rate, reversed, sung } = region;
+  const own = sung?.some(retimed) ? lanesOf(sung).get("") : undefined;
+  const from = own ? timeMap(own, [0, 0], [source.duration, source.duration]).from : (time: number) => time;
+  return { peaks: bufferPeaks(source), sampleRate: source.sampleRate, seconds: source.duration / rate, at: (time) => from(reversed ? source.duration - time * rate : time * rate) };
 }
 
 export const almostReady = (region: Look) => !!region.assetId && ready.has(region.assetId) && !regionBuffer(region) && loading.has(keyOf(region));

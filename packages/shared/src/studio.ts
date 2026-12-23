@@ -34,6 +34,9 @@ export const StudioSungNote = z.object({
   formant: z.number().min(-12).max(12).default(0),
   gain: db.default(0),
   muted: z.boolean().default(false),
+  move: z.number().min(-100_000).max(100_000).default(0),
+  stretch: z.number().min(0.05).max(20).default(1),
+  lane: z.string().max(64).default(""),
 });
 export type StudioSungNote = z.infer<typeof StudioSungNote>;
 

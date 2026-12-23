@@ -1,13 +1,15 @@
 import { create } from "zustand";
 import type { StudioDoc, StudioRegion, StudioSungNote } from "@runo/shared";
+import { toast } from "@/components/ui/toaster";
 import { assetBuffer, loadRegion, voiceReading } from "./engine/assets";
 import { player } from "./engine/player";
 import { findNotes, middleOf, type VoiceReading } from "./engine/voice-read";
-import { clamp, dbToGain, findRegion, scaleNotes, secondsPerBeat, uid } from "./model";
+import { endOf, lanesOf, lengthOf, placeOf, timeMap } from "./engine/voice-time";
+import { clamp, dbToGain, findRegion, scaleNotes, secondsPerBeat, uid, type GridSize } from "./model";
 import { useStudio } from "./studio-store";
 
-export type EditorLook = { view: "wave" | "notes"; snap: boolean; listen: boolean };
-export const useEditorLook = create<EditorLook>(() => ({ view: "wave", snap: true, listen: true }));
+export type EditorLook = { view: "wave" | "notes"; snap: boolean; listen: boolean; grid: GridSize };
+export const useEditorLook = create<EditorLook>(() => ({ view: "wave", snap: true, listen: true, grid: "1/16" }));
 
 const fresh = new WeakMap<VoiceReading, StudioSungNote[]>();
 const exact = (x: number) => Math.round(x * 1e4) / 1e4;
@@ -15,7 +17,7 @@ const exact = (x: number) => Math.round(x * 1e4) / 1e4;
 function freshNotes(reading: VoiceReading) {
   const hit = fresh.get(reading);
   if (hit) return hit;
-  const notes = findNotes(reading).map((f, i) => ({ id: `s${i}`, start: exact(f.start), end: exact(f.end), pitch: exact(f.pitch), shift: 0, drift: 1, vibrato: 1, formant: 0, gain: 0, muted: false }));
+  const notes = findNotes(reading).map((f, i) => ({ id: `s${i}`, start: exact(f.start), end: exact(f.end), pitch: exact(f.pitch), shift: 0, drift: 1, vibrato: 1, formant: 0, gain: 0, muted: false, move: 0, stretch: 1, lane: "" }));
   fresh.set(reading, notes);
   return notes;
 }
@@ -37,7 +39,7 @@ export function sungTime(region: StudioRegion, spb: number): SungTime {
 }
 
 export function inRegion(region: StudioRegion, note: StudioSungNote, time: SungTime) {
-  const [a, b] = [time.beatOf(note.start), time.beatOf(note.end)];
+  const [a, b] = [time.beatOf(placeOf(note)), time.beatOf(endOf(note))];
   return Math.max(a, b) > 0.001 && Math.min(a, b) < (region.loop || region.length) - 0.001;
 }
 
@@ -110,26 +112,37 @@ function centered(region: StudioRegion, note: StudioSungNote): StudioSungNote {
 }
 
 export function splitNote(region: StudioRegion, id: string, seconds: number) {
-  const at = exact(seconds);
   const right = uid();
-  useStudio.getState().editRegion(region.id, (r) => ({
-    ...r,
-    sung: (sungNotes(r) ?? []).flatMap((n) => (n.id === id && at - n.start > 0.03 && n.end - at > 0.03 ? [centered(r, { ...n, end: at }), centered(r, { ...n, id: right, start: at })] : [n])),
-  }));
+  useStudio.getState().editRegion(region.id, (r) => {
+    const notes = sungNotes(r) ?? [];
+    const note = notes.find((n) => n.id === id);
+    if (!note) return r;
+    const lane = lanesOf(notes).get(note.lane) ?? [];
+    const at = exact(timeMap(lane, null, null).from(seconds));
+    if (at - note.start < 0.03 || note.end - at < 0.03) return r;
+    const [first, last] = [placeOf(note), endOf(note)];
+    const halves = [
+      centered(r, { ...note, end: at, stretch: (seconds - first) / (at - note.start) }),
+      centered(r, { ...note, id: right, start: at, move: exact(seconds - at), stretch: (last - seconds) / (note.end - at) }),
+    ];
+    return { ...r, sung: notes.flatMap((n) => (n === note ? halves : [n])) };
+  });
 }
 
 export function joinNotes(region: StudioRegion, ids: string[]) {
   const picked = new Set(ids);
   useStudio.getState().editRegion(region.id, (r) => {
     const out: StudioSungNote[] = [];
-    let open = false;
-    for (const n of [...(sungNotes(r) ?? [])].sort((a, b) => a.start - b.start)) {
-      const last = out[out.length - 1];
-      if (open && last && picked.has(n.id)) {
-        const longer = n.end - n.start > last.end - last.start ? n : last;
-        out[out.length - 1] = centered(r, { ...longer, id: last.id, start: last.start, end: n.end });
-      } else out.push(n);
-      open = picked.has(n.id);
+    for (const lane of lanesOf(sungNotes(r) ?? []).values()) {
+      let open = false;
+      for (const n of lane) {
+        const last = out[out.length - 1];
+        if (open && last && picked.has(n.id)) {
+          const longer = n.end - n.start > last.end - last.start ? n : last;
+          out[out.length - 1] = centered(r, { ...longer, id: last.id, start: last.start, end: n.end, move: last.move, stretch: (endOf(n) - placeOf(last)) / (n.end - last.start) });
+        } else out.push(n);
+        open = picked.has(n.id);
+      }
     }
     return { ...r, sung: out };
   });
@@ -147,6 +160,66 @@ export async function hearNote(regionId: string, noteId: string) {
   const time = sungTime(region, spb);
   const buffer = await loadRegion(region).catch(() => null);
   if (!buffer || mine !== asked || player.playing) return;
-  const from = Math.min(time.beatOf(note.start), time.beatOf(note.end)) * spb + region.offset;
-  await player.listen(track.id, buffer, from, (note.end - note.start) / region.rate, dbToGain(region.gain));
+  const from = Math.min(time.beatOf(placeOf(note)), time.beatOf(endOf(note))) * spb + region.offset;
+  await player.listen(track.id, buffer, from, lengthOf(note) / region.rate, dbToGain(region.gain));
+}
+
+const inNotes = (region: StudioRegion | undefined): region is StudioRegion => region?.kind === "audio" && useStudio.getState().bottom === "editor" && useEditorLook.getState().view === "notes";
+
+export function removeSung(region: StudioRegion, ids: string[]) {
+  const { doc, editRegion, set } = useStudio.getState();
+  const chosen = chosenNotes(region, ids, secondsPerBeat(doc.bpm));
+  const gone = new Set(chosen.filter((n) => n.lane).map((n) => n.id));
+  const own = new Set(chosen.filter((n) => !n.lane).map((n) => n.id));
+  const quiet = gone.size === 0 && chosen.every((n) => n.muted);
+  editRegion(region.id, (r) => ({ ...r, sung: (sungNotes(r) ?? []).filter((n) => !gone.has(n.id)).map((n) => (own.has(n.id) ? { ...n, muted: !quiet } : n)) }));
+  if (gone.size > 0) set({ noteIds: ids.filter((id) => !gone.has(id)) });
+}
+
+export function copySung(region: StudioRegion | undefined, cut: boolean) {
+  const { noteIds } = useStudio.getState();
+  if (!inNotes(region) || !region.assetId || noteIds.length === 0) return false;
+  const picked = new Set(noteIds);
+  const notes = (sungNotes(region) ?? []).filter((n) => picked.has(n.id));
+  if (notes.length === 0) return false;
+  useStudio.setState({ sungClip: { region, notes: notes.map((n) => ({ ...n, muted: false })) }, clipboard: [], noteClipboard: [] });
+  if (cut && !notes.every((n) => n.muted)) removeSung(region, noteIds);
+  return true;
+}
+
+export function pasteSung(region: StudioRegion | undefined, trackId: string | null, head = player.position()) {
+  const { sungClip, doc, editRegion, addRegion, set } = useStudio.getState();
+  if (!sungClip) return false;
+  const spb = secondsPerBeat(doc.bpm);
+  const lanes = new Map<string, string>();
+  const fresh = sungClip.notes.map((n) => {
+    if (!lanes.has(n.lane)) lanes.set(n.lane, uid());
+    return { ...n, id: uid(), lane: lanes.get(n.lane) as string };
+  });
+  const first = Math.min(...fresh.map(placeOf));
+  const last = Math.max(...fresh.map(endOf));
+  if (inNotes(region) && region.assetId === sungClip.region.assetId && head >= region.start && head < region.start + region.length) {
+    const time = sungTime(region, spb);
+    const total = assetBuffer(region.assetId)?.duration ?? last;
+    const beat = head - region.start;
+    const at = time.secondsOf(region.loop ? beat % region.loop : beat);
+    const by = clamp(at - (region.reversed ? last : first), -first, Math.max(-first, total - last));
+    const added = fresh.map((n) => ({ ...n, move: exact(n.move + by) }));
+    editRegion(region.id, (r) => ({ ...r, sung: [...(sungNotes(r) ?? []), ...added] }));
+    set({ noteIds: added.map((n) => n.id) });
+    return true;
+  }
+  const track = doc.tracks.find((t) => t.id === trackId);
+  if (track?.type !== "audio") {
+    toast.error("Pick an audio track to paste the sung notes into");
+    return true;
+  }
+  const source = { ...sungClip.region, offset: 0 };
+  const time = sungTime(source, spb);
+  const [from, to] = [time.beatOf(first), time.beatOf(last)].sort((a, b) => a - b) as [number, number];
+  const lead = Math.min(0.4 / spb, from, head);
+  const added = { ...source, id: uid(), start: head - lead, offset: (from - lead) * spb, length: to - from + lead + 0.25 / spb, loop: 0, fadeIn: 0, fadeOut: 0, sung: fresh };
+  addRegion(track.id, added);
+  set({ noteIds: fresh.map((n) => n.id) });
+  return true;
 }

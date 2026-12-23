@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import type { StudioRegion } from "@runo/shared";
-import { findRegion, secondsPerBeat, snapTo } from "./model";
-import { chosenNotes, editSung, inRegion, moveSung, sungNotes, sungTime, useEditorLook } from "./sung-edits";
+import { findRegion, gridBeats, secondsPerBeat, snapTo } from "./model";
+import { copySung, inRegion, moveSung, pasteSung, removeSung, sungNotes, sungTime, useEditorLook } from "./sung-edits";
+import { nudgeTime } from "./sung-time";
 import { transposed } from "./edits";
 import { player } from "./engine/player";
 import { addTrack, currentGrid, say, toggleCycle, togglePlay, toggleRecord } from "./actions";
@@ -10,7 +11,7 @@ import { useStudio } from "./studio-store";
 
 export const shortcutList: { group: string; items: [string, string][] }[] = [
   { group: "Transport", items: [["Play or stop", "Space"], ["Record", "R"], ["Back to the start", "Enter"], ["Cycle", "C"], ["Metronome", "M"]] },
-  { group: "Edit", items: [["Slice at the playhead", "S"], ["Quantize notes", "Q"], ["Move the playhead or notes", "Left, Right"], ["Move notes up or down", "Up, Down"], ["Move notes an octave", "Shift+Up, Shift+Down"], ["Copy, cut, paste", "Ctrl+C, X, V"], ["Select all", "Ctrl+A"], ["Undo, redo", "Ctrl+Z, Ctrl+Shift+Z"], ["Duplicate a region or note", "Alt+drag"], ["Delete", "Delete"]] },
+  { group: "Edit", items: [["Slice at the playhead", "S"], ["Quantize notes", "Q"], ["Move the playhead or notes", "Left, Right"], ["Move notes up or down", "Up, Down"], ["Move notes an octave", "Shift+Up, Shift+Down"], ["Move sung notes one grid step", "Shift+Left, Shift+Right"],["Copy, cut, paste", "Ctrl+C, X, V"], ["Select all", "Ctrl+A"], ["Undo, redo", "Ctrl+Z, Ctrl+Shift+Z"], ["Duplicate a region or note", "Alt+drag"], ["Delete", "Delete"]] },
   { group: "Tracks", items: [["Add a track", "Shift+T"], ["Duplicate the track", "Shift+D"], ["Delete the track", "Shift+Delete"], ["Mute, solo", "Shift+M, Shift+S"], ["Play notes with the keyboard", "Ctrl+K"]] },
   { group: "View", items: [["Zoom in, out", "Ctrl++, Ctrl+-"], ["Zoom with the mouse", "Ctrl+wheel"], ["Automation", "A"], ["Library", "L"], ["Snap to grid", "G"], ["Ignore snap", "hold Ctrl"], ["Save", "Ctrl+S"], ["This list", "Ctrl+/"]] },
 ];
@@ -36,9 +37,13 @@ function onSung(e: KeyboardEvent, region: StudioRegion, ids: string[]) {
     moveSung(region, ids, by, "nudge");
     return true;
   }
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const by = e.shiftKey ? gridBeats(useEditorLook.getState().grid, 4, 40) : 0.01 / secondsPerBeat(useStudio.getState().doc.bpm);
+    nudgeTime(region, ids, e.key === "ArrowRight" ? by : -by);
+    return true;
+  }
   if (e.key !== "Delete" && e.key !== "Backspace") return false;
-  const quiet = chosenNotes(region, ids, 1).every((n) => n.muted);
-  editSung(region, ids, (n) => ({ ...n, muted: !quiet }));
+  removeSung(region, ids);
   return true;
 }
 
@@ -85,9 +90,10 @@ function withControl(e: KeyboardEvent, open: (what: "shortcuts") => void) {
     return true;
   }
   if (key === "c" || key === "x") {
+    if (copySung(region, key === "x")) return true;
     if (s.noteIds.length > 0 && region?.kind === "midi") {
       const picked = new Set(s.noteIds);
-      useStudio.setState({ noteClipboard: region.notes.filter((n) => picked.has(n.id)), clipboard: [] });
+      useStudio.setState({ noteClipboard: region.notes.filter((n) => picked.has(n.id)), clipboard: [], sungClip: null });
       if (key === "x") onNotes(new KeyboardEvent("keydown", { key: "Delete" }));
     } else {
       useStudio.setState({ noteClipboard: [] });
@@ -97,6 +103,7 @@ function withControl(e: KeyboardEvent, open: (what: "shortcuts") => void) {
     return true;
   }
   if (key === "v") {
+    if (pasteSung(region, s.trackId)) return true;
     if (s.noteClipboard.length > 0 && region?.kind === "midi") {
       const first = Math.min(...s.noteClipboard.map((n) => n.start));
       const at = Math.max(0, player.position() - region.start + region.offset);
