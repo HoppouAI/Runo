@@ -51,7 +51,7 @@ export const tuneStyles: TuneStyle[] = [
 
 export const tuneStyle = (id: string) => tuneStyles.find((s) => s.id === id) ?? (tuneStyles[0] as TuneStyle);
 
-export const tuneLatency = (tune: StudioTune, live: boolean, sampleRate: number) => (live || tune.algorithm === "live" ? 0 : (Math.ceil((0.072 * sampleRate) / 16) * 16) / sampleRate);
+export const tuneLatency = (tune: StudioTune, live: boolean, sampleRate: number) => (live || tune.algorithm === "live" ? 0 : (Math.ceil((0.081 * sampleRate) / 16) * 16) / sampleRate);
 
 export function tuneNotes(tune: StudioTune, doc: Pick<StudioDoc, "key" | "scale">) {
   if (tune.custom) return { root: tune.key, notes: tune.custom };

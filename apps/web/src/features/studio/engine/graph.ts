@@ -3,6 +3,7 @@ import { automationAt, clamp, dbToGain } from "../model";
 import { effectDef, effectValues } from "./effects";
 import { chain, convolver, filterNode, gainNode, impulse, setParam, worklet, workletParam, type FxNode } from "./fx-core";
 import { tuneLatency, tuneOptions } from "./tune-styles";
+import chaserUrl from "./tune-chaser.js?url";
 import tuneUrl from "./tune-worklet.js?url";
 import workletUrl from "./worklets.js?url";
 
@@ -11,7 +12,7 @@ const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
 export function loadWorklets(ctx: BaseAudioContext) {
   const hit = loaded.get(ctx);
   if (hit) return hit;
-  const promise = Promise.all([workletUrl, tuneUrl].map((url) => ctx.audioWorklet.addModule(url))).then(() => undefined);
+  const promise = Promise.all([ctx.audioWorklet.addModule(workletUrl), ctx.audioWorklet.addModule(chaserUrl).then(() => ctx.audioWorklet.addModule(tuneUrl))]).then(() => undefined);
   promise.catch(() => loaded.delete(ctx));
   loaded.set(ctx, promise);
   return promise;

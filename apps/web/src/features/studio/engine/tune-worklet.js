@@ -235,11 +235,15 @@ class Tune extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
     this.quick = processorOptions.algorithm === "live";
-    this.delay = this.quick ? 0 : Math.ceil((0.072 * sampleRate) / block) * block;
+    this.delay = this.quick ? 0 : Math.ceil((0.081 * sampleRate) / block) * block;
     this.ahead = this.quick ? 0 : Math.floor((0.0208 * sampleRate) / block) * block;
     this.tapes = [new Tape(16384), new Tape(16384)];
     this.mono = new Tape(16384);
     this.tracker = new Tracker(this.mono, this.quick ? 1 : 4);
+    this.chaser = this.quick ? new globalThis.RunoChaser(this.mono) : null;
+    this.fine = 0;
+    this.slope = 0;
+    this.before = 0;
     this.periods = new Float32Array(slots);
     this.voiced = new Uint8Array(slots);
     this.marks = [{ at: 0, left: 240, right: 240, voiced: false }];
@@ -254,9 +258,8 @@ class Tune extends AudioWorkletProcessor {
     this.allowed = notes;
     this.open = notes.every((on) => on === notes[0]);
     this.root = root;
-    this.strength = Math.min(1, amount / 0.6);
-    this.amount = amount;
-    this.hold = keep(0.24 * Math.pow(1 - amount, 1.8));
+    this.hold = keep(0.003 + 0.108 * (1 - amount));
+    this.lead = this.quick ? 0 : 0.0085 * sampleRate * Math.min(1, (1 - amount) * 4);
     this.harmony = harmony;
     this.tone = tone ?? {};
     this.colored = !!tone;
@@ -284,7 +287,7 @@ class Tune extends AudioWorkletProcessor {
     }
     if (best === null) return Math.round(note);
     const { target } = this;
-    if (target !== null && this.allowed[wrap(target)] && Math.abs(target - note) < Math.abs(best - note) + 0.24) return target;
+    if (target !== null && this.allowed[wrap(target)] && Math.abs(target - note) < Math.abs(best - note) + 0.44) return target;
     return best;
   }
   climb(from, steps) {
@@ -297,9 +300,15 @@ class Tune extends AudioWorkletProcessor {
     }
     return n;
   }
+  hear(time) {
+    const note = this.tracker.note(time);
+    if (!this.chaser) return note;
+    if (time % (block * 4) === 0 || (note === null) !== (this.fine === 0)) this.fine = this.chaser.follow(note === null ? 0 : sampleRate / (440 * Math.pow(2, (note - 69) / 12)));
+    return this.fine ? 69 + 12 * Math.log2(sampleRate / this.fine / 440) : null;
+  }
   steer(time) {
     const at = Math.floor(time / block) & (slots - 1);
-    const note = this.tracker.note(time);
+    const note = this.hear(time);
     this.voiced[at] = note === null ? 0 : 1;
     if (note === null) {
       this.target = null;
@@ -309,10 +318,14 @@ class Tune extends AudioWorkletProcessor {
     }
     this.periods[at] = sampleRate / (440 * Math.pow(2, (note - 69) / 12));
     const onset = this.target === null;
-    this.target = this.choose(note);
-    const off = note - this.target;
-    this.error = onset ? off * this.amount : off + (this.error - off) * this.hold;
-    const shift = -this.strength * this.error;
+    this.slope = onset ? 0 : this.slope * 0.9 + (note - this.before) * 0.1;
+    this.before = note;
+    const soon = this.quick ? note + this.slope * 10 : (this.lead && this.tracker.note(time + this.lead)) || note;
+    const heard = Math.abs(soon - note) < 1.5 ? soon : note;
+    this.target = this.choose(heard);
+    const off = heard - this.target;
+    this.error = onset ? off * (1 - this.hold) : off + (this.error - off) * this.hold;
+    const shift = -this.error;
     const clock = time / sampleRate;
     this.voices.forEach((voice, v) => {
       const { spec } = voice;
