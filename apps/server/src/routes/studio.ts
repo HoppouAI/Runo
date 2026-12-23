@@ -28,7 +28,7 @@ const types: Record<string, string> = {
 };
 
 const NewProject = z.object({ title: z.string().trim().min(1).max(120).default("New Project"), doc: StudioDoc.optional() });
-const NewAsset = z.object({ chunkId: z.string().min(1), name: z.string().trim().max(200).default("") });
+const NewAsset = z.object({ chunkId: z.string().min(1), name: z.string().trim().max(200).default(""), id: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).optional() });
 const SongAsset = z.object({ songId: z.string().min(1) });
 
 const assetPath = (asset: { id: string; ext: string }) => resolve(userDir("studio"), `${asset.id}${asset.ext}`);
@@ -71,7 +71,11 @@ export function studioRoutes(ctx: AppContext) {
       await rm(chunk.path, { force: true });
       return badRequest(types[ext] ? "That file is over 500 MB" : "That file type is not supported, try wav, mp3, flac, ogg or m4a");
     }
-    const id = newId();
+    if (body.id && ctx.studio.assetTaken(body.id)) {
+      await rm(chunk.path, { force: true });
+      return badRequest("That recording is already saved");
+    }
+    const id = body.id ?? newId();
     await moveFile(chunk.path, assetPath({ id, ext }));
     return c.json(ctx.studio.addAsset({ id, ext, name: baseName(body.name || chunk.name), bytes: chunk.size }), 201);
   });

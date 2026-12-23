@@ -1,13 +1,14 @@
 import { create } from "zustand";
-import { studioAssetIds, type StudioAsset, type StudioDoc, type StudioRegion } from "@runo/shared";
+import { studioAssetIds, type StudioAsset, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
 import { api } from "@/lib/api";
 import { uploadChunked } from "@/lib/chunked-upload";
-import type { StretchDone, StretchJob } from "./stretch-worker";
+import { audioJob, Outdated } from "./audio-jobs";
+import { measurePeaks, peakStep, type Peaks } from "./peaks";
+import type { VoiceReading } from "./voice-read";
+import { touched } from "./voice-render";
 
 export const studioRate = 48000;
-export const peakStep = 256;
-export type Peaks = { min: Float32Array; max: Float32Array };
-type Look = Pick<StudioRegion, "assetId" | "rate" | "semitones" | "reversed">;
+type Look = Pick<StudioRegion, "assetId" | "rate" | "semitones" | "reversed" | "sung">;
 
 export const useAssets = create<{ version: number; failed: Record<string, string> }>(() => ({ version: 0, failed: {} }));
 const bump = () => useAssets.setState((s) => ({ version: s.version + 1 }));
@@ -15,14 +16,33 @@ const bump = () => useAssets.setState((s) => ({ version: s.version + 1 }));
 const ready = new Map<string, AudioBuffer>();
 const loading = new Map<string, Promise<AudioBuffer>>();
 const peaks = new WeakMap<AudioBuffer, Peaks>();
-const waiting = new Map<number, (d: StretchDone) => void>();
+const readings = new Map<string, VoiceReading>();
+const reading = new Map<string, Promise<VoiceReading>>();
+const uploads = new Map<string, Promise<unknown>>();
+const sungKeys = new WeakMap<StudioSungNote[], string>();
+const needed = new Set<string>();
+const current = new Set<string>();
+const spares = 6;
 let decoder: OfflineAudioContext | null = null;
-let worker: Worker | null = null;
-let jobs = 0;
 
 const decode = (data: ArrayBuffer) => (decoder ??= new OfflineAudioContext(2, 1, studioRate)).decodeAudioData(data);
-const isPlain = (r: Look) => r.rate === 1 && r.semitones === 0 && !r.reversed;
-const keyOf = (r: Look) => (isPlain(r) ? (r.assetId ?? "") : `${r.assetId}|${r.rate.toFixed(4)}|${r.semitones}|${r.reversed ? 1 : 0}`);
+
+function sungKey(sung: StudioSungNote[] | null) {
+  if (!sung) return "";
+  let key = sungKeys.get(sung);
+  if (key === undefined) {
+    key = sung
+      .filter(touched)
+      .map((s) => [s.start, s.end, s.pitch, s.shift, s.drift, s.vibrato, s.formant, s.gain, s.muted ? 1 : 0].map((x) => Math.round(x * 1e4)).join(","))
+      .join(";");
+    sungKeys.set(sung, key);
+  }
+  return key;
+}
+
+const isPlain = (r: Look) => r.rate === 1 && r.semitones === 0 && !r.reversed && !sungKey(r.sung);
+const keyOf = (r: Look) => (isPlain(r) ? (r.assetId ?? "") : `${r.assetId}|${r.rate.toFixed(4)}|${r.semitones}|${r.reversed ? 1 : 0}|${sungKey(r.sung)}`);
+const copyOf = (buffer: AudioBuffer) => Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c).slice());
 
 function track(key: string, make: () => Promise<AudioBuffer>) {
   const hit = ready.get(key);
@@ -38,7 +58,8 @@ function track(key: string, make: () => Promise<AudioBuffer>) {
     },
     (err: unknown) => {
       loading.delete(key);
-      useAssets.setState((s) => ({ failed: { ...s.failed, [key]: err instanceof Error ? err.message : "Could not load the audio" } }));
+      if (err instanceof Outdated) bump();
+      else useAssets.setState((s) => ({ failed: { ...s.failed, [key]: err instanceof Error ? err.message : "Could not load the audio" } }));
       throw err;
     },
   );
@@ -48,37 +69,52 @@ function track(key: string, make: () => Promise<AudioBuffer>) {
 
 export function loadAsset(id: string) {
   return track(id, async () => {
+    await uploads.get(id)?.catch(() => undefined);
     const res = await fetch(`/api/studio/assets/${id}/audio`);
     if (!res.ok) throw new Error("That audio file is missing");
     return decode(await res.arrayBuffer());
   });
 }
 
-function stretchInWorker(job: Omit<StretchJob, "id">) {
-  worker ??= new Worker(new URL("./stretch-worker.ts", import.meta.url), { type: "module" });
-  worker.onmessage = (e: MessageEvent<StretchDone>) => {
-    waiting.get(e.data.id)?.(e.data);
-    waiting.delete(e.data.id);
-  };
-  const id = ++jobs;
-  return new Promise<Float32Array[]>((resolve) => {
-    waiting.set(id, (d) => resolve(d.channels));
-    worker?.postMessage({ ...job, id }, job.channels.map((c) => c.buffer));
+export function loadReading(id: string): Promise<VoiceReading> {
+  const running = reading.get(id);
+  if (running) return running;
+  const promise = (async () => {
+    const source = await loadAsset(id);
+    const done = await audioJob(() => ({ kind: "listen", channels: copyOf(source), sampleRate: source.sampleRate }));
+    if (!done.reading) throw new Error("The notes could not be read");
+    readings.set(id, done.reading);
+    bump();
+    return done.reading;
+  })();
+  reading.set(id, promise);
+  promise.catch(() => reading.delete(id));
+  return promise;
+}
+
+export const voiceReading = (id: string) => readings.get(id) ?? null;
+
+function changedRegion(region: Look, id: string, key: string) {
+  return track(key, async () => {
+    const source = await loadAsset(id);
+    const sung = region.sung?.filter(touched) ?? [];
+    const voice = sung.length > 0 ? { reading: await loadReading(id), sung } : null;
+    const { rate, semitones, reversed } = region;
+    const outdated = () => current.size > 0 && !current.has(key) && !needed.has(key);
+    const done = await audioJob(() => (outdated() ? null : { kind: "change", channels: copyOf(source), sampleRate: source.sampleRate, rate, semitones, reversed, voice }));
+    const buffer = new AudioBuffer({ numberOfChannels: done.channels.length, length: Math.max(1, done.channels[0]?.length ?? 1), sampleRate: source.sampleRate });
+    done.channels.forEach((c, i) => buffer.copyToChannel(c as Float32Array<ArrayBuffer>, i));
+    if (done.peaks) peaks.set(buffer, done.peaks);
+    return buffer;
   });
 }
 
 export function loadRegion(region: Look): Promise<AudioBuffer> {
   if (!region.assetId) return Promise.reject(new Error("No audio"));
   if (isPlain(region)) return loadAsset(region.assetId);
-  const id = region.assetId;
-  return track(keyOf(region), async () => {
-    const source = await loadAsset(id);
-    const channels = Array.from({ length: source.numberOfChannels }, (_, c) => source.getChannelData(c).slice());
-    const out = await stretchInWorker({ channels, sampleRate: source.sampleRate, rate: region.rate, semitones: region.semitones, reversed: region.reversed });
-    const buffer = new AudioBuffer({ numberOfChannels: out.length, length: Math.max(1, out[0]?.length ?? 1), sampleRate: source.sampleRate });
-    out.forEach((c, i) => buffer.copyToChannel(c as Float32Array<ArrayBuffer>, i));
-    return buffer;
-  });
+  const key = keyOf(region);
+  needed.add(key);
+  return changedRegion(region, region.assetId, key).finally(() => needed.delete(key));
 }
 
 export function regionBuffer(region: Look): AudioBuffer | null {
@@ -86,14 +122,37 @@ export function regionBuffer(region: Look): AudioBuffer | null {
   const key = keyOf(region);
   const hit = ready.get(key);
   if (hit) return hit;
-  if (!loading.has(key) && !useAssets.getState().failed[key]) loadRegion(region).catch(() => undefined);
+  if (!loading.has(key) && !useAssets.getState().failed[key]) (isPlain(region) ? loadAsset(key) : changedRegion(region, region.assetId, key)).catch(() => undefined);
   return null;
+}
+
+export type RegionWave = { peaks: Peaks; sampleRate: number; seconds: number; at: (time: number) => number };
+
+export function regionWave(region: Look): RegionWave | null {
+  const buffer = regionBuffer(region);
+  if (buffer) return { peaks: bufferPeaks(buffer), sampleRate: buffer.sampleRate, seconds: buffer.duration, at: (time) => time };
+  const source = region.assetId ? ready.get(region.assetId) : undefined;
+  if (!source) return null;
+  const { rate, reversed } = region;
+  return { peaks: bufferPeaks(source), sampleRate: source.sampleRate, seconds: source.duration / rate, at: (time) => (reversed ? source.duration - time * rate : time * rate) };
+}
+
+export const almostReady = (region: Look) => !!region.assetId && ready.has(region.assetId) && !regionBuffer(region) && loading.has(keyOf(region));
+
+export function keepAssets(doc: StudioDoc) {
+  current.clear();
+  for (const t of doc.tracks) for (const r of t.regions) if (r.kind === "audio" && r.assetId) current.add(keyOf(r));
+}
+
+export function dropSpares() {
+  const extra = [...ready.keys()].filter((key) => key.includes("|") && !current.has(key) && !needed.has(key));
+  for (const key of extra.slice(0, Math.max(0, extra.length - spares))) ready.delete(key);
 }
 
 export const assetFailed = (region: Look, failed: Record<string, string>) => failed[keyOf(region)] ?? (region.assetId ? failed[region.assetId] : undefined);
 
 export function assetBuffer(id: string | null) {
-  return regionBuffer({ assetId: id, rate: 1, semitones: 0, reversed: false });
+  return regionBuffer({ assetId: id, rate: 1, semitones: 0, reversed: false, sung: null });
 }
 
 export async function loadDoc(doc: StudioDoc) {
@@ -105,25 +164,7 @@ export async function loadDoc(doc: StudioDoc) {
 export function bufferPeaks(buffer: AudioBuffer): Peaks {
   const hit = peaks.get(buffer);
   if (hit) return hit;
-  const count = Math.ceil(buffer.length / peakStep);
-  const min = new Float32Array(count);
-  const max = new Float32Array(count);
-  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
-  for (let i = 0; i < count; i++) {
-    let low = 0;
-    let high = 0;
-    const end = Math.min(buffer.length, (i + 1) * peakStep);
-    for (const data of channels) {
-      for (let k = i * peakStep; k < end; k++) {
-        const x = data[k] as number;
-        if (x < low) low = x;
-        if (x > high) high = x;
-      }
-    }
-    min[i] = low;
-    max[i] = high;
-  }
-  const result = { min, max };
+  const result = measurePeaks(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)));
   peaks.set(buffer, result);
   return result;
 }
@@ -137,18 +178,30 @@ export function bufferPeak(buffer: AudioBuffer, from = 0, to = buffer.duration) 
 
 export type LoadedAsset = { asset: StudioAsset; buffer: AudioBuffer };
 
-export async function uploadAsset(file: Blob, name: string, onProgress?: (ratio: number) => void, known?: AudioBuffer): Promise<LoadedAsset> {
-  const buffer: AudioBuffer =
-    known ??
-    (await decode(await file.arrayBuffer()).catch(() => {
-      throw new Error(`${name} could not be read as audio`);
-    }));
+export async function uploadAsset(file: Blob, name: string, onProgress?: (ratio: number) => void): Promise<LoadedAsset> {
+  const buffer = await decode(await file.arrayBuffer()).catch(() => {
+    throw new Error(`${name} could not be read as audio`);
+  });
   const chunkId = await uploadChunked(file, name, (t) => onProgress?.(t.ratio));
   const asset = await api.post<StudioAsset>("/studio/assets", { chunkId, name });
   ready.set(asset.id, buffer);
   bump();
   return { asset, buffer };
 }
+
+export function addRecording(buffer: AudioBuffer) {
+  const id = crypto.randomUUID();
+  ready.set(id, buffer);
+  return id;
+}
+
+export function saveRecording(id: string, file: Blob, name: string) {
+  const work = uploadChunked(file, name).then((chunkId) => api.post<StudioAsset>("/studio/assets", { chunkId, name, id }));
+  uploads.set(id, work);
+  return work.finally(() => uploads.delete(id));
+}
+
+export const stillSaving = () => uploads.size > 0;
 
 export async function songAsset(songId: string): Promise<LoadedAsset> {
   const asset = await api.post<StudioAsset>("/studio/assets/from-song", { songId });
@@ -157,5 +210,8 @@ export async function songAsset(songId: string): Promise<LoadedAsset> {
 
 export function forgetAssets() {
   ready.clear();
+  readings.clear();
+  reading.clear();
+  current.clear();
   useAssets.setState({ version: 0, failed: {} });
 }

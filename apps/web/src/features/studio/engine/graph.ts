@@ -3,7 +3,7 @@ import { automationAt, clamp, dbToGain } from "../model";
 import { effectDef, effectValues } from "./effects";
 import { chain, convolver, filterNode, gainNode, impulse, setParam, worklet, workletParam, type FxNode } from "./fx-core";
 import { tuneLatency, tuneOptions } from "./tune-styles";
-import chaserUrl from "./tune-chaser.js?url";
+import chaserUrl from "./tune-chaser.js?url&no-inline";
 import tuneUrl from "./tune-worklet.js?url";
 import workletUrl from "./worklets.js?url";
 

@@ -1,5 +1,13 @@
-export type StretchJob = { id: number; channels: Float32Array[]; sampleRate: number; rate: number; semitones: number; reversed: boolean };
-export type StretchDone = { id: number; channels: Float32Array[] };
+import type { StudioSungNote } from "@runo/shared";
+import { measurePeaks, type Peaks } from "./peaks";
+import { mixDown, readVoice, type VoiceReading } from "./voice-read";
+import { renderVoice } from "./voice-render";
+
+type Change = { kind: "change"; channels: Float32Array[]; sampleRate: number; rate: number; semitones: number; reversed: boolean; voice: { reading: VoiceReading; sung: StudioSungNote[] } | null };
+type Listen = { kind: "listen"; channels: Float32Array[]; sampleRate: number };
+export type AudioWork = Change | Listen;
+export type AudioJob = AudioWork & { id: number };
+export type AudioDone = { id: number; channels: Float32Array[]; peaks?: Peaks; reading?: VoiceReading; error?: string };
 
 const n = (data: Float32Array, i: number) => data[i] as number;
 
@@ -105,17 +113,28 @@ function resample(data: Float32Array, ratio: number) {
   return out;
 }
 
-function processAudio(job: Omit<StretchJob, "id">) {
+function processAudio(job: Change) {
   const pitch = Math.pow(2, job.semitones / 12);
   const factor = pitch / job.rate;
-  let channels = Math.abs(factor - 1) < 1e-4 ? job.channels : stretch(job.channels, factor, job.sampleRate);
+  const source = job.voice ? renderVoice(job.channels, mixDown(job.channels), job.sampleRate, job.voice.reading, job.voice.sung) : job.channels;
+  let channels = Math.abs(factor - 1) < 1e-4 ? source : stretch(source, factor, job.sampleRate);
   if (Math.abs(pitch - 1) > 1e-4) channels = channels.map((c) => resample(c, pitch));
   if (job.reversed) for (const c of channels) c.reverse();
   return channels;
 }
 
-self.onmessage = (e: MessageEvent<StretchJob>) => {
-  const channels = processAudio(e.data);
-  const done: StretchDone = { id: e.data.id, channels };
-  (self as unknown as Worker).postMessage(done, channels.map((c) => c.buffer));
+function work(job: AudioJob): AudioDone {
+  if (job.kind === "listen") return { id: job.id, channels: [], reading: readVoice(mixDown(job.channels), job.sampleRate) };
+  const channels = processAudio(job);
+  return { id: job.id, channels, peaks: measurePeaks(channels) };
+}
+
+self.onmessage = (e: MessageEvent<AudioJob>) => {
+  let done: AudioDone;
+  try {
+    done = work(e.data);
+  } catch (err) {
+    done = { id: e.data.id, channels: [], error: err instanceof Error ? err.message : "The audio could not be processed" };
+  }
+  (self as unknown as Worker).postMessage(done, done.channels.map((c) => c.buffer));
 };

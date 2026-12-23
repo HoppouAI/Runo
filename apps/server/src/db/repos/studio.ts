@@ -63,6 +63,10 @@ export class StudioRepo {
     return { id: asset.id, name: asset.name, bytes: asset.bytes, createdAt };
   }
 
+  assetTaken(id: string) {
+    return !!this.db.prepare("SELECT 1 FROM studio_assets WHERE id = $id").get({ id });
+  }
+
   asset(id: string): StoredAsset | null {
     const row = this.db.prepare("SELECT * FROM studio_assets WHERE id = $id AND user_id = $uid").get({ id, uid: currentUserId() }) as Row | undefined;
     return row ? { id: str(row.id), name: str(row.name), ext: str(row.ext), bytes: num(row.bytes), createdAt: str(row.created_at) } : null;

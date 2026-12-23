@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { StudioDoc, StudioProject, StudioProjectSummary } from "@runo/shared";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
-import { forgetAssets, loadDoc } from "./engine/assets";
+import { dropSpares, forgetAssets, keepAssets, loadDoc, stillSaving } from "./engine/assets";
 import { closeInput } from "./engine/recorder";
 import { player } from "./engine/player";
 import { useStudio } from "./studio-store";
@@ -78,7 +78,13 @@ export function useOpenProject(id: string) {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let tidy: ReturnType<typeof setTimeout> | null = null;
     const off = useStudio.subscribe((s, p) => {
+      if (s.doc !== p.doc) {
+        keepAssets(s.doc);
+        if (tidy) clearTimeout(tidy);
+        tidy = setTimeout(dropSpares, 10_000);
+      }
       if (s.projectId !== id || s.saveState === "saving" || s.saveState === "saved") return;
       if (s.revision === p.revision && s.title === p.title && s.saveState === p.saveState) return;
       if (timer) clearTimeout(timer);
@@ -86,7 +92,7 @@ export function useOpenProject(id: string) {
     });
     const leaving = (e: BeforeUnloadEvent) => {
       const { saveState, recording } = useStudio.getState();
-      if (saveState === "saved" && !recording) return;
+      if (saveState === "saved" && !recording && !stillSaving()) return;
       void saveProject();
       e.preventDefault();
     };
@@ -94,6 +100,7 @@ export function useOpenProject(id: string) {
     return () => {
       off();
       if (timer) clearTimeout(timer);
+      if (tidy) clearTimeout(tidy);
       window.removeEventListener("beforeunload", leaving);
     };
   }, [id]);

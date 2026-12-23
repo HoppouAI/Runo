@@ -1,13 +1,14 @@
 import { memo, useEffect, useRef } from "react";
 import type { StudioRegion, StudioTrack } from "@runo/shared";
-import { bufferPeaks, peakStep, regionBuffer, useAssets, type Peaks } from "../engine/assets";
+import { regionWave, useAssets } from "../engine/assets";
 import { drumRows } from "../engine/drums";
+import { peakStep, type Peaks } from "../engine/peaks";
 import { patternBeats, regionEvents, stepsPerBeat } from "../engine/schedule";
 import { dbToGain, regionEnd, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { fitCanvas, useView } from "./view";
 
-export function drawWave(g: CanvasRenderingContext2D, peaks: Peaks, sampleRate: number, width: number, height: number, color: string, gain: number, timeAt: (x: number) => number) {
+export function drawWave(g: CanvasRenderingContext2D, peaks: Peaks, sampleRate: number, width: number, height: number, color: string, gain: number, timeAt: (x: number) => number, at = (time: number) => time) {
   g.fillStyle = color;
   const middle = height / 2;
   const scale = middle * 0.94 * gain;
@@ -15,11 +16,13 @@ export function drawWave(g: CanvasRenderingContext2D, peaks: Peaks, sampleRate: 
     const from = timeAt(x);
     const to = timeAt(x + 1);
     if (from < 0) continue;
-    const a = Math.floor((from * sampleRate) / peakStep);
-    const b = Math.max(a + 1, Math.ceil(((to > from ? to : from) * sampleRate) / peakStep));
+    const one = at(from);
+    const two = at(to > from ? to : from);
+    const a = Math.floor((Math.min(one, two) * sampleRate) / peakStep);
+    const b = Math.max(a + 1, Math.ceil((Math.max(one, two) * sampleRate) / peakStep));
     let low = 0;
     let high = 0;
-    for (let i = a; i < b && i < peaks.max.length; i++) {
+    for (let i = Math.max(0, a); i < b && i < peaks.max.length; i++) {
       const mn = peaks.min[i] as number;
       const mx = peaks.max[i] as number;
       if (mn < low) low = mn;
@@ -51,13 +54,14 @@ export const RegionCanvas = memo(function RegionCanvas({ track, region, height, 
     if (!g) return;
     const span = region.loop || region.length;
     if (region.kind === "audio") {
-      const buffer = regionBuffer(region);
+      const wave = regionWave(region);
       const spb = secondsPerBeat(bpm);
-      if (buffer) {
-        drawWave(g, bufferPeaks(buffer), buffer.sampleRate, width, height, ink, dbToGain(region.gain), (x) => {
+      if (wave) {
+        const timeAt = (x: number) => {
           const beat = (left + x) / pxPerBeat;
           return region.offset + (region.loop ? beat % region.loop : beat) * spb;
-        });
+        };
+        drawWave(g, wave.peaks, wave.sampleRate, width, height, ink, dbToGain(region.gain), timeAt, wave.at);
       }
       g.fillStyle = "rgba(11,10,12,0.5)";
       if (region.fadeIn > 0) {

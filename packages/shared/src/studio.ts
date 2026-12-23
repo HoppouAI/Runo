@@ -23,6 +23,20 @@ export const StudioNote = z.object({
 });
 export type StudioNote = z.infer<typeof StudioNote>;
 
+export const StudioSungNote = z.object({
+  id,
+  start: z.number().min(0).max(100_000),
+  end: z.number().min(0).max(100_000),
+  pitch: z.number().min(0).max(140),
+  shift: z.number().min(-24).max(24).default(0),
+  drift: z.number().min(0).max(2).default(1),
+  vibrato: z.number().min(0).max(3).default(1),
+  formant: z.number().min(-12).max(12).default(0),
+  gain: db.default(0),
+  muted: z.boolean().default(false),
+});
+export type StudioSungNote = z.infer<typeof StudioSungNote>;
+
 export const StudioRegion = z.object({
   id,
   kind: z.enum(["audio", "midi", "pattern"]),
@@ -39,6 +53,7 @@ export const StudioRegion = z.object({
   semitones: z.number().min(-24).max(24).default(0),
   reversed: z.boolean().default(false),
   notes: z.array(StudioNote).max(20_000).default([]),
+  sung: z.array(StudioSungNote).max(20_000).nullable().default(null),
   pattern: z.enum(studioPatternNames).default("A"),
 });
 export type StudioRegion = z.infer<typeof StudioRegion>;

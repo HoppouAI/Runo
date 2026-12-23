@@ -1,7 +1,7 @@
 import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { loadDoc, regionBuffer, studioRate, useAssets } from "./assets";
+import { almostReady, loadDoc, regionBuffer, studioRate, useAssets } from "./assets";
 import { gainNode } from "./fx-core";
 import { loadWorklets, MasterStrip, TrackStrip } from "./graph";
 import { playNote, scheduleTrack, type Handle } from "./schedule";
@@ -27,6 +27,8 @@ class Player {
   private applied: StudioDoc | null = null;
   private restarting: ReturnType<typeof setTimeout> | null = null;
   private stale = new Set<string>();
+  private missing = new Set<string>();
+  private sample: AudioBufferSourceNode | null = null;
   private starting = 0;
   private parked = 0;
   private listeners = new Set<(note: PlayedNote) => void>();
@@ -109,8 +111,9 @@ class Player {
   }
 
   private refreshMissing() {
-    for (const track of useStudio.getState().doc.tracks) if (track.type === "audio") this.stale.add(track.id);
-    this.restarting ??= setTimeout(() => this.refreshStale(), 120);
+    if (this.missing.size === 0) return;
+    for (const id of this.missing) this.stale.add(id);
+    this.restarting ??= setTimeout(() => this.refreshStale(), 5);
   }
 
   private refreshStale() {
@@ -127,7 +130,12 @@ class Player {
     for (const id of this.stale) {
       const track = doc.tracks.find((t) => t.id === id);
       const strip = this.strips.get(id);
+      this.missing.delete(id);
       if (!track || !strip) continue;
+      if (this.handles.has(id) && track.regions.some((r) => r.kind === "audio" && almostReady(r))) {
+        this.missing.add(id);
+        continue;
+      }
       const from = anchor.beat + (now + strip.delay - anchor.time) / this.spb();
       this.killTrack(id);
       if (this.cursor.beat > from) this.play1(track, strip, doc, from, this.cursor.beat, anchor, true);
@@ -143,6 +151,7 @@ class Player {
     const { cycle } = doc;
     const until = cycle.on && from < cycle.end ? cycle.end : Infinity;
     strip.automate(track, from, to, timeOf, fresh);
+    if (track.regions.some((r) => r.kind === "audio" && !regionBuffer(r))) this.missing.add(track.id);
     const made = scheduleTrack(ctx, strip.input, track, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay });
     if (made.length > 0) this.handles.set(track.id, [...(this.handles.get(track.id) ?? []).filter((h) => h.end > ctx.currentTime), ...made]);
   }
@@ -341,6 +350,25 @@ class Player {
   async tap(trackId: string, pitch: number, velocity = 0.8, seconds = 0.25) {
     await this.noteOn(trackId, pitch, velocity);
     setTimeout(() => this.noteOff(trackId, pitch), seconds * 1000);
+  }
+
+  async listen(trackId: string, buffer: AudioBuffer, from: number, seconds: number, level: number) {
+    const ctx = await this.prepare();
+    const strip = this.strips.get(trackId);
+    if (!strip || this.playing) return;
+    this.sample?.stop();
+    const source = ctx.createBufferSource();
+    const g = gainNode(ctx, 0);
+    const now = ctx.currentTime + 0.005;
+    source.buffer = buffer;
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(level, now + 0.01);
+    g.gain.setValueAtTime(level, now + Math.max(0.011, seconds - 0.02));
+    g.gain.linearRampToValueAtTime(0, now + Math.max(0.02, seconds));
+    source.connect(g).connect(strip.input);
+    source.start(now, Math.max(0, from), seconds + 0.02);
+    source.onended = () => g.disconnect();
+    this.sample = source;
   }
 
   close() {

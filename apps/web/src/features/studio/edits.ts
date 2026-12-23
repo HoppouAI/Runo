@@ -1,5 +1,5 @@
 import type { StudioDoc, StudioRegion, StudioTrack } from "@runo/shared";
-import { bufferPeak, regionBuffer } from "./engine/assets";
+import { bufferPeak, regionBuffer, regionWave } from "./engine/assets";
 import { clamp, findRegion, gainToDb, secondsPerBeat } from "./model";
 
 const minLength = 0.0625;
@@ -38,8 +38,8 @@ const unit = (region: StudioRegion, spb: number) => (region.kind === "audio" ? s
 
 export function contentLimit(region: StudioRegion, spb: number) {
   if (region.kind !== "audio") return Infinity;
-  const buffer = regionBuffer(region);
-  return buffer ? Math.max(minLength, (buffer.duration - region.offset) / spb) : region.loop || region.length;
+  const wave = regionWave(region);
+  return wave ? Math.max(minLength, (wave.seconds - region.offset) / spb) : region.loop || region.length;
 }
 
 export function trimStart(region: StudioRegion, to: number, spb: number): StudioRegion {
@@ -84,10 +84,10 @@ export function transposed(region: StudioRegion, by: number, only?: Set<string>)
 }
 
 export function flipped(region: StudioRegion, spb: number): StudioRegion {
-  const buffer = regionBuffer(region);
-  if (!buffer) return region;
+  const wave = regionWave(region);
+  if (!wave) return region;
   const used = (region.loop || region.length) * spb;
-  return { ...region, reversed: !region.reversed, offset: Math.max(0, buffer.duration - region.offset - used) };
+  return { ...region, reversed: !region.reversed, offset: Math.max(0, wave.seconds - region.offset - used) };
 }
 
 export function normalized(region: StudioRegion, spb: number): StudioRegion {

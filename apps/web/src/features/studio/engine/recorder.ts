@@ -2,10 +2,12 @@ import { create } from "zustand";
 import type { StudioNote } from "@runo/shared";
 import { cutOut, newNote, newRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { peakStep, uploadAsset, type Peaks } from "./assets";
+import { addRecording, saveRecording } from "./assets";
 import { gainNode, worklet } from "./fx-core";
+import { peakStep, type Peaks } from "./peaks";
 import { player } from "./player";
-import { encodeWav, saveBlob } from "./render";
+import { saveBlob } from "./render";
+import { encodeWav } from "./wav";
 
 type Chunk = { frame: number; channels: Float32Array[] };
 type Settings = { deviceId: string; stereo: boolean; monitor: boolean; clean: boolean; delayMs: number };
@@ -217,18 +219,20 @@ export async function stopRecording() {
   const track = state.doc.tracks.find((t) => t.id === done.trackId);
   const count = (track?.regions.length ?? 0) + 1;
   const name = `${track?.name ?? "Take"} ${count}`;
-  const blob = encodeWav(channels, ctx.sampleRate);
   const buffer = new AudioBuffer({ numberOfChannels: channels.length, length, sampleRate: ctx.sampleRate });
   channels.forEach((c, i) => buffer.copyToChannel(c, i));
+  const assetId = addRecording(buffer);
+  const region = newRegion({ kind: "audio", name, start: done.beat, length: buffer.duration / spb, assetId });
+  state.editTrack(done.trackId, (t) => ({ ...t, regions: [...t.regions.flatMap((r) => cutOut(r, region.start, region.start + region.length, spb)), region] }));
+  state.selectRegion(region.id);
   state.set({ busy: "Saving your take" });
+  await new Promise((r) => setTimeout(r, 30));
+  const blob = encodeWav(channels, ctx.sampleRate);
   try {
-    const { asset } = await uploadAsset(blob, `${name}.wav`, undefined, buffer);
-    const region = newRegion({ kind: "audio", name, start: done.beat, length: buffer.duration / spb, assetId: asset.id });
-    useStudio.getState().editTrack(done.trackId, (t) => ({ ...t, regions: [...t.regions.flatMap((r) => cutOut(r, region.start, region.start + region.length, spb)), region] }));
-    useStudio.getState().selectRegion(region.id);
+    await saveRecording(assetId, blob, `${name}.wav`);
   } catch {
     saveBlob(blob, `${name}.wav`);
-    throw new Error("Your take could not be saved to the server, so it was downloaded to this computer instead");
+    throw new Error("Your take could not be saved to the server, so it was downloaded to this computer. Import that file before you leave the page.");
   } finally {
     useStudio.getState().set({ busy: "" });
   }

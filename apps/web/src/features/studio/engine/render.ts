@@ -3,6 +3,7 @@ import { docLength, secondsPerBeat } from "../model";
 import { loadDoc } from "./assets";
 import { loadWorklets, MasterStrip, TrackStrip } from "./graph";
 import { scheduleTrack } from "./schedule";
+import { encodeWav } from "./wav";
 
 export type RenderOptions = { from?: number; to?: number; tail?: number; trackIds?: string[]; master?: boolean; sampleRate?: number };
 
@@ -52,41 +53,6 @@ export function trimTail(buffer: AudioBuffer, keepSeconds: number, floor = 0.000
     }
   }
   return last >= buffer.length - 1 ? buffer : cut(buffer, 0, last);
-}
-
-export function encodeWav(channels: Float32Array[], sampleRate: number, bits: 16 | 24 = 24) {
-  const frames = channels[0]?.length ?? 0;
-  const bytes = bits / 8;
-  const block = channels.length * bytes;
-  const view = new DataView(new ArrayBuffer(44 + frames * block));
-  const text = (at: number, s: string) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
-  text(0, "RIFF");
-  view.setUint32(4, 36 + frames * block, true);
-  text(8, "WAVEfmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels.length, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * block, true);
-  view.setUint16(32, block, true);
-  view.setUint16(34, bits, true);
-  text(36, "data");
-  view.setUint32(40, frames * block, true);
-  let at = 44;
-  for (let i = 0; i < frames; i++) {
-    for (const c of channels) {
-      const x = Math.max(-1, Math.min(1, c[i] ?? 0));
-      if (bits === 16) view.setInt16(at, Math.round(x * 32767), true);
-      else {
-        const n = Math.round(x * 8388607);
-        view.setUint8(at, n & 255);
-        view.setUint8(at + 1, (n >> 8) & 255);
-        view.setUint8(at + 2, (n >> 16) & 255);
-      }
-      at += bytes;
-    }
-  }
-  return new Blob([view.buffer], { type: "audio/wav" });
 }
 
 export const bufferToWav = (buffer: AudioBuffer, bits: 16 | 24 = 24) =>
