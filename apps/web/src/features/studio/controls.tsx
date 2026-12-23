@@ -31,9 +31,23 @@ type KnobProps = Scale & {
   center?: number;
   hideLabel?: boolean;
   disabled?: boolean;
+  className?: string;
+  face?: (pos: number) => ReactNode;
 };
 
-export function Knob({ label, value, onChange, format, reset, step, size = 44, color = "var(--color-accent-brand)", center, hideLabel, disabled, ...scale }: KnobProps) {
+export function whiteFace(pos: number) {
+  return (
+    <svg viewBox="0 0 40 40" className="size-full">
+      {Array.from({ length: 11 }, (_, i) => (
+        <line key={i} x1={20} y1={1} x2={20} y2={3.2} stroke="var(--color-ink-400)" strokeWidth={1.2} transform={`rotate(${i * 27 - 135} 20 20)`} />
+      ))}
+      <circle cx={20} cy={20} r={14.5} fill="var(--color-ink-950)" />
+      <line x1={20} y1={8.5} x2={20} y2={16.5} stroke="var(--color-ink-50)" strokeWidth={2.4} strokeLinecap="round" transform={`rotate(${pos * 270 - 135} 20 20)`} />
+    </svg>
+  );
+}
+
+export function Knob({ label, value, onChange, format, reset, step, size = 44, color = "var(--color-accent-brand)", center, hideLabel, disabled, className, face, ...scale }: KnobProps) {
   const pos = clamp(toPos(value, scale), 0, 1);
   const set = (next: number) => {
     const raw = fromPos(clamp(next, 0, 1), scale);
@@ -62,7 +76,7 @@ export function Knob({ label, value, onChange, format, reset, step, size = 44, c
   };
   const zero = center === undefined ? 0 : toPos(center, scale);
   return (
-    <div className={cn("flex w-16 flex-col items-center gap-1 select-none", disabled && "opacity-40")}>
+    <div className={cn("flex w-16 flex-col items-center gap-1 select-none", disabled && "opacity-40", className)}>
       {!hideLabel && <span className="max-w-full truncate text-[11px] text-foreground-tertiary">{label}</span>}
       <div
         role="slider"
@@ -79,12 +93,14 @@ export function Knob({ label, value, onChange, format, reset, step, size = 44, c
         className="cursor-ns-resize touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60"
         style={{ width: size, height: size }}
       >
-        <svg viewBox="0 0 40 40" className="size-full">
-          <path d={arc(0, 1, 17)} fill="none" stroke="var(--color-background-glass-thick)" strokeWidth={3} strokeLinecap="round" />
-          {Math.abs(pos - zero) > 0.004 && <path d={arc(zero, pos, 17)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />}
-          <circle cx={20} cy={20} r={12.5} fill="var(--color-ink-250)" />
-          <line x1={20} y1={11} x2={20} y2={16} stroke="var(--color-foreground-primary)" strokeWidth={2.2} strokeLinecap="round" transform={`rotate(${pos * 270 - 135} 20 20)`} />
-        </svg>
+        {face?.(pos) ?? (
+          <svg viewBox="0 0 40 40" className="size-full">
+            <path d={arc(0, 1, 17)} fill="none" stroke="var(--color-background-glass-thick)" strokeWidth={3} strokeLinecap="round" />
+            {Math.abs(pos - zero) > 0.004 && <path d={arc(zero, pos, 17)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />}
+            <circle cx={20} cy={20} r={12.5} fill="var(--color-ink-250)" />
+            <line x1={20} y1={11} x2={20} y2={16} stroke="var(--color-foreground-primary)" strokeWidth={2.2} strokeLinecap="round" transform={`rotate(${pos * 270 - 135} 20 20)`} />
+          </svg>
+        )}
       </div>
       {!hideLabel && <span className="text-[11px] text-foreground-secondary tabular-nums">{format(value)}</span>}
     </div>
@@ -167,7 +183,33 @@ export function VolumeSlider({ value, onChange, label, color = "var(--color-fore
   );
 }
 
-type IconProps = ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; label: string; keys?: string; children: ReactNode };
+type LineProps = { label: string; value: number; min: number; max: number; step: number; reset: number; onChange: (value: number) => void; format: (value: number) => string; className?: string };
+
+export function LineSlider({ label, value, min, max, step, reset, onChange, format, className }: LineProps) {
+  const pos = `${((value - min) / (max - min)) * 100}%`;
+  return (
+    <input
+      type="range"
+      aria-label={label}
+      aria-valuetext={format(value)}
+      title={`${label}: ${format(value)}`}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      onKeyDown={(e) => e.stopPropagation()}
+      onDoubleClick={() => onChange(reset)}
+      className={cn(
+        "h-4 w-full cursor-pointer appearance-none bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 [&::-moz-range-thumb]:size-2.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-ink-950 [&::-webkit-slider-thumb]:size-2.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-ink-950",
+        className,
+      )}
+      style={{ background: `linear-gradient(to right, var(--color-ink-700) ${pos}, var(--color-ink-350) ${pos}) center / 100% 2px no-repeat` }}
+    />
+  );
+}
+
+type IconProps =ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; label: string; keys?: string; children: ReactNode };
 
 export function IconButton({ active, label, keys, children, className, ...rest }: IconProps) {
   return (
@@ -191,8 +233,8 @@ export function IconButton({ active, label, keys, children, className, ...rest }
 export function Stepper({ label, value, onStep, className }: { label: string; value: string; onStep: (by: number) => void; className?: string }) {
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <span className="text-[11px] text-foreground-tertiary">{label}</span>
-      <div className="flex h-8 items-center rounded-lg bg-background-glass-thin">
+      <span className="text-[13px] text-foreground-secondary">{label}</span>
+      <div className="flex h-8 items-center rounded-lg bg-background-tertiary">
         <button type="button" aria-label={`${label} down`} onClick={() => onStep(-1)} className="h-full w-8 rounded-l-lg text-foreground-secondary hover:bg-background-glass-thick">
           &minus;
         </button>

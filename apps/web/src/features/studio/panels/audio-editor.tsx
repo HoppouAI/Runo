@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { FlipHorizontal2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
-import { IconButton, Knob, Stepper } from "../controls";
+import { IconButton, LineSlider, Stepper } from "../controls";
 import { flipped, normalized, withPitch, withSpeed } from "../edits";
 import { bufferPeaks, regionBuffer, useAssets } from "../engine/assets";
 import { player } from "../engine/player";
 import { useFrame } from "../frames";
-import { clamp, dbToGain, formatDb, secondsPerBeat, tint } from "../model";
+import { dbToGain, formatDb, secondsPerBeat, tint } from "../model";
 import { useSelectedRegion, useStudio } from "../studio-store";
 import { drawWave } from "../timeline/region-canvas";
 import { readTempo } from "../timeline/region-menu";
@@ -88,22 +88,23 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
   if (!audio) return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
   const edit = (change: Parameters<ReturnType<typeof useStudio.getState>["editRegion"]>[1], key?: string) => useStudio.getState().editRegion(audio.id, change, key);
   return (
-    <div className="flex h-full min-w-0 gap-5 p-4">
-      <div className="flex w-60 shrink-0 flex-col gap-3">
-        <div className="flex gap-3">
-          <Stepper label="Pitch" className="flex-1" value={`${audio.semitones > 0 ? "+" : ""}${audio.semitones} st`} onStep={(by) => edit((r) => withPitch(r, r.semitones + by))} />
-          <Stepper label="Speed" className="flex-1" value={`${audio.rate.toFixed(2)}x`} onStep={(by) => edit((r) => withSpeed(r, Math.round((r.rate + by * 0.05) * 100) / 100))} />
+    <div className="flex h-full min-w-0">
+      <div className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto p-3">
+        <Stepper label="Pitch Shift" value={`${audio.semitones > 0 ? "+" : ""}${audio.semitones} st`} onStep={(by) => edit((r) => withPitch(r, r.semitones + by))} />
+        <Stepper label="Playback Rate (Speed)" value={`${audio.rate.toFixed(2)}x`} onStep={(by) => edit((r) => withSpeed(r, Math.round((r.rate + by * 0.05) * 100) / 100))} />
+        <div className="flex flex-col gap-1">
+          <span className="flex justify-between text-[13px] text-foreground-secondary">
+            Region Gain <span className="text-foreground-tertiary tabular-nums">{formatDb(audio.gain)}</span>
+          </span>
+          <LineSlider label="Region Gain" min={-24} max={24} step={0.1} reset={0} value={audio.gain} onChange={(gain) => edit({ gain }, "gain")} format={formatDb} />
         </div>
-        <div className="flex items-center gap-4">
-          <Knob label="Region gain" size={54} min={-24} max={24} center={0} reset={0} value={audio.gain} color={track.color} onChange={(gain) => edit({ gain: Math.round(clamp(gain, -24, 24) * 10) / 10 }, "gain")} format={formatDb} />
-          <div className="flex flex-1 flex-col gap-1.5">
-            <Button size="xs" variant="standard" onClick={() => edit((r) => normalized(r, spb))}>
-              Normalize
-            </Button>
-            <Button size="xs" variant="standard" onClick={() => readTempo(audio)}>
-              Read tempo
-            </Button>
-          </div>
+        <div className="flex gap-1.5">
+          <Button size="xs" variant="standard" className="flex-1" onClick={() => edit((r) => normalized(r, spb))}>
+            Normalize
+          </Button>
+          <Button size="xs" variant="standard" className="flex-1" onClick={() => readTempo(audio)}>
+            Read tempo
+          </Button>
         </div>
         <div className="flex gap-1.5">
           <Button size="xs" variant="standard" className="flex-1" onClick={() => edit((r) => flipped(r, spb))}>
@@ -115,7 +116,7 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
         </div>
       </div>
       <div className="relative min-w-0 flex-1">
-        <div ref={ref} className="relative size-full overflow-x-auto overflow-y-hidden rounded-xl bg-background-base">
+        <div ref={ref} className="relative size-full overflow-x-auto overflow-y-hidden border-l border-border-primary bg-background-base">
           <div className="relative h-full" style={{ width: Math.max(1, inner) }} onPointerDown={(e) => player.seek(audio.start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / px)}>
             <canvas ref={canvas} className="absolute top-0 left-0" />
             <div ref={head} className="pointer-events-none absolute top-0 bottom-0 left-0 w-px bg-foreground-primary" />

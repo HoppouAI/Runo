@@ -30,7 +30,7 @@ import { useOpenProject } from "./use-project";
 import { useStudioShortcuts } from "./use-shortcuts";
 
 const tabLooks: Record<BottomTab, { label: string; icon: typeof Drum }> = {
-  tune: { label: "Record and Tune", icon: MicVocal },
+  tune: { label: "Pitch", icon: MicVocal },
   effects: { label: "Effects", icon: SlidersHorizontal },
   editor: { label: "Editor", icon: AudioWaveform },
   instrument: { label: "Instrument", icon: Piano },
@@ -57,7 +57,7 @@ function PanelBody({ track, tab }: { track: StudioTrack; tab: BottomTab }) {
 function BottomPanel() {
   const track = useSelectedTrack();
   const tab = useStudio((s) => s.bottom);
-  const [height, setHeight] = useState(330);
+  const [height, setHeight] = useState(374);
   if (!track || !tab) return null;
   const Icon = trackIcons[track.type];
   const resize = (e: PointerEvent) => {
@@ -67,12 +67,12 @@ function BottomPanel() {
   return (
     <section aria-label={tabLooks[tab].label} className="relative flex shrink-0 flex-col border-t border-border-secondary bg-background-secondary" style={{ height }}>
       <div onPointerDown={resize} className="absolute inset-x-0 -top-1 z-10 h-2 cursor-ns-resize touch-none" />
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-primary pr-4 pl-2">
-        <IconButton label="Close the panel" className="h-6" onClick={() => useStudio.getState().set({ bottom: null })}>
-          <X size={15} />
+      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border-primary px-3">
+        <IconButton label="Close the panel" className="size-8 rounded-full bg-background-glass-thick p-0" onClick={() => useStudio.getState().set({ bottom: null })}>
+          <X size={17} />
         </IconButton>
-        <Icon size={14} style={{ color: track.color }} />
-        <span className="truncate text-xs font-semibold">{track.name}</span>
+        <Icon size={17} style={{ color: track.color }} />
+        <span className="truncate text-[15px] font-semibold">{track.name}</span>
       </div>
       <div className="min-h-0 flex-1">
         <PanelBody track={track} tab={tab} />
@@ -84,24 +84,30 @@ function BottomPanel() {
 function Footer() {
   const track = useSelectedTrack();
   const { bottom, side, set } = useStudio();
-  const button = (active: boolean) => cn("flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-medium", active ? "bg-background-glass-thick text-foreground-primary" : "text-foreground-tertiary hover:text-foreground-primary");
+  const button = (active: boolean) => cn("flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold", active ? "bg-ink-300 text-foreground-primary ring-1 ring-ink-400" : "text-foreground-tertiary hover:text-foreground-primary");
+  const pill = "flex rounded-full bg-background-tertiary";
   return (
-    <div className="flex h-12 shrink-0 items-center gap-1 border-t border-border-primary bg-background-primary px-3">
-      {track &&
-        tabsFor(track).map((tab) => {
-          const { label, icon: Icon } = tabLooks[tab];
-          return (
-            <button key={tab} type="button" aria-pressed={bottom === tab} onClick={() => set({ bottom: bottom === tab ? null : tab })} className={button(bottom === tab)}>
-              <Icon size={16} /> {label}
-            </button>
-          );
-        })}
+    <div className="flex h-13 shrink-0 items-center gap-1 bg-background-secondary px-3">
+      {track && (
+        <div className={pill}>
+          {tabsFor(track).map((tab) => {
+            const { label, icon: Icon } = tabLooks[tab];
+            return (
+              <button key={tab} type="button" aria-pressed={bottom === tab} onClick={() => set({ bottom: bottom === tab ? null : tab })} className={button(bottom === tab)}>
+                <Icon size={16} /> {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <span className="flex-1" />
-      {sideLooks.map(({ tab, label, icon: Icon }) => (
-        <button key={tab} type="button" aria-pressed={side === tab} onClick={() => set({ side: side === tab ? null : tab })} className={button(side === tab)}>
-          <Icon size={16} /> {label}
-        </button>
-      ))}
+      <div className={pill}>
+        {sideLooks.map(({ tab, label, icon: Icon }) => (
+          <button key={tab} type="button" aria-pressed={side === tab} onClick={() => set({ side: side === tab ? null : tab })} className={button(side === tab)}>
+            <Icon size={16} /> {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

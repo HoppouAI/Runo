@@ -29,7 +29,10 @@ export const useInput = create<Settings & { devices: { id: string; label: string
     set(patch);
     const { deviceId, stereo, monitor, clean, delayMs } = get();
     localStorage.setItem(storageKey, JSON.stringify({ deviceId, stereo, monitor, clean, delayMs }));
-    if (session && player.ctx) session.monitor.gain.value = monitor ? 1 : 0;
+    if (session) {
+      session.monitor.gain.value = monitor ? 1 : 0;
+      player.monitor(monitor ? session.trackId : "");
+    }
     if (session && ("deviceId" in patch || "stereo" in patch || "clean" in patch)) openInput(true).catch(() => undefined);
   },
 }));
@@ -50,6 +53,7 @@ export function closeInput() {
   session?.source.disconnect();
   session?.capture.disconnect();
   session?.monitor.disconnect();
+  if (session) player.monitor("");
   session = null;
 }
 
@@ -92,6 +96,7 @@ async function connectInput(again: boolean) {
   source.connect(monitorGain);
   const trackId = useStudio.getState().trackId ?? "";
   monitorGain.connect(player.strip(trackId)?.input ?? ctx.destination);
+  player.monitor(monitor ? trackId : "");
   capture.port.onmessage = (e: MessageEvent<Chunk>) => {
     if (session?.capture === capture) receive(e.data, ctx.sampleRate);
   };

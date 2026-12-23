@@ -1,7 +1,9 @@
 import type { StudioDoc, StudioEffect, StudioMaster, StudioTrack } from "@runo/shared";
-import { automationAt, clamp, dbToGain, scaleNotes } from "../model";
-import { effectDef, effectValues, tuneStyle } from "./effects";
+import { automationAt, clamp, dbToGain } from "../model";
+import { effectDef, effectValues } from "./effects";
 import { chain, convolver, filterNode, gainNode, impulse, setParam, worklet, workletParam, type FxNode } from "./fx-core";
+import { tuneLatency, tuneOptions } from "./tune-styles";
+import tuneUrl from "./tune-worklet.js?url";
 import workletUrl from "./worklets.js?url";
 
 const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
@@ -9,7 +11,7 @@ const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
 export function loadWorklets(ctx: BaseAudioContext) {
   const hit = loaded.get(ctx);
   if (hit) return hit;
-  const promise = ctx.audioWorklet.addModule(workletUrl);
+  const promise = Promise.all([workletUrl, tuneUrl].map((url) => ctx.audioWorklet.addModule(url))).then(() => undefined);
   promise.catch(() => loaded.delete(ctx));
   loaded.set(ctx, promise);
   return promise;
@@ -17,15 +19,10 @@ export function loadWorklets(ctx: BaseAudioContext) {
 
 type Slot = { id: string; type: string; node: FxNode; on: boolean };
 
-function tuneOptions(track: StudioTrack, doc: StudioDoc) {
-  const key = track.tune.useProjectKey ? (doc.key ?? 0) : track.tune.key;
-  const scale = track.tune.useProjectKey ? (doc.key === null ? "chromatic" : doc.scale) : track.tune.scale;
-  const allowed = scaleNotes(key, scale);
-  return { notes: Array.from({ length: 12 }, (_, n) => allowed.has(n)), amount: track.tune.amount, voices: tuneStyle(track.tune.style).voices };
-}
-
 export class TrackStrip {
   readonly input: GainNode;
+  delay = 0;
+  monitored = false;
   private readonly fader: GainNode;
   private readonly panner: StereoPannerNode;
   private readonly send: GainNode;
@@ -61,11 +58,13 @@ export class TrackStrip {
   update(track: StudioTrack, doc: StudioDoc, live: boolean) {
     const now = live ? this.ctx.currentTime : null;
     const effects = track.effectsOn ? track.effects.filter((e) => e.on && effectDef(e.type)) : [];
-    const shape = `${track.tune.on && track.type === "audio" ? "tune|" : ""}${effects.map((e) => `${e.id}:${e.type}`).join("|")}`;
+    const tuned = track.tune.on && track.type === "audio";
+    this.delay = tuned ? tuneLatency(track.tune, this.monitored, this.ctx.sampleRate) : 0;
+    const shape = `${tuned ? `tune${this.delay}|` : ""}${effects.map((e) => `${e.id}:${e.type}`).join("|")}`;
     if (shape !== this.shape) this.rebuild(track, doc, effects, shape);
     else if (this.track !== track || !live) effects.forEach((effect, i) => this.slots[i]?.node.update(effectValues(effect), now));
     if (this.tune) {
-      const options = tuneOptions(track, doc);
+      const options = tuneOptions(track, doc, this.monitored);
       const key = JSON.stringify(options);
       if (key !== this.tuneKey) {
         this.tuneKey = key;
@@ -86,11 +85,10 @@ export class TrackStrip {
       slot.node.stop?.();
       slot.node.output.disconnect();
     }
-    this.tune?.disconnect();
-    this.tune = null;
+    this.dropTune();
     let tail: AudioNode = this.input;
-    if (shape.startsWith("tune|")) {
-      const options = tuneOptions(track, doc);
+    if (shape.startsWith("tune")) {
+      const options = tuneOptions(track, doc, this.monitored);
       this.tuneKey = JSON.stringify(options);
       this.tune = worklet(this.ctx, "runo-tune", { processorOptions: options });
       tail.connect(this.tune);
@@ -106,6 +104,12 @@ export class TrackStrip {
     });
     tail.connect(this.fader);
     this.shape = shape;
+  }
+
+  private dropTune() {
+    this.tune?.disconnect();
+    this.tune?.port.postMessage("stop");
+    this.tune = null;
   }
 
   sync(time: number, beat: number) {
@@ -157,6 +161,7 @@ export class TrackStrip {
 
   dispose() {
     for (const slot of this.slots) slot.node.stop?.();
+    this.dropTune();
     this.input.disconnect();
     this.audible.disconnect();
   }

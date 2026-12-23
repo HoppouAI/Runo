@@ -12,7 +12,8 @@ export async function renderDoc(doc: StudioDoc, options: RenderOptions = {}): Pr
   const to = options.to ?? docLength(doc);
   if (to - from < 0.01) throw new Error("There is nothing to export yet");
   const spb = secondsPerBeat(doc.bpm);
-  const seconds = (to - from) * spb + (options.tail ?? 2);
+  const lead = doc.tracks.some((t) => t.tune.on && t.type === "audio") ? 0.1 : 0;
+  const seconds = lead + (to - from) * spb + (options.tail ?? 2);
   await loadDoc(doc);
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
   await loadWorklets(ctx);
@@ -21,16 +22,23 @@ export async function renderDoc(doc: StudioDoc, options: RenderOptions = {}): Pr
   const master = new MasterStrip(ctx, ctx.destination);
   master.update(mix.master, false);
   const used = wanted ? { ...mix, tracks: mix.tracks.filter((t) => wanted.has(t.id)).map((t) => ({ ...t, solo: false, mute: false })) } : mix;
-  const timeOf = (beat: number) => (beat - from) * spb;
+  const timeOf = (beat: number) => lead + (beat - from) * spb;
   for (const track of used.tracks) {
     if (track.regions.length === 0) continue;
     const strip = new TrackStrip(ctx, () => doc.bpm, master.input, master.reverb);
     strip.update(track, used, false);
-    strip.sync(0, from);
+    strip.sync(lead, from);
     strip.automate(track, from, to, timeOf, true);
-    scheduleTrack(ctx, strip.input, track, used, { from, to, until: to, fresh: true, timeOf });
+    scheduleTrack(ctx, strip.input, track, used, { from, to, until: to, fresh: true, timeOf: (beat) => timeOf(beat) - strip.delay });
   }
-  return ctx.startRendering();
+  const audio = await ctx.startRendering();
+  return lead ? cut(audio, Math.round(lead * sampleRate), audio.length) : audio;
+}
+
+function cut(buffer: AudioBuffer, from: number, to: number) {
+  const out = new AudioBuffer({ numberOfChannels: buffer.numberOfChannels, length: Math.max(1, to - from), sampleRate: buffer.sampleRate });
+  for (let c = 0; c < buffer.numberOfChannels; c++) out.copyToChannel(buffer.getChannelData(c).subarray(from, to), c);
+  return out;
 }
 
 export function trimTail(buffer: AudioBuffer, keepSeconds: number, floor = 0.0004) {
@@ -43,10 +51,7 @@ export function trimTail(buffer: AudioBuffer, keepSeconds: number, floor = 0.000
       break;
     }
   }
-  if (last >= buffer.length - 1) return buffer;
-  const out = new AudioBuffer({ numberOfChannels: buffer.numberOfChannels, length: Math.max(1, last), sampleRate: buffer.sampleRate });
-  for (let c = 0; c < buffer.numberOfChannels; c++) out.copyToChannel(buffer.getChannelData(c).subarray(0, last), c);
-  return out;
+  return last >= buffer.length - 1 ? buffer : cut(buffer, 0, last);
 }
 
 export function encodeWav(channels: Float32Array[], sampleRate: number, bits: 16 | 24 = 24) {

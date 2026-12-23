@@ -68,20 +68,3 @@ export const startingEffects = (type: StudioTrackType | "guitar" | "bass"): Stud
 };
 
 export const presetEffects = (preset: FxPreset | undefined) => (preset?.effects ?? []).map(([type, params]) => newEffect(type, params));
-
-export type TuneVoice = { gain: number; semitones?: number; steps?: number; detune?: number; pan?: number };
-export type TuneStyle = { id: string; name: string; blurb: string; group: "Everyday" | "Stacked" | "Characters"; voices: TuneVoice[]; amount?: number };
-
-export const tuneStyles: TuneStyle[] = [
-  { id: "classic", name: "Classic", blurb: "One voice, pulled into tune.", group: "Everyday", voices: [{ gain: 1 }] },
-  { id: "double", name: "Double", blurb: "A second take behind you.", group: "Everyday", voices: [{ gain: 0.85 }, { gain: 0.4, detune: 14, pan: -0.7 }, { gain: 0.4, detune: -14, pan: 0.7 }] },
-  { id: "third", name: "Third Above", blurb: "Harmony that follows the key.", group: "Stacked", voices: [{ gain: 0.85 }, { gain: 0.45, steps: 2, pan: 0.35 }] },
-  { id: "duet", name: "Low Duet", blurb: "Harmony a third below.", group: "Stacked", voices: [{ gain: 0.85 }, { gain: 0.45, steps: -2, pan: -0.35 }] },
-  { id: "stack", name: "Full Stack", blurb: "Thirds, fifths and an octave.", group: "Stacked", voices: [{ gain: 0.7 }, { gain: 0.36, steps: 2, pan: -0.6 }, { gain: 0.32, steps: 4, pan: 0.6 }, { gain: 0.26, semitones: -12 }] },
-  { id: "octaves", name: "Octaves", blurb: "Above and below at once.", group: "Stacked", voices: [{ gain: 0.75 }, { gain: 0.4, semitones: -12 }, { gain: 0.24, semitones: 12 }] },
-  { id: "deep", name: "Deep", blurb: "An octave down.", group: "Characters", voices: [{ gain: 1, semitones: -12 }] },
-  { id: "tiny", name: "Tiny", blurb: "Small and high.", group: "Characters", voices: [{ gain: 1, semitones: 12 }] },
-  { id: "android", name: "Android", blurb: "Flat, doubled and robotic.", group: "Characters", voices: [{ gain: 0.7 }, { gain: 0.5, semitones: -12 }, { gain: 0.35, detune: 25, pan: 0.5 }] },
-];
-
-export const tuneStyle = (id: string) => tuneStyles.find((s) => s.id === id) ?? (tuneStyles[0] as TuneStyle);

@@ -91,7 +91,11 @@ class Player {
         strip.update(track, doc, false);
         this.strips.set(track.id, strip);
         if (this.playing) strip.sync(ctx.currentTime, this.position());
-      } else strip.update(track, doc, true);
+      } else {
+        const { delay } = strip;
+        strip.update(track, doc, true);
+        if (this.playing && delay !== strip.delay) this.stale.add(track.id);
+      }
       if (!this.playing) continue;
       const old = before?.tracks.find((t) => t.id === track.id);
       const parts = old && sounding(old);
@@ -120,11 +124,11 @@ class Player {
       this.stale.clear();
       return this.jump(this.position());
     }
-    const from = anchor.beat + (now - anchor.time) / this.spb();
     for (const id of this.stale) {
       const track = doc.tracks.find((t) => t.id === id);
       const strip = this.strips.get(id);
       if (!track || !strip) continue;
+      const from = anchor.beat + (now + strip.delay - anchor.time) / this.spb();
       this.killTrack(id);
       if (this.cursor.beat > from) this.play1(track, strip, doc, from, this.cursor.beat, anchor, true);
     }
@@ -139,7 +143,7 @@ class Player {
     const { cycle } = doc;
     const until = cycle.on && from < cycle.end ? cycle.end : Infinity;
     strip.automate(track, from, to, timeOf, fresh);
-    const made = scheduleTrack(ctx, strip.input, track, doc, { from, to, until, fresh, timeOf });
+    const made = scheduleTrack(ctx, strip.input, track, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay });
     if (made.length > 0) this.handles.set(track.id, [...(this.handles.get(track.id) ?? []).filter((h) => h.end > ctx.currentTime), ...made]);
   }
 
@@ -228,7 +232,7 @@ class Player {
     const { doc, set } = useStudio.getState();
     const spb = this.spb();
     const lead = countInBars * doc.beatsPerBar;
-    const time = ctx.currentTime + 0.06 + lead * spb;
+    const time = ctx.currentTime + 0.06 + Math.max(0, ...[...this.strips.values()].map((s) => s.delay)) + lead * spb;
     for (let i = 0; i < lead; i++) this.click(time - (lead - i) * spb, i % doc.beatsPerBar === 0);
     this.anchors = [{ time, beat }];
     this.cursor = { time, beat };
@@ -285,6 +289,19 @@ class Player {
 
   strip(id: string) {
     return this.strips.get(id);
+  }
+
+  monitor(id: string) {
+    const { doc } = useStudio.getState();
+    for (const [key, strip] of this.strips) {
+      const track = doc.tracks.find((t) => t.id === key);
+      if (!track || strip.monitored === (key === id)) continue;
+      const { delay } = strip;
+      strip.monitored = key === id;
+      strip.update(track, doc, true);
+      if (this.playing && delay !== strip.delay) this.stale.add(key);
+    }
+    if (this.stale.size > 0 && this.playing) this.restarting ??= setTimeout(() => this.refreshStale(), 60);
   }
 
   levels(): [number, number] {

@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Power, Search, Trash2 } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { applyPreset } from "../actions";
 import { effectCategories, effectDefs, effectPresets, newEffect } from "../engine/effects";
-import { LabeledSwitch } from "../transport";
 import { useStudio } from "../studio-store";
 import { EffectCard } from "./effect-card";
 import { StripControls } from "./strip-controls";
@@ -60,38 +59,43 @@ export function Browser({ open, onClose, title, groups, items, current }: { open
 export function EffectsPanel({ track }: { track: StudioTrack }) {
   const [browse, setBrowse] = useState<"effects" | "presets" | null>(null);
   const { editTrack } = useStudio.getState();
+  const any = track.effects.length > 0;
   const at = effectPresets.findIndex((p) => p.name === track.presetName);
   const step = (by: number) => applyPreset(track.id, effectPresets[(at + by + effectPresets.length) % effectPresets.length] ?? null);
   const add = (type: string) => editTrack(track.id, (t) => ({ ...t, effects: [...t.effects, newEffect(type)], effectsOn: true }));
   return (
-    <div className="flex h-full min-w-0 gap-4 p-4">
-      <div className="flex w-48 shrink-0 flex-col gap-3">
-        <span className="text-[11px] text-foreground-tertiary">Preset</span>
-        <button type="button" onClick={() => setBrowse("presets")} className="flex min-h-20 flex-col justify-end rounded-xl p-3 text-left text-ink-50" style={{ background: track.effects.length > 0 ? track.color : "var(--color-ink-500)" }}>
-          <span className="text-base leading-tight font-bold">{track.presetName || (track.effects.length > 0 ? "Your own chain" : "No effects")}</span>
-          <span className="text-xs opacity-80">{effectPresets[at]?.blurb ?? "Pick a preset"}</span>
+    <div className="flex h-full min-w-0">
+      <div className="flex w-64 shrink-0 flex-col items-center gap-3 p-3">
+        <div className="flex w-full items-center justify-between">
+          <button type="button" aria-pressed={track.effectsOn} aria-label="Effects on" title={track.effectsOn ? "Turn the effects off" : "Turn the effects on"} disabled={!any} onClick={() => editTrack(track.id, { effectsOn: !track.effectsOn })} className={cn("flex size-8 items-center justify-center rounded-full disabled:opacity-40", any && track.effectsOn ? "bg-foreground-primary text-ink-50" : "bg-background-glass-thick text-foreground-tertiary")}>
+            <Power size={15} strokeWidth={2.25} />
+          </button>
+          <button type="button" aria-label="Remove all effects" title="Remove all effects" disabled={!any} onClick={() => applyPreset(track.id, null)} className="flex size-8 items-center justify-center rounded-full text-foreground-tertiary hover:text-foreground-primary disabled:opacity-40">
+            <Trash2 size={15} />
+          </button>
+        </div>
+        <button type="button" aria-label="Browse presets" onClick={() => setBrowse("presets")} className={cn("flex size-18 items-center justify-center rounded-md font-display text-xl font-bold", any ? "text-ink-50" : "bg-background-tertiary text-foreground-tertiary")} style={any ? { background: track.color } : undefined}>
+          FX
         </button>
-        <div className="flex items-center gap-1">
-          <button type="button" aria-label="Previous preset" onClick={() => step(-1)} className="flex h-8 flex-1 items-center justify-center rounded-lg bg-background-glass-thin hover:bg-background-glass-thick">
+        <div className="flex h-9 w-full items-center rounded-lg bg-background-tertiary">
+          <button type="button" aria-label="Previous preset" onClick={() => step(-1)} className="flex h-full w-9 shrink-0 items-center justify-center rounded-l-lg text-foreground-secondary hover:bg-background-glass-thick">
             <ChevronLeft size={16} />
           </button>
-          <button type="button" aria-label="Next preset" onClick={() => step(1)} className="flex h-8 flex-1 items-center justify-center rounded-lg bg-background-glass-thin hover:bg-background-glass-thick">
+          <button type="button" onClick={() => setBrowse("presets")} className="h-full min-w-0 flex-1 truncate text-[13px] font-semibold hover:bg-background-glass-thin">
+            {track.presetName || (any ? "Custom" : "None")}
+          </button>
+          <button type="button" aria-label="Next preset" onClick={() => step(1)} className="flex h-full w-9 shrink-0 items-center justify-center rounded-r-lg text-foreground-secondary hover:bg-background-glass-thick">
             <ChevronRight size={16} />
           </button>
         </div>
-        <LabeledSwitch label="Effects on" checked={track.effectsOn} onChange={(effectsOn) => editTrack(track.id, { effectsOn })} />
-        {track.effects.length > 0 && (
-          <button type="button" onClick={() => applyPreset(track.id, null)} className="self-start text-xs text-foreground-tertiary hover:text-foreground-primary">
-            Remove all
-          </button>
-        )}
+        <span className="text-center text-xs text-foreground-tertiary">{effectPresets[at]?.blurb ?? (any ? "Your own mix of effects." : "Pick a preset or add effects one by one.")}</span>
       </div>
-      <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+      <div className="my-3 flex min-w-0 flex-1 gap-2 overflow-x-auto rounded-lg bg-background-glass-thin p-2.5">
         {track.effects.map((e, i) => (
           <EffectCard key={e.id} track={track} effect={e} index={i} />
         ))}
-        <button type="button" disabled={track.effects.length >= 24} onClick={() => setBrowse("effects")} className="flex h-full w-36 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-secondary text-sm font-medium text-foreground-secondary hover:border-accent-brand hover:text-foreground-primary">
-          <Plus size={20} /> Add effect
+        <button type="button" disabled={track.effects.length >= 24} onClick={() => setBrowse("effects")} className="flex h-full w-42 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-border-primary text-[13px] font-semibold hover:bg-background-glass-thin">
+          <Plus size={18} /> Add Effect
         </button>
       </div>
       <StripControls track={track} />

@@ -76,6 +76,9 @@ export const StudioTune = z.object({
   useProjectKey: z.boolean().default(true),
   key: z.number().int().min(0).max(11).default(0),
   scale: StudioScale.default("major"),
+  custom: z.array(z.boolean()).length(12).nullable().default(null),
+  algorithm: z.enum(["clean", "natural", "live"]).default("clean"),
+  harmony: z.number().min(0).max(1).default(1),
 });
 export type StudioTune = z.infer<typeof StudioTune>;
 
