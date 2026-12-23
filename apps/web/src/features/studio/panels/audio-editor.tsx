@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FlipHorizontal2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
+import { SlideTabs } from "@/components/ui/slide-tabs";
 import { IconButton, LineSlider, Stepper } from "../controls";
 import { flipped, normalized, withPitch, withSpeed } from "../edits";
-import { bufferPeaks, regionBuffer, useAssets } from "../engine/assets";
+import { regionWave, useAssets } from "../engine/assets";
 import { player } from "../engine/player";
 import { useFrame } from "../frames";
 import { dbToGain, formatDb, secondsPerBeat, tint } from "../model";
 import { useSelectedRegion, useStudio } from "../studio-store";
+import { useEditorLook, type EditorLook } from "../sung-edits";
 import { drawWave } from "../timeline/region-canvas";
 import { readTempo } from "../timeline/region-menu";
 import { drawRuler } from "../timeline/ruler";
 import { fitCanvas } from "../timeline/view";
+import { SungNotes } from "./sung-notes";
+import { SungTools } from "./sung-tools";
 
 export function useBox() {
   const ref = useRef<HTMLDivElement>(null);
@@ -28,6 +32,39 @@ export function useBox() {
 }
 
 export function AudioEditor({ track }: { track: StudioTrack }) {
+  const region = useSelectedRegion();
+  const look = useEditorLook();
+  if (region?.kind !== "audio") return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
+  const views = (
+    <SlideTabs<EditorLook["view"]>
+      ariaLabel="Editor view"
+      className="shrink-0"
+      value={look.view}
+      options={[
+        { value: "wave", label: "Waveform" },
+        { value: "notes", label: "Notes" },
+      ]}
+      onChange={(view) => {
+        useEditorLook.setState({ view });
+        useStudio.getState().set({ noteIds: [] });
+      }}
+    />
+  );
+  if (look.view === "wave") return <WaveEditor track={track} views={views} />;
+  return (
+    <div className="flex h-full min-w-0">
+      <div className="flex w-64 shrink-0 flex-col gap-2.5 overflow-y-auto p-3">
+        {views}
+        <SungTools region={region} look={look} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <SungNotes key={region.id} track={track} region={region} look={look} />
+      </div>
+    </div>
+  );
+}
+
+function WaveEditor({ track, views }: { track: StudioTrack; views: ReactNode }) {
   const region = useSelectedRegion();
   const bpm = useStudio((s) => s.doc.bpm);
   const beatsPerBar = useStudio((s) => s.doc.beatsPerBar);
@@ -53,15 +90,16 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
       canvas.current.style.transform = `translateX(${left}px)`;
       if (!g) return;
       drawRuler(g, left + audio.start * px, box.width, 22, px, beatsPerBar);
-      const buffer = regionBuffer(audio);
-      if (!buffer) return;
+      const wave = regionWave(audio);
+      if (!wave) return;
       const height = box.height - 26;
-      g.save();
-      g.translate(0, 24);
-      drawWave(g, bufferPeaks(buffer), buffer.sampleRate, box.width, height, tint(track.color, 0.15), dbToGain(audio.gain), (x) => {
+      const timeAt = (x: number) => {
         const beat = (left + x) / px;
         return beat > audio.length ? -1 : audio.offset + (audio.loop ? beat % audio.loop : beat) * spb;
-      });
+      };
+      g.save();
+      g.translate(0, 24);
+      drawWave(g, wave.peaks, wave.sampleRate, box.width, height, tint(track.color, 0.15), dbToGain(audio.gain), timeAt, wave.at);
       g.fillStyle = "rgba(11,10,12,0.5)";
       for (const [at, to] of [[0, audio.fadeIn], [audio.length, audio.length - audio.fadeOut]] as const) {
         if (at === to) continue;
@@ -85,11 +123,12 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
     head.current.style.transform = `translateX(${at * px}px)`;
   });
 
-  if (!audio) return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
+  if (!audio) return null;
   const edit = (change: Parameters<ReturnType<typeof useStudio.getState>["editRegion"]>[1], key?: string) => useStudio.getState().editRegion(audio.id, change, key);
   return (
     <div className="flex h-full min-w-0">
-      <div className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto p-3">
+      <div className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto p-3">
+        {views}
         <Stepper label="Pitch Shift" value={`${audio.semitones > 0 ? "+" : ""}${audio.semitones} st`} onStep={(by) => edit((r) => withPitch(r, r.semitones + by))} />
         <Stepper label="Playback Rate (Speed)" value={`${audio.rate.toFixed(2)}x`} onStep={(by) => edit((r) => withSpeed(r, Math.round((r.rate + by * 0.05) * 100) / 100))} />
         <div className="flex flex-col gap-1">

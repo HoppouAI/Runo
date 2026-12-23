@@ -1,3 +1,4 @@
+import { AudioWaveform, Copy, CopyPlus, Download, FlipHorizontal2, Gauge, MicVocal, Pencil, Repeat, Scissors, SquareSplitHorizontal, Timer, Trash2, Volume2 } from "lucide-react";
 import { studioPatternNames, type StudioRegion } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -7,6 +8,7 @@ import { player } from "../engine/player";
 import { saveBlob } from "../engine/render";
 import { gridBeats, secondsPerBeat, snapTo } from "../model";
 import { useStudio } from "../studio-store";
+import { useEditorLook } from "../sung-edits";
 
 export function readTempo(region: StudioRegion) {
   const found = guessTempo(region);
@@ -27,16 +29,17 @@ export function regionMenu(region: StudioRegion, on: { rename: () => void; edit:
   const change = (fn: (r: StudioRegion) => StudioRegion) => () => s().editRegion(region.id, fn);
   const spb = secondsPerBeat(s().doc.bpm);
   const basic: MenuItemSpec[] = [
-    { label: "Cut", onClick: () => (s().copyRegions(), s().removeRegions()) },
-    { label: "Copy", onClick: () => (useStudio.setState({ noteClipboard: [] }), s().copyRegions()) },
-    { label: "Duplicate", onClick: () => (useStudio.setState({ noteClipboard: [] }), s().copyRegions(), s().pasteRegions(region.start + region.length)) },
-    { label: "Delete", danger: true, onClick: () => s().removeRegions() },
-    { label: "Slice at Playhead", onClick: () => s().slice(player.position()) },
+    { label: "Cut", icon: <Scissors />, onClick: () => (s().copyRegions(), s().removeRegions()) },
+    { label: "Copy", icon: <Copy />, onClick: () => (useStudio.setState({ noteClipboard: [] }), s().copyRegions()) },
+    { label: "Duplicate", icon: <CopyPlus />, onClick: () => (useStudio.setState({ noteClipboard: [] }), s().copyRegions(), s().pasteRegions(region.start + region.length)) },
+    { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeRegions() },
+    { label: "Slice at Playhead", icon: <SquareSplitHorizontal />, onClick: () => s().slice(player.position()) },
     { type: "separator" },
-    { label: region.kind === "audio" ? "Open Editor" : "Edit", onClick: on.edit },
-    { label: "Rename", onClick: on.rename },
-    { label: "Set Cycle to Region", onClick: () => setCycleTo(region) },
-    { label: "Export as WAV", onClick: () => void exportRegion(region.id) },
+    { label: region.kind === "audio" ? "Open Editor" : "Edit", icon: <AudioWaveform />, onClick: on.edit },
+    ...(region.kind === "audio" ? [{ label: "Edit Sung Notes", icon: <MicVocal />, onClick: () => (useEditorLook.setState({ view: "notes" }), on.edit()) }] : []),
+    { label: "Rename", icon: <Pencil />, onClick: on.rename },
+    { label: "Set Cycle to Region", icon: <Repeat />, onClick: () => setCycleTo(region) },
+    { label: "Export as WAV", icon: <Download />, onClick: () => void exportRegion(region.id) },
   ];
   if (region.kind === "pattern") {
     return [...basic, { type: "separator" }, { type: "submenu", label: "Pattern", items: studioPatternNames.map((p) => ({ label: `Pattern ${p}`, onClick: change((r) => ({ ...r, pattern: p, name: p })) })) }];
@@ -63,6 +66,7 @@ export function regionMenu(region: StudioRegion, on: { rename: () => void; edit:
     {
       type: "submenu",
       label: "Pitch and Speed",
+      icon: <Gauge />,
       items: [
         { label: "+1 semitone", onClick: change((r) => withPitch(r, r.semitones + 1)) },
         { label: "-1 semitone", onClick: change((r) => withPitch(r, r.semitones - 1)) },
@@ -71,8 +75,8 @@ export function regionMenu(region: StudioRegion, on: { rename: () => void; edit:
         { label: "Put back to normal", onClick: change((r) => withSpeed({ ...r, semitones: 0 }, 1)) },
       ],
     },
-    { label: "Read Tempo", onClick: () => readTempo(region) },
-    { label: "Reverse", onClick: change((r) => flipped(r, spb)) },
-    { label: "Normalize", onClick: change((r) => normalized(r, spb)) },
+    { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
+    { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },
+    { label: "Normalize", icon: <Volume2 />, onClick: change((r) => normalized(r, spb)) },
   ];
 }

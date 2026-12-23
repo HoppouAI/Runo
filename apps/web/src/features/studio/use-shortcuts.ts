@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { snapTo } from "./model";
+import type { StudioRegion } from "@runo/shared";
+import { findRegion, secondsPerBeat, snapTo } from "./model";
+import { chosenNotes, editSung, inRegion, moved, sungNotes, sungTime, useEditorLook } from "./sung-edits";
 import { transposed } from "./edits";
 import { player } from "./engine/player";
 import { addTrack, currentGrid, say, toggleCycle, togglePlay, toggleRecord } from "./actions";
@@ -28,10 +30,24 @@ function editNotes(change: Parameters<ReturnType<typeof useStudio.getState>["edi
   if (id) editRegion(id, change, key);
 }
 
+function onSung(e: KeyboardEvent, region: StudioRegion, ids: string[]) {
+  if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+    const by = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 12 : 1);
+    editSung(region, ids, (n) => moved(n, by), "nudge");
+    return true;
+  }
+  if (e.key !== "Delete" && e.key !== "Backspace") return false;
+  const quiet = chosenNotes(region, ids, 1).every((n) => n.muted);
+  editSung(region, ids, (n) => ({ ...n, muted: !quiet }));
+  return true;
+}
+
 function onNotes(e: KeyboardEvent) {
-  const { noteIds, snap } = useStudio.getState();
+  const { noteIds, snap, doc, regionIds } = useStudio.getState();
   if (noteIds.length === 0) return false;
   const picked = new Set(noteIds);
+  const region = findRegion(doc, regionIds[regionIds.length - 1] ?? "")?.region;
+  if (region?.kind === "audio") return onSung(e, region, noteIds);
   if (e.key === "ArrowUp" || e.key === "ArrowDown") {
     const by = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 12 : 1);
     editNotes((r) => transposed(r, by, picked), "nudge");
@@ -62,12 +78,14 @@ function withControl(e: KeyboardEvent, open: (what: "shortcuts") => void) {
   if (key === "=" || key === "+") return s.set({ pxPerBeat: Math.min(400, s.pxPerBeat * 1.4) }), true;
   if (key === "-") return s.set({ pxPerBeat: Math.max(1.5, s.pxPerBeat / 1.4) }), true;
   if (key === "a") {
+    const time = region && sungTime(region, secondsPerBeat(s.doc.bpm));
     if (s.bottom === "midi" && region) s.set({ noteIds: region.notes.map((n) => n.id) });
+    else if (s.bottom === "editor" && useEditorLook.getState().view === "notes" && region?.kind === "audio" && time) s.set({ noteIds: (sungNotes(region) ?? []).filter((n) => inRegion(region, n, time)).map((n) => n.id) });
     else s.set({ regionIds: s.doc.tracks.flatMap((t) => t.regions.map((r) => r.id)) });
     return true;
   }
   if (key === "c" || key === "x") {
-    if (s.noteIds.length > 0 && region) {
+    if (s.noteIds.length > 0 && region?.kind === "midi") {
       const picked = new Set(s.noteIds);
       useStudio.setState({ noteClipboard: region.notes.filter((n) => picked.has(n.id)), clipboard: [] });
       if (key === "x") onNotes(new KeyboardEvent("keydown", { key: "Delete" }));
@@ -79,7 +97,7 @@ function withControl(e: KeyboardEvent, open: (what: "shortcuts") => void) {
     return true;
   }
   if (key === "v") {
-    if (s.noteClipboard.length > 0 && region) {
+    if (s.noteClipboard.length > 0 && region?.kind === "midi") {
       const first = Math.min(...s.noteClipboard.map((n) => n.start));
       const at = Math.max(0, player.position() - region.start + region.offset);
       const added = s.noteClipboard.map((n) => ({ ...n, id: crypto.randomUUID().slice(0, 13), start: n.start - first + at }));

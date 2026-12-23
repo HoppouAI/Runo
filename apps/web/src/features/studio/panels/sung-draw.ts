@@ -1,0 +1,111 @@
+import type { StudioSungNote } from "@runo/shared";
+import type { VoiceReading } from "../engine/voice-read";
+import { shapeCurve } from "../engine/voice-render";
+import { noteName } from "../model";
+
+export const keysWidth = 46;
+export const topHeight = 22;
+export const highest = 96;
+export const lowest = 28;
+
+const black = (p: number) => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
+const font = "600 10px 'Hanken Grotesk Variable', sans-serif";
+
+export type SungView = { width: number; height: number; row: number; top: number; xOf: (seconds: number) => number; semitones: number };
+
+export const rowY = (v: Pick<SungView, "row" | "top">, pitch: number) => topHeight + (highest + 0.5 - pitch) * v.row - v.top;
+export const pitchAt = (v: Pick<SungView, "row" | "top">, y: number) => highest + 0.5 - (y - topHeight + v.top) / v.row;
+
+export function drawRows(g: CanvasRenderingContext2D, k: CanvasRenderingContext2D, v: SungView, inKey: Set<number> | null) {
+  for (let p = Math.min(highest, Math.ceil(pitchAt(v, topHeight))); p >= Math.max(lowest, Math.floor(pitchAt(v, v.height))); p--) {
+    const y = rowY(v, p + 0.5);
+    const pc = ((p % 12) + 12) % 12;
+    g.fillStyle = inKey ? (inKey.has(pc) ? "#201e22" : "#151417") : black(p) ? "#171619" : "#201e22";
+    g.fillRect(0, y, v.width, v.row - 0.5);
+    if (pc === 0) {
+      g.fillStyle = "rgba(255,248,235,0.16)";
+      g.fillRect(0, y + v.row - 1, v.width, 1);
+    }
+    k.fillStyle = black(p) ? "#242226" : "#e1dcd4";
+    k.fillRect(0, y, black(p) ? keysWidth * 0.66 : keysWidth - 1, v.row - 0.5);
+    if (v.row < 11 && pc !== 0) continue;
+    if (v.row < 8) continue;
+    k.fillStyle = black(p) ? "#bdb8b0" : "#37353a";
+    k.font = font;
+    k.textBaseline = "middle";
+    k.fillText(noteName(p), 4, y + v.row / 2);
+  }
+}
+
+function blob(g: CanvasRenderingContext2D, v: SungView, reading: VoiceReading, note: StudioSungNote, loudest: number, y: number) {
+  const a = Math.round(note.start / reading.step);
+  const b = Math.max(a + 1, Math.round(note.end / reading.step));
+  const xs: number[] = [];
+  const hs: number[] = [];
+  const steps = Math.max(2, Math.min(b - a, Math.ceil(Math.abs(v.xOf(note.end) - v.xOf(note.start)) / 2)));
+  for (let i = 0; i <= steps; i++) {
+    const from = a + ((b - a) * i) / steps;
+    let level = 0;
+    for (let f = Math.floor(from) - 2; f <= from + 2; f++) level += (reading.level[Math.max(a, Math.min(b - 1, f))] ?? 0) / 5;
+    const edge = Math.min(1, Math.min(i, steps - i) / 2 + 0.25);
+    xs.push(v.xOf(note.start + ((note.end - note.start) * i) / steps));
+    hs.push(Math.max(2, Math.sqrt(level / loudest) * v.row * 0.95 * edge));
+  }
+  g.beginPath();
+  xs.forEach((x, i) => (i === 0 ? g.moveTo(x, y - (hs[i] as number)) : g.lineTo(x, y - (hs[i] as number))));
+  for (let i = xs.length - 1; i >= 0; i--) g.lineTo(xs[i] as number, y + (hs[i] as number));
+  g.closePath();
+}
+
+type Looks = { notes: StudioSungNote[]; picked: Set<string>; ink: string; loudest: number };
+
+export function drawNotes(g: CanvasRenderingContext2D, v: SungView, reading: VoiceReading, { notes, picked, ink, loudest }: Looks) {
+  for (const n of notes) {
+    const [x0, x1] = [v.xOf(n.start), v.xOf(n.end)];
+    if (Math.max(x0, x1) < 0 || Math.min(x0, x1) > v.width) continue;
+    const y = rowY(v, n.pitch + n.shift + v.semitones);
+    if (Math.abs(n.shift) > 0.3) {
+      g.strokeStyle = "rgba(255,248,235,0.3)";
+      g.setLineDash([3, 3]);
+      g.beginPath();
+      g.moveTo(x0, rowY(v, n.pitch + v.semitones));
+      g.lineTo(x1, rowY(v, n.pitch + v.semitones));
+      g.stroke();
+      g.setLineDash([]);
+    }
+    blob(g, v, reading, n, loudest, y);
+    g.globalAlpha = n.muted ? 0.18 : 0.8;
+    g.fillStyle = ink;
+    g.fill();
+    g.globalAlpha = 1;
+    if (!picked.has(n.id)) continue;
+    g.strokeStyle = "#f3efe6";
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
+  const { by } = shapeCurve(reading, notes);
+  g.strokeStyle = "#121114";
+  g.lineWidth = 1.6;
+  g.lineJoin = "round";
+  g.beginPath();
+  let open = false;
+  let last = -9;
+  for (let i = 0; i < reading.notes.length; i++) {
+    const p = reading.notes[i] as number;
+    const x = p ? v.xOf(i * reading.step) : -9;
+    if (!p || x < -20 || x > v.width + 20) {
+      open = false;
+      continue;
+    }
+    if (open && Math.abs(x - last) < 0.8) continue;
+    const y = rowY(v, p + (by[i] as number) + v.semitones);
+    if (open) g.lineTo(x, y);
+    else g.moveTo(x, y);
+    open = true;
+    last = x;
+  }
+  g.stroke();
+  g.strokeStyle = "rgba(255,248,235,0.75)";
+  g.lineWidth = 0.7;
+  g.stroke();
+}
