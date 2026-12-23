@@ -46,7 +46,7 @@ export const tuneStyles: TuneStyle[] = [
   { id: "hive", name: "Hive", blurb: "A crowd of slightly wrong copies.", group: "Sci-Fi", voices: [{ gain: 0.5 }, { gain: 0.4, detune: 34, pan: -0.9, delay: 12 }, { gain: 0.4, detune: -34, pan: 0.9, delay: 21 }, { gain: 0.32, semitones: -12, detune: 18, pan: -0.4, delay: 30 }, { gain: 0.24, semitones: 12, detune: -18, pan: 0.4, delay: 7 }] },
   { id: "visitor", name: "Visitor", blurb: "Big throat, shaky pitch.", group: "Sci-Fi", voices: [{ gain: 0.95, formant: -4.5, wobble: [6.5, 0.7] }] },
   { id: "ghost", name: "Ghost", blurb: "Thin, late echoes of you.", group: "Sci-Fi", voices: [{ gain: 0.6, formant: 1.5 }, { gain: 0.36, steps: 2, formant: 3, pan: -0.9, delay: 60 }, { gain: 0.36, steps: 4, formant: 3, pan: 0.9, delay: 82 }], tone: { low: 320 } },
-  { id: "drone", name: "Drone", blurb: "Very low, very still.", group: "Sci-Fi", voices: [{ gain: 0.95, fixed: 0, semitones: -12, formant: -3 }, { gain: 0.3, fixed: 4, semitones: -12, formant: -3, pan: 0.4 }] },
+  { id: "drone", name: "Monolith", blurb: "Very low, very still.", group: "Sci-Fi", voices: [{ gain: 0.95, fixed: 0, semitones: -12, formant: -3 }, { gain: 0.3, fixed: 4, semitones: -12, formant: -3, pan: 0.4 }] },
 ];
 
 export const tuneStyle = (id: string) => tuneStyles.find((s) => s.id === id) ?? (tuneStyles[0] as TuneStyle);
