@@ -83,7 +83,7 @@ export function playSample(ctx: BaseAudioContext, out: AudioNode, buffer: AudioB
 
 export function playNote(ctx: BaseAudioContext, out: AudioNode, track: StudioTrack, pitch: number, velocity: number, time: number, drum?: DrumKey): Handle | null {
   if (track.type === "drums") {
-    const key = drum ?? drumRows[drumRows.length - 1 - (pitch % drumRows.length)]?.key;
+    const key = drum ?? drumRows[drumRows.length - 1 - ((((pitch - padPitch) % drumRows.length) + drumRows.length) % drumRows.length)]?.key;
     return key ? playSample(ctx, out, drumBuffer(ctx, track.instrument, key), time, { gain: velocity * velocity * 0.85 }) : null;
   }
   if (track.type === "sampler") {

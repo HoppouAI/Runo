@@ -18,7 +18,7 @@ function StaffRedirect() {
   const fresh = !!s && !!settings.data && !s.engineInstalled && !s.downloading;
 
   useEffect(() => {
-    if (!fresh || location.pathname.startsWith("/setup") || location.pathname.startsWith("/settings") || sessionStorage.getItem(skipSetupKey)) return;
+    if (!fresh || ["/setup", "/settings", "/studio"].some((path) => location.pathname.startsWith(path)) || sessionStorage.getItem(skipSetupKey)) return;
     void navigate("/setup", { replace: true });
   }, [fresh, location.pathname, navigate]);
 

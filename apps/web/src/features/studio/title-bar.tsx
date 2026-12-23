@@ -1,0 +1,155 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { Check, CircleAlert, LoaderCircle, Menu as MenuIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Menu, type MenuItemSpec } from "@/components/ui/menu";
+import { RunoLogoHover } from "@/app/logo";
+import { exportMixdown, exportStems, pickAudio, say, toggleCycle } from "./actions";
+import { player } from "./engine/player";
+import { gridSizes } from "./model";
+import { useStudio } from "./studio-store";
+import { saveProject, useProjectActions, useProjects } from "./use-project";
+
+export type StudioDialog = "export" | "tuner" | "latency" | "shortcuts";
+
+const tick = (on: boolean) => (on ? <Check size={14} className="text-accent-brand" /> : undefined);
+
+function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
+  const navigate = useNavigate();
+  const projects = useProjects().data ?? [];
+  const { create } = useProjectActions();
+  const { projectId, grid, snap, metronome, countIn, follow, side, set } = useStudio();
+  const s = useStudio.getState;
+  return [
+    {
+      type: "submenu",
+      label: "Project",
+      items: [
+        { label: "New Project", onClick: () => create.mutate({}, { onSuccess: (p) => void navigate(`/studio/${p.id}`), onError: say }) },
+        { type: "submenu", label: "Recent Projects", disabled: projects.length < 2, items: projects.filter((p) => p.id !== projectId).slice(0, 10).map((p) => ({ label: p.title, onClick: () => void navigate(`/studio/${p.id}`) })) },
+        { type: "separator" },
+        { label: "Import Audio or MIDI", onClick: () => pickAudio() },
+        { label: "Save", onClick: () => void saveProject() },
+        { type: "separator" },
+        { label: "Export...", onClick: () => open("export") },
+        { label: "Download Mixdown", onClick: () => void exportMixdown() },
+        { label: "Download Stems", onClick: () => void exportStems() },
+      ],
+    },
+    {
+      type: "submenu",
+      label: "Edit",
+      items: [
+        { label: "Undo", disabled: s().past.length === 0, onClick: () => s().undo() },
+        { label: "Redo", disabled: s().future.length === 0, onClick: () => s().redo() },
+        { type: "separator" },
+        { label: "Slice at Playhead", onClick: () => s().slice(player.position()) },
+      ],
+    },
+    {
+      type: "submenu",
+      label: "Tools",
+      items: [
+        { label: "Cycle", icon: tick(s().doc.cycle.on), onClick: toggleCycle },
+        { label: "Tuner", onClick: () => open("tuner") },
+        { label: "Recording Delay Test", onClick: () => open("latency") },
+      ],
+    },
+    {
+      type: "submenu",
+      label: "View",
+      items: [
+        { type: "submenu", label: "Grid Size", items: gridSizes.map((g) => ({ label: g === "smart" ? "Smart" : g === "bar" ? "Bar" : g, icon: tick(g === grid), onClick: () => set({ grid: g }) })) },
+        { label: "Library", icon: tick(side === "library"), onClick: () => set({ side: side === "library" ? null : "library" }) },
+        { label: "Lyrics and Notes", icon: tick(side === "notes"), onClick: () => set({ side: side === "notes" ? null : "notes" }) },
+        { label: "Full Screen", onClick: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) },
+      ],
+    },
+    {
+      type: "submenu",
+      label: "Settings",
+      items: [
+        { label: "Snap to Grid", icon: tick(snap), onClick: () => set({ snap: !snap }) },
+        { label: "Metronome", icon: tick(metronome), onClick: () => set({ metronome: !metronome }) },
+        { label: "Follow Playhead", icon: tick(follow), onClick: () => set({ follow: !follow }) },
+        { type: "submenu", label: "Count In", items: ([0, 1, 2] as const).map((n) => ({ label: n === 0 ? "Off" : n === 1 ? "1 Bar" : "2 Bars", icon: tick(n === countIn), onClick: () => set({ countIn: n }) })) },
+      ],
+    },
+    { label: "Keyboard Shortcuts", onClick: () => open("shortcuts") },
+    { type: "separator" },
+    { label: "Back to Runo", onClick: () => void navigate("/studio") },
+  ];
+}
+
+function SaveNote() {
+  const state = useStudio((s) => s.saveState);
+  const at = useStudio((s) => s.savedAt);
+  if (state === "error") {
+    return (
+      <button type="button" onClick={() => void saveProject()} className="flex items-center gap-1.5 text-xs text-accent-error">
+        <CircleAlert size={13} /> Not saved, try again
+      </button>
+    );
+  }
+  if (state === "saving" || state === "dirty") return <span className="text-xs text-foreground-tertiary">Saving</span>;
+  return <span className="text-xs text-foreground-tertiary">{at ? `Saved ${new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Saved"}</span>;
+}
+
+export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
+  const title = useStudio((s) => s.title);
+  const busy = useStudio((s) => s.busy);
+  const [draft, setDraft] = useState<string | null>(null);
+  const items = useMainMenu(open);
+  return (
+    <div className="grid h-11 shrink-0 grid-cols-[1fr_minmax(0,24rem)_1fr] items-center gap-3 border-b border-border-primary bg-background-primary px-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <Menu
+          align="start"
+          arrow={false}
+          popupClassName="min-w-52"
+          items={items}
+          trigger={
+            <button type="button" aria-label="Main menu" className="flex size-8 items-center justify-center rounded-lg text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary">
+              <MenuIcon size={18} />
+            </button>
+          }
+        />
+        <span className="flex items-center gap-2">
+          <RunoLogoHover className="h-5" />
+          <span className="text-sm font-medium text-foreground-tertiary">Studio</span>
+        </span>
+        {busy && (
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary" role="status">
+            <LoaderCircle size={13} className="shrink-0 animate-spin" />
+            <span className="truncate">{busy}</span>
+          </span>
+        )}
+      </div>
+      <input
+        aria-label="Project name"
+        value={draft ?? title}
+        maxLength={120}
+        onFocus={(e) => {
+          setDraft(title);
+          e.target.select();
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          const next = draft?.trim();
+          if (next && next !== title) useStudio.getState().set({ title: next, saveState: "dirty" });
+          setDraft(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className="h-8 w-full rounded-lg bg-transparent px-2 text-center text-sm font-medium outline-none hover:bg-background-glass-thin focus:bg-background-glass-thick"
+      />
+      <div className="flex items-center justify-end gap-3">
+        <SaveNote />
+        <Button variant="primary" size="xs" onClick={() => open("export")}>
+          Export
+        </Button>
+      </div>
+    </div>
+  );
+}

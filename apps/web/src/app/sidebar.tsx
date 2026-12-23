@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router";
-import { Blend, BookOpen, ChevronLeft, Library, Settings, ShieldCheck, Sparkles } from "lucide-react";
+import { AudioLines, Blend, BookOpen, ChevronLeft, Library, Settings, ShieldCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { sidebarFade } from "@/lib/sidebar-fade";
 import { useUi } from "@/app/ui-store";
@@ -13,6 +13,7 @@ import { useIsCompact } from "@/lib/use-mobile";
 const nav = [
   { to: "/create", label: "Create", icon: Sparkles },
   { to: "/library", label: "Library", icon: Library },
+  { to: "/studio", label: "Studio", icon: AudioLines },
   { to: "/lora-lab", label: "LoRA Lab", icon: Blend, staff: true },
   { to: "/guide", label: "Guide", icon: BookOpen },
   { to: "/staff", label: "Staff", icon: ShieldCheck, staff: true },

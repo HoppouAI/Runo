@@ -74,7 +74,7 @@ export const defaultTab = (track: StudioTrack | undefined, wanted: BottomTab | n
 
 export function tabsFor(track: StudioTrack): BottomTab[] {
   if (track.type === "audio") return ["tune", "effects", "editor"];
-  if (track.type === "drums") return ["drums", "effects"];
+  if (track.type === "drums") return track.regions.some((r) => r.kind === "midi") ? ["drums", "effects", "midi"] : ["drums", "effects"];
   if (track.type === "sampler") return ["sampler", "effects", "midi"];
   return ["instrument", "effects", "midi"];
 }
@@ -139,7 +139,7 @@ export const useStudio = create<StudioState>((set, get) => ({
       const doc = change(s.doc);
       if (doc === s.doc) return s;
       const now = Date.now();
-      const merge = mergeKey !== "" && mergeKey === s.mergeKey && now - s.mergeAt < 1200;
+      const merge = mergeKey !== "" && mergeKey === s.mergeKey && (mergeKey.startsWith("!") || now - s.mergeAt < 1200);
       return { doc, past: merge ? s.past : [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey, mergeAt: now, revision: s.revision + 1, saveState: "dirty" };
     }),
 

@@ -47,6 +47,11 @@ export function gridBeats(grid: GridSize, beatsPerBar: number, pxPerBeat: number
 
 export const snapTo = (beat: number, grid: number) => Math.round(beat / grid) * grid;
 
+export function tint(color: string, amount: number, toward = [255, 248, 235]) {
+  const mixed = [1, 3, 5].map((at, i) => Math.round(parseInt(color.slice(at, at + 2), 16) * (1 - amount) + (toward[i] as number) * amount));
+  return `rgb(${mixed.join(",")})`;
+}
+
 export function nextColor(doc: StudioDoc) {
   const used = studioColors.map((c) => doc.tracks.filter((t) => t.color === c).length);
   return studioColors[used.indexOf(Math.min(...used))] ?? studioColors[0];

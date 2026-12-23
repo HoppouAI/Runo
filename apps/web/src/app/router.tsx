@@ -18,6 +18,7 @@ import { RevisePage } from "@/features/revise/revise-page";
 export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
   { path: "/invite/:code", Component: InvitePage },
+  { path: "/studio/:id", lazy: async () => ({ Component: (await import("@/features/studio/editor-page")).StudioEditorPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   {
     path: "/",
     Component: Shell,
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
       { path: "create", element: null },
       { path: "library", Component: LibraryPage },
       { path: "library/:tab", Component: LibraryPage },
+      { path: "studio", lazy: async () => ({ Component: (await import("@/features/studio/studio-page")).StudioPage }) },
       { path: "guide", Component: GuidePage },
       { path: "guide/:tab", Component: GuidePage },
       { path: "song/:id", Component: SongPage },
