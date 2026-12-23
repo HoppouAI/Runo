@@ -189,7 +189,7 @@ export const spaceFx: FxDef[] = [
           setParam(e.right.delayTime, time * 1.006, now);
           setParam(e.feedback.gain, (v(p, "feedback") / 100) * 0.9, now);
           setParam(e.tone.frequency, 7000 - wear * 5200, now);
-          shaper.curve = shaperCurve("tanh", wear * 0.08);
+          shaper.curve = shaperCurve("soft", wear * 0.08);
           drift.forEach((d, i) => {
             setParam(d.rate, 0.6 + i * 0.35, now);
             setParam(d.depth, wear * 0.0016, now);

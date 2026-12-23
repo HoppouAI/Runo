@@ -38,14 +38,14 @@ export function applyPreset(trackId: string, preset: FxPreset | null) {
 type Placement = { trackId?: string | null; beat?: number };
 
 function place(loaded: LoadedAsset, name: string, where: Placement) {
-  const { doc, addRegion } = useStudio.getState();
+  const { doc, addRegion, bottom } = useStudio.getState();
   const target = doc.tracks.find((t) => t.id === where.trackId && t.type === "audio");
   const start = where.beat ?? player.position();
   const length = loaded.buffer.duration / secondsPerBeat(doc.bpm);
   const region = newRegion({ kind: "audio", name, start, length, assetId: loaded.asset.id });
   if (target) return addRegion(target.id, region);
   addTrack("audio", { name, regions: [region] });
-  useStudio.getState().set({ regionIds: [region.id] });
+  useStudio.getState().set({ regionIds: [region.id], bottom: bottom ? "editor" : null });
 }
 
 export const audioFile = (file: File) => file.type.startsWith("audio/") || /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|mp4)$/i.test(file.name);

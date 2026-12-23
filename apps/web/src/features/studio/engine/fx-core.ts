@@ -101,7 +101,7 @@ export function dryWet(ctx: BaseAudioContext, wetIn: AudioNode, wetOut: AudioNod
   };
 }
 
-export type Wave = "tanh" | "hard" | "tube" | "fuzz" | "fold";
+export type Wave = "tanh" | "soft" | "hard" | "tube" | "fuzz" | "fold";
 const curves = new Map<string, Float32Array<ArrayBuffer>>();
 
 export function shaperCurve(kind: Wave, drive: number) {
@@ -115,6 +115,7 @@ export function shaperCurve(kind: Wave, drive: number) {
     const x = (i / (size - 1)) * 2 - 1;
     const v = x * k;
     if (kind === "tanh") curve[i] = Math.tanh(v) / Math.tanh(k);
+    else if (kind === "soft") curve[i] = Math.tanh(v) / k;
     else if (kind === "hard") curve[i] = Math.max(-1, Math.min(1, v));
     else if (kind === "tube") curve[i] = v >= 0 ? 1 - Math.exp(-v) : -0.8 * (1 - Math.exp(v * 0.8));
     else if (kind === "fuzz") curve[i] = Math.sign(x) * (1 - Math.exp(-Math.abs(v) * 2.5));

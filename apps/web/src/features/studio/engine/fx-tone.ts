@@ -108,11 +108,13 @@ export const toneFx: FxDef[] = [
       shaper.oversample = "4x";
       const top = filterNode(ctx, "highshelf", 9000);
       const bump = filterNode(ctx, "peaking", 95, 0.8);
+      const level = gainNode(ctx);
       return {
-        ...chain(shaper, top, bump),
+        ...chain(shaper, top, bump, level),
         update: (p, now) => {
           const a = v(p, "amount") / 100;
-          shaper.curve = shaperCurve("tanh", a * 0.12);
+          shaper.curve = shaperCurve("soft", a * 0.12);
+          setParam(level.gain, 1 + a * 0.5, now);
           setParam(top.gain, -a * 4, now);
           setParam(bump.gain, a * 3, now);
         },

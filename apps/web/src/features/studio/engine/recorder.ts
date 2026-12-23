@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { StudioNote } from "@runo/shared";
-import { newNote, newRegion, secondsPerBeat, snapTo } from "../model";
+import { cutOut, newNote, newRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { peakStep, uploadAsset, type Peaks } from "./assets";
 import { gainNode, worklet } from "./fx-core";
@@ -29,7 +29,8 @@ export const useInput = create<Settings & { devices: { id: string; label: string
     set(patch);
     const { deviceId, stereo, monitor, clean, delayMs } = get();
     localStorage.setItem(storageKey, JSON.stringify({ deviceId, stereo, monitor, clean, delayMs }));
-    if (session) void openInput(true);
+    if (session && player.ctx) session.monitor.gain.value = monitor ? 1 : 0;
+    if (session && ("deviceId" in patch || "stereo" in patch || "clean" in patch)) openInput(true).catch(() => undefined);
   },
 }));
 
@@ -40,7 +41,10 @@ let take: { trackId: string; time: number; beat: number; midi: boolean; notes: S
 let stopNotes: (() => void) | null = null;
 const meterData = new Float32Array(1024);
 
+let closed = 0;
+
 export function closeInput() {
+  closed++;
   session?.stream.getTracks().forEach((t) => t.stop());
   session?.capture.port.postMessage("stop");
   session?.source.disconnect();
@@ -49,10 +53,19 @@ export function closeInput() {
   session = null;
 }
 
-export async function openInput(again = false) {
+let opening: Promise<unknown> = Promise.resolve();
+
+export function openInput(again = false): Promise<Session | null> {
+  const next = opening.then(() => connectInput(again));
+  opening = next.catch(() => undefined);
+  return next;
+}
+
+async function connectInput(again: boolean) {
   if (session && !again) return session;
   if (chunks) return session;
   closeInput();
+  const mine = closed;
   const ctx = await player.prepare();
   const { deviceId, stereo, clean, monitor } = useInput.getState();
   const constraints = { deviceId: deviceId ? { ideal: deviceId } : undefined, channelCount: stereo ? 2 : 1, echoCancellation: clean, noiseSuppression: clean, autoGainControl: false };
@@ -63,6 +76,10 @@ export async function openInput(again = false) {
     throw new Error(message);
   });
   const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput").map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }));
+  if (closed !== mine) {
+    stream.getTracks().forEach((t) => t.stop());
+    return null;
+  }
   useInput.setState({ devices, error: "" });
   const source = ctx.createMediaStreamSource(stream);
   const capture = worklet(ctx, "runo-capture", { numberOfOutputs: 1, channelCount: stereo ? 2 : 1, channelCountMode: "explicit" });
@@ -75,7 +92,9 @@ export async function openInput(again = false) {
   source.connect(monitorGain);
   const trackId = useStudio.getState().trackId ?? "";
   monitorGain.connect(player.strip(trackId)?.input ?? ctx.destination);
-  capture.port.onmessage = (e: MessageEvent<Chunk>) => receive(e.data, ctx.sampleRate);
+  capture.port.onmessage = (e: MessageEvent<Chunk>) => {
+    if (session?.capture === capture) receive(e.data, ctx.sampleRate);
+  };
   session = { stream, source, capture, monitor: monitorGain, meter, trackId };
   return session;
 }
@@ -137,7 +156,7 @@ export async function startRecording() {
   if (midi) {
     stopNotes = player.onNote((note) => {
       if (!take || note.trackId !== take.trackId) return;
-      const beat = Math.max(take.beat, player.beatAt(note.time));
+      const beat = Math.max(take.beat, player.beatAt(note.time - (player.ctx?.outputLatency ?? 0)));
       if (note.on) take.held.set(note.pitch, { beat, velocity: note.velocity });
       else finishNote(note.pitch, beat);
     });
@@ -199,7 +218,9 @@ export async function stopRecording() {
   state.set({ busy: "Saving your take" });
   try {
     const { asset } = await uploadAsset(blob, `${name}.wav`, undefined, buffer);
-    useStudio.getState().addRegion(done.trackId, newRegion({ kind: "audio", name, start: done.beat, length: buffer.duration / spb, assetId: asset.id }));
+    const region = newRegion({ kind: "audio", name, start: done.beat, length: buffer.duration / spb, assetId: asset.id });
+    useStudio.getState().editTrack(done.trackId, (t) => ({ ...t, regions: [...t.regions.flatMap((r) => cutOut(r, region.start, region.start + region.length, spb)), region] }));
+    useStudio.getState().selectRegion(region.id);
   } catch {
     saveBlob(blob, `${name}.wav`);
     throw new Error("Your take could not be saved to the server, so it was downloaded to this computer instead");
@@ -210,16 +231,21 @@ export async function stopRecording() {
 
 function addNotes(trackId: string, beat: number, notes: StudioNote[], endBeat: number) {
   if (notes.length === 0) return;
-  const { doc, addRegion } = useStudio.getState();
+  const { doc, addRegion, editRegion, selectRegion } = useStudio.getState();
   const bar = doc.beatsPerBar;
   const start = Math.floor(beat / bar) * bar;
   const last = Math.max(endBeat, ...notes.map((n) => beat + n.start + n.length));
   const length = Math.max(bar, Math.ceil((last - start) / bar - 0.05) * bar);
   const track = doc.tracks.find((t) => t.id === trackId);
+  const under = track?.regions.find((r) => r.kind === "midi" && !r.loop && r.start <= beat && r.start + r.length > beat);
+  if (under) {
+    const shift = beat - under.start + under.offset;
+    const end = Math.ceil((last - under.start) / bar - 0.05) * bar;
+    editRegion(under.id, (r) => ({ ...r, length: Math.max(r.length, end), notes: [...r.notes, ...notes.map((n) => ({ ...n, start: n.start + shift }))] }));
+    return selectRegion(under.id);
+  }
   addRegion(trackId, newRegion({ kind: "midi", name: track?.name ?? "Notes", start, length, notes: notes.map((n) => ({ ...n, start: n.start + beat - start })) }));
 }
-
-export const quantizeNotes = (notes: StudioNote[], grid: number) => notes.map((n) => ({ ...n, start: Math.max(0, snapTo(n.start, grid)) }));
 
 export async function measureDelay() {
   const input = await openInput();

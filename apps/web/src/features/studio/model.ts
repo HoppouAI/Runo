@@ -5,7 +5,7 @@ export const uid = () => crypto.randomUUID().slice(0, 13);
 export const dbToGain = (db: number) => (db <= -60 ? 0 : Math.pow(10, db / 20));
 export const gainToDb = (gain: number) => (gain <= 0.001 ? -60 : 20 * Math.log10(gain));
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-export const formatDb = (db: number) => (db <= -60 ? "-inf" : `${db >= 0 ? "+" : ""}${db.toFixed(1)} dB`);
+export const formatDb = (db: number) => (db <= -60 ? "-inf" : `${db > 0.04 ? "+" : ""}${db.toFixed(1)} dB`);
 
 export const secondsPerBeat = (bpm: number) => 60 / bpm;
 
@@ -103,6 +103,16 @@ export function sliceRegion(region: StudioRegion, at: number, spb: number): [Stu
   }
   right.offset = region.offset + cut * (region.kind === "audio" ? spb : 1);
   return [left, right];
+}
+
+export function cutOut(region: StudioRegion, from: number, to: number, spb: number): StudioRegion[] {
+  const end = regionEnd(region);
+  if (end <= from + 0.01 || region.start >= to - 0.01) return [region];
+  const kept: StudioRegion[] = [];
+  if (region.start < from - 0.01) kept.push({ ...region, length: from - region.start, loop: region.loop && from - region.start > region.loop ? region.loop : 0, fadeOut: 0 });
+  const after = end > to + 0.1 ? sliceRegion(region, to, spb)?.[1] : undefined;
+  if (after) kept.push(after);
+  return kept;
 }
 
 export function automationAt(points: StudioPoint[], beat: number, fallback: number) {
