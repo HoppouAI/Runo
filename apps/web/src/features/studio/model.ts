@@ -1,0 +1,137 @@
+import { StudioPad, StudioRegion, StudioTrack, studioColors, studioNoteNames, type StudioDoc, type StudioNote, type StudioPoint, type StudioScale, type StudioTrackType } from "@runo/shared";
+
+export const uid = () => crypto.randomUUID().slice(0, 13);
+
+export const dbToGain = (db: number) => (db <= -60 ? 0 : Math.pow(10, db / 20));
+export const gainToDb = (gain: number) => (gain <= 0.001 ? -60 : 20 * Math.log10(gain));
+export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+export const formatDb = (db: number) => (db <= -60 ? "-inf" : `${db >= 0 ? "+" : ""}${db.toFixed(1)} dB`);
+
+export const secondsPerBeat = (bpm: number) => 60 / bpm;
+
+export const trackLabels: Record<StudioTrackType, string> = { audio: "Voice/Audio", instrument: "Instrument", drums: "Drum Machine", sampler: "Sampler" };
+
+const scaleSteps: Record<StudioScale, number[]> = {
+  chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  majorPentatonic: [0, 2, 4, 7, 9],
+  minorPentatonic: [0, 3, 5, 7, 10],
+};
+
+export const scaleLabels: Record<StudioScale, string> = { chromatic: "Chromatic", major: "Major", minor: "Minor", majorPentatonic: "Major Pentatonic", minorPentatonic: "Minor Pentatonic" };
+
+export function scaleNotes(key: number, scale: StudioScale) {
+  return new Set(scaleSteps[scale].map((s) => (s + key) % 12));
+}
+
+export const noteName = (pitch: number) => `${studioNoteNames[pitch % 12]}${Math.floor(pitch / 12) - 1}`;
+export const noteFrequency = (pitch: number) => 440 * Math.pow(2, (pitch - 69) / 12);
+
+export type GridSize = "smart" | "bar" | "1/2" | "1/2T" | "1/4" | "1/4T" | "1/8" | "1/8T" | "1/16" | "1/16T" | "1/32" | "1/32T";
+export const gridSizes: GridSize[] = ["smart", "bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"];
+
+export function gridBeats(grid: GridSize, beatsPerBar: number, pxPerBeat: number): number {
+  if (grid === "bar") return beatsPerBar;
+  if (grid === "smart") {
+    if (pxPerBeat < 6) return beatsPerBar;
+    if (pxPerBeat < 28) return 1;
+    if (pxPerBeat < 60) return 0.5;
+    if (pxPerBeat < 140) return 0.25;
+    return 0.125;
+  }
+  const triplet = grid.endsWith("T");
+  const base = 4 / Number(grid.replace("T", "").split("/")[1]);
+  return triplet ? (base * 2) / 3 : base;
+}
+
+export const snapTo = (beat: number, grid: number) => Math.round(beat / grid) * grid;
+
+export function nextColor(doc: StudioDoc) {
+  const used = studioColors.map((c) => doc.tracks.filter((t) => t.color === c).length);
+  return studioColors[used.indexOf(Math.min(...used))] ?? studioColors[0];
+}
+
+export function newTrack(doc: StudioDoc, type: StudioTrackType, patch: Partial<StudioTrack> = {}): StudioTrack {
+  const base = StudioTrack.parse({ id: uid(), type, name: trackLabels[type], color: nextColor(doc) });
+  if (type === "drums") base.instrument = "kit-boom";
+  if (type === "sampler") base.pads = Array.from({ length: 16 }, () => StudioPad.parse({}));
+  return { ...base, ...patch };
+}
+
+export function newRegion(patch: Pick<StudioRegion, "kind" | "name" | "start" | "length"> & Partial<StudioRegion>): StudioRegion {
+  return { ...StudioRegion.parse({ id: uid(), kind: patch.kind, name: patch.name, start: patch.start, length: patch.length }), ...patch };
+}
+
+export const newNote = (pitch: number, start: number, length: number, velocity = 0.8): StudioNote => ({ id: uid(), pitch, start, length, velocity });
+
+export const regionEnd = (r: StudioRegion) => r.start + r.length;
+
+export function docLength(doc: StudioDoc) {
+  return doc.tracks.reduce((max, t) => t.regions.reduce((m, r) => Math.max(m, regionEnd(r)), max), 0);
+}
+
+export function findRegion(doc: StudioDoc, id: string) {
+  for (const track of doc.tracks) {
+    const region = track.regions.find((r) => r.id === id);
+    if (region) return { track, region };
+  }
+  return null;
+}
+
+export function sliceRegion(region: StudioRegion, at: number, spb: number): [StudioRegion, StudioRegion] | null {
+  const cut = at - region.start;
+  if (cut <= 0.01 || cut >= region.length - 0.01) return null;
+  const left: StudioRegion = { ...region, length: cut, fadeIn: Math.min(region.fadeIn, cut), fadeOut: 0 };
+  const right: StudioRegion = { ...region, id: uid(), start: at, length: region.length - cut, fadeIn: 0, fadeOut: Math.min(region.fadeOut, region.length - cut) };
+  if (region.loop > 0) {
+    const phase = cut % region.loop;
+    if (cut <= region.loop) left.loop = 0;
+    if (phase > 0.01) {
+      const rest = region.loop - phase;
+      if (right.length <= rest + 0.01) {
+        right.loop = 0;
+        right.offset = region.offset + phase * (region.kind === "audio" ? spb : 1);
+      } else return null;
+    }
+    return [left, right];
+  }
+  right.offset = region.offset + cut * (region.kind === "audio" ? spb : 1);
+  return [left, right];
+}
+
+export function automationAt(points: StudioPoint[], beat: number, fallback: number) {
+  if (points.length === 0) return fallback;
+  const first = points[0] as StudioPoint;
+  if (beat <= first.beat) return first.value;
+  for (let i = 1; i < points.length; i++) {
+    const b = points[i] as StudioPoint;
+    if (beat > b.beat) continue;
+    const a = points[i - 1] as StudioPoint;
+    return b.beat === a.beat ? b.value : a.value + ((b.value - a.value) * (beat - a.beat)) / (b.beat - a.beat);
+  }
+  return (points[points.length - 1] as StudioPoint).value;
+}
+
+export function retempo(doc: StudioDoc, bpm: number): StudioDoc {
+  const scale = bpm / doc.bpm;
+  return {
+    ...doc,
+    bpm,
+    tracks: doc.tracks.map((t) => ({
+      ...t,
+      regions: t.regions.map((r) => (r.kind === "audio" ? { ...r, length: r.length * scale, loop: r.loop * scale, fadeIn: r.fadeIn * scale, fadeOut: r.fadeOut * scale } : r)),
+    })),
+  };
+}
+
+export function formatTime(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  return `${String(m).padStart(2, "0")}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
+}
+
+export function formatBars(beat: number, beatsPerBar: number) {
+  const bar = Math.floor(beat / beatsPerBar + 1e-6);
+  const inBar = beat - bar * beatsPerBar;
+  return `${bar + 1}.${Math.floor(inBar + 1e-6) + 1}.${Math.floor((inBar % 1) * 4 + 1e-6) + 1}`;
+}
