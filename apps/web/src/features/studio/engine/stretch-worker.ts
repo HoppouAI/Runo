@@ -78,10 +78,11 @@ function stretch(channels: Float32Array[], factor: number, sampleRate: number) {
   const total = Math.max(1, Math.round(length * factor));
   const out = channels.map(() => new Float32Array(total + frame));
   const firsts = new Int32Array(Math.floor((reach * 2) / step) + 1);
+  const lean = Math.sign(factor - 1) * Math.round(sampleRate * 0.008);
   const smallPad = pad / step;
   let previous = -hop;
   for (let to = -hop; to < total; to += hop) {
-    const ideal = Math.round(to / factor);
+    const ideal = Math.round((to + hop) / factor - lean) - hop;
     let from = ideal;
     if (to >= 0) {
       const wanted = previous + hop;
