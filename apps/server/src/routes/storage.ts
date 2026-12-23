@@ -14,6 +14,7 @@ const folderSpecs = (): FolderSpec[] => [
   { key: "songs", label: "Songs", body: "Playback mp3s and the latents that make songs editable", path: paths.songs, clearable: false },
   { key: "uploads", label: "Uploads", body: "Original files you added, kept until the import finishes", path: paths.uploads, clearable: true },
   { key: "voices", label: "Voices", body: "Saved singer references", path: paths.voices, clearable: false },
+  { key: "studio", label: "Studio", body: "Recordings and imported audio used by Studio projects", path: paths.studio, clearable: false },
   { key: "accounts", label: "Other accounts", body: "Songs, voices and uploads from everyone else who signs in", path: usersRoot(), clearable: false },
   { key: "wav", label: "WAV cache", body: "Decoded WAV downloads, rebuilt on demand", path: paths.wavCache, clearable: true },
   { key: "peaks", label: "Waveform cache", body: "Waveform shapes for the audio cards, rebuilt on demand", path: paths.peaksCache, clearable: true },

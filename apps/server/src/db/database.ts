@@ -77,6 +77,28 @@ const migrations: ((db: Db) => void)[] = [
       CREATE UNIQUE INDEX IF NOT EXISTS users_guest_key_idx ON users(guest_key_hash) WHERE guest_key_hash IS NOT NULL;
     `);
   },
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS studio_projects (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT 'local',
+        title TEXT NOT NULL,
+        bpm REAL NOT NULL DEFAULT 120,
+        track_count INTEGER NOT NULL DEFAULT 0,
+        doc_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS studio_projects_user_idx ON studio_projects(user_id, updated_at);
+      CREATE TABLE IF NOT EXISTS studio_assets (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT 'local',
+        name TEXT NOT NULL,
+        ext TEXT NOT NULL,
+        bytes INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+    `),
 ];
 
 export function openDatabase(file: string): Db {

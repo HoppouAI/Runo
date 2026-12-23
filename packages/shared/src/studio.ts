@@ -1,0 +1,148 @@
+import { z } from "zod";
+
+export const studioColors = ["#a56bf0", "#4a9be6", "#2fb8c4", "#63b84a", "#e9a93b", "#e8703a", "#ec4b36"] as const;
+export const studioPatternNames = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
+export const studioNoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
+
+const id = z.string().min(1).max(64);
+const beats = z.number().min(0).max(100_000);
+const db = z.number().min(-80).max(24);
+
+export const StudioTrackType = z.enum(["audio", "instrument", "drums", "sampler"]);
+export type StudioTrackType = z.infer<typeof StudioTrackType>;
+
+export const StudioScale = z.enum(["chromatic", "major", "minor", "majorPentatonic", "minorPentatonic"]);
+export type StudioScale = z.infer<typeof StudioScale>;
+
+export const StudioNote = z.object({
+  id,
+  pitch: z.number().int().min(0).max(127),
+  start: beats,
+  length: z.number().min(0.01).max(100_000),
+  velocity: z.number().min(0).max(1),
+});
+export type StudioNote = z.infer<typeof StudioNote>;
+
+export const StudioRegion = z.object({
+  id,
+  kind: z.enum(["audio", "midi", "pattern"]),
+  name: z.string().max(200),
+  start: beats,
+  length: z.number().min(0.01).max(100_000),
+  loop: beats.default(0),
+  offset: beats.default(0),
+  assetId: id.nullable().default(null),
+  gain: db.default(0),
+  fadeIn: beats.default(0),
+  fadeOut: beats.default(0),
+  rate: z.number().min(0.25).max(4).default(1),
+  semitones: z.number().min(-24).max(24).default(0),
+  reversed: z.boolean().default(false),
+  notes: z.array(StudioNote).max(20_000).default([]),
+  pattern: z.enum(studioPatternNames).default("A"),
+});
+export type StudioRegion = z.infer<typeof StudioRegion>;
+
+export const StudioEffect = z.object({
+  id,
+  type: z.string().max(40),
+  on: z.boolean().default(true),
+  collapsed: z.boolean().default(false),
+  params: z.record(z.string().max(40), z.number()).default({}),
+});
+export type StudioEffect = z.infer<typeof StudioEffect>;
+
+export const StudioPattern = z.object({
+  bars: z.number().int().min(1).max(4).default(1),
+  steps: z.record(z.string().max(8), z.array(z.number().min(0).max(1)).max(128)).default({}),
+});
+export type StudioPattern = z.infer<typeof StudioPattern>;
+
+export const StudioPad = z.object({
+  assetId: id.nullable().default(null),
+  name: z.string().max(200).default(""),
+  start: z.number().min(0).max(1).default(0),
+  end: z.number().min(0).max(1).default(1),
+  gain: db.default(0),
+  semitones: z.number().min(-24).max(24).default(0),
+  oneShot: z.boolean().default(true),
+});
+export type StudioPad = z.infer<typeof StudioPad>;
+
+export const StudioTune = z.object({
+  on: z.boolean().default(false),
+  style: z.string().max(40).default("classic"),
+  amount: z.number().min(0).max(1).default(0.7),
+  useProjectKey: z.boolean().default(true),
+  key: z.number().int().min(0).max(11).default(0),
+  scale: StudioScale.default("major"),
+});
+export type StudioTune = z.infer<typeof StudioTune>;
+
+export const StudioPoint = z.object({ id, beat: beats, value: z.number() });
+export type StudioPoint = z.infer<typeof StudioPoint>;
+
+export const StudioTrack = z.object({
+  id,
+  type: StudioTrackType,
+  name: z.string().max(200),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  volume: db.default(0),
+  pan: z.number().min(-1).max(1).default(0),
+  mute: z.boolean().default(false),
+  solo: z.boolean().default(false),
+  collapsed: z.boolean().default(false),
+  reverb: z.number().min(0).max(1).default(0),
+  effects: z.array(StudioEffect).max(24).default([]),
+  effectsOn: z.boolean().default(true),
+  presetName: z.string().max(80).default(""),
+  tune: StudioTune.prefault({}),
+  instrument: z.string().max(60).default("grand"),
+  swing: z.number().min(0).max(1).default(0),
+  patterns: z.partialRecord(z.enum(studioPatternNames), StudioPattern).default({}),
+  samplerMode: z.enum(["pads", "keys"]).default("pads"),
+  pads: z.array(StudioPad).max(16).default([]),
+  regions: z.array(StudioRegion).max(5000).default([]),
+  automation: z.record(z.string().max(80), z.array(StudioPoint).max(5000)).default({}),
+});
+export type StudioTrack = z.infer<typeof StudioTrack>;
+
+export const StudioMaster = z.object({
+  volume: db.default(0),
+  preset: z.string().max(40).default(""),
+  intensity: z.number().min(0).max(1).default(0.5),
+  eqOn: z.boolean().default(false),
+  low: z.number().min(-12).max(12).default(0),
+  mid: z.number().min(-12).max(12).default(0),
+  high: z.number().min(-12).max(12).default(0),
+});
+export type StudioMaster = z.infer<typeof StudioMaster>;
+
+export const StudioDoc = z.object({
+  version: z.literal(1).default(1),
+  bpm: z.number().min(20).max(400).default(120),
+  beatsPerBar: z.number().int().min(1).max(16).default(4),
+  key: z.number().int().min(0).max(11).nullable().default(null),
+  scale: StudioScale.default("major"),
+  tracks: z.array(StudioTrack).max(100).default([]),
+  master: StudioMaster.prefault({}),
+  cycle: z.object({ on: z.boolean(), start: beats, end: beats }).default({ on: false, start: 0, end: 4 }),
+  notes: z.string().max(50_000).default(""),
+});
+export type StudioDoc = z.infer<typeof StudioDoc>;
+
+export const StudioProjectSave = z.object({ title: z.string().trim().min(1).max(120).optional(), doc: StudioDoc.optional() });
+export type StudioProjectSave = z.infer<typeof StudioProjectSave>;
+
+export type StudioProjectSummary = { id: string; title: string; bpm: number; tracks: number; createdAt: string; updatedAt: string };
+export type StudioAsset = { id: string; name: string; bytes: number; createdAt: string };
+export type StudioProject = StudioProjectSummary & { doc: StudioDoc; assets: StudioAsset[] };
+
+export function studioAssetIds(doc: StudioDoc) {
+  const ids = new Set<string>();
+  for (const track of doc.tracks) {
+    for (const region of track.regions) if (region.assetId) ids.add(region.assetId);
+    for (const pad of track.pads) if (pad.assetId) ids.add(pad.assetId);
+  }
+  return [...ids];
+}

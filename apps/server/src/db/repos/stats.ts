@@ -33,7 +33,7 @@ export class StatsRepo {
   private async storageFor(uid: string) {
     const hit = this.storage.get(uid);
     if (hit && Date.now() - hit.at < storageTtlMs) return hit.bytes;
-    const dirs = uid === localUserId ? [paths.songs, paths.voices, paths.uploads] : [resolve(usersRoot(), uid)];
+    const dirs = uid === localUserId ? [paths.songs, paths.voices, paths.uploads, paths.studio] : [resolve(usersRoot(), uid)];
     const bytes = (await Promise.all(dirs.map(du))).reduce((a, b) => a + b, 0);
     this.storage.set(uid, { bytes, at: Date.now() });
     return bytes;

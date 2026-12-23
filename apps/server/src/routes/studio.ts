@@ -1,0 +1,100 @@
+import { createReadStream, statSync } from "node:fs";
+import { copyFile, rm } from "node:fs/promises";
+import { extname, resolve } from "node:path";
+import { Readable } from "node:stream";
+import { Hono } from "hono";
+import { z } from "zod";
+import { StudioDoc, StudioProjectSave } from "@runo/shared";
+import type { AppContext } from "../context";
+import { hasSongAudio, songSourcePath } from "../audio/files";
+import { userDir } from "../auth/folders";
+import { newId } from "../db/database";
+import { moveFile } from "../uploads/chunks";
+import { takeChunk } from "./chunks";
+import { badRequest, notFound, parseBody } from "./validate";
+
+const maxBytes = 500 * 1024 * 1024;
+const types: Record<string, string> = {
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".flac": "audio/flac",
+  ".ogg": "audio/ogg",
+  ".oga": "audio/ogg",
+  ".opus": "audio/ogg",
+  ".m4a": "audio/mp4",
+  ".mp4": "audio/mp4",
+  ".aac": "audio/aac",
+  ".webm": "audio/webm",
+};
+
+const NewProject = z.object({ title: z.string().trim().min(1).max(120).default("New Project"), doc: StudioDoc.optional() });
+const NewAsset = z.object({ chunkId: z.string().min(1), name: z.string().trim().max(200).default("") });
+const SongAsset = z.object({ songId: z.string().min(1) });
+
+const assetPath = (asset: { id: string; ext: string }) => resolve(userDir("studio"), `${asset.id}${asset.ext}`);
+const baseName = (name: string) => name.replace(/\.[^.]+$/, "").trim() || "Audio";
+
+export function studioRoutes(ctx: AppContext) {
+  const app = new Hono();
+
+  app.get("/projects", (c) => c.json(ctx.studio.list()));
+
+  app.post("/projects", async (c) => {
+    const body = await parseBody(c, NewProject);
+    return c.json(ctx.studio.create(body.title, body.doc ?? StudioDoc.parse({})), 201);
+  });
+
+  app.get("/projects/:id", (c) => c.json(ctx.studio.get(c.req.param("id")) ?? notFound("project")));
+
+  app.put("/projects/:id", async (c) => {
+    const patch = await parseBody(c, StudioProjectSave);
+    return c.json(ctx.studio.save(c.req.param("id"), patch) ?? notFound("project"));
+  });
+
+  app.post("/projects/:id/duplicate", (c) => {
+    const source = ctx.studio.get(c.req.param("id"));
+    if (!source) return notFound("project");
+    return c.json(ctx.studio.create(`${source.title.slice(0, 110)} copy`, source.doc), 201);
+  });
+
+  app.delete("/projects/:id", async (c) => {
+    const orphans = ctx.studio.remove(c.req.param("id"));
+    await Promise.all(orphans.map((a) => rm(assetPath(a), { force: true })));
+    return c.json({ ok: true });
+  });
+
+  app.post("/assets", async (c) => {
+    const body = await parseBody(c, NewAsset);
+    const chunk = takeChunk(body.chunkId);
+    const ext = extname(chunk.name).toLowerCase();
+    if (!types[ext] || chunk.size > maxBytes) {
+      await rm(chunk.path, { force: true });
+      return badRequest(types[ext] ? "That file is over 500 MB" : "That file type is not supported, try wav, mp3, flac, ogg or m4a");
+    }
+    const id = newId();
+    await moveFile(chunk.path, assetPath({ id, ext }));
+    return c.json(ctx.studio.addAsset({ id, ext, name: baseName(body.name || chunk.name), bytes: chunk.size }), 201);
+  });
+
+  app.post("/assets/from-song", async (c) => {
+    const { songId } = await parseBody(c, SongAsset);
+    const song = ctx.songs.get(songId);
+    if (!song || !hasSongAudio(songId)) return notFound("song");
+    const source = songSourcePath(songId);
+    const asset = { id: newId(), ext: extname(source).toLowerCase() };
+    await copyFile(source, assetPath(asset));
+    return c.json(ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size }), 201);
+  });
+
+  app.get("/assets/:id/audio", (c) => {
+    const asset = ctx.studio.asset(c.req.param("id"));
+    const path = asset && assetPath(asset);
+    const size = path ? statSync(path, { throwIfNoEntry: false })?.size : undefined;
+    if (!asset || !path || size === undefined) return notFound("audio");
+    return new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, {
+      headers: { "content-type": types[asset.ext] ?? "application/octet-stream", "content-length": String(size), "cache-control": "private, max-age=31536000, immutable" },
+    });
+  });
+
+  return app;
+}

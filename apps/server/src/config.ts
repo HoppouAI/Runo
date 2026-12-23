@@ -60,6 +60,7 @@ export const paths = {
   },
   uploads: resolve(config.dataDir, "uploads"),
   voices: resolve(config.dataDir, "voices"),
+  studio: resolve(config.dataDir, "studio"),
   wavCache: resolve(config.dataDir, "cache", "wav"),
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   abcCache: resolve(config.dataDir, "cache", "abc"),

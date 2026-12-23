@@ -29,3 +29,4 @@ export * from "./lyric-cues";
 export * from "./servers";
 export * from "./setup";
 export * from "./runo-models";
+export * from "./studio";
