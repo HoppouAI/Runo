@@ -15,7 +15,7 @@ export type TuneVoice = {
 };
 export type TuneTone = { low?: number; high?: number; drive?: number; hold?: number };
 export type TuneGroup = "Essentials" | "Hip Hop" | "Hyperpop" | "Sci-Fi";
-export type TuneStyle = { id: string; name: string; blurb: string; group: TuneGroup; voices: TuneVoice[]; tone?: TuneTone; ease?: number };
+export type TuneStyle = { id: string; name: string; blurb: string; group: TuneGroup; voices: TuneVoice[]; tone?: TuneTone };
 
 export const tuneGroups: TuneGroup[] = ["Essentials", "Hip Hop", "Hyperpop", "Sci-Fi"];
 
@@ -23,7 +23,7 @@ export const tuneStyles: TuneStyle[] = [
   { id: "classic", name: "Classic", blurb: "One voice, pulled into tune.", group: "Essentials", voices: [{ gain: 1 }] },
   { id: "double", name: "Double", blurb: "Two more takes behind you, left and right.", group: "Essentials", voices: [{ gain: 0.85 }, { gain: 0.42, detune: 11, pan: -0.8, delay: 17 }, { gain: 0.42, detune: -11, pan: 0.8, delay: 26 }] },
   { id: "stack", name: "Big Stack", blurb: "Thirds, fifths and a low octave.", group: "Essentials", voices: [{ gain: 0.75 }, { gain: 0.38, steps: 2, pan: -0.6, delay: 14 }, { gain: 0.32, steps: 4, pan: 0.6, delay: 22 }, { gain: 0.28, semitones: -12, delay: 9 }] },
-  { id: "soft", name: "Soft", blurb: "Gentle fixes that keep your slides and vibrato.", group: "Essentials", voices: [{ gain: 1, natural: true }], ease: 0.55 },
+  { id: "soft", name: "Soft", blurb: "Clean tuning that keeps the natural sound of your voice.", group: "Essentials", voices: [{ gain: 1, natural: true }] },
   { id: "third", name: "Third", blurb: "A harmony above that follows the key.", group: "Essentials", voices: [{ gain: 0.85 }, { gain: 0.46, steps: 2, pan: 0.3, delay: 15 }] },
   { id: "octaves", name: "Octaves", blurb: "Above and below at once.", group: "Essentials", voices: [{ gain: 0.78 }, { gain: 0.42, semitones: -12 }, { gain: 0.24, semitones: 12 }] },
 
@@ -63,5 +63,5 @@ export function tuneNotes(tune: StudioTune, doc: Pick<StudioDoc, "key" | "scale"
 export function tuneOptions(track: StudioTrack, doc: StudioDoc, live: boolean) {
   const { tune } = track;
   const style = tuneStyle(tune.style);
-  return { ...tuneNotes(tune, doc), amount: tune.amount * (style.ease ?? 1), voices: style.voices, tone: style.tone, harmony: tune.harmony, algorithm: live ? "live" : tune.algorithm };
+  return { ...tuneNotes(tune, doc), amount: tune.amount, voices: style.voices, tone: style.tone, harmony: tune.harmony, algorithm: live ? "live" : tune.algorithm };
 }

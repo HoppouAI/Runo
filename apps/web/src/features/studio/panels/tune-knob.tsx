@@ -33,7 +33,7 @@ function Ring({ group, pos, on }: { group: TuneGroup; pos: number; on: boolean }
   });
 }
 
-const words = (v: number) => (v < 0.01 ? "Off" : v < 0.25 ? "Barely" : v < 0.5 ? "Light" : v < 0.75 ? "Medium" : v < 0.97 ? "Strong" : "Hardest");
+const words = (v: number) => (v < 0.01 ? "Softest" : v < 0.25 ? "Barely" : v < 0.5 ? "Light" : v < 0.75 ? "Medium" : v < 0.97 ? "Strong" : "Hardest");
 
 export function StrengthKnob({ value, group, on, onChange }: { value: number; group: TuneGroup; on: boolean; onChange: (value: number) => void }) {
   const [turning, setTurning] = useState(false);
@@ -45,7 +45,7 @@ export function StrengthKnob({ value, group, on, onChange }: { value: number; gr
     return () => clearTimeout(timer);
   }, [value]);
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center" title="How fast notes get pulled into tune. All the way up is instant, lower lets slides and vibrato through.">
       <Knob
         label="Strength"
         hideLabel
