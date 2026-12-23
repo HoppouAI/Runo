@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { StudioRegion } from "@runo/shared";
 import { findRegion, secondsPerBeat, snapTo } from "./model";
-import { chosenNotes, editSung, inRegion, moved, sungNotes, sungTime, useEditorLook } from "./sung-edits";
+import { chosenNotes, editSung, inRegion, moveSung, sungNotes, sungTime, useEditorLook } from "./sung-edits";
 import { transposed } from "./edits";
 import { player } from "./engine/player";
 import { addTrack, currentGrid, say, toggleCycle, togglePlay, toggleRecord } from "./actions";
@@ -33,7 +33,7 @@ function editNotes(change: Parameters<ReturnType<typeof useStudio.getState>["edi
 function onSung(e: KeyboardEvent, region: StudioRegion, ids: string[]) {
   if (e.key === "ArrowUp" || e.key === "ArrowDown") {
     const by = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 12 : 1);
-    editSung(region, ids, (n) => moved(n, by), "nudge");
+    moveSung(region, ids, by, "nudge");
     return true;
   }
   if (e.key !== "Delete" && e.key !== "Backspace") return false;

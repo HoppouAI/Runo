@@ -6,7 +6,7 @@ import { IconButton, Knob, LineSlider, whiteFace } from "../controls";
 import { player } from "../engine/player";
 import { formatDb, noteName, scaleLabels, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { chosenNotes, corrected, editSung, joinNotes, moved, splitNote, sungTime, useEditorLook, type EditorLook } from "../sung-edits";
+import { chosenNotes, corrected, editSung, joinNotes, moveSung, splitNote, sungTime, useEditorLook, type EditorLook } from "../sung-edits";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 const signed = (v: number, digits = 0) => `${v > 0 ? "+" : ""}${v.toFixed(digits)}`;
@@ -67,7 +67,7 @@ export function SungTools({ region, look }: { region: StudioRegion; look: Editor
       </div>
       <div className="grid grid-cols-4 gap-1">
         {[-12, -1, 1, 12].map((by) => (
-          <Button key={by} size="xs" variant="standard" className="px-0" title={`Move ${by > 0 ? "up" : "down"} ${Math.abs(by)} semitone${Math.abs(by) > 1 ? "s" : ""}`} onClick={() => each((n) => moved(n, by))}>
+          <Button key={by} size="xs" variant="standard" className="px-0" title={`Move ${by > 0 ? "up" : "down"} ${Math.abs(by)} semitone${Math.abs(by) > 1 ? "s" : ""}`} onClick={() => moveSung(region, noteIds, by)}>
             {signed(by)}
           </Button>
         ))}

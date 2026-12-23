@@ -4,14 +4,14 @@ import type { StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
 import { IconButton } from "../controls";
 import { loadReading, useAssets, voiceReading } from "../engine/assets";
 import { player } from "../engine/player";
-import { dragPointer, useFrame } from "../frames";
+import { dragScroll, useFrame } from "../frames";
 import { clamp, scaleNotes, secondsPerBeat, tint } from "../model";
 import { useStudio } from "../studio-store";
-import { hearNote, inRegion, moved, nearestNote, splitNote, sungNotes, sungTime, type EditorLook } from "../sung-edits";
+import { hearNote, highest, inRegion, lowest, moveAll, moveRoom, snappedMove, splitNote, sungNotes, sungTime, type EditorLook } from "../sung-edits";
 import { drawRuler } from "../timeline/ruler";
 import { fitCanvas } from "../timeline/view";
 import { useBox } from "./audio-editor";
-import { drawNotes, drawRows, highest, keysWidth, lowest, rowY, topHeight, type SungView } from "./sung-draw";
+import { drawName, drawNotes, drawRows, keysWidth, pitchAt, rowY, topHeight, type SungView } from "./sung-draw";
 
 export function SungNotes({ track, region, look }: { track: StudioTrack; region: StudioRegion; look: EditorLook }) {
   const version = useAssets((s) => s.version);
@@ -29,6 +29,7 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
   const [row, setRow] = useState(17);
   const [draft, setDraft] = useState<StudioSungNote[] | null>(null);
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [held, setHeld] = useState("");
   const [error, setError] = useState("");
   const { assetId } = region;
   const reading = assetId ? voiceReading(assetId) : null;
@@ -54,6 +55,18 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     const middle = pitches[pitches.length >> 1] as number;
     el.scrollTop = Math.max(0, (highest + 0.5 - middle) * row - (box.height - topHeight) / 2);
   }, [ref, box.height > 0, ready, region.id]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !box.height || shown.length === 0) return;
+    const picked = shown.filter((n) => noteIds.includes(n.id));
+    const lines = (picked.length > 0 ? picked : shown).map((n) => (highest + 0.5 - n.pitch - n.shift - region.semitones) * row).sort((a, b) => a - b);
+    const room = el.clientHeight - topHeight;
+    const [first, last, middle] = [(lines[0] as number) - row, (lines[lines.length - 1] as number) + row, lines[lines.length >> 1] as number];
+    if (last - first > room) {
+      if (middle < el.scrollTop || middle > el.scrollTop + room) el.scrollTop = middle - room / 2;
+    } else el.scrollTop = clamp(el.scrollTop, last - room, first);
+  }, [region.sung, region.semitones]);
 
   useEffect(() => {
     const el = ref.current;
@@ -100,6 +113,8 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
       g.fillRect(Math.round((beat - region.start) * px - scroll.x), topHeight, 1, box.height);
     }
     if (reading) drawNotes(g, view, reading, { notes: shown, picked: new Set(noteIds), ink: tint(track.color, 0.1), loudest });
+    const named = held && shown.find((n) => n.id === held);
+    if (named) drawName(g, view, named);
     const end = span * px - scroll.x;
     g.fillStyle = "#0f0e11";
     if (end < width) g.fillRect(end, topHeight, width - end, box.height);
@@ -108,7 +123,7 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     drawRuler(g, scroll.x + region.start * px, width, topHeight, px, beatsPerBar);
     k.fillStyle = "#1b1a1d";
     k.fillRect(0, 0, keysWidth, topHeight);
-  }, [box, width, scroll, row, px, region, reading, shown, noteIds, key, scale, track.color, beatsPerBar, span, loudest, time]);
+  }, [box, width, scroll, row, px, region, reading, shown, held, noteIds, key, scale, track.color, beatsPerBar, span, loudest, time]);
 
   useFrame(() => {
     if (!head.current) return;
@@ -140,16 +155,19 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     const before = e.shiftKey ? noteIds : [];
     const { set } = useStudio.getState();
     if (!e.shiftKey) set({ noteIds: [] });
-    dragPointer(
+    const [x0, y0] = [x + el.scrollLeft, y + el.scrollTop];
+    dragScroll(
       e,
-      (_dx, _dy, event) => {
+      el,
+      { left: keysWidth, top: topHeight, sideways: true },
+      (event) => {
         const to = place(event, el);
-        const area = { x: Math.min(x, to.x), y: Math.min(y, to.y), w: Math.abs(to.x - x), h: Math.abs(to.y - y) };
-        setMarquee(area);
-        const view = { row, top: scroll.y };
+        const [x1, y1] = [to.x + el.scrollLeft, to.y + el.scrollTop];
+        const area = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+        setMarquee({ ...area, x: area.x - el.scrollLeft, y: area.y - el.scrollTop });
         const hits = shown.filter((n) => {
-          const [a, b] = [xOf(n.start), xOf(n.end)];
-          const at = rowY(view, n.pitch + n.shift + region.semitones);
+          const [a, b] = [time.beatOf(n.start) * px, time.beatOf(n.end) * px];
+          const at = rowY({ row, top: 0 }, n.pitch + n.shift + region.semitones);
           return Math.max(a, b) > area.x && Math.min(a, b) < area.x + area.w && at > area.y && at < area.y + area.h;
         });
         set({ noteIds: [...new Set([...before, ...hits.map((n) => n.id)])] });
@@ -172,22 +190,35 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
     const ids = noteIds.includes(hit.id) ? noteIds : e.shiftKey ? [...noteIds, hit.id] : [hit.id];
     set({ noteIds: ids });
     const group = new Set(ids);
+    const from = hit.pitch + hit.shift + region.semitones;
+    const grab = from - pitchAt({ row, top: el.scrollTop }, y);
+    const room = moveRoom(notes.filter((n) => group.has(n.id)), region.semitones);
     let next: StudioSungNote[] | null = null;
-    dragPointer(
+    dragScroll(
       e,
-      (_dx, dy, event) => {
-        const wanted = hit.pitch + hit.shift + region.semitones - dy / row;
+      el,
+      { left: keysWidth, top: topHeight, sideways: false },
+      (event) => {
+        const wanted = pitchAt({ row, top: el.scrollTop }, place(event, el).y) + grab;
         const free = !look.snap || event.ctrlKey || event.altKey;
-        const by = (free ? wanted : nearestNote(wanted, doc)) - hit.pitch - hit.shift - region.semitones;
-        next = notes.map((n) => (group.has(n.id) ? moved(n, by) : n));
+        next = moveAll(notes, group, free ? clamp(wanted - from, ...room) : snappedMove(from, wanted, room, doc));
+        setHeld(hit.id);
         setDraft(next);
       },
       () => {
         if (next) editRegion(region.id, { sung: next });
         setDraft(null);
+        setHeld("");
         if (look.listen) void hearNote(region.id, hit.id);
       },
     );
+  };
+
+  const hover = (e: PointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el || e.buttons) return;
+    const { x, y } = place(e, el);
+    el.style.cursor = x > 0 && y > topHeight && under(x, y) ? "ns-resize" : "";
   };
 
   const double = (e: React.MouseEvent) => {
@@ -214,7 +245,7 @@ export function SungNotes({ track, region, look }: { track: StudioTrack; region:
         <div ref={head} className="absolute top-0 bottom-0 left-0 w-px bg-foreground-primary" />
         {marquee && <div className="absolute rounded-sm border border-accent-brand bg-accent-brand/15" style={{ left: marquee.x + keysWidth, top: marquee.y, width: marquee.w, height: marquee.h }} />}
       </div>
-      <div ref={ref} aria-label="Sung notes" onPointerDown={down} onDoubleClick={double} className="size-full overflow-auto">
+      <div ref={ref} aria-label="Sung notes" onPointerDown={down} onPointerMove={hover} onDoubleClick={double} className="size-full overflow-auto overscroll-contain">
         <div style={{ width: keysWidth + span * px, height: topHeight + (highest - lowest + 1) * row }} />
       </div>
       {(!ready || shown.length === 0) && (

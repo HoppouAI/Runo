@@ -2,11 +2,10 @@ import type { StudioSungNote } from "@runo/shared";
 import type { VoiceReading } from "../engine/voice-read";
 import { shapeCurve } from "../engine/voice-render";
 import { noteName } from "../model";
+import { highest, lowest } from "../sung-edits";
 
 export const keysWidth = 46;
 export const topHeight = 22;
-export const highest = 96;
-export const lowest = 28;
 
 const black = (p: number) => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
 const font = "600 10px 'Hanken Grotesk Variable', sans-serif";
@@ -55,6 +54,24 @@ function blob(g: CanvasRenderingContext2D, v: SungView, reading: VoiceReading, n
   xs.forEach((x, i) => (i === 0 ? g.moveTo(x, y - (hs[i] as number)) : g.lineTo(x, y - (hs[i] as number))));
   for (let i = xs.length - 1; i >= 0; i--) g.lineTo(xs[i] as number, y + (hs[i] as number));
   g.closePath();
+}
+
+export function drawName(g: CanvasRenderingContext2D, v: SungView, note: StudioSungNote) {
+  const pitch = note.pitch + note.shift + v.semitones;
+  const cents = Math.round((pitch - Math.round(pitch)) * 100);
+  const text = `${noteName(Math.round(pitch))}${cents ? ` ${cents > 0 ? "+" : ""}${cents}c` : ""}`;
+  g.font = font;
+  const w = g.measureText(text).width + 10;
+  const x = Math.max(2, Math.min(v.width - w - 2, (v.xOf(note.start) + v.xOf(note.end)) / 2 - w / 2));
+  const above = rowY(v, pitch) - v.row - 20;
+  const y = above > topHeight + 2 ? above : rowY(v, pitch) + v.row + 4;
+  g.fillStyle = "#f3efe6";
+  g.beginPath();
+  g.roundRect(x, y, w, 16, 4);
+  g.fill();
+  g.fillStyle = "#121114";
+  g.textBaseline = "middle";
+  g.fillText(text, x + 5, y + 8.5);
 }
 
 type Looks = { notes: StudioSungNote[]; picked: Set<string>; ink: string; loudest: number };

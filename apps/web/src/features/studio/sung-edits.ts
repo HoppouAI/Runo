@@ -55,19 +55,46 @@ export function editSung(region: StudioRegion, ids: string[], change: (n: Studio
   editRegion(region.id, (r) => ({ ...r, sung: (sungNotes(r) ?? []).map((n) => (picked.has(n.id) ? change(n) : n)) }), merge);
 }
 
-export const moved = (n: StudioSungNote, by: number): StudioSungNote => ({ ...n, shift: exact(clamp(n.shift + by, -24, 24)) });
+export const highest = 109;
+export const lowest = 12;
 
-export function nearestNote(pitch: number, doc: Pick<StudioDoc, "key" | "scale">) {
+const moved = (n: StudioSungNote, by: number): StudioSungNote => ({ ...n, shift: exact(clamp(n.shift + by, -24, 24)) });
+export const moveAll = (notes: StudioSungNote[], group: Set<string>, by: number) => notes.map((n) => (group.has(n.id) ? moved(n, by) : n));
+
+export function moveRoom(notes: StudioSungNote[], semitones: number): [number, number] {
+  let down = -48;
+  let up = 48;
+  for (const n of notes) {
+    const now = n.pitch + n.shift + semitones;
+    down = Math.max(down, -24 - n.shift, lowest - now);
+    up = Math.min(up, 24 - n.shift, highest - now);
+  }
+  return [Math.min(0, down), Math.max(0, up)];
+}
+
+export function moveSung(region: StudioRegion, ids: string[], by: number, merge = "") {
+  const { doc, editRegion } = useStudio.getState();
+  const chosen = chosenNotes(region, ids, secondsPerBeat(doc.bpm));
+  const [down, up] = moveRoom(chosen, region.semitones);
+  if (chosen.length === 0 || by < down - 0.001 || by > up + 0.001) return;
+  const group = new Set(chosen.map((n) => n.id));
+  editRegion(region.id, (r) => ({ ...r, sung: moveAll(sungNotes(r) ?? [], group, by) }), merge);
+}
+
+function nearestNote(pitch: number, doc: Pick<StudioDoc, "key" | "scale">, from = -Infinity, to = Infinity) {
   const allowed = doc.key === null ? null : scaleNotes(doc.key, doc.scale);
   let best = Math.round(pitch);
-  if (!allowed) return best;
   let far = Infinity;
   for (let p = Math.floor(pitch) - 6; p <= Math.ceil(pitch) + 6; p++) {
-    if (!allowed.has(((p % 12) + 12) % 12) || Math.abs(p - pitch) >= far) continue;
+    if (p < from || p > to || (allowed && !allowed.has(((p % 12) + 12) % 12)) || Math.abs(p - pitch) >= far) continue;
     best = p;
     far = Math.abs(p - pitch);
   }
   return best;
+}
+
+export function snappedMove(from: number, wanted: number, [down, up]: [number, number], doc: Pick<StudioDoc, "key" | "scale">) {
+  return clamp(nearestNote(clamp(wanted, from + down, from + up), doc, from + down - 0.001, from + up + 0.001) - from, down, up);
 }
 
 export function corrected(n: StudioSungNote, doc: StudioDoc, semitones: number, center: number, steady: number): StudioSungNote {
