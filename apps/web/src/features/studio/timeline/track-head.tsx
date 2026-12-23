@@ -1,34 +1,17 @@
-import { memo, useState } from "react";
+import { memo } from "react";
 import { ChevronDown, Drum, Grid3x3, MicVocal, MoreHorizontal, Piano } from "lucide-react";
-import { studioColors, type StudioTrack, type StudioTrackType } from "@runo/shared";
-import { Menu, type MenuItemSpec } from "@/components/ui/menu";
+import type { StudioTrack, StudioTrackType } from "@runo/shared";
+import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
-import { exportTrack, pickAudio } from "../actions";
 import { Meter, PanKnob, VolumeSlider } from "../controls";
 import { player } from "../engine/player";
 import { useStudio } from "../studio-store";
 import { automationOptions, automationTarget, useAutomationTargets } from "./automation";
+import { trackMenu, useRenaming } from "./track-menu";
 import { headWidth, rowHeight } from "./view";
 
 export const trackIcons: Record<StudioTrackType, typeof Drum> = { audio: MicVocal, instrument: Piano, drums: Drum, sampler: Grid3x3 };
-const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
-
-function trackMenu(track: StudioTrack, rename: () => void): MenuItemSpec[] {
-  const s = useStudio.getState;
-  return [
-    { label: "Rename", onClick: rename },
-    { type: "submenu", label: "Change Color", items: studioColors.map((color, i) => ({ label: colorNames[i] ?? color, icon: <span className="block size-3.5 rounded-full" style={{ background: color }} />, onClick: () => s().editTrack(track.id, { color }) })) },
-    { type: "separator" },
-    { label: "Move Up", onClick: () => s().moveTrack(track.id, -1) },
-    { label: "Move Down", onClick: () => s().moveTrack(track.id, 1) },
-    { type: "separator" },
-    ...(track.type === "audio" ? [{ label: "Import from Disk", onClick: () => pickAudio({ trackId: track.id }) }] : []),
-    { label: "Export as Audio", onClick: () => void exportTrack(track.id) },
-    { label: "Duplicate", onClick: () => s().duplicateTrack(track.id) },
-    { label: "Delete", danger: true, onClick: () => s().removeTrack(track.id) },
-  ];
-}
 
 function Toggle({ on, label, letter, tone, onClick }: { on: boolean; label: string; letter: string; tone: string; onClick: () => void }) {
   return (
@@ -39,7 +22,8 @@ function Toggle({ on, label, letter, tone, onClick }: { on: boolean; label: stri
 }
 
 export const TrackHead = memo(function TrackHead({ track, index, selected, automation }: { track: StudioTrack; index: number; selected: boolean; automation: boolean }) {
-  const [renaming, setRenaming] = useState(false);
+  const renaming = useRenaming((s) => s.id === track.id);
+  const setRenaming = (on: boolean) => useRenaming.setState({ id: on ? track.id : "" });
   const target = useAutomationTargets((s) => automationTarget(track, s.targets));
   const Icon = trackIcons[track.type];
   const edit = (patch: Partial<StudioTrack>, key?: string) => useStudio.getState().editTrack(track.id, patch, key);
@@ -54,11 +38,16 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
     useStudio.getState().edit((doc) => ({ ...doc, tracks: doc.tracks.map((t) => ({ ...t, collapsed: !track.collapsed })) }));
   };
   return (
-    <div
-      onPointerDown={() => useStudio.getState().selectTrack(track.id)}
-      className="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-b border-border-primary px-2.5"
-      style={{ width: headWidth, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 20%, var(--color-background-secondary))` : "var(--color-background-secondary)", boxShadow: `inset 3px 0 0 ${track.color}` }}
-    >
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={
+          <div
+            onPointerDown={() => useStudio.getState().selectTrack(track.id)}
+            className="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-b border-border-primary px-2.5 data-popup-open:z-11"
+            style={{ width: headWidth, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 20%, var(--color-background-secondary))` : "var(--color-background-secondary)", boxShadow: `inset 3px 0 0 ${track.color}` }}
+          />
+        }
+      >
       <div className="flex items-center gap-1.5 pl-1">
         <Icon size={16} strokeWidth={2} className="shrink-0" style={{ color: track.color }} />
         <span className="font-mono text-[11px] text-foreground-tertiary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
@@ -92,7 +81,7 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
               <MoreHorizontal size={16} />
             </button>
           }
-          items={trackMenu(track, () => setTimeout(() => setRenaming(true), 60))}
+          items={trackMenu(track)}
         />
       </div>
       {!track.collapsed && (
@@ -127,6 +116,8 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
           <ChevronDown size={12} />
         </button>
       )}
-    </div>
+      </ContextMenu.Trigger>
+      <ContextMenuPopup items={trackMenu(track)} />
+    </ContextMenu.Root>
   );
 });

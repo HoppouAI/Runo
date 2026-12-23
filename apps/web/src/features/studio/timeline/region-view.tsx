@@ -120,7 +120,10 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
           <div
             data-region={region.id}
             onPointerDown={startMove}
-            onContextMenu={() => !selected && useStudio.getState().selectRegion(region.id)}
+            onContextMenu={(e) => {
+              e.stopPropagation();
+              if (!selected) useStudio.getState().selectRegion(region.id);
+            }}
             onDoubleClick={openEditor}
             className={cn("group/region absolute top-0.5 cursor-grab touch-none overflow-hidden rounded-md select-none active:cursor-grabbing", selected ? "z-2 outline-2 -outline-offset-1 outline-foreground-primary" : "z-1", (dim || track.mute) && "opacity-45")}
             style={{ left: region.start * pxPerBeat, width, height, background: `color-mix(in srgb, ${track.color} 26%, #17151a)` }}

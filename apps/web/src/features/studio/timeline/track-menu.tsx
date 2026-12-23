@@ -1,0 +1,55 @@
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderOpen, Headphones, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
+import { create } from "zustand";
+import { studioColors, type StudioTrack } from "@runo/shared";
+import type { MenuItemSpec } from "@/components/ui/menu";
+import { exportTrack, pickAudio, snapBeat } from "../actions";
+import { newRegion } from "../model";
+import { useStudio } from "../studio-store";
+
+const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
+
+export const useRenaming = create<{ id: string }>(() => ({ id: "" }));
+
+export function addRegionAt(track: StudioTrack, beat: number) {
+  const { doc, addRegion, set } = useStudio.getState();
+  const bar = doc.beatsPerBar;
+  const start = Math.floor(beat / bar) * bar;
+  addRegion(track.id, track.type === "drums" ? newRegion({ kind: "pattern", name: "A", start, length: bar, pattern: "A" }) : newRegion({ kind: "midi", name: track.name, start, length: bar }));
+  set({ bottom: track.type === "drums" ? "drums" : "midi" });
+}
+
+export function trackMenu(track: StudioTrack): MenuItemSpec[] {
+  const s = useStudio.getState;
+  const swatch = (color: string) => <span className="block size-3.5 rounded-full" style={{ background: color }} />;
+  return [
+    { label: "Rename", icon: <Pencil />, onClick: () => setTimeout(() => useRenaming.setState({ id: track.id }), 60) },
+    { type: "submenu", label: "Change Color", icon: <Palette />, items: studioColors.map((color, i) => ({ label: colorNames[i] ?? color, icon: swatch(color), onClick: () => s().editTrack(track.id, { color }) })) },
+    { label: "Effects", icon: <SlidersHorizontal />, onClick: () => (s().selectTrack(track.id), s().set({ bottom: "effects" })) },
+    { type: "separator" },
+    { label: track.mute ? "Unmute" : "Mute", icon: <VolumeX />, onClick: () => s().editTrack(track.id, { mute: !track.mute }) },
+    { label: track.solo ? "Unsolo" : "Solo", icon: <Headphones />, onClick: () => s().editTrack(track.id, { solo: !track.solo }) },
+    { label: "Move Up", icon: <ArrowUp />, onClick: () => s().moveTrack(track.id, -1) },
+    { label: "Move Down", icon: <ArrowDown />, onClick: () => s().moveTrack(track.id, 1) },
+    { type: "separator" },
+    ...(track.type === "audio" ? [{ label: "Import from Disk", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id }) }] : []),
+    { label: "Export as Audio", icon: <Download />, disabled: track.regions.length === 0, onClick: () => void exportTrack(track.id) },
+    { label: "Duplicate", icon: <Copy />, onClick: () => s().duplicateTrack(track.id) },
+    { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeTrack(track.id) },
+  ];
+}
+
+export function laneMenu(track: StudioTrack, beat: number): MenuItemSpec[] {
+  const s = useStudio.getState;
+  const at = snapBeat(beat);
+  const own: MenuItemSpec =
+    track.type === "audio"
+      ? { label: "Import Audio Here", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id, beat: at }) }
+      : { label: "New Region Here", icon: <Plus />, onClick: () => addRegionAt(track, beat) };
+  return [
+    { label: "Paste Here", icon: <ClipboardPaste />, disabled: s().clipboard.length === 0, onClick: () => s().pasteRegions(at) },
+    own,
+    { label: "Select All on Track", icon: <MousePointer2 />, disabled: track.regions.length === 0, onClick: () => s().set({ regionIds: track.regions.map((r) => r.id) }) },
+    { type: "separator" },
+    { type: "submenu", label: "Track", icon: <SlidersHorizontal />, items: trackMenu(track) },
+  ];
+}

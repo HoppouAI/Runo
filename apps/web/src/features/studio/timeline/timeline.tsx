@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
 import { Activity, FileMusic, Magnet, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
-import { Menu } from "@/components/ui/menu";
+import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { importFiles, importSongs, pickAudio, snapBeat } from "../actions";
 import { IconButton } from "../controls";
 import { useInput } from "../engine/recorder";
 import { player } from "../engine/player";
 import { dragPointer, useFrame } from "../frames";
-import { clamp, newRegion, regionEnd, tint } from "../model";
+import { clamp, regionEnd, tint } from "../model";
 import { useStudio } from "../studio-store";
 import { addTrackItems } from "../add-track";
 import { AutomationLane } from "./automation";
@@ -15,6 +15,7 @@ import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
 import { Ruler } from "./ruler";
 import { TrackHead } from "./track-head";
+import { addRegionAt, laneMenu } from "./track-menu";
 import { beatAtPointer, fitCanvas, headWidth, readView, rowHeight, rulerHeight, timelineBeats, useView } from "./view";
 
 export const songDrag = "application/x-runo-songs";
@@ -66,23 +67,30 @@ function Lane({ track, selected, pxPerBeat, width, automation }: { track: Studio
   const left = useView((s) => s.left);
   const view = useView((s) => s.width);
   const picked = useStudio((s) => s.regionIds);
+  const [menuAt, setMenuAt] = useState({ beat: 0 });
   const recording = useStudio((s) => s.recording && s.trackId === track.id);
   const add = (e: React.MouseEvent) => {
-    if (e.target !== e.currentTarget || track.type === "audio") return;
-    const { doc, addRegion, set } = useStudio.getState();
-    const bar = doc.beatsPerBar;
-    const start = Math.floor(beatAtPointer(e.clientX, pxPerBeat) / bar) * bar;
-    addRegion(track.id, track.type === "drums" ? newRegion({ kind: "pattern", name: "A", start, length: bar, pattern: "A" }) : newRegion({ kind: "midi", name: track.name, start, length: bar }));
-    set({ bottom: track.type === "drums" ? "drums" : "midi" });
+    if (e.target === e.currentTarget && track.type !== "audio") addRegionAt(track, beatAtPointer(e.clientX, pxPerBeat));
+  };
+  const openMenu = (e: React.MouseEvent) => {
+    const { selectTrack, set } = useStudio.getState();
+    selectTrack(track.id);
+    set({ regionIds: [], noteIds: [] });
+    setMenuAt({ beat: beatAtPointer(e.clientX, pxPerBeat) });
   };
   return (
-    <div data-lane={track.id} onDoubleClick={add} className="relative shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }}>
-      {track.regions.filter((r) => inView(r, left, view, pxPerBeat)).map((r) => (
-        <RegionView key={r.id} track={track} region={r} selected={picked.includes(r.id)} pxPerBeat={pxPerBeat} dim={automation} />
-      ))}
-      {recording && <LiveTake height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />}
-      {automation && <AutomationLane track={track} pxPerBeat={pxPerBeat} width={width} />}
-    </div>
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={<div data-lane={track.id} onDoubleClick={add} onContextMenu={openMenu} className="relative shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }} />}
+      >
+        {track.regions.filter((r) => inView(r, left, view, pxPerBeat)).map((r) => (
+          <RegionView key={r.id} track={track} region={r} selected={picked.includes(r.id)} pxPerBeat={pxPerBeat} dim={automation} />
+        ))}
+        {recording && <LiveTake height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />}
+        {automation && <AutomationLane track={track} pxPerBeat={pxPerBeat} width={width} />}
+      </ContextMenu.Trigger>
+      <ContextMenuPopup items={laneMenu(track, menuAt.beat)} />
+    </ContextMenu.Root>
   );
 }
 
