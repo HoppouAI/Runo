@@ -1,0 +1,88 @@
+import { statSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { resolve } from "node:path";
+import { CreateRequest, StudioSplitRequest, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
+import type { z } from "zod";
+import type { AppContext } from "../context";
+import { toWav48k, writeFlac } from "../audio/ffmpeg";
+import { checkQueueLimit } from "../auth/limits";
+import { userDir } from "../auth/folders";
+import { newId } from "../db/database";
+import type { StoredAsset } from "../db/repos/studio";
+import type { SeparationPlan } from "./separate";
+
+export type KeptStem = { index: number; wav: Buffer; label: string };
+
+export type StemSink = {
+  count: number;
+  read: () => Promise<Buffer>;
+  save: (stems: KeptStem[], saving: (done: number, label: string) => void, signal: AbortSignal) => Promise<void>;
+};
+
+type SplitPayload = { studio?: { projectId: string; assets: string[] } };
+
+export const assetPath = (asset: { id: string; ext: string }) => resolve(userDir("studio"), `${asset.id}${asset.ext}`);
+
+export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
+  if (ctx.engine.servers.usable("stems", { sep: plan.models })) return "";
+  if (ctx.engine.status().state === "missing") return "Finish setup first, the engine or models are not installed";
+  return ctx.engine.missingSep(plan.models).length > 0 ? "The stem separation models are not installed, put them in the models folder first" : "";
+}
+
+function stemSink(ctx: AppContext, source: StoredAsset, ids: string[], name: string): StemSink {
+  return {
+    count: ids.length,
+    read: () => toWav48k(assetPath(source)),
+    save: async (stems, saving, signal) => {
+      const files: { id: string; ext: string; path: string; name: string }[] = [];
+      try {
+        for (const [i, stem] of stems.entries()) {
+          if (signal.aborted) throw new Error("Cancelled");
+          saving(i, stem.label);
+          const file = { id: ids[stem.index] as string, ext: ".flac" };
+          files.push({ ...file, path: assetPath(file), name: `${name} (${stem.label})` });
+          await writeFlac(stem.wav, assetPath(file));
+        }
+        if (signal.aborted) throw new Error("Cancelled");
+      } catch (err) {
+        await Promise.all(files.map((f) => rm(f.path, { force: true })));
+        throw err;
+      }
+      for (const f of files) ctx.studio.addAsset({ id: f.id, ext: f.ext, name: f.name, bytes: statSync(f.path).size });
+    },
+  };
+}
+
+export function startStudioSplit(ctx: AppContext, source: StoredAsset, plan: SeparationPlan, body: z.output<typeof StudioSplitRequest>): StudioSplitStart {
+  checkQueueLimit(ctx);
+  const { projectId, seconds, name: given, ...separate } = body;
+  const name = given || source.name;
+  const jobId = newId();
+  const ids = plan.outputs.map(() => newId());
+  const job = ctx.jobs.insert(jobId, `${name} (${plan.summary})`, { separate, studio: { projectId, assets: ids } });
+  ctx.events.emit({ type: "job", job });
+  ctx.pipeline.enqueue({
+    job,
+    plan: { tier: ctx.settings.get().modelTier, engine: "ace", kind: "stem", taskType: "extract", needsLm: false, clips: ids.length, base: {}, yue2: null, needsLyrics: false, title: name, caption: "", lyrics: "", instrumental: false },
+    request: CreateRequest.parse({ title: name.slice(0, 120) }),
+    songIds: [],
+    parts: null,
+    sourceSeconds: seconds,
+    separation: { plan, sourceId: source.id, sink: stemSink(ctx, source, ids, name) },
+  });
+  return { jobId, stems: plan.outputs.map((out, i) => ({ assetId: ids[i] as string, label: out.label })) };
+}
+
+export function studioSplitState(ctx: AppContext, jobId: string): StudioSplitState {
+  const job = ctx.jobs.get(jobId);
+  if (!job) return { stage: "failed", error: "That split is gone", ready: [] };
+  const assets = ctx.jobs.payload<SplitPayload>(jobId)?.studio?.assets ?? [];
+  return { stage: job.stage, error: job.error, ready: assets.filter((a) => ctx.studio.asset(a)) };
+}
+
+export function cancelStudioSplits(ctx: AppContext, projectId: string) {
+  for (const job of ctx.jobs.active()) {
+    const studio = ctx.jobs.payload<SplitPayload>(job.id)?.studio;
+    if (studio?.projectId === projectId && !studio.assets.some((a) => ctx.studio.inUse(a))) ctx.pipeline.cancel(job.id);
+  }
+}

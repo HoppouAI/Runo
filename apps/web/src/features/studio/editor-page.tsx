@@ -21,6 +21,7 @@ import { PianoRoll } from "./panels/piano-roll";
 import { SamplerPanel } from "./panels/sampler-panel";
 import { TunePanel } from "./panels/tune-panel";
 import { SidePanel } from "./side-panels";
+import { StudioSplits } from "./split-dialog";
 import { tabsFor, useSelectedTrack, useStudio, type BottomTab, type SideTab } from "./studio-store";
 import { Timeline } from "./timeline/timeline";
 import { trackIcons } from "./timeline/track-head";
@@ -149,6 +150,7 @@ function Editor({ id }: { id: string }) {
       <Footer />
       <StarterDialog />
       <StudioDialogs open={dialog} close={() => setDialog(null)} />
+      <StudioSplits />
     </div>
   );
 }

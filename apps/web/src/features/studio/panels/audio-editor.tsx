@@ -12,6 +12,7 @@ import { dbToGain, formatDb, secondsPerBeat, tint } from "../model";
 import { useSelectedRegion, useStudio } from "../studio-store";
 import { useEditorLook, type EditorLook } from "../sung-edits";
 import { drawWave } from "../timeline/region-canvas";
+import { useRegionSplit } from "../timeline/region-loading";
 import { readTempo } from "../timeline/region-menu";
 import { drawRuler } from "../timeline/ruler";
 import { fitCanvas } from "../timeline/view";
@@ -34,6 +35,8 @@ export function useBox() {
 export function AudioEditor({ track }: { track: StudioTrack }) {
   const region = useSelectedRegion();
   const look = useEditorLook();
+  const splitting = useRegionSplit(region);
+  if (splitting) return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">You can edit this part once the split is done</div>;
   if (region?.kind !== "audio") return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
   const views = (
     <SlideTabs<EditorLook["view"]>

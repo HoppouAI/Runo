@@ -45,6 +45,7 @@ type StudioState = {
   open: (project: { id: string; title: string; doc: StudioDoc; updatedAt: string }) => void;
   set: (patch: Partial<Pick<StudioState, "title" | "pxPerBeat" | "snap" | "grid" | "follow" | "metronome" | "metronomeDb" | "countIn" | "timeMode" | "typing" | "octave" | "automation" | "bottom" | "side" | "playing" | "recording" | "busy" | "saveState" | "savedAt" | "regionIds" | "noteIds">>) => void;
   edit: (change: (doc: StudioDoc) => StudioDoc, mergeKey?: string) => void;
+  rewrite: (change: (doc: StudioDoc) => StudioDoc) => void;
   undo: () => void;
   redo: () => void;
   selectTrack: (id: string | null) => void;
@@ -63,7 +64,7 @@ type StudioState = {
   setTempo: (bpm: number) => void;
 };
 
-const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "major", tracks: [], master: { volume: 0, preset: "", intensity: 0.5, eqOn: false, low: 0, mid: 0, high: 0 }, cycle: { on: false, start: 0, end: 4 }, notes: "" } satisfies StudioDoc;
+const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "major", tracks: [], master: { volume: 0, preset: "", intensity: 0.5, eqOn: false, low: 0, mid: 0, high: 0 }, cycle: { on: false, start: 0, end: 4 }, notes: "", splits: [] } satisfies StudioDoc;
 
 const mapTrack = (doc: StudioDoc, id: string, fn: (t: StudioTrack) => StudioTrack): StudioDoc => ({ ...doc, tracks: doc.tracks.map((t) => (t.id === id ? fn(t) : t)) });
 
@@ -144,6 +145,14 @@ export const useStudio = create<StudioState>((set, get) => ({
       const now = Date.now();
       const merge = mergeKey !== "" && mergeKey === s.mergeKey && (mergeKey.startsWith("!") || now - s.mergeAt < 1200);
       return { doc, past: merge ? s.past : [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey, mergeAt: now, revision: s.revision + 1, saveState: "dirty" };
+    }),
+
+  rewrite: (change) =>
+    set((s) => {
+      const doc = change(s.doc);
+      const history = { past: s.past.map(change), future: s.future.map(change) };
+      if (doc === s.doc) return history;
+      return { doc, ...history, revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
     }),
 
   undo: () =>

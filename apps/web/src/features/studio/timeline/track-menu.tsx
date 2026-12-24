@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderOpen, Headphones, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderOpen, Headphones, Layers, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { exportTrack, pickAudio, snapBeat } from "../actions";
 import { newRegion } from "../model";
+import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 
 const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
@@ -31,7 +32,12 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
     { label: "Move Up", icon: <ArrowUp />, onClick: () => s().moveTrack(track.id, -1) },
     { label: "Move Down", icon: <ArrowDown />, onClick: () => s().moveTrack(track.id, 1) },
     { type: "separator" },
-    ...(track.type === "audio" ? [{ label: "Import from Disk", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id }) }] : []),
+    ...(track.type === "audio"
+      ? [
+          { label: "Import from Disk", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id }) },
+          { label: "Split Into Stems", icon: <Layers />, disabled: splittable(track).length === 0, onClick: () => useSplitDialog.setState({ ids: splittable(track).map((r) => r.id) }) },
+        ]
+      : []),
     { label: "Export as Audio", icon: <Download />, disabled: track.regions.length === 0, onClick: () => void exportTrack(track.id) },
     { label: "Duplicate", icon: <Copy />, onClick: () => s().duplicateTrack(track.id) },
     { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeTrack(track.id) },

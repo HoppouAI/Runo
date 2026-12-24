@@ -1,19 +1,21 @@
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, existsSync, statSync } from "node:fs";
 import { copyFile, rm } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { z } from "zod";
-import { StudioDoc, StudioProjectSave } from "@runo/shared";
+import { StudioDoc, StudioProjectSave, StudioSplitRequest } from "@runo/shared";
 import type { AppContext } from "../context";
 import { hasSongAudio, songSourcePath } from "../audio/files";
-import { userDir } from "../auth/folders";
 import { newId } from "../db/database";
+import { planSeparation } from "../engine/separate";
+import { assetPath, cancelStudioSplits, splitBlocked, startStudioSplit, studioSplitState } from "../engine/studio-split";
 import { moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const maxBytes = 500 * 1024 * 1024;
+const maxSplitSeconds = 20 * 60;
 const types: Record<string, string> = {
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
@@ -31,7 +33,6 @@ const NewProject = z.object({ title: z.string().trim().min(1).max(120).default("
 const NewAsset = z.object({ chunkId: z.string().min(1), name: z.string().trim().max(200).default(""), id: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).optional() });
 const SongAsset = z.object({ songId: z.string().min(1) });
 
-const assetPath = (asset: { id: string; ext: string }) => resolve(userDir("studio"), `${asset.id}${asset.ext}`);
 const baseName = (name: string) => name.replace(/\.[^.]+$/, "").trim() || "Audio";
 
 export function studioRoutes(ctx: AppContext) {
@@ -59,6 +60,7 @@ export function studioRoutes(ctx: AppContext) {
 
   app.delete("/projects/:id", async (c) => {
     const orphans = ctx.studio.remove(c.req.param("id"));
+    cancelStudioSplits(ctx, c.req.param("id"));
     await Promise.all(orphans.map((a) => rm(assetPath(a), { force: true })));
     return c.json({ ok: true });
   });
@@ -89,6 +91,20 @@ export function studioRoutes(ctx: AppContext) {
     await copyFile(source, assetPath(asset));
     return c.json(ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size }), 201);
   });
+
+  app.post("/assets/:id/separate", async (c) => {
+    const body = await parseBody(c, StudioSplitRequest);
+    const asset = ctx.studio.asset(c.req.param("id"));
+    if (!asset || !existsSync(assetPath(asset))) return notFound("audio");
+    if (body.mode === "advanced" && body.parts.length === 0) return badRequest("Pick at least one part to extract");
+    if (body.seconds > maxSplitSeconds) return badRequest("That clip is too long to split, the limit is 20 minutes");
+    const plan = planSeparation(body);
+    const blocked = splitBlocked(ctx, plan);
+    if (blocked) return badRequest(blocked);
+    return c.json(startStudioSplit(ctx, asset, plan, body), 201);
+  });
+
+  app.get("/splits/:jobId", (c) => c.json(studioSplitState(ctx, c.req.param("jobId"))));
 
   app.get("/assets/:id/audio", (c) => {
     const asset = ctx.studio.asset(c.req.param("id"));

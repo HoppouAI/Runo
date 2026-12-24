@@ -1,12 +1,14 @@
-import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, MicVocal, Pencil, Repeat, Scissors, SquareSplitHorizontal, Timer, Trash2, Volume2 } from "lucide-react";
-import { studioPatternNames, type StudioRegion } from "@runo/shared";
+import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, MicVocal, Pencil, Repeat, Scissors, SquareSplitHorizontal, Timer, Trash2, Volume2, X } from "lucide-react";
+import { studioPatternNames, type StudioRegion, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { exportRegion, setCycleTo } from "../actions";
 import { flipped, guessTempo, normalized, transposed, withPitch, withSpeed } from "../edits";
+import { splitOf } from "../engine/assets";
 import { player } from "../engine/player";
 import { saveBlob } from "../engine/render";
 import { gridBeats, secondsPerBeat, snapTo } from "../model";
+import { cancelSplit, clipsWith, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { useEditorLook } from "../sung-edits";
 import { makeMidi } from "../sung-midi";
@@ -25,8 +27,17 @@ export function readTempo(region: StudioRegion) {
   toast.success(`About ${bpm} bpm, the region was fitted to ${Math.round(doc.bpm * 100) / 100} bpm`);
 }
 
-export function regionMenu(region: StudioRegion, on: { rename: () => void; edit: () => void }): MenuItemSpec[] {
+export function regionMenu(track: StudioTrack, region: StudioRegion, on: { rename: () => void; edit: () => void }): MenuItemSpec[] {
   const s = useStudio.getState;
+  const jobId = splitOf(region);
+  if (jobId) {
+    return [
+      { label: "Cancel Split", icon: <X />, onClick: () => void cancelSplit(jobId) },
+      { type: "separator" },
+      { label: "Rename", icon: <Pencil />, onClick: on.rename },
+      { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeRegions() },
+    ];
+  }
   const change = (fn: (r: StudioRegion) => StudioRegion) => () => s().editRegion(region.id, fn);
   const spb = secondsPerBeat(s().doc.bpm);
   const basic: MenuItemSpec[] = [
@@ -76,6 +87,7 @@ export function regionMenu(region: StudioRegion, on: { rename: () => void; edit:
         { label: "Put back to normal", onClick: change((r) => withSpeed({ ...r, semitones: 0 }, 1)) },
       ],
     },
+    { label: "Split Into Stems", icon: <Layers />, onClick: () => useSplitDialog.setState({ ids: clipsWith(track, region) }) },
     { label: "Turn Into MIDI Notes", icon: <FileMusic />, onClick: () => void makeMidi(region.id) },
     { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
     { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },

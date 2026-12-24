@@ -49,8 +49,7 @@ export class StudioRepo {
     if (!project) return [];
     const uid = currentUserId();
     this.db.prepare("DELETE FROM studio_projects WHERE id = $id AND user_id = $uid").run({ id, uid });
-    const inUse = this.db.prepare("SELECT 1 FROM studio_projects WHERE user_id = $uid AND instr(doc_json, $assetId) > 0 LIMIT 1");
-    const orphans = project.assets.flatMap((a) => (inUse.get({ uid, assetId: a.id }) ? [] : [this.asset(a.id)])).filter((a) => a !== null);
+    const orphans = project.assets.flatMap((a) => (this.inUse(a.id) ? [] : [this.asset(a.id)])).filter((a) => a !== null);
     for (const asset of orphans) this.db.prepare("DELETE FROM studio_assets WHERE id = $id AND user_id = $uid").run({ id: asset.id, uid });
     return orphans;
   }
@@ -61,6 +60,10 @@ export class StudioRepo {
       .prepare("INSERT INTO studio_assets (id, user_id, name, ext, bytes, created_at) VALUES ($id, $uid, $name, $ext, $bytes, $createdAt)")
       .run({ ...asset, uid: currentUserId(), createdAt });
     return { id: asset.id, name: asset.name, bytes: asset.bytes, createdAt };
+  }
+
+  inUse(assetId: string) {
+    return !!this.db.prepare("SELECT 1 FROM studio_projects WHERE user_id = $uid AND instr(doc_json, $assetId) > 0 LIMIT 1").get({ uid: currentUserId(), assetId });
   }
 
   assetTaken(id: string) {

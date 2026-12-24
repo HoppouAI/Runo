@@ -1,6 +1,6 @@
 import type { StudioDoc, StudioPattern, StudioRegion, StudioTrackType } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
-import { songAsset, uploadAsset, type LoadedAsset } from "./engine/assets";
+import { songAsset, splitOf, uploadAsset, type LoadedAsset } from "./engine/assets";
 import { presetEffects, startingEffects, type FxPreset } from "./engine/effects";
 import type { BeatStarter } from "./engine/drums";
 import { player } from "./engine/player";
@@ -132,6 +132,7 @@ export function exportStems() {
   return exporting("Exporting stems", async () => {
     const tracks = doc.tracks.filter((t) => t.regions.length > 0);
     if (tracks.length === 0) throw new Error("There is nothing to export yet");
+    if (tracks.some((t) => t.regions.some(splitOf))) throw new Error("Some stems are still being split, export once they are in");
     const end = Math.max(...tracks.flatMap((t) => t.regions.map(regionEnd)));
     for (const [i, track] of tracks.entries()) {
       set({ busy: `Exporting ${track.name}, ${i + 1} of ${tracks.length}` });
@@ -147,6 +148,7 @@ export function exportTrack(trackId: string) {
   const track = doc.tracks.find((t) => t.id === trackId);
   return exporting("Exporting the track", async () => {
     if (!track?.regions.length) throw new Error("That track is empty");
+    if (track.regions.some(splitOf)) throw new Error("That track is still being split");
     saveBlob(bufferToWav(await renderDoc(doc, { trackIds: [trackId], master: false, from: 0, to: Math.max(...track.regions.map(regionEnd)) })), `${title} ${track.name}.wav`);
   });
 }

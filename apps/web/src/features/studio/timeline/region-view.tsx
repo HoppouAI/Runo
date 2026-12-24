@@ -10,6 +10,7 @@ import { dragPointer } from "../frames";
 import { clamp, findRegion, regionEnd, secondsPerBeat, tint, uid } from "../model";
 import { useStudio } from "../studio-store";
 import { RegionCanvas } from "./region-canvas";
+import { RegionLoading, useRegionSplit } from "./region-loading";
 import { regionMenu } from "./region-menu";
 import { beatAtPointer, rowHeight, useView } from "./view";
 
@@ -32,6 +33,7 @@ type Props = { track: StudioTrack; region: StudioRegion; selected: boolean; pxPe
 export const RegionView = memo(function RegionView({ track, region, selected, pxPerBeat, dim }: Props) {
   const [renaming, setRenaming] = useState(false);
   const failed = useAssets((s) => assetFailed(region, s.failed));
+  const jobId = useRegionSplit(region);
   const height = rowHeight(track.collapsed) - 4;
   const width = Math.max(3, region.length * pxPerBeat);
 
@@ -125,7 +127,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
               if (!selected) useStudio.getState().selectRegion(region.id);
             }}
             onDoubleClick={openEditor}
-            className={cn("group/region absolute top-0.5 cursor-grab touch-none overflow-hidden rounded-md select-none active:cursor-grabbing", selected ? "z-2 outline-2 -outline-offset-1 outline-foreground-primary" : "z-1", (dim || track.mute) && "opacity-45")}
+            className={cn("group/region absolute top-0.5 cursor-grab touch-none overflow-clip rounded-md select-none active:cursor-grabbing", selected ? "z-2 outline-2 -outline-offset-1 outline-foreground-primary" : "z-1", (dim || track.mute) && "opacity-45")}
             style={{ left: region.start * pxPerBeat, width, height, background: `color-mix(in srgb, ${track.color} 26%, #17151a)` }}
           />
         }
@@ -152,7 +154,8 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
           )}
         </div>
         <RegionCanvas track={track} region={region} height={height - titleHeight} pxPerBeat={pxPerBeat} ink={tint(track.color, 0.32)} />
-        {failed && (
+        {jobId && <RegionLoading jobId={jobId} color={track.color} top={titleHeight} width={width} />}
+        {failed && !jobId && (
           <span className="absolute bottom-1 left-1.5 flex items-center gap-1 text-[11px] text-accent-error" title={failed}>
             <TriangleAlert size={12} /> Audio missing
           </span>
@@ -171,7 +174,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
           </>
         )}
       </ContextMenu.Trigger>
-      <ContextMenuPopup items={regionMenu(region, { rename: () => setTimeout(() => setRenaming(true), 60), edit: openEditor })} />
+      <ContextMenuPopup items={regionMenu(track, region, { rename: () => setTimeout(() => setRenaming(true), 60), edit: openEditor })} />
     </ContextMenu.Root>
   );
 });

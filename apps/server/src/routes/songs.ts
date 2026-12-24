@@ -23,6 +23,7 @@ import { researchNote, researchTranscriptSchema } from "../transcribe/research-p
 import { newId, nowIso } from "../db/database";
 import { checkQueueLimit } from "../auth/limits";
 import { planSeparation } from "../engine/separate";
+import { splitBlocked } from "../engine/studio-split";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -83,10 +84,9 @@ export function songRoutes(ctx: AppContext) {
     if (!source) return notFound("song");
     if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
     if (body.mode === "advanced" && body.parts.length === 0) return badRequest("Pick at least one part to extract");
-    if (ctx.engine.status().state === "missing") return badRequest("Finish setup first, the engine or models are not installed");
     const plan = planSeparation(body);
-    const missing = ctx.engine.missingSep(plan.models);
-    if (missing.length) return badRequest("The stem separation models are not installed, put them in the models folder first");
+    const blocked = splitBlocked(ctx, plan);
+    if (blocked) return badRequest(blocked);
     checkQueueLimit(ctx);
     const jobId = newId();
     const label = `${source.title} (${plan.summary})`;

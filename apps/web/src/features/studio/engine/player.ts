@@ -1,7 +1,7 @@
 import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { almostReady, loadDoc, regionBuffer, studioRate, useAssets } from "./assets";
+import { almostReady, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
 import { gainNode } from "./fx-core";
 import { loadWorklets, MasterStrip, TrackStrip } from "./graph";
 import { playNote, scheduleTrack, type Handle } from "./schedule";
@@ -224,7 +224,7 @@ class Player {
     const token = ++this.starting;
     await this.prepare();
     const doc = useStudio.getState().doc;
-    const missing = doc.tracks.some((t) => t.regions.some((r) => r.kind === "audio" && !regionBuffer(r)));
+    const missing = doc.tracks.some((t) => t.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !splitOf(r)));
     if (missing) {
       useStudio.getState().set({ busy: "Loading audio" });
       await loadDoc(doc);

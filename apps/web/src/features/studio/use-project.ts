@@ -6,6 +6,7 @@ import { queryClient } from "@/lib/query-client";
 import { dropSpares, forgetAssets, keepAssets, loadDoc, stillSaving } from "./engine/assets";
 import { closeInput } from "./engine/recorder";
 import { player } from "./engine/player";
+import { resumeSplits } from "./splits";
 import { useStudio } from "./studio-store";
 
 const listKey = ["studio", "projects"] as const;
@@ -61,6 +62,7 @@ export function useOpenProject(id: string) {
     api.get<StudioProject>(`/studio/projects/${id}`).then(
       (project) => {
         if (gone) return;
+        resumeSplits(project.doc);
         useStudio.getState().open(project);
         setState({ status: "ready", message: "" });
         void loadDoc(project.doc);

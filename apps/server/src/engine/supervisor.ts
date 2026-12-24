@@ -21,6 +21,8 @@ const backendDevice: Record<GpuBackend, string | undefined> = {
   cpu: "CPU",
 };
 
+const allSep: SepModel[] = ["vocals", "karaoke", "multi", "dereverb"];
+
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
 const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false };
@@ -81,7 +83,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       adapters: this.adapters,
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
-      stemsReady: this.missingSep(["vocals", "karaoke", "multi", "dereverb"]).length === 0,
+      stemsReady: this.missingSep(allSep).length === 0 || !!this.servers?.usable("stems", { sep: allSep }),
       features: this.features(),
     };
   }

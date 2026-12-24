@@ -18,6 +18,7 @@ import { latentDuration, writeSongFiles } from "../audio/files";
 import { toMp3 } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
 import type { SeparationPlan } from "./separate";
+import type { StemSink } from "./studio-split";
 import { titleFrom, type Plan } from "./mapping";
 import { runYue2, yue2Parallel } from "./yue2/run";
 import { SeparationJob, type SeparationHelpers } from "./separation-job";
@@ -37,7 +38,7 @@ export type QueuedJob = {
   owner?: User;
   sourceSeconds?: number;
   seconds?: number;
-  separation?: { plan: SeparationPlan; sourceId: string };
+  separation?: { plan: SeparationPlan; sourceId: string; sink?: StemSink };
   avoid?: Set<string>;
 };
 

@@ -11,7 +11,7 @@ import { lanesOf, retimed, timeMap } from "./voice-time";
 export const studioRate = 48000;
 type Look = Pick<StudioRegion, "assetId" | "rate" | "semitones" | "reversed" | "sung">;
 
-export const useAssets = create<{ version: number; failed: Record<string, string> }>(() => ({ version: 0, failed: {} }));
+export const useAssets = create<{ version: number; failed: Record<string, string>; splitting: Record<string, string> }>(() => ({ version: 0, failed: {}, splitting: {} }));
 const bump = () => useAssets.setState((s) => ({ version: s.version + 1 }));
 
 const ready = new Map<string, AudioBuffer>();
@@ -69,7 +69,25 @@ function track(key: string, make: () => Promise<AudioBuffer>) {
   return promise;
 }
 
-export function loadAsset(id: string) {
+export const splitOf = (region: Look) => (region.assetId ? useAssets.getState().splitting[region.assetId] : undefined);
+const stillSplitting = () => Promise.reject(new Error("That part is still being split"));
+
+export function holdStems(jobId: string, ids: string[]) {
+  useAssets.setState((s) => ({ splitting: { ...s.splitting, ...Object.fromEntries(ids.map((id) => [id, jobId])) } }));
+}
+
+export function releaseStems(jobId: string) {
+  useAssets.setState((s) => ({ version: s.version + 1, splitting: Object.fromEntries(Object.entries(s.splitting).filter(([, job]) => job !== jobId)) }));
+}
+
+export async function loadStems(doc: StudioDoc, ids: string[]) {
+  const looks = doc.tracks.flatMap((t) => t.regions).filter((r) => r.assetId && ids.includes(r.assetId) && !isPlain(r));
+  await Promise.allSettled([...ids.map(fetchAsset), ...looks.map((r) => changedRegion(r, r.assetId as string, keyOf(r)))]);
+}
+
+export const loadAsset = (id: string) => (useAssets.getState().splitting[id] ? stillSplitting() : fetchAsset(id));
+
+function fetchAsset(id: string) {
   return track(id, async () => {
     await uploads.get(id)?.catch(() => undefined);
     const res = await fetch(`/api/studio/assets/${id}/audio`);
@@ -98,7 +116,7 @@ export const voiceReading = (id: string) => readings.get(id) ?? null;
 
 function changedRegion(region: Look, id: string, key: string) {
   return track(key, async () => {
-    const source = await loadAsset(id);
+    const source = await fetchAsset(id);
     const sung = (region.sung?.some((s) => s.lane || retimed(s)) ? region.sung : region.sung?.filter(touched)) ?? [];
     const voice = sung.length > 0 ? { reading: await loadReading(id), sung } : null;
     const { rate, semitones, reversed } = region;
@@ -113,6 +131,7 @@ function changedRegion(region: Look, id: string, key: string) {
 
 export function loadRegion(region: Look): Promise<AudioBuffer> {
   if (!region.assetId) return Promise.reject(new Error("No audio"));
+  if (splitOf(region)) return stillSplitting();
   if (isPlain(region)) return loadAsset(region.assetId);
   const key = keyOf(region);
   needed.add(key);
@@ -120,7 +139,7 @@ export function loadRegion(region: Look): Promise<AudioBuffer> {
 }
 
 export function regionBuffer(region: Look): AudioBuffer | null {
-  if (!region.assetId) return null;
+  if (!region.assetId || splitOf(region)) return null;
   const key = keyOf(region);
   const hit = ready.get(key);
   if (hit) return hit;
@@ -134,7 +153,7 @@ export function regionWave(region: Look): RegionWave | null {
   const buffer = regionBuffer(region);
   if (buffer) return { peaks: bufferPeaks(buffer), sampleRate: buffer.sampleRate, seconds: buffer.duration, at: (time) => time };
   const source = region.assetId ? ready.get(region.assetId) : undefined;
-  if (!source) return null;
+  if (!source || splitOf(region)) return null;
   const { rate, reversed, sung } = region;
   const own = sung?.some(retimed) ? lanesOf(sung).get("") : undefined;
   const from = own ? timeMap(own, [0, 0], [source.duration, source.duration]).from : (time: number) => time;
@@ -206,6 +225,7 @@ export function saveRecording(id: string, file: Blob, name: string) {
 }
 
 export const stillSaving = () => uploads.size > 0;
+export const assetSaved = (id: string) => uploads.get(id) ?? Promise.resolve();
 
 export async function songAsset(songId: string): Promise<LoadedAsset> {
   const asset = await api.post<StudioAsset>("/studio/assets/from-song", { songId });
@@ -217,5 +237,5 @@ export function forgetAssets() {
   readings.clear();
   reading.clear();
   current.clear();
-  useAssets.setState({ version: 0, failed: {} });
+  useAssets.setState({ version: 0, failed: {}, splitting: {} });
 }

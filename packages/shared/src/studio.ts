@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { JobStage } from "./song";
+import { SeparateRequest } from "./stems";
 
 export const studioColors = ["#a56bf0", "#4a9be6", "#2fb8c4", "#63b84a", "#e9a93b", "#e8703a", "#ec4b36"] as const;
 export const studioPatternNames = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
@@ -139,6 +141,15 @@ export const StudioMaster = z.object({
 });
 export type StudioMaster = z.infer<typeof StudioMaster>;
 
+export const StudioSplit = z.object({ jobId: id, muteTrack: z.string().max(64).default(""), assets: z.array(id).max(20) });
+export type StudioSplit = z.infer<typeof StudioSplit>;
+
+export const StudioSplitRequest = SeparateRequest.extend({ projectId: id, name: z.string().trim().max(160).default(""), seconds: z.number().min(0).max(100_000).default(0) });
+export type StudioSplitRequest = z.input<typeof StudioSplitRequest>;
+
+export type StudioSplitStart = { jobId: string; stems: { assetId: string; label: string }[] };
+export type StudioSplitState = { stage: JobStage; error: string; ready: string[] };
+
 export const StudioDoc = z.object({
   version: z.literal(1).default(1),
   bpm: z.number().min(20).max(400).default(120),
@@ -149,6 +160,7 @@ export const StudioDoc = z.object({
   master: StudioMaster.prefault({}),
   cycle: z.object({ on: z.boolean(), start: beats, end: beats }).default({ on: false, start: 0, end: 4 }),
   notes: z.string().max(50_000).default(""),
+  splits: z.array(StudioSplit).max(50).default([]),
 });
 export type StudioDoc = z.infer<typeof StudioDoc>;
 

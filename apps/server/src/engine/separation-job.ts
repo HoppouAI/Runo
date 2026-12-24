@@ -30,9 +30,9 @@ export class SeparationJob {
   constructor(private h: SeparationHelpers) {}
 
   async run(item: QueuedJob, signal: AbortSignal) {
-    const { plan } = item.separation as NonNullable<QueuedJob["separation"]>;
+    const { plan, sink } = item.separation as NonNullable<QueuedJob["separation"]>;
     const remote = this.h.engine.servers.pick("stems", { sep: plan.models });
-    this.h.progress.begin(item.job, ["render", "encode", "save"], item.songIds.length, remote ? `Sending it to ${remote.name()}` : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
+    this.h.progress.begin(item.job, ["render", "encode", "save"], sink?.count ?? item.songIds.length, remote ? `Sending it to ${remote.name()}` : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
     await this.h.engine.servers.use("stems", { sep: plan.models }, (client) => this.separateOn(item, client, signal), async () => {
       await this.h.ensureEngine();
       return this.separateOn(item, this.h.engine.client, signal);
@@ -57,12 +57,12 @@ export class SeparationJob {
   }
 
   private async separateOn(item: QueuedJob, client: AceClient, signal: AbortSignal) {
-    const { plan, sourceId } = item.separation as NonNullable<QueuedJob["separation"]>;
+    const { plan, sourceId, sink } = item.separation as NonNullable<QueuedJob["separation"]>;
     const { songIds } = item;
     const jobId = item.job.id;
     this.h.stage(item, "synth");
     for (const songId of songIds) this.h.setSongStatus(songId, "generating");
-    const wav = await toWav48k(await bestSongAudio(this.h.engine, this.h.songs.get(sourceId), sourceId));
+    const wav = sink ? await sink.read() : await toWav48k(await bestSongAudio(this.h.engine, this.h.songs.get(sourceId), sourceId));
     const passes = plan.steps.length;
     const id = await client.submitSeparate(wav, sepEngineRequest(plan));
     const status = await client.wait(id, {
@@ -78,13 +78,22 @@ export class SeparationJob {
     const parts = await client.resultParts(id);
     const levels = JSON.parse(parts.find((p) => p.contentType.includes("json"))?.body.toString("utf8") ?? "{}") as { stems?: { name: string; peak: number }[] };
     const peaks = new Map((levels.stems ?? []).map((l) => [l.name, l.peak]));
+    const quietPart = (track: string) => plan.dropSilent && (peaks.get(track) ?? 1) < silentPeak;
+    if (sink) {
+      const stems = plan.outputs.flatMap((out, index) => {
+        const part = quietPart(out.track) ? undefined : parts.find((p) => p.name === out.track);
+        return part ? [{ index, label: out.label, wav: Buffer.from(part.body) }] : [];
+      });
+      if (stems.length === 0 && !plan.outputs.every((out) => quietPart(out.track))) throw new Error("The engine did not return any stems");
+      await sink.save(stems, (done, label) => this.h.progress.stepTo(jobId, "encode", `Saving ${label.toLowerCase()}, ${done + 1} of ${stems.length}`, done, stems.length), signal);
+      return this.done(item);
+    }
     const kept: { songId: string; wav: Buffer; label: string }[] = [];
     for (const [i, out] of plan.outputs.entries()) {
       const songId = songIds[i];
       if (!songId) continue;
       const part = parts.find((p) => p.name === out.track);
-      const quiet = plan.dropSilent && (peaks.get(out.track) ?? 1) < silentPeak;
-      if (quiet) this.dropSong(songId);
+      if (quietPart(out.track)) this.dropSong(songId);
       else if (!part) this.h.setSongStatus(songId, "failed", "The engine did not return this stem");
       else kept.push({ songId, wav: Buffer.from(part.body), label: out.label });
     }
@@ -99,6 +108,10 @@ export class SeparationJob {
       if (song) this.h.events.emit({ type: "song", song });
     }
     this.h.progress.phase(jobId, "save", kept.length > 1 ? "Saving the stems" : "Saving the stem");
+    this.done(item);
+  }
+
+  private done(item: QueuedJob) {
     const job = this.h.jobs.setStage(item.job.id, "done");
     if (job) this.h.events.emit({ type: "job", job });
   }
