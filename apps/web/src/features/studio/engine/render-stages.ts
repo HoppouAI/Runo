@@ -1,0 +1,159 @@
+import type { StudioDoc, StudioEffect, StudioTrack } from "@runo/shared";
+import { knobKey, ridesKnobs } from "./automation";
+import { StandIn, StandInContext, stepRunner, type Step } from "./direct";
+import { effectDef, effectValues } from "./effects";
+import { gainNode } from "./fx-core";
+import { activeEffects, buildFx, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
+import { scheduleTrack } from "./schedule";
+import { tuneOptions } from "./tune-styles";
+
+export type Shot = { doc: StudioDoc; from: number; to: number; spb: number; seconds: number };
+export type Progress = (ratio: number) => void;
+type Stage = { effects: StudioEffect[] } | { steps: Step[] };
+
+export const sampleRate = 48000;
+const lead = 0.2;
+const slice = 1;
+
+export const headSeconds = () => lead + masterLag();
+const openContext = ({ seconds }: Shot) => new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
+
+function play(ctx: BaseAudioContext, audio: AudioBuffer, target: AudioNode) {
+  const source = ctx.createBufferSource();
+  source.buffer = audio;
+  source.connect(target);
+  source.start();
+}
+
+const automated = (track: StudioTrack, effect: StudioEffect) => Object.entries(track.automation).some(([key, points]) => key.startsWith(knobKey(effect.id, "")) && points.length > 0);
+
+function stepsOf(effect: StudioEffect, bpm: number) {
+  try {
+    const node = effectDef(effect.type)?.build({ ctx: new StandInContext() as unknown as BaseAudioContext, bpm: () => bpm });
+    const first: unknown = node?.input;
+    if (!node || !(first instanceof StandIn) || node.sync || node.stop) return null;
+    node.update(effectValues(effect), null);
+    return first.steps();
+  } catch {
+    return null;
+  }
+}
+
+function stagesOf(track: StudioTrack, doc: StudioDoc) {
+  const stages: Stage[] = [{ effects: [] }];
+  const add = (steps: Step[] | null, effect: StudioEffect | null) => {
+    const last = stages[stages.length - 1] as Stage;
+    if (steps) {
+      if ("steps" in last) last.steps.push(...steps);
+      else stages.push({ steps });
+    } else if (effect) {
+      if ("effects" in last) last.effects.push(effect);
+      else stages.push({ effects: [effect] });
+    }
+  };
+  if (isTuned(track)) add([{ name: "runo-tune", options: tuneOptions(track, doc, false), values: {} }], null);
+  for (const effect of activeEffects(track)) add(automated(track, effect) ? null : stepsOf(effect, doc.bpm), effect);
+  if ("steps" in (stages[stages.length - 1] as Stage)) stages.push({ effects: [] });
+  return stages;
+}
+
+export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Progress) {
+  const run = stepRunner();
+  const delay = trackDelay(track, false, sampleRate);
+  if (!run) return renderStage(track, shot, { delay, audio: null, last: true, onProgress });
+  const stages = stagesOf(track, shot.doc);
+  let audio: AudioBuffer | null = null;
+  for (const [i, stage] of stages.entries()) {
+    const last = i === stages.length - 1;
+    if ("steps" in stage && audio) audio = await run(stage.steps, audio);
+    if ("steps" in stage) continue;
+    const knobs = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:")));
+    const part: StudioTrack = { ...track, effects: stage.effects, tune: { ...track.tune, on: false }, ...(last ? {} : { volume: 0, pan: 0, automation: knobs }) };
+    audio = await renderStage(part, shot, { delay, audio, last, onProgress: (ratio) => onProgress((i + ratio) / stages.length) });
+  }
+  return audio as AudioBuffer;
+}
+
+type StageOptions = { delay: number; audio: AudioBuffer | null; last: boolean; onProgress: Progress };
+
+async function renderStage(track: StudioTrack, shot: Shot, { delay, audio, last, onProgress }: StageOptions) {
+  const { doc, from, to, spb, seconds } = shot;
+  const ctx = openContext(shot);
+  if (activeEffects(track).length > 0 || isTuned(track)) await loadWorklets(ctx);
+  const timeOf = (beat: number) => lead + (beat - from) * spb;
+  const strip = new TrackStrip(ctx, () => doc.bpm, ctx.destination, gainNode(ctx, 0));
+  if (!last) strip.skipPanner(ctx.destination);
+  strip.ride(track, from, null);
+  strip.update(track, doc, false);
+  strip.sync(lead, from);
+  strip.automate(track, from, to, timeOf, true);
+
+  const steps = new Map<number, (() => void)[]>();
+  const later = (time: number, work: () => void) => {
+    const frame = Math.floor((time * sampleRate) / 128) * 128;
+    if (frame <= 0) work();
+    else if (frame < ctx.length) steps.set(frame, [...(steps.get(frame) ?? []), work]);
+  };
+  if (audio) play(ctx, audio, strip.input);
+  const sliceBeats = slice / spb;
+  for (let beat = from; beat < to; beat += sliceBeats) {
+    const until = Math.min(to, beat + sliceBeats);
+    if (audio) later(timeOf(beat), () => onProgress(Math.min(1, ctx.currentTime / seconds)));
+    else {
+      later(timeOf(beat) - delay - 0.02, () => {
+        onProgress(Math.min(1, ctx.currentTime / seconds));
+        scheduleTrack(ctx, strip.input, track, doc, { from: beat, to: until, until: to, fresh: beat === from, timeOf: (b) => timeOf(b) - delay });
+      });
+    }
+  }
+  if (ridesKnobs(track)) {
+    let look = "";
+    for (let time = lead; time < seconds; time += 0.03) {
+      const beat = from + (time - lead) / spb;
+      const next = strip.knobs(track, beat).map((k) => k.key).join("|");
+      if (next === look) continue;
+      look = next;
+      later(time, () => strip.ride(track, beat, ctx.currentTime));
+    }
+  }
+  for (const [frame, work] of steps) {
+    void ctx.suspend(frame / sampleRate).then(() => {
+      for (const job of work) job();
+      return ctx.resume();
+    });
+  }
+  const rendered = await ctx.startRendering();
+  strip.dispose();
+  return rendered;
+}
+
+export async function renderMaster(dry: AudioBuffer | null, send: AudioBuffer | null, shot: Shot) {
+  const run = stepRunner();
+  const ctx = openContext(shot);
+  if (!run) {
+    await loadWorklets(ctx);
+    const master = new MasterStrip(ctx, ctx.destination);
+    master.update(shot.doc.master, false);
+    if (dry) play(ctx, dry, master.input);
+    if (send) play(ctx, send, master.reverb);
+    return ctx.startRendering();
+  }
+  const settings = masterSettings(shot.doc.master);
+  const front = new MasterFront(ctx, !!send);
+  front.update(settings, shot.doc.master.eqOn, null);
+  if (dry) play(ctx, dry, front.input);
+  if (send) play(ctx, send, front.reverb);
+  if (!settings.mastered) front.plain.connect(gainNode(ctx, settings.gain)).connect(ctx.destination);
+  else front.mastered.connect(ctx.destination);
+  let audio = await ctx.startRendering();
+  if (settings.mastered) {
+    audio = await run([{ name: "runo-dynamics", values: settings.glue }], audio);
+    const back = openContext(shot);
+    const width = buildFx("width", back);
+    width.update({ width: settings.width }, null);
+    play(back, audio, width.input);
+    width.output.connect(gainNode(back, settings.gain)).connect(back.destination);
+    audio = await back.startRendering();
+  }
+  return run([{ name: "runo-limiter", values: settings.limit }], audio);
+}

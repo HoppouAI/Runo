@@ -85,6 +85,14 @@ export class ChunkUploads {
     }
   }
 
+  async adopt(userId: string, name: string, path: string, size: number) {
+    const { id } = this.open(userId, name, size);
+    const s = this.mine(id, userId);
+    await moveFile(path, s.path);
+    s.received = size;
+    return id;
+  }
+
   take(id: string, userId: string) {
     const s = this.mine(id, userId);
     if (s.busy || s.received !== s.size) throw new ChunkError("The upload is not finished yet", 409, s.received);

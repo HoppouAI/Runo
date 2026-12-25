@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { StudioDoc, StudioProject, StudioProjectSummary } from "@runo/shared";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
-import { dropSpares, forgetAssets, keepAssets, loadDoc, stillSaving } from "./engine/assets";
+import { dropSpares, forgetAssets, keepAssets, loadDoc } from "./engine/assets";
 import { closeInput } from "./engine/recorder";
 import { player } from "./engine/player";
+import { stillSaving } from "./engine/uploads";
 import { resumeSplits } from "./splits";
 import { useStudio } from "./studio-store";
 

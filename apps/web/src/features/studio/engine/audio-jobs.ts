@@ -1,4 +1,4 @@
-import type { AudioDone, AudioJob, AudioWork } from "./stretch-worker";
+import type { AudioDone, AudioJob, AudioWork } from "./audio-work";
 
 type Task = { make: () => AudioWork | null; resolve: (done: AudioDone) => void; reject: (err: Error) => void };
 
@@ -52,7 +52,17 @@ function run(worker: Worker) {
   idle.push(worker);
 }
 
-export function audioJob(make: () => AudioWork | null) {
+let inPlace: ((job: AudioJob) => AudioDone) | null = null;
+export const workInPlace = (work: (job: AudioJob) => AudioDone) => {
+  inPlace = work;
+};
+
+export async function audioJob(make: () => AudioWork | null) {
+  if (inPlace) {
+    const work = make();
+    if (!work) throw new Outdated("Replaced by a newer change");
+    return inPlace({ ...work, id: ++ids });
+  }
   return new Promise<AudioDone>((resolve, reject) => {
     waiting.push({ make, resolve, reject });
     next();

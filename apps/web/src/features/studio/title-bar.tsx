@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Check, CircleAlert, LoaderCircle, Menu as MenuIcon } from "lucide-react";
+import { Check, CircleAlert, LoaderCircle, Menu as MenuIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { RunoLogoHover } from "@/app/logo";
-import { exportMixdown, exportStems, pickAudio, say, toggleCycle } from "./actions";
+import { pickAudio, say, toggleCycle } from "./actions";
 import { player } from "./engine/player";
+import { exportMixdown, exportStems } from "./exports";
 import { gridSizes } from "./model";
 import { useStudio } from "./studio-store";
 import { saveProject, useProjectActions, useProjects } from "./use-project";
@@ -95,6 +96,24 @@ function SaveNote() {
   return <span className="text-xs text-foreground-tertiary">{at ? `Saved ${new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Saved"}</span>;
 }
 
+function ExportNote() {
+  const going = useStudio((s) => s.exporting);
+  if (!going) return null;
+  const percent = Math.round(going.ratio * 100);
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-xs text-foreground-secondary">
+      <span className="truncate">{going.label}</span>
+      <span role="progressbar" aria-label={going.label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-background-quaternary">
+        <span className="block h-full rounded-full bg-accent-brand transition-[width] duration-300" style={{ width: `${percent}%` }} />
+      </span>
+      <span className="w-8 shrink-0 tabular-nums">{percent}%</span>
+      <button type="button" aria-label="Stop the export" onClick={going.stop} className="flex size-5 shrink-0 items-center justify-center rounded text-foreground-tertiary hover:bg-background-glass-thick hover:text-foreground-primary">
+        <X size={13} />
+      </button>
+    </span>
+  );
+}
+
 export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
   const title = useStudio((s) => s.title);
   const busy = useStudio((s) => s.busy);
@@ -124,6 +143,7 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
             <span className="truncate">{busy}</span>
           </span>
         )}
+        <ExportNote />
       </div>
       <input
         aria-label="Project name"

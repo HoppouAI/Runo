@@ -29,5 +29,5 @@ export function encodeWav(channels: Float32Array[], sampleRate: number, bits: 16
       at += block;
     }
   });
-  return new Blob([data], { type: "audio/wav" });
+  return data;
 }

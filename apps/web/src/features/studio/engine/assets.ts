@@ -1,7 +1,5 @@
 import { create } from "zustand";
-import { studioAssetIds, type StudioAsset, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
-import { api } from "@/lib/api";
-import { uploadChunked } from "@/lib/chunked-upload";
+import { studioAssetIds, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
 import { audioJob, Outdated } from "./audio-jobs";
 import { measurePeaks, peakStep, type Peaks } from "./peaks";
 import type { VoiceReading } from "./voice-read";
@@ -19,14 +17,29 @@ const loading = new Map<string, Promise<AudioBuffer>>();
 const peaks = new WeakMap<AudioBuffer, Peaks>();
 const readings = new Map<string, VoiceReading>();
 const reading = new Map<string, Promise<VoiceReading>>();
-const uploads = new Map<string, Promise<unknown>>();
 const sungKeys = new WeakMap<StudioSungNote[], string>();
 const needed = new Set<string>();
 const current = new Set<string>();
 const spares = 6;
 let decoder: OfflineAudioContext | null = null;
 
-const decode = (data: ArrayBuffer) => (decoder ??= new OfflineAudioContext(2, 1, studioRate)).decodeAudioData(data);
+export const decode = (data: ArrayBuffer) => (decoder ??= new OfflineAudioContext(2, 1, studioRate)).decodeAudioData(data);
+
+export async function downloadAsset(id: string) {
+  const res = await fetch(`/api/studio/assets/${id}/audio`);
+  if (!res.ok) throw new Error("That audio file is missing");
+  return decode(await res.arrayBuffer());
+}
+
+let readAsset = downloadAsset;
+export const setAssetReader = (reader: (id: string) => Promise<AudioBuffer>) => {
+  readAsset = reader;
+};
+
+export function putAsset(id: string, buffer: AudioBuffer) {
+  ready.set(id, buffer);
+  bump();
+}
 
 function sungKey(sung: StudioSungNote[] | null) {
   if (!sung) return "";
@@ -87,14 +100,7 @@ export async function loadStems(doc: StudioDoc, ids: string[]) {
 
 export const loadAsset = (id: string) => (useAssets.getState().splitting[id] ? stillSplitting() : fetchAsset(id));
 
-function fetchAsset(id: string) {
-  return track(id, async () => {
-    await uploads.get(id)?.catch(() => undefined);
-    const res = await fetch(`/api/studio/assets/${id}/audio`);
-    if (!res.ok) throw new Error("That audio file is missing");
-    return decode(await res.arrayBuffer());
-  });
-}
+const fetchAsset = (id: string) => track(id, () => readAsset(id));
 
 export function loadReading(id: string): Promise<VoiceReading> {
   const running = reading.get(id);
@@ -197,39 +203,6 @@ export function bufferPeak(buffer: AudioBuffer, from = 0, to = buffer.duration) 
   let peak = 0;
   for (let i = Math.floor((from * buffer.sampleRate) / peakStep); i < Math.min(max.length, Math.ceil((to * buffer.sampleRate) / peakStep)); i++) peak = Math.max(peak, max[i] ?? 0, -(min[i] ?? 0));
   return peak;
-}
-
-export type LoadedAsset = { asset: StudioAsset; buffer: AudioBuffer };
-
-export async function uploadAsset(file: Blob, name: string, onProgress?: (ratio: number) => void): Promise<LoadedAsset> {
-  const buffer = await decode(await file.arrayBuffer()).catch(() => {
-    throw new Error(`${name} could not be read as audio`);
-  });
-  const chunkId = await uploadChunked(file, name, (t) => onProgress?.(t.ratio));
-  const asset = await api.post<StudioAsset>("/studio/assets", { chunkId, name });
-  ready.set(asset.id, buffer);
-  bump();
-  return { asset, buffer };
-}
-
-export function addRecording(buffer: AudioBuffer) {
-  const id = crypto.randomUUID();
-  ready.set(id, buffer);
-  return id;
-}
-
-export function saveRecording(id: string, file: Blob, name: string) {
-  const work = uploadChunked(file, name).then((chunkId) => api.post<StudioAsset>("/studio/assets", { chunkId, name, id }));
-  uploads.set(id, work);
-  return work.finally(() => uploads.delete(id));
-}
-
-export const stillSaving = () => uploads.size > 0;
-export const assetSaved = (id: string) => uploads.get(id) ?? Promise.resolve();
-
-export async function songAsset(songId: string): Promise<LoadedAsset> {
-  const asset = await api.post<StudioAsset>("/studio/assets/from-song", { songId });
-  return { asset, buffer: await loadAsset(asset.id) };
 }
 
 export function forgetAssets() {

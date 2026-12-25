@@ -56,6 +56,9 @@ importers:
       node-llama-cpp:
         specifier: ^3.20.0
         version: 3.20.0(typescript@5.9.3)
+      node-web-audio-api:
+        specifier: ^2.3.0
+        version: 2.3.0
       satori:
         specifier: ^0.33.5
         version: 0.33.5
@@ -869,6 +872,9 @@ packages:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
     engines: {node: '>= 0.8'}
 
+  caller@1.1.0:
+    resolution: {integrity: sha512-n+21IZC3j06YpCWaxmUy5AnVqhmCIM2bQtqQyy00HJlmStRt6kwDX5F9Z97pqwAB+G/tgSz6q/kUBbNyQzIubw==}
+
   camelize@1.0.1:
     resolution: {integrity: sha512-dU+Tx2fsypxTgtLoE36npi3UqcjSSMNYfkqgmoEhtZrraP5VWq0K7FkWVTYa8eMPtnU/G2txVsfdCJTn9uzpuQ==}
 
@@ -1354,6 +1360,10 @@ packages:
       typescript:
         optional: true
 
+  node-web-audio-api@2.3.0:
+    resolution: {integrity: sha512-pMt4Lozrg2jSiAdWpttAIFey2SH0W+dFr2o8yWWF2FjUbpc1NLyyax2W815re6vL/rfbDc9J1Y4XiLEr7144LQ==}
+    engines: {node: '>= 22'}
+
   onetime@7.0.0:
     resolution: {integrity: sha512-VXJjc87FScF88uafS3JllDgvAm+c/Slfz06lorj2uAY34rlUu0Nt+v8wreiImcrgAjjIHp1rXpTDlLOGw29WwQ==}
     engines: {node: '>=18'}
@@ -1667,6 +1677,10 @@ packages:
         optional: true
       yaml:
         optional: true
+
+  webidl-conversions@8.0.1:
+    resolution: {integrity: sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==}
+    engines: {node: '>=20'}
 
   which@2.0.2:
     resolution: {integrity: sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA==}
@@ -2185,6 +2199,8 @@ snapshots:
 
   bytes@3.1.2: {}
 
+  caller@1.1.0: {}
+
   camelize@1.0.1: {}
 
   caseless@0.12.0: {}
@@ -2637,6 +2653,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  node-web-audio-api@2.3.0:
+    dependencies:
+      caller: 1.1.0
+      webidl-conversions: 8.0.1
+
   onetime@7.0.0:
     dependencies:
       mimic-function: 5.0.1
@@ -2931,6 +2952,8 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
       tsx: 4.23.13
+
+  webidl-conversions@8.0.1: {}
 
   which@2.0.2:
     dependencies:

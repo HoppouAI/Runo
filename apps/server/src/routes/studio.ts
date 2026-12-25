@@ -4,18 +4,21 @@ import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { z } from "zod";
-import { StudioDoc, StudioProjectSave, StudioSplitRequest } from "@runo/shared";
+import { StudioDoc, StudioExportRequest, StudioProjectSave, StudioSplitRequest, studioAssetIds } from "@runo/shared";
 import type { AppContext } from "../context";
 import { hasSongAudio, songSourcePath } from "../audio/files";
+import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { planSeparation } from "../engine/separate";
 import { assetPath, cancelStudioSplits, splitBlocked, startStudioSplit, studioSplitState } from "../engine/studio-split";
-import { moveFile } from "../uploads/chunks";
+import { StudioExports } from "../studio/exports";
+import { chunkUploads, moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const maxBytes = 500 * 1024 * 1024;
 const maxSplitSeconds = 20 * 60;
+const maxExportSeconds = 60 * 60;
 const types: Record<string, string> = {
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
@@ -37,6 +40,7 @@ const baseName = (name: string) => name.replace(/\.[^.]+$/, "").trim() || "Audio
 
 export function studioRoutes(ctx: AppContext) {
   const app = new Hono();
+  const exports = new StudioExports();
 
   app.get("/projects", (c) => c.json(ctx.studio.list()));
 
@@ -104,7 +108,44 @@ export function studioRoutes(ctx: AppContext) {
     return c.json(startStudioSplit(ctx, asset, plan, body), 201);
   });
 
-  app.get("/splits/:jobId", (c) => c.json(studioSplitState(ctx, c.req.param("jobId"))));
+  app.post("/exports", async (c) => {
+    const body = await parseBody(c, StudioExportRequest);
+    if (!exports.works) return c.json({ error: "This server can't render audio" }, 501);
+    if (exports.busy(currentUserId())) return c.json({ error: "Let your other exports finish first" }, 429);
+    const total = body.parts.reduce((sum, p) => Math.max(sum, ((p.to - p.from) * 60) / body.doc.bpm), 0);
+    if (total > maxExportSeconds) return badRequest("That is too long to export, the limit is an hour");
+    const assets: Record<string, string> = {};
+    for (const id of studioAssetIds(body.doc)) {
+      const asset = ctx.studio.asset(id);
+      if (asset && existsSync(assetPath(asset))) assets[id] = assetPath(asset);
+    }
+    return c.json(exports.start(currentUserId(), body, assets), 201);
+  });
+
+  app.get("/exports/:id", (c) => c.json(exports.state(c.req.param("id"), currentUserId()) ?? notFound("export")));
+
+  app.delete("/exports/:id", (c) => {
+    exports.drop(c.req.param("id"), currentUserId());
+    return c.json({ ok: true });
+  });
+
+  app.get("/exports/:id/files/:index", (c) => {
+    const file = exports.file(c.req.param("id"), currentUserId(), Number(c.req.param("index")));
+    const size = file ? statSync(file.path, { throwIfNoEntry: false })?.size : undefined;
+    if (!file || size === undefined) return notFound("export");
+    return new Response(Readable.toWeb(createReadStream(file.path)) as ReadableStream, {
+      headers: { "content-type": "audio/wav", "content-length": String(size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.name.replace(/[\\/:*?"<>|]+/g, " ").trim())}`, "cache-control": "private, no-store" },
+    });
+  });
+
+  app.post("/exports/:id/chunk", async (c) => {
+    const file = exports.file(c.req.param("id"), currentUserId(), 0);
+    const size = file ? statSync(file.path, { throwIfNoEntry: false })?.size : undefined;
+    if (!file || !size) return notFound("export");
+    return c.json({ chunkId: await chunkUploads().adopt(currentUserId(), file.name, file.path, size) });
+  });
+
+  app.get("/splits/:jobId",(c) => c.json(studioSplitState(ctx, c.req.param("jobId"))));
 
   app.get("/assets/:id/audio", (c) => {
     const asset = ctx.studio.asset(c.req.param("id"));

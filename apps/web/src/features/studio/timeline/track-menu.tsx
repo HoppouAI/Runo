@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderOpen, Headpho
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
-import { exportTrack, pickAudio, snapBeat } from "../actions";
+import { pickAudio, snapBeat } from "../actions";
+import { exportTrack } from "../exports";
 import { newRegion } from "../model";
 import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";

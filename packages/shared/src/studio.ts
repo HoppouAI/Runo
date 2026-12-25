@@ -167,6 +167,21 @@ export type StudioDoc = z.infer<typeof StudioDoc>;
 export const StudioProjectSave = z.object({ title: z.string().trim().min(1).max(120).optional(), doc: StudioDoc.optional() });
 export type StudioProjectSave = z.infer<typeof StudioProjectSave>;
 
+export const StudioExportPart = z.object({
+  name: z.string().trim().min(1).max(300),
+  trackIds: z.array(z.string().max(64)).max(100).nullable().default(null),
+  master: z.boolean().default(false),
+  from: beats,
+  to: beats,
+  tail: z.number().min(0).max(30).default(2),
+  trim: z.boolean().default(false),
+});
+export type StudioExportPart = z.infer<typeof StudioExportPart>;
+
+export const StudioExportRequest = z.object({ doc: StudioDoc, parts: z.array(StudioExportPart).min(1).max(100) });
+export type StudioExportRequest = z.infer<typeof StudioExportRequest>;
+export type StudioExportState = { id: string; stage: "waiting" | "running" | "done" | "failed"; progress: number; error: string };
+
 export type StudioProjectSummary = { id: string; title: string; bpm: number; tracks: number; createdAt: string; updatedAt: string };
 export type StudioAsset = { id: string; name: string; bytes: number; createdAt: string };
 export type StudioProject = StudioProjectSummary & { doc: StudioDoc; assets: StudioAsset[] };

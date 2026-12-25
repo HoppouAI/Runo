@@ -1,12 +1,11 @@
-import type { StudioDoc, StudioPattern, StudioRegion, StudioTrackType } from "@runo/shared";
+import type { StudioPattern, StudioRegion, StudioTrackType } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
-import { songAsset, splitOf, uploadAsset, type LoadedAsset } from "./engine/assets";
 import { presetEffects, startingEffects, type FxPreset } from "./engine/effects";
 import type { BeatStarter } from "./engine/drums";
 import { player } from "./engine/player";
 import { startRecording, stopRecording } from "./engine/recorder";
-import { bufferToWav, renderDoc, saveBlob, trimTail } from "./engine/render";
-import { findRegion, gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
+import { songAsset, uploadAsset, type LoadedAsset } from "./engine/uploads";
+import { gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
 import { useStudio } from "./studio-store";
 
 export const say = (err: unknown) => {
@@ -102,68 +101,6 @@ export function pickFiles(accept: string, multiple: boolean, use: (files: File[]
 }
 
 export const pickAudio = (where: Placement = {}) => pickFiles("audio/*,.mid,.midi,.flac,.wav,.mp3,.ogg,.m4a", true, (files) => void importFiles(files, where));
-
-async function exporting<T>(label: string, work: () => Promise<T>) {
-  const { set } = useStudio.getState();
-  set({ busy: label });
-  try {
-    return await work();
-  } catch (err) {
-    say(err);
-    return null;
-  } finally {
-    set({ busy: "" });
-  }
-}
-
-export async function renderMixdown(doc: StudioDoc) {
-  const spb = secondsPerBeat(doc.bpm);
-  const end = Math.max(...doc.tracks.flatMap((t) => t.regions.map(regionEnd)), 0);
-  return trimTail(await renderDoc(doc, { tail: 6 }), end * spb);
-}
-
-export function exportMixdown() {
-  const { doc, title } = useStudio.getState();
-  return exporting("Exporting the mix", async () => saveBlob(bufferToWav(await renderMixdown(doc)), `${title}.wav`));
-}
-
-export function exportStems() {
-  const { doc, title, set } = useStudio.getState();
-  return exporting("Exporting stems", async () => {
-    const tracks = doc.tracks.filter((t) => t.regions.length > 0);
-    if (tracks.length === 0) throw new Error("There is nothing to export yet");
-    if (tracks.some((t) => t.regions.some(splitOf))) throw new Error("Some stems are still being split, export once they are in");
-    const end = Math.max(...tracks.flatMap((t) => t.regions.map(regionEnd)));
-    for (const [i, track] of tracks.entries()) {
-      set({ busy: `Exporting ${track.name}, ${i + 1} of ${tracks.length}` });
-      const audio = await renderDoc(doc, { trackIds: [track.id], master: false, from: 0, to: end });
-      saveBlob(bufferToWav(audio), `${title} ${String(i + 1).padStart(2, "0")} ${track.name}.wav`);
-      await new Promise((r) => setTimeout(r, 350));
-    }
-  });
-}
-
-export function exportTrack(trackId: string) {
-  const { doc, title } = useStudio.getState();
-  const track = doc.tracks.find((t) => t.id === trackId);
-  return exporting("Exporting the track", async () => {
-    if (!track?.regions.length) throw new Error("That track is empty");
-    if (track.regions.some(splitOf)) throw new Error("That track is still being split");
-    saveBlob(bufferToWav(await renderDoc(doc, { trackIds: [trackId], master: false, from: 0, to: Math.max(...track.regions.map(regionEnd)) })), `${title} ${track.name}.wav`);
-  });
-}
-
-export function exportRegion(regionId: string) {
-  const { doc } = useStudio.getState();
-  const found = findRegion(doc, regionId);
-  if (!found) return;
-  const { track, region } = found;
-  return exporting("Exporting the region", async () => {
-    const plain = { ...track, regions: [region], effects: [], reverb: 0, automation: {}, volume: 0, pan: 0, tune: { ...track.tune, on: false } };
-    const audio = await renderDoc({ ...doc, tracks: [plain] }, { trackIds: [track.id], master: false, from: region.start, to: regionEnd(region), tail: region.kind === "audio" ? 0 : 1 });
-    saveBlob(bufferToWav(audio), `${region.name}.wav`);
-  });
-}
 
 export function setCycleTo(region: StudioRegion) {
   useStudio.getState().edit((doc) => ({ ...doc, cycle: { on: true, start: region.start, end: regionEnd(region) } }));

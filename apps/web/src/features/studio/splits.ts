@@ -5,7 +5,8 @@ import { toast } from "@/components/ui/toaster";
 import type { SplitChoice } from "@/features/stems/split-picker";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
-import { assetBuffer, assetSaved, holdStems, loadStems, releaseStems, useAssets } from "./engine/assets";
+import { assetBuffer, holdStems, loadStems, releaseStems, useAssets } from "./engine/assets";
+import { assetSaved } from "./engine/uploads";
 import { findRegion, newTrack, uid } from "./model";
 import { useStudio } from "./studio-store";
 

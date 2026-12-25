@@ -102,6 +102,10 @@ export function toF32Pcm48k(input: string) {
   return run(["-i", input, "-vn", "-ac", "2", "-ar", "48000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"]);
 }
 
+export function toFloatWav(input: string) {
+  return run(["-i", input, "-vn", "-ar", "48000", "-f", "wav", "-acodec", "pcm_f32le", "pipe:1"]);
+}
+
 export function toF32Mono16k(input: string) {
   return run(["-i", input, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"]);
 }

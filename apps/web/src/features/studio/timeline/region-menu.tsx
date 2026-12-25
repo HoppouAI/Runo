@@ -2,11 +2,12 @@ import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Ga
 import { studioPatternNames, type StudioRegion, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
-import { exportRegion, setCycleTo } from "../actions";
+import { setCycleTo } from "../actions";
 import { flipped, guessTempo, normalized, transposed, withPitch, withSpeed } from "../edits";
 import { splitOf } from "../engine/assets";
 import { player } from "../engine/player";
 import { saveBlob } from "../engine/render";
+import { exportRegion } from "../exports";
 import { gridBeats, secondsPerBeat, snapTo } from "../model";
 import { cancelSplit, clipsWith, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";

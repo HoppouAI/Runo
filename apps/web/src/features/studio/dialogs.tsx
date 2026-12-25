@@ -2,33 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Layers, Library } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { toast } from "@/components/ui/toaster";
-import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { uploadChunked } from "@/lib/chunked-upload";
-import { exportMixdown, exportStems, renderMixdown, say } from "./actions";
 import { player } from "./engine/player";
 import { closeInput, measureDelay, openInput, useInput } from "./engine/recorder";
-import { bufferToWav } from "./engine/render";
+import { exportMixdown, exportStems, sendToLibrary } from "./exports";
 import { useFrame } from "./frames";
 import { noteName } from "./model";
 import { shortcutList } from "./use-shortcuts";
 import { useStudio } from "./studio-store";
 import type { StudioDialog } from "./title-bar";
-
-async function sendToLibrary() {
-  const { doc, title, set } = useStudio.getState();
-  set({ busy: "Exporting the mix" });
-  try {
-    const wav = bufferToWav(await renderMixdown(doc));
-    const chunkId = await uploadChunked(wav, `${title}.wav`, (t) => set({ busy: `Sending to the library, ${Math.round(t.ratio * 100)}%` }));
-    await api.post("/uploads/chunked", { chunkId, title, skipAnalysis: true, normalize: false });
-    toast.success(`${title} is on its way to your library, look under Uploads`);
-  } catch (err) {
-    say(err);
-  }
-  set({ busy: "" });
-}
 
 function ExportDialog({ close }: { close: () => void }) {
   const mastered = useStudio((s) => s.doc.master.preset !== "" || s.doc.master.eqOn);
