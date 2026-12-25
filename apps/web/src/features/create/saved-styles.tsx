@@ -5,7 +5,9 @@ import type { SavedStyle } from "@runo/shared";
 import { useUi } from "@/app/ui-store";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
+import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
+import { NoteStylesList } from "@/features/notes/note-styles";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import { useIsMobile } from "@/lib/use-mobile";
@@ -30,10 +32,10 @@ export function SavedStylesButton({ current, onPick }: Props) {
     return (
       <>
         {trigger}
-        <DialogShell open={open} onOpenChange={setOpen} label="Saved Styles" className="max-w-125 rounded-3xl p-6">
+        <DialogShell open={open} onOpenChange={setOpen} label="Styles" className="max-w-125 rounded-3xl p-6">
           <DialogClose className="absolute top-4 right-4" />
-          <h2 className="pt-6 pb-4 font-display text-2xl font-bold">Saved Styles</h2>
-          <SavedStylesList current={current} onPick={pick} className="h-[min(60vh,32.5rem)]" />
+          <h2 className="pb-4 font-display text-2xl font-bold">Styles</h2>
+          <StylePicker current={current} onPick={pick} onLeave={() => setOpen(false)} className="h-[min(60vh,32.5rem)]" />
         </DialogShell>
       </>
     );
@@ -44,10 +46,10 @@ export function SavedStylesButton({ current, onPick }: Props) {
       <Popover.Portal>
         <Popover.Positioner side="right" align="end" sideOffset={8} collisionPadding={16} className="z-50 outline-none">
           <Popover.Popup
-            aria-label="Saved Styles"
+            aria-label="Styles"
             className="popup flex max-h-[min(32.5rem,70vh,var(--available-height))] w-90 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-background-secondary/85 p-3 backdrop-blur-2xl backdrop-saturate-150"
           >
-            <SavedStylesList current={current} onPick={pick} className="min-h-0 flex-1" />
+            <StylePicker current={current} onPick={pick} onLeave={() => setOpen(false)} className="flex-1" />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -55,7 +57,27 @@ export function SavedStylesButton({ current, onPick }: Props) {
   );
 }
 
-function ViewIcon({ grid }: { grid: boolean }) {
+function StylePicker({ current, onPick, onLeave, className }: Props & { onLeave: () => void; className?: string }) {
+  const source = useUi((s) => s.stylesSource);
+  const setSource = useUi((s) => s.setStylesSource);
+  return (
+    <div className={cn("flex min-h-0 flex-col gap-3", className)}>
+      <SegmentedTabs
+        ariaLabel="Where the styles come from"
+        value={source}
+        onChange={setSource}
+        tabs={[
+          { value: "saved", label: "Saved" },
+          { value: "notes", label: "Notes" },
+        ]}
+        className="shrink-0"
+      />
+      {source === "notes" ? <NoteStylesList current={current} onPick={onPick} onLeave={onLeave} className="flex-1" /> : <SavedStylesList current={current} onPick={onPick} className="flex-1" />}
+    </div>
+  );
+}
+
+export function ViewIcon({ grid }: { grid: boolean }) {
   return grid ? (
     <svg viewBox="0 0 16 16" className="size-4" fill="currentColor" aria-hidden>
       <rect x="1" y="1" width="6" height="6" rx="1.5" />
@@ -74,6 +96,7 @@ function ViewIcon({ grid }: { grid: boolean }) {
 
 export function SavedStylesList({ current, onPick, className }: Props & { className?: string }) {
   const { data = [], isLoading } = useSavedStyles();
+  const { create } = useSavedStyleMutations();
   const view = useUi((s) => s.stylesView);
   const setView = useUi((s) => s.setStylesView);
   const [query, setQuery] = useState("");
@@ -106,7 +129,7 @@ export function SavedStylesList({ current, onPick, className }: Props & { classN
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         <div className={cn("pb-2", grid ? "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3" : "flex flex-col gap-0.5")}>
-          {saving && <SaveRow body={trimmed} onDone={() => setSaving(false)} />}
+          {saving && <SaveRow body={trimmed} label="Name for the saved style" placeholder="Name this style" onSave={(name) => create.mutateAsync({ name, body: trimmed })} onDone={() => setSaving(false)} />}
           {items.map((s) => (grid ? <StyleCard key={s.id} style={s} active={s.body.trim() === trimmed} onPick={() => onPick(s.body)} /> : <StyleRow key={s.id} style={s} active={s.body.trim() === trimmed} onPick={() => onPick(s.body)} />))}
           {!isLoading && items.length === 0 && !saving && (
             <p className="col-span-full px-3 py-6 text-center text-xs text-foreground-tertiary">{q ? "No saved styles match that" : trimmed ? "Nothing saved yet. Press + to save what is in the Styles box." : "Nothing saved yet. Type a style prompt, then press + here to keep it."}</p>
@@ -117,20 +140,21 @@ export function SavedStylesList({ current, onPick, className }: Props & { classN
   );
 }
 
-function SaveRow({ body, onDone }: { body: string; onDone: () => void }) {
-  const { create } = useSavedStyleMutations();
+export function SaveRow({ body, label, placeholder, onSave, onDone }: { body: string; label: string; placeholder: string; onSave: (name: string) => Promise<unknown>; onDone: () => void }) {
   const [name, setName] = useState(body.split(",")[0]?.trim().slice(0, 40) ?? "");
+  const [busy, setBusy] = useState(false);
   const submit = () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
-    create.mutate(
-      { name: trimmed, body },
-      {
-        onSuccess: () => {
-          toast.success(`Saved "${trimmed}"`);
-          onDone();
-        },
-        onError: (err) => toast.error(err.message),
+    if (!trimmed || busy) return;
+    setBusy(true);
+    onSave(trimmed).then(
+      () => {
+        toast.success(`Saved "${trimmed}"`);
+        onDone();
+      },
+      (err: Error) => {
+        toast.error(err.message);
+        setBusy(false);
       },
     );
   };
@@ -144,11 +168,11 @@ function SaveRow({ body, onDone }: { body: string; onDone: () => void }) {
           if (e.key === "Enter") submit();
           if (e.key === "Escape") onDone();
         }}
-        placeholder="Name this style"
-        aria-label="Name for the saved style"
+        placeholder={placeholder}
+        aria-label={label}
         className="h-8 min-w-0 flex-1 bg-transparent text-sm text-foreground-primary outline-none placeholder:text-foreground-tertiary"
       />
-      <Button variant="tertiary" size="icon-xs" aria-label="Save" disabled={!name.trim() || create.isPending} onClick={submit}>
+      <Button variant="tertiary" size="icon-xs" aria-label="Save" disabled={!name.trim() || busy} onClick={submit}>
         <Check size={14} strokeWidth={2} />
       </Button>
       <Button variant="tertiary" size="icon-xs" aria-label="Cancel saving" onClick={onDone}>
@@ -158,7 +182,7 @@ function SaveRow({ body, onDone }: { body: string; onDone: () => void }) {
   );
 }
 
-function StyleIcon({ className }: { className?: string }) {
+export function StyleIcon({ className }: { className?: string }) {
   return (
     <span className={cn("pointer-events-none relative flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-current", className)}>
       <Music2 size={10} strokeWidth={2.5} />

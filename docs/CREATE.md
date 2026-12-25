@@ -63,7 +63,7 @@ Some helpers live on these cards:
 | **Instrumental** | No vocals at all |
 | The sparkle under Styles (**Enhance**) | Turns a few style words into a full description of the sound, keeping everything you asked for |
 | The chips under Styles | Add a genre with one click, the refresh button rolls new ones |
-| The library icon on the Styles card | Saved styles. Keep a style under a name and load it back later |
+| The library icon on the Styles card | Saved styles, plus the style prompts from your Notes. Keep a style under a name and load it back later |
 
 Who writes for the wand and Enhance is picked under Settings, **AI**, **Writing helpers**. See [Settings](SETTINGS.md#imports-and-writing-helpers).
 

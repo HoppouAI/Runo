@@ -48,7 +48,7 @@ export function CreateSection() {
           the missing dimensions. When lyrics are in the box it reads them for mood and delivery too. With a song attached for a cover, remaster or extend, it also reads that song's description and follows the cover goal you picked on the audio card: Restyle lets your prompt decide the singer, New instruments keeps the singer and rewrites the arrangement, New singer keeps the arrangement and swaps the voice, New lyrics keeps the whole sound. An undo arrow appears next to it until you edit the text again. Who does the rewriting is chosen under <Path parts={["Settings", "AI", "Writing helpers"]} />.
         </P>
         <P>
-          The library icon in the card header opens <Ui>Saved styles</Ui>. Press <Ui>+</Ui> to keep what is in the box under a name, click a row to load it into the box, hover a row to rename or delete it, and search when the list gets long. The same list lives under the <Ui>Styles</Ui> tab in the Library.
+          The library icon in the card header opens your styles, with a switch at the top. <Ui>Notes</Ui> lists every style prompt in your notes, and picking one only fills the Styles box, the lyrics in that note stay where they are. <Ui>Saved</Ui> is your saved styles. Press <Ui>+</Ui> to keep what is in the box under a name, click a row to load it into the box, hover a row to rename or delete it, and search when the list gets long. The saved list also lives under the <Ui>Styles</Ui> tab in the Library.
         </P>
       </GuideSection>
 

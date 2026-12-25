@@ -24,6 +24,8 @@ type UiState = {
   detailsWidth: number;
   stylesView: "list" | "grid";
   setStylesView: (view: "list" | "grid") => void;
+  stylesSource: "saved" | "notes";
+  setStylesSource: (source: "saved" | "notes") => void;
   toggleSidebar: () => void;
   toggleWorkspaces: () => void;
   toggleQueue: () => void;
@@ -55,6 +57,8 @@ export const useUi = create<UiState>()(
       detailsWidth: 300,
       stylesView: "list",
       setStylesView: (stylesView) => set({ stylesView }),
+      stylesSource: "saved",
+      setStylesSource: (stylesSource) => set({ stylesSource }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       toggleWorkspaces: () => set((s) => ({ workspacesCollapsed: !s.workspacesCollapsed })),
       toggleQueue: () => set((s) => ({ queueOpen: !s.queueOpen })),
@@ -69,7 +73,7 @@ export const useUi = create<UiState>()(
     {
       name: "runo-ui",
       storage: quietStorage(),
-      partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, workspacesCollapsed: s.workspacesCollapsed, detailsOpen: s.detailsOpen, createFormWidth: s.createFormWidth, detailsWidth: s.detailsWidth, stylesView: s.stylesView }),
+      partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, workspacesCollapsed: s.workspacesCollapsed, detailsOpen: s.detailsOpen, createFormWidth: s.createFormWidth, detailsWidth: s.detailsWidth, stylesView: s.stylesView, stylesSource: s.stylesSource }),
     },
   ),
 );
