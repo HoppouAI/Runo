@@ -4,6 +4,7 @@ import { autoMelody, guidanceRange, coverPitchRange, coverV2AutoRetention, cover
 import { Switch } from "@/components/ui/switch";
 import { TickSlider } from "@/components/ui/tick-slider";
 import { useSong } from "@/features/songs/use-songs";
+import { useAudioMode } from "./audio-mode";
 import { useCreateStore } from "./create-store";
 import { EditableValue } from "./editable-value";
 import { Row } from "./option-rows";
@@ -84,7 +85,7 @@ function useCoverOptions() {
   const source = useSong(s.audio?.songId ?? null).data?.song;
   const cover = s.cover;
   const patch = (p: Partial<CoverOptions>) => s.set({ cover: { ...cover, ...p } });
-  return { cover, patch, source, audioInfluence: s.audioInfluence, v2: s.audio?.mode === "cover-v2" };
+  return { cover, patch, source, audioInfluence: s.audioInfluence, v2: useAudioMode() === "cover-v2" };
 }
 
 export function SourceRetentionRow() {

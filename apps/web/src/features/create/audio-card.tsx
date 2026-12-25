@@ -11,6 +11,7 @@ import { useEngineStatus, useFlashStatus } from "@/features/engine/use-engine";
 import { useModelEngine, useScoreEngine } from "@/features/setup/use-setup";
 import { useSong } from "@/features/songs/use-songs";
 import { useAskAnalysis } from "@/features/uploads/upload-choice";
+import { engineAudioModes, useAudioMode, type CreateAudioMode as Mode } from "./audio-mode";
 import { mashupSong, useCreateStore } from "./create-store";
 import { CoverGoalRow } from "./cover-goals";
 import { LibraryPicker } from "./library-picker";
@@ -20,15 +21,6 @@ import { RangeWaveform, TimePill } from "./range-waveform";
 import { transferText, useSongPeaks, useUploadAudio, type Transfer } from "./use-audio-source";
 import { Waveform, type WaveformMode } from "./waveform";
 import { CoverScore } from "@/features/score/cover-score";
-
-type Mode = Extract<AudioMode, "cover" | "cover-v2" | "cover-v3" | "remix" | "sample" | "rerender" | "mashup" | "continue" | "remaster" | "extend" | "prepend" | "join" | "replace">;
-
-const yue2Modes: Mode[] = ["cover", "mashup", "continue"];
-const flashModes: Mode[] = ["cover", "mashup", "extend", "sample", "replace"];
-
-export function yue2AudioMode(mode: AudioMode | undefined, flash = false): Mode {
-  return (flash ? flashModes : yue2Modes).find((m) => m === mode) ?? "cover";
-}
 
 const flashDescriptions: Partial<Record<Mode, string>> = {
   cover: "Flash plays the source's melody and chords in your styles",
@@ -193,6 +185,7 @@ function useReplace(mode: AudioMode, enabled: boolean) {
 export function AudioCard() {
   const audio = useCreateStore((s) => s.audio);
   const set = useCreateStore((s) => s.set);
+  const mode = useAudioMode();
   const yue2 = useScoreEngine();
   const flash = useModelEngine() === "flash";
   const features = useEngineStatus().data?.features;
@@ -213,8 +206,7 @@ export function AudioCard() {
   const installed = useFlashStatus().data?.installed;
   const translator = !!(installed?.translator || installed?.encoder);
   const replace = useReplace(audio?.mode ?? "cover", !!audio && audio.mode !== "mashup");
-  if (!audio) return null;
-  const mode = yue2 ? yue2AudioMode(audio.mode, flash) : ((modeOptions.some((m) => m.value === audio.mode) && audio.mode !== "continue" ? audio.mode : "cover") as Mode);
+  if (!audio || !mode) return null;
   const duration = song?.duration || audio.duration;
   const rangeStart = Math.min(audio.rangeStart, duration);
   const rangeEnd = Math.min(audio.rangeEnd || duration, duration);
@@ -241,10 +233,10 @@ export function AudioCard() {
   const renderable = composed || (!!song && latentReady(song));
   const keeps = mode === "extend" || mode === "sample";
   const options = flash
-    ? modeOptions.filter((m) => flashModes.includes(m.value)).map((m) => ((m.value === "extend" || m.value === "sample") && !translator ? { ...m, disabled: true, description: "Needs the latent translator on the server" } : m.value === "replace" && !installed?.encoder ? { ...m, disabled: true, description: "Needs the song encoder on the server" } : { ...m, description: flashDescriptions[m.value] ?? m.description }))
+    ? modeOptions.filter((m) => engineAudioModes.flash.includes(m.value)).map((m) => ((m.value === "extend" || m.value === "sample") && !translator ? { ...m, disabled: true, description: "Needs the latent translator on the server" } : m.value === "replace" && !installed?.encoder ? { ...m, disabled: true, description: "Needs the song encoder on the server" } : { ...m, description: flashDescriptions[m.value] ?? m.description }))
     : yue2
-    ? modeOptions.filter((m) => yue2Modes.includes(m.value)).map((m) => (m.value === "mashup" ? { ...m, description: "Trade sections between two songs" } : m))
-    : modeOptions.filter((m) => m.value !== "continue").map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
+    ? modeOptions.filter((m) => engineAudioModes.yue2.includes(m.value)).map((m) => (m.value === "mashup" ? { ...m, description: "Trade sections between two songs" } : m))
+    : modeOptions.filter((m) => engineAudioModes.ace.includes(m.value)).map((m) => ((m.value === "cover-v2" && !flowEdit) || (m.value === "cover-v3" && !remake) || (m.value === "remix" && !lmRemix) ? { ...m, disabled: true, description: "Needs a newer engine build" } : (m.value === "rerender" || m.value === "remix") && !renderable ? { ...m, disabled: true, description: "Needs a song with saved latents" } : m));
   const ranged = waveformMode[mode] === "range";
   const continueFrom = audio.rangeEnd > 0 && audio.rangeEnd < duration - 0.5 ? audio.rangeEnd : duration;
   const setContinueFrom = (v: number) => update({ rangeStart: 0, rangeEnd: v >= duration - 0.5 ? 0 : Math.max(flashKeepLimits.min, v) });

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2, RefreshCw, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
+import { useAudioMode } from "./audio-mode";
 import { useCreateStore } from "./create-store";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { ChipRow, appendStyle, styleSuggestions } from "./text-cards";
@@ -26,14 +27,15 @@ export function StylesCard() {
   const enhance = useEnhanceStyles();
   const attached = useSong(audio?.songId ?? null).data?.song;
   const goal = coverGoalOf(audio);
-  const isCover = audio?.mode === "cover" || audio?.mode === "cover-v2" || audio?.mode === "cover-v3";
+  const audioMode = useAudioMode();
+  const isCover = audioMode === "cover" || audioMode === "cover-v2" || audioMode === "cover-v3";
   const placeholder = isCover ? coverGoalFor(goal).placeholder : "dreamy synthpop, warm analog bass, breathy female vocals";
   const chips = [...styleSuggestions.slice(seed % styleSuggestions.length), ...styleSuggestions.slice(0, seed % styleSuggestions.length)];
 
   const runEnhance = () => {
     const source = styles.trim();
     if (!source) return;
-    const remake = audio && attached && audio.mode !== "sample" ? { mode: audio.mode, goal: isCover ? goal : null, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
+    const remake = audioMode && attached && audioMode !== "sample" ? { mode: audioMode, goal: isCover ? goal : null, caption: attached.caption, lyrics: attached.lyrics, instrumental: attached.instrumental } : null;
     enhance.mutate(
       { styles: source, lyrics, instrumental, source: remake },
       {

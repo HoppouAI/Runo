@@ -13,7 +13,8 @@ import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { isDirty, useCreateStore } from "./create-store";
 import { useActiveCustomModel } from "./use-custom-models";
 import { AddAudioRow } from "./add-audio";
-import { AudioCard, sourceReady, yue2AudioMode } from "./audio-card";
+import { AudioCard, sourceReady } from "./audio-card";
+import { useAudioMode } from "./audio-mode";
 import { MoreOptionsCard } from "./more-options";
 import { DescriptionCard } from "./text-cards";
 import { LyricsCard } from "./lyrics-card";
@@ -31,6 +32,7 @@ const modeTabs: { value: CreateMode; label: string }[] = [
 
 export function CreateForm() {
   const s = useCreateStore();
+  const audioMode = useAudioMode();
   const staff = useIsStaff();
   const settings = useSettings();
   const engine = useEngineStatus();
@@ -48,7 +50,6 @@ export function CreateForm() {
   const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
-  const audioMode = yue2 ? yue2AudioMode(s.audio?.mode, flash) : s.audio?.mode;
   const mashupShort = audioMode === "mashup" && (s.audio?.mashup?.length ?? 0) < 2;
   const audioBlocked = !!s.audio && (!sourceReady(source.data?.song, yue2) || (audioMode === "join" && !s.audio.joinSongId) || mashupShort);
   const canCreate = hasText && !audioBlocked;

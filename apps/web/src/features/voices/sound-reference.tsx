@@ -4,6 +4,7 @@ import { latentReady } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { songArtUrl } from "@/lib/format";
+import { useAudioMode } from "@/features/create/audio-mode";
 import { useCreateStore } from "@/features/create/create-store";
 import { LibraryPicker } from "@/features/create/library-picker";
 import { useSong } from "@/features/songs/use-songs";
@@ -15,7 +16,8 @@ export function SoundReferencePill() {
   const set = useCreateStore((s) => s.set);
   const source = useSong(audio?.songId ?? null).data?.song;
   const [open, setOpen] = useState(false);
-  const canUseSource = (audio?.mode === "cover" || audio?.mode === "cover-v2" || audio?.mode === "cover-v3") && !!source && latentReady(source);
+  const mode = useAudioMode();
+  const canUseSource = (mode === "cover" || mode === "cover-v2" || mode === "cover-v3") &&!!source && latentReady(source);
   const pick = (song: { id: string; title: string; artSeed: string }) => set({ reference: { songId: song.id, title: song.title, artSeed: song.artSeed }, voiceId: null });
   return (
     <>
