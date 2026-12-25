@@ -100,7 +100,12 @@ export function playNote(ctx: BaseAudioContext, out: AudioNode, track: StudioTra
   return { ...startVoice(ctx, out, track.instrument, pitch, velocity, time), start: time, end: Infinity };
 }
 
-function playRegion(ctx: BaseAudioContext, out: AudioNode, region: StudioRegion, spb: number, from: number, until: number, timeOf: (beat: number) => number): Handle | null {
+function runsOn(a: StudioRegion, b: StudioRegion, spb: number) {
+  if (a.kind !== "audio" || b.kind !== "audio" || a.assetId !== b.assetId || a.gain !== b.gain || a.loop || b.loop || a.fadeOut || b.fadeIn) return false;
+  return Math.abs(regionEnd(a) - b.start) * spb < 0.0001 && Math.abs(a.offset + a.length * spb - b.offset) < 0.0001 && regionBuffer(a) === regionBuffer(b);
+}
+
+function playRegion(ctx: BaseAudioContext, out: AudioNode, region: StudioRegion, joined: { before: boolean; after: boolean }, spb: number, from: number, until: number, timeOf: (beat: number) => number): Handle | null {
   const buffer = regionBuffer(region);
   if (!buffer) return null;
   const begin = Math.max(from, region.start);
@@ -127,16 +132,17 @@ function playRegion(ctx: BaseAudioContext, out: AudioNode, region: StudioRegion,
     const fadeOut = region.fadeOut > 0 ? Math.min(1, (regionEnd(region) - beat) / region.fadeOut) : 1;
     return level * Math.max(0, Math.min(fadeIn, fadeOut));
   };
-  const edge = 0.003;
-  g.gain.setValueAtTime(0, time);
-  g.gain.linearRampToValueAtTime(curve(begin + edge / spb), time + edge);
+  const edgeIn = begin > region.start ? 0.003 : joined.before || region.offset < 0.0001 ? 0 : 0.001;
+  const edge = end < regionEnd(region) || !joined.after ? 0.003 : 0;
+  g.gain.setValueAtTime(edgeIn ? 0 : curve(begin), time);
+  if (edgeIn) g.gain.linearRampToValueAtTime(curve(begin + edgeIn / spb), time + edgeIn);
   const fadeInEnd = region.start + region.fadeIn;
-  if (region.fadeIn > 0 && fadeInEnd > begin && fadeInEnd < end) g.gain.linearRampToValueAtTime(curve(fadeInEnd), time + Math.max(edge, (fadeInEnd - begin) * spb));
+  if (region.fadeIn > 0 && fadeInEnd > begin && fadeInEnd < end) g.gain.linearRampToValueAtTime(curve(fadeInEnd), time + Math.max(edgeIn, (fadeInEnd - begin) * spb));
   const fadeOutStart = regionEnd(region) - region.fadeOut;
   if (region.fadeOut > 0 && fadeOutStart > begin && fadeOutStart < end) g.gain.linearRampToValueAtTime(curve(fadeOutStart), time + (fadeOutStart - begin) * spb);
-  const last = Math.max(time + edge, stopTime - edge);
-  g.gain.linearRampToValueAtTime(curve(end - edge / spb), last);
-  g.gain.linearRampToValueAtTime(0, stopTime);
+  g.gain.linearRampToValueAtTime(curve(end - edge / spb), Math.max(time + edgeIn, stopTime - edge));
+  if (edge) g.gain.linearRampToValueAtTime(0, stopTime);
+  else g.gain.setValueAtTime(0, stopTime);
   source.connect(g).connect(out);
   source.start(time, startAt);
   source.stop(stopTime + 0.01);
@@ -165,7 +171,8 @@ export function scheduleTrack(ctx: BaseAudioContext, out: AudioNode, track: Stud
     if (region.start >= span.to || regionEnd(region) <= span.from) continue;
     if (region.kind === "audio") {
       if (region.start < span.from && !span.fresh) continue;
-      const handle = playRegion(ctx, out, region, spb, span.from, span.until, span.timeOf);
+      const joined = { before: track.regions.some((r) => runsOn(r, region, spb)), after: track.regions.some((r) => runsOn(region, r, spb)) };
+      const handle = playRegion(ctx, out, region, joined, spb, span.from, span.until, span.timeOf);
       if (handle) handles.push(handle);
       continue;
     }

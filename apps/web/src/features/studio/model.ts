@@ -115,7 +115,18 @@ export function cutOut(region: StudioRegion, from: number, to: number, spb: numb
   return kept;
 }
 
-export function automationAt(points: StudioPoint[], beat: number, fallback: number) {
+export const dbToPos = (db: number) => (db <= -60 ? 0 : 1 - Math.pow((6 - Math.min(6, db)) / 66, 1 / 1.8));
+export const posToDb = (pos: number) => (pos <= 0.004 ? -60 : 6 - 66 * Math.pow(1 - pos, 1.8));
+
+export type PosScale = { toPos: (value: number) => number; fromPos: (pos: number) => number };
+const straight: PosScale = { toPos: (v) => v, fromPos: (p) => p };
+export const faderScale: PosScale = { toPos: dbToPos, fromPos: posToDb };
+export const panScale: PosScale = { toPos: (v) => (1 - v) / 2, fromPos: (p) => 1 - p * 2 };
+
+export const knobScale = ({ min, max, log }: { min: number; max: number; log?: boolean }): PosScale =>
+  log ? { toPos: (v) => Math.log(v / min) / Math.log(max / min), fromPos: (p) => min * Math.pow(max / min, p) } : { toPos: (v) => (v - min) / (max - min), fromPos: (p) => min + (max - min) * p };
+
+export function automationAt(points: StudioPoint[], beat: number, fallback: number, { toPos, fromPos } = straight) {
   if (points.length === 0) return fallback;
   const first = points[0] as StudioPoint;
   if (beat <= first.beat) return first.value;
@@ -123,7 +134,9 @@ export function automationAt(points: StudioPoint[], beat: number, fallback: numb
     const b = points[i] as StudioPoint;
     if (beat > b.beat) continue;
     const a = points[i - 1] as StudioPoint;
-    return b.beat === a.beat ? b.value : a.value + ((b.value - a.value) * (beat - a.beat)) / (b.beat - a.beat);
+    if (b.beat === a.beat || a.value === b.value) return b.value;
+    const from = toPos(a.value);
+    return fromPos(from + ((toPos(b.value) - from) * (beat - a.beat)) / (b.beat - a.beat));
   }
   return (points[points.length - 1] as StudioPoint).value;
 }

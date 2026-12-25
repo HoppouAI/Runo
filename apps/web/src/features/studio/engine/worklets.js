@@ -1,5 +1,6 @@
 const db = (x) => 20 * Math.log10(Math.max(1e-7, x));
 const lin = (x) => Math.pow(10, x / 20);
+const toLog = Math.LN10 / 20;
 const coef = (seconds) => Math.exp(-1 / (Math.max(0.0001, seconds) * sampleRate));
 const param = (name, defaultValue, minValue, maxValue) => ({ name, defaultValue, minValue, maxValue, automationRate: "k-rate" });
 
@@ -14,36 +15,45 @@ class Dynamics extends AudioWorkletProcessor {
   }
   process([input], [output], p) {
     const threshold = p.threshold[0];
-    const ratio = p.ratio[0];
+    const slope = 1 / p.ratio[0] - 1;
     const knee = p.knee[0];
+    const half = knee / 2;
     const attack = coef(p.attack[0]);
     const release = coef(p.release[0]);
     const makeup = lin(p.makeup[0]);
     const mix = p.mix[0];
     const gate = p.gate[0] > 0.5;
+    const edge = gate ? lin(threshold) : lin(threshold - half);
     const frames = output[0].length;
-    for (let i = 0; i < frames; i++) {
-      let peak = 0;
-      for (const ch of input) peak = Math.max(peak, Math.abs(ch[i]));
-      this.env = Math.max(peak, this.env * 0.9995);
-      const level = db(this.env);
-      let target = 0;
-      if (gate) target = level < threshold ? -80 : 0;
-      else {
-        const over = level - threshold;
-        const slope = 1 / ratio - 1;
-        if (over > knee / 2) target = over * slope;
-        else if (over > -knee / 2) target = (slope * (over + knee / 2) ** 2) / (2 * Math.max(0.01, knee));
-      }
-      const opening = gate ? target > this.gain : target < this.gain;
-      const k = opening ? attack : release;
-      this.gain = target + (this.gain - target) * k;
-      const g = lin(this.gain) * makeup;
-      for (let c = 0; c < output.length; c++) {
-        const x = (input[c] ?? input[0])?.[i] ?? 0;
-        output[c][i] = x * (1 - mix) + x * g * mix;
-      }
+    const [left, right = left] = input;
+    let { env, gain } = this;
+    if (!left) {
+      env *= Math.pow(0.9995, frames);
+      const target = gate && env < edge ? -80 : 0;
+      this.env = env;
+      this.gain = target + (gain - target) * Math.pow(target > gain === gate ? attack : release, frames);
+      return true;
     }
+    const [a, b] = output;
+    for (let i = 0; i < frames; i++) {
+      const l = left[i];
+      const r = right[i];
+      env = Math.max(Math.abs(l), Math.abs(r), env * 0.9995);
+      let target = 0;
+      if (gate) target = env < edge ? -80 : 0;
+      else if (env > edge) {
+        const over = db(env) - threshold;
+        target = over > half ? over * slope : (slope * (over + half) ** 2) / (2 * Math.max(0.01, knee));
+      }
+      const opening = gate ? target > gain : target < gain;
+      gain = target + (gain - target) * (opening ? attack : release);
+      if (gain > -1e-6 && gain < 1e-6) gain = 0;
+      const g = 1 - mix + (gain === 0 ? makeup : Math.exp(gain * toLog) * makeup) * mix;
+      a[i] = l * g;
+      if (b) b[i] = r * g;
+    }
+    this.env = env;
+    this.gain = gain;
     return true;
   }
 }
@@ -61,41 +71,54 @@ class Limiter extends AudioWorkletProcessor {
     this.gain = 1;
     this.held = 0;
     this.heldAt = 0;
+    this.quiet = 0;
   }
   process([input], [output], p) {
     const ceiling = lin(p.ceiling[0]);
     const drive = lin(p.drive[0]);
     const release = coef(p.release[0]);
-    const attack = Math.exp(-4 / this.size);
+    const { size, peaks } = this;
+    const attack = Math.exp(-4 / size);
     const frames = output[0].length;
+    const [left, right = left] = input;
+    this.quiet = left ? 0 : this.quiet + frames;
+    if (this.quiet > size * 2) {
+      this.gain = 1 + (this.gain - 1) * Math.pow(release, frames);
+      return true;
+    }
+    const [first, second] = this.lines;
+    const [a, b] = output;
+    let { at, gain, held, heldAt } = this;
     for (let i = 0; i < frames; i++) {
-      let peak = 0;
-      const old = [0, 0];
-      for (let c = 0; c < 2; c++) {
-        const x = ((input[c] ?? input[0])?.[i] ?? 0) * drive;
-        old[c] = this.lines[c][this.at];
-        this.lines[c][this.at] = x;
-        peak = Math.max(peak, Math.abs(x));
-      }
-      this.peaks[this.at] = peak;
-      if (peak >= this.held) {
-        this.held = peak;
-        this.heldAt = this.at;
-      } else if (this.heldAt === (this.at + 1) % this.size || this.heldAt === this.at) {
-        this.held = 0;
-        for (let k = 0; k < this.size; k++) {
-          const j = (this.at + 1 + k) % this.size;
-          if (this.peaks[j] >= this.held) {
-            this.held = this.peaks[j];
-            this.heldAt = j;
+      const l = left ? left[i] * drive : 0;
+      const r = left ? right[i] * drive : 0;
+      const oldL = first[at];
+      const oldR = second[at];
+      first[at] = l;
+      second[at] = r;
+      const peak = Math.max(Math.abs(l), Math.abs(r));
+      peaks[at] = peak;
+      const next = at + 1 === size ? 0 : at + 1;
+      if (peak >= held) {
+        held = peak;
+        heldAt = at;
+      } else if (heldAt === next || heldAt === at) {
+        held = 0;
+        for (let k = 0, j = next; k < size; k++) {
+          if (peaks[j] >= held) {
+            held = peaks[j];
+            heldAt = j;
           }
+          j = j + 1 === size ? 0 : j + 1;
         }
       }
-      const target = this.held > ceiling ? ceiling / this.held : 1;
-      this.gain = target + (this.gain - target) * (target < this.gain ? attack : release);
-      for (let c = 0; c < output.length; c++) output[c][i] = Math.max(-ceiling, Math.min(ceiling, old[Math.min(c, 1)] * this.gain));
-      this.at = (this.at + 1) % this.size;
+      const target = held > ceiling ? ceiling / held : 1;
+      gain = target + (gain - target) * (target < gain ? attack : release);
+      a[i] = Math.max(-ceiling, Math.min(ceiling, oldL * gain));
+      if (b) b[i] = Math.max(-ceiling, Math.min(ceiling, oldR * gain));
+      at = next;
     }
+    Object.assign(this, { at, gain, held, heldAt });
     return true;
   }
 }
@@ -142,22 +165,35 @@ class DeEss extends AudioWorkletProcessor {
     const threshold = lin(p.threshold[0]);
     const amount = p.amount[0];
     const release = coef(0.05);
-    for (let i = 0; i < output[0].length; i++) {
-      let peak = 0;
-      const highs = [0, 0];
-      const dry = [0, 0];
-      for (let c = 0; c < output.length; c++) {
-        const x = (input[c] ?? input[0])?.[i] ?? 0;
-        this.low[c] += a * (x - this.low[c]);
-        this.low2[c] += a * (this.low[c] - this.low2[c]);
-        dry[c] = x;
-        highs[c] = x - this.low2[c];
-        peak = Math.max(peak, Math.abs(highs[c]));
-      }
-      this.env = Math.max(peak, this.env * release);
-      const cut = this.env > threshold ? 1 - Math.pow(threshold / this.env, amount) : 0;
-      for (let c = 0; c < output.length; c++) output[c][i] = dry[c] - highs[c] * cut;
+    const frames = output[0].length;
+    const [left, right = left] = input;
+    if (!left) {
+      this.env *= Math.pow(release, frames);
+      this.low.fill(0);
+      this.low2.fill(0);
+      return true;
     }
+    const [outL, outR] = output;
+    let { env } = this;
+    let [lowL, lowR] = this.low;
+    let [deepL, deepR] = this.low2;
+    for (let i = 0; i < frames; i++) {
+      const l = left[i];
+      const r = right[i];
+      lowL += a * (l - lowL);
+      lowR += a * (r - lowR);
+      deepL += a * (lowL - deepL);
+      deepR += a * (lowR - deepR);
+      const highL = l - deepL;
+      const highR = r - deepR;
+      env = Math.max(Math.abs(highL), Math.abs(highR), env * release);
+      const cut = env > threshold ? 1 - Math.pow(threshold / env, amount) : 0;
+      outL[i] = l - highL * cut;
+      if (outR) outR[i] = r - highR * cut;
+    }
+    this.env = env;
+    this.low = [lowL, lowR];
+    this.low2 = [deepL, deepR];
     return true;
   }
 }
@@ -177,16 +213,30 @@ class Transient extends AudioWorkletProcessor {
     const fastDown = coef(0.02);
     const slowUp = coef(0.03);
     const slowDown = coef(0.3);
-    for (let i = 0; i < output[0].length; i++) {
-      let peak = 1e-5;
-      for (const ch of input) peak = Math.max(peak, Math.abs(ch[i]));
-      this.fast = Math.max(peak, this.fast * fastDown);
-      this.slow = peak + (this.slow - peak) * (peak > this.slow ? slowUp : slowDown);
-      const difference = Math.max(-12, Math.min(12, db(this.fast) - db(this.slow)));
-      const boost = difference > 0 ? difference * p.attack[0] : -difference * p.sustain[0];
-      this.smooth += (lin(boost) - this.smooth) * 0.02;
-      for (let c = 0; c < output.length; c++) output[c][i] = ((input[c] ?? input[0])?.[i] ?? 0) * this.smooth * gain;
+    const attack = p.attack[0] * toLog;
+    const sustain = p.sustain[0] * toLog;
+    const frames = output[0].length;
+    const [left, right = left] = input;
+    let { fast, slow, smooth } = this;
+    if (!left) {
+      this.fast = Math.max(1e-5, fast * Math.pow(fastDown, frames));
+      this.slow = 1e-5 + (slow - 1e-5) * Math.pow(slowDown, frames);
+      this.smooth = 1 + (smooth - 1) * Math.pow(0.98, frames);
+      return true;
     }
+    const [a, b] = output;
+    for (let i = 0; i < frames; i++) {
+      const l = left[i];
+      const r = right[i];
+      const peak = Math.max(1e-5, Math.abs(l), Math.abs(r));
+      fast = Math.max(peak, fast * fastDown);
+      slow = peak + (slow - peak) * (peak > slow ? slowUp : slowDown);
+      const difference = Math.max(-12, Math.min(12, db(fast / slow)));
+      smooth += (Math.exp(difference > 0 ? difference * attack : -difference * sustain) - smooth) * 0.02;
+      a[i] = l * smooth * gain;
+      if (b) b[i] = r * smooth * gain;
+    }
+    Object.assign(this, { fast, slow, smooth });
     return true;
   }
 }
@@ -234,19 +284,30 @@ class Shift extends AudioWorkletProcessor {
     this.lines = [new Line(16384), new Line(16384)];
     this.a = [new Shifter(), new Shifter()];
     this.b = [new Shifter(), new Shifter()];
+    this.quiet = 0;
   }
   process([input], [output], p) {
     const ratioA = Math.pow(2, p.semitonesA[0] / 12);
     const ratioB = Math.pow(2, p.semitonesB[0] / 12);
+    const gainA = p.gainA[0];
+    const gainB = p.gainB[0];
+    const dry = p.dry[0];
     const window = sampleRate * 0.05;
-    for (let i = 0; i < output[0].length; i++) {
-      for (let c = 0; c < output.length; c++) {
-        const x = (input[c] ?? input[0])?.[i] ?? 0;
-        this.lines[c].push(x);
-        let y = x * p.dry[0];
-        if (p.gainA[0] > 0) y += this.a[c].next(this.lines[c], ratioA, window) * p.gainA[0];
-        if (p.gainB[0] > 0) y += this.b[c].next(this.lines[c], ratioB, window) * p.gainB[0];
-        output[c][i] = y;
+    const frames = output[0].length;
+    this.quiet = input.length > 0 ? 0 : this.quiet + frames;
+    if (this.quiet > 20000) return true;
+    for (let c = 0; c < output.length; c++) {
+      const from = input[c] ?? input[0];
+      const out = output[c];
+      const line = this.lines[c];
+      const [a, b] = [this.a[c], this.b[c]];
+      for (let i = 0; i < frames; i++) {
+        const x = from ? from[i] : 0;
+        line.push(x);
+        let y = x * dry;
+        if (gainA > 0) y += a.next(line, ratioA, window) * gainA;
+        if (gainB > 0) y += b.next(line, ratioB, window) * gainB;
+        out[i] = y;
       }
     }
     return true;

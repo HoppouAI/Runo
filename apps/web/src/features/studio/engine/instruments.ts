@@ -290,7 +290,9 @@ export function startVoice(ctx: BaseAudioContext, out: AudioNode, id: string, pi
   amp.gain.linearRampToValueAtTime(level, time + a);
   amp.gain.setTargetAtTime(level * s, time + a, d / 3);
   tail.connect(amp).connect(out);
-  for (const source of sources) source.start(time);
+  const block = 128 / ctx.sampleRate;
+  const begin = patch.fm ? Math.max(ctx.currentTime, Math.floor(time / block) * block) : time;
+  for (const source of sources) source.start(begin);
   if (s === 0) for (const source of sources) source.stop(time + a + d * 2.4 + r);
   let ended = false;
   const finish = () => {

@@ -3,8 +3,9 @@ import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { almostReady, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
 import { gainNode } from "./fx-core";
-import { loadWorklets, MasterStrip, TrackStrip } from "./graph";
+import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
 import { playNote, scheduleTrack, type Handle } from "./schedule";
+import "./worklet-files";
 
 type Anchor = { time: number; beat: number };
 export type PlayedNote = { trackId: string; pitch: number; velocity: number; time: number; on: boolean };
@@ -46,7 +47,9 @@ class Player {
     if (!this.master) {
       this.master = new MasterStrip(ctx, ctx.destination);
       this.clickGain = gainNode(ctx, 0.6);
-      this.clickGain.connect(ctx.destination);
+      const wait = ctx.createDelay(0.1);
+      wait.delayTime.value = masterLag();
+      this.clickGain.connect(wait).connect(ctx.destination);
       this.applied = null;
       this.apply(useStudio.getState().doc);
       this.stopWatching.push(
@@ -213,6 +216,8 @@ class Player {
         this.fresh = true;
       } else this.cursor = { time, beat: to };
     }
+    const heard = this.beatAt(ctx.currentTime);
+    for (const track of doc.tracks) this.strips.get(track.id)?.ride(track, heard, ctx.currentTime);
     const end = docLength(doc);
     if (!state.recording && !doc.cycle.on && end > 0 && this.position() > end + doc.beatsPerBar * 2) {
       this.stop();
@@ -284,7 +289,7 @@ class Player {
   position() {
     const { ctx } = this;
     if (!this.playing || !ctx) return this.parked;
-    const now = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+    const now = ctx.currentTime - masterLag() - (ctx.outputLatency || ctx.baseLatency || 0);
     let anchor = this.anchors[0] as Anchor;
     for (const a of this.anchors) if (a.time <= now) anchor = a;
     return Math.max(0, anchor.beat + (now - anchor.time) / this.spb());

@@ -1,9 +1,9 @@
 import { useRef, type PointerEvent } from "react";
 import type { StudioTrack } from "@runo/shared";
-import { dbToPos, Knob, Meter, posToDb, whiteFace } from "../controls";
+import { Knob, Meter, roundDb, whiteFace } from "../controls";
 import { player } from "../engine/player";
 import { dragPointer } from "../frames";
-import { clamp, formatDb } from "../model";
+import { clamp, dbToPos, formatDb } from "../model";
 import { useStudio } from "../studio-store";
 
 const marks = [6, 0, -6, -12, -20, -30, -60];
@@ -26,7 +26,7 @@ export function StripControls({ track }: { track: StudioTrack }) {
     const height = rail.current?.clientHeight ?? 1;
     e.preventDefault();
     dragPointer(e, (_dx, dy, event) => {
-      const db = posToDb(clamp(pos - dy / height / (event.shiftKey ? 5 : 1), 0, 1));
+      const db = roundDb(clamp(pos - dy / height / (event.shiftKey ? 5 : 1), 0, 1));
       edit({ volume: Math.abs(db) < 0.35 ? 0 : db }, "volume");
     });
   };

@@ -2,11 +2,12 @@ import { create } from "zustand";
 import type { StudioNote } from "@runo/shared";
 import { cutOut, newNote, newRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { addRecording, saveRecording } from "./assets";
 import { gainNode, worklet } from "./fx-core";
+import { masterLag } from "./graph";
 import { peakStep, type Peaks } from "./peaks";
 import { player } from "./player";
-import { saveBlob } from "./render";
+import { saveBlob, wavBlob } from "./render";
+import { addRecording, saveRecording } from "./uploads";
 import { encodeWav } from "./wav";
 
 type Chunk = { frame: number; channels: Float32Array[] };
@@ -163,7 +164,7 @@ export async function startRecording() {
   if (midi) {
     stopNotes = player.onNote((note) => {
       if (!take || note.trackId !== take.trackId) return;
-      const beat = Math.max(take.beat, player.beatAt(note.time - (player.ctx?.outputLatency ?? 0)));
+      const beat = Math.max(take.beat, player.beatAt(note.time - masterLag() - (player.ctx?.outputLatency ?? 0)));
       if (note.on) take.held.set(note.pitch, { beat, velocity: note.velocity });
       else finishNote(note.pitch, beat);
     });
@@ -201,7 +202,7 @@ export async function stopRecording() {
   const spb = secondsPerBeat(state.doc.bpm);
   const first = parts?.[0];
   if (!parts || !first) return;
-  const skip = Math.max(0, Math.round((done.time + latency()) * ctx.sampleRate) - first.frame);
+  const skip = Math.max(0, Math.round((done.time + masterLag() + latency()) * ctx.sampleRate) - first.frame);
   const length = parts.reduce((sum, p) => sum + (p.channels[0]?.length ?? 0), 0) - skip;
   if (length < ctx.sampleRate * 0.1) return;
   const channels = first.channels.map((_, c) => {
@@ -227,7 +228,7 @@ export async function stopRecording() {
   state.selectRegion(region.id);
   state.set({ busy: "Saving your take" });
   await new Promise((r) => setTimeout(r, 30));
-  const blob = encodeWav(channels, ctx.sampleRate);
+  const blob = wavBlob(encodeWav(channels, ctx.sampleRate));
   try {
     await saveRecording(assetId, blob, `${name}.wav`);
   } catch {

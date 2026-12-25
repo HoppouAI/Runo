@@ -1,4 +1,4 @@
-import { chain, choice, convolver, decibels, dryWet, filterNode, gainNode, hz, impulse, pct, setParam, shaperCurve, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxValues, type Wave } from "./fx-core";
+import { chain, choice, convolver, decibels, dryWet, filterNode, gainNode, headroom, hz, impulse, limiterLag, pct, setParam, shaperCurve, shaperLag, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxValues, type Wave } from "./fx-core";
 
 const v = (values: FxValues, key: string) => values[key] ?? 0;
 const lin = (db: number) => Math.pow(10, db / 20);
@@ -103,6 +103,7 @@ export const toneFx: FxDef[] = [
     blurb: "Soft tape style saturation.",
     category: "One Knob",
     params: [pct("amount", "Amount", 40)],
+    lag: shaperLag,
     build: ({ ctx }) => {
       const shaper = ctx.createWaveShaper();
       shaper.oversample = "4x";
@@ -110,11 +111,11 @@ export const toneFx: FxDef[] = [
       const bump = filterNode(ctx, "peaking", 95, 0.8);
       const level = gainNode(ctx);
       return {
-        ...chain(shaper, top, bump, level),
+        ...chain(gainNode(ctx, 1 / headroom), shaper, top, bump, level),
         update: (p, now) => {
           const a = v(p, "amount") / 100;
-          shaper.curve = shaperCurve("soft", a * 0.12);
-          setParam(level.gain, 1 + a * 0.5, now);
+          shaper.curve = shaperCurve("roomy", a);
+          setParam(level.gain, headroom * (1 + a * 0.5), now);
           setParam(top.gain, -a * 4, now);
           setParam(bump.gain, a * 3, now);
         },
@@ -226,6 +227,7 @@ export const toneFx: FxDef[] = [
     blurb: "Stops peaks and pushes the level up.",
     category: "Dynamics",
     params: [decibels("drive", "Drive", 0, 24, 3), decibels("ceiling", "Ceiling", -12, 0, -1), { key: "release", label: "Release", min: 10, max: 1000, value: 80, unit: "ms", log: true }],
+    lag: () => limiterLag,
     build: ({ ctx }) => {
       const node = worklet(ctx, "runo-limiter");
       return {
@@ -309,9 +311,10 @@ export const toneFx: FxDef[] = [
     blurb: "From a little edge to thick overdrive.",
     category: "Amp and Distortion",
     params: [pct("drive", "Drive", 35), hz("tone", "Tone", 400, 16000, 7000), decibels("level", "Level", -24, 12, -4), pct("mix", "Mix", 100)],
+    lag: shaperLag,
     build: (env) => {
       const d = drive(env, "tube", [filterNode(env.ctx, "highpass", 40)], []);
-      const mix = dryWet(env.ctx, d.input, d.output);
+      const mix = dryWet(env.ctx, d.input, d.output, shaperLag());
       return {
         input: mix.input,
         output: mix.output,
@@ -330,6 +333,7 @@ export const toneFx: FxDef[] = [
     blurb: "Thick, buzzing and rude.",
     category: "Amp and Distortion",
     params: [pct("fuzz", "Fuzz", 60), hz("tone", "Tone", 400, 12000, 3500), decibels("level", "Level", -24, 12, -10)],
+    lag: shaperLag,
     build: (env) => {
       const d = drive(env, "fuzz", [filterNode(env.ctx, "highpass", 70)], [filterNode(env.ctx, "peaking", 700, 0.8, -5)]);
       return {
@@ -349,6 +353,7 @@ export const toneFx: FxDef[] = [
     blurb: "Amp and speaker in one, four voices.",
     category: "Amp and Distortion",
     params: [choice("model", "Model", ampNames, 1), pct("gain", "Gain", 45), decibels("bass", "Bass", -12, 12, 0), decibels("middle", "Middle", -12, 12, 0), decibels("treble", "Treble", -12, 12, 0), decibels("level", "Level", -24, 12, -4)],
+    lag: shaperLag,
     build: (env) => {
       const { ctx } = env;
       const tight = filterNode(ctx, "highpass", 90);

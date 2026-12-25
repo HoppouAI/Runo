@@ -1,14 +1,11 @@
 import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { dragPointer, useFrame } from "./frames";
-import { clamp, formatDb } from "./model";
+import { clamp, dbToPos, formatDb, knobScale, posToDb } from "./model";
 
-export const dbToPos = (db: number) => (db <= -60 ? 0 : 1 - Math.pow((6 - db) / 66, 1 / 1.8));
-export const posToDb = (pos: number) => (pos <= 0.004 ? -60 : Math.round((6 - 66 * Math.pow(1 - pos, 1.8)) * 10) / 10);
+export const roundDb = (pos: number) => Math.round(posToDb(pos) * 10) / 10;
 
 type Scale = { min: number; max: number; log?: boolean };
-const toPos = (value: number, { min, max, log }: Scale) => (log ? Math.log(value / min) / Math.log(max / min) : (value - min) / (max - min));
-const fromPos = (pos: number, { min, max, log }: Scale) => (log ? min * Math.pow(max / min, pos) : min + (max - min) * pos);
 
 function arc(from: number, to: number, radius: number) {
   const point = (pos: number) => {
@@ -48,9 +45,10 @@ export function whiteFace(pos: number) {
 }
 
 export function Knob({ label, value, onChange, format, reset, step, size = 44, color = "var(--color-accent-brand)", center, hideLabel, disabled, className, face, ...scale }: KnobProps) {
-  const pos = clamp(toPos(value, scale), 0, 1);
+  const { toPos, fromPos } = knobScale(scale);
+  const pos = clamp(toPos(value), 0, 1);
   const set = (next: number) => {
-    const raw = fromPos(clamp(next, 0, 1), scale);
+    const raw = fromPos(clamp(next, 0, 1));
     onChange(step ? clamp(Math.round(raw / step) * step, scale.min, scale.max) : raw);
   };
   const down = (e: PointerEvent) => {
@@ -74,7 +72,7 @@ export function Knob({ label, value, onChange, format, reset, step, size = 44, c
     if (step) onChange(clamp(value + by * step, scale.min, scale.max));
     else set(pos + by * (e.shiftKey ? 0.002 : 0.02));
   };
-  const zero = center === undefined ? 0 : toPos(center, scale);
+  const zero = center === undefined ? 0 : toPos(center);
   return (
     <div className={cn("flex w-16 flex-col items-center gap-1 select-none", disabled && "opacity-40", className)}>
       {!hideLabel && <span className="max-w-full truncate text-[11px] text-foreground-tertiary">{label}</span>}
@@ -141,7 +139,7 @@ export function VolumeSlider({ value, onChange, label, color = "var(--color-fore
     return box ? clamp((x - box.left) / box.width, 0, 1) : 0;
   };
   const apply = (p: number) => {
-    const db = posToDb(p);
+    const db = roundDb(p);
     onChange(Math.abs(db) < 0.35 ? 0 : db);
   };
   const down = (e: PointerEvent) => {

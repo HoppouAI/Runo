@@ -1,3 +1,5 @@
+import { StandIn, StandInContext } from "./direct";
+
 export type FxParam = {
   key: string;
   label: string;
@@ -28,8 +30,54 @@ export type FxDef = {
   blurb: string;
   category: FxCategory;
   params: FxParam[];
+  lag?: (values: FxValues) => number;
   build: (env: FxEnv) => FxNode;
 };
+
+export const limiterLag = 0.003;
+export const quantum = 128;
+let shaping = 0;
+let looping = 0;
+let measured: Promise<unknown> | null = null;
+export const shaperLag = () => shaping;
+export const loopLag = () => looping;
+
+async function clickLag(wire: (ctx: BaseAudioContext, source: AudioNode) => AudioNode, expected: number) {
+  const ctx = new OfflineAudioContext(1, 4096, 48000);
+  const source = ctx.createBufferSource();
+  const click = ctx.createBuffer(1, 4096, 48000);
+  click.getChannelData(0)[256] = 0.5;
+  source.buffer = click;
+  wire(ctx, source).connect(ctx.destination);
+  source.start();
+  const heard = (await ctx.startRendering()).getChannelData(0);
+  const first = 256 + expected;
+  let peak = first;
+  for (let i = first; i < heard.length; i++) if (Math.abs(heard[i] as number) > Math.abs(heard[peak] as number)) peak = i;
+  return peak - first;
+}
+
+const measureLoop = () =>
+  clickLag((ctx, source) => {
+    const line = ctx.createDelay(0.1);
+    line.delayTime.value = 960 / 48000;
+    source.connect(line).connect(gainNode(ctx, 0.5)).connect(line);
+    return line;
+  }, 1900);
+
+const measureShaper = () =>
+  clickLag((ctx, source) => {
+    const shaper = ctx.createWaveShaper();
+    shaper.oversample = "4x";
+    shaper.curve = new Float32Array([-1, 0, 1]);
+    return source.connect(shaper);
+  }, 0);
+
+export const measureLags = () =>
+  (measured ??= Promise.all([measureShaper(), measureLoop()]).then(([shaper, loop]) => {
+    shaping = shaper / 48000;
+    looping = Math.max(0, loop - 20);
+  }));
 
 export const divisions = ["1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2", "1 bar"];
 const divisionBeats = [0.25, 1 / 3, 0.5, 0.75, 1, 1.5, 2, 4];
@@ -63,6 +111,7 @@ export function filterNode(ctx: BaseAudioContext, type: BiquadFilterType, freque
 }
 
 export function worklet(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
+  if (ctx instanceof StandInContext) return new StandIn(name) as unknown as AudioWorkletNode;
   return new AudioWorkletNode(ctx, name, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], ...options });
 }
 
@@ -79,12 +128,16 @@ export function chain(...nodes: AudioNode[]) {
   return { input: nodes[0] as AudioNode, output: nodes[nodes.length - 1] as AudioNode };
 }
 
-export function dryWet(ctx: BaseAudioContext, wetIn: AudioNode, wetOut: AudioNode) {
+export function dryWet(ctx: BaseAudioContext, wetIn: AudioNode, wetOut: AudioNode, late = 0) {
   const input = gainNode(ctx);
   const output = gainNode(ctx);
   const dry = gainNode(ctx);
   const wet = gainNode(ctx);
-  input.connect(dry).connect(output);
+  if (late > 0) {
+    const wait = ctx.createDelay(0.1);
+    wait.delayTime.value = late;
+    input.connect(wait).connect(dry).connect(output);
+  } else input.connect(dry).connect(output);
   input.connect(wetIn);
   wetOut.connect(wet).connect(output);
   return {
@@ -101,7 +154,8 @@ export function dryWet(ctx: BaseAudioContext, wetIn: AudioNode, wetOut: AudioNod
   };
 }
 
-export type Wave = "tanh" | "soft" | "hard" | "tube" | "fuzz" | "fold";
+export type Wave = "tanh" | "soft" | "roomy" | "hard" | "tube" | "fuzz" | "fold";
+export const headroom = 4;
 const curves = new Map<string, Float32Array<ArrayBuffer>>();
 
 export function shaperCurve(kind: Wave, drive: number) {
@@ -116,6 +170,10 @@ export function shaperCurve(kind: Wave, drive: number) {
     const v = x * k;
     if (kind === "tanh") curve[i] = Math.tanh(v) / Math.tanh(k);
     else if (kind === "soft") curve[i] = Math.tanh(v) / k;
+    else if (kind === "roomy") {
+      const push = Math.max(0.001, (1 + drive * 3.6) * Math.min(1, drive / 0.15)) * headroom;
+      curve[i] = Math.tanh(x * push) / push;
+    }
     else if (kind === "hard") curve[i] = Math.max(-1, Math.min(1, v));
     else if (kind === "tube") curve[i] = v >= 0 ? 1 - Math.exp(-v) : -0.8 * (1 - Math.exp(v * 0.8));
     else if (kind === "fuzz") curve[i] = Math.sign(x) * (1 - Math.exp(-Math.abs(v) * 2.5));

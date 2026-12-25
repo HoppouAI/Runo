@@ -1,24 +1,37 @@
 import type { StudioDoc, StudioEffect, StudioMaster, StudioTrack } from "@runo/shared";
-import { automationAt, clamp, dbToGain } from "../model";
+import { automationAt, clamp, dbToGain, faderScale, panScale } from "../model";
+import { ridesKnobs, valuesAt } from "./automation";
 import { effectDef, effectValues } from "./effects";
-import { chain, convolver, filterNode, gainNode, impulse, setParam, worklet, workletParam, type FxNode } from "./fx-core";
+import { chain, convolver, filterNode, gainNode, impulse, limiterLag, measureLags, setParam, shaperLag, worklet, workletParam, type FxNode } from "./fx-core";
 import { tuneLatency, tuneOptions } from "./tune-styles";
-import chaserUrl from "./tune-chaser.js?url&no-inline";
-import tuneUrl from "./tune-worklet.js?url";
-import workletUrl from "./worklets.js?url";
+
+export type WorkletFiles = { effects: string; chaser: string; tune: string };
+let files: WorkletFiles = { effects: "", chaser: "", tune: "" };
+export const setWorklets = (next: WorkletFiles) => {
+  files = next;
+};
 
 const loaded = new WeakMap<BaseAudioContext, Promise<void>>();
 
 export function loadWorklets(ctx: BaseAudioContext) {
   const hit = loaded.get(ctx);
   if (hit) return hit;
-  const promise = Promise.all([ctx.audioWorklet.addModule(workletUrl), ctx.audioWorklet.addModule(chaserUrl).then(() => ctx.audioWorklet.addModule(tuneUrl))]).then(() => undefined);
+  const add = (file: string) => ctx.audioWorklet.addModule(file);
+  const promise = Promise.all([measureLags(), add(files.effects), add(files.chaser).then(() => add(files.tune))]).then(() => undefined);
   promise.catch(() => loaded.delete(ctx));
   loaded.set(ctx, promise);
   return promise;
 }
 
-type Slot = { id: string; type: string; node: FxNode; on: boolean };
+type Slot = { id: string; type: string; node: FxNode; last: string };
+
+export const activeEffects = (track: StudioTrack) => (track.effectsOn ? track.effects.filter((e) => e.on && effectDef(e.type)) : []);
+export const isTuned = (track: StudioTrack) => track.tune.on && track.type === "audio";
+
+export function trackDelay(track: StudioTrack, monitored: boolean, sampleRate: number) {
+  const wait = isTuned(track) ? tuneLatency(track.tune, monitored, sampleRate) : 0;
+  return activeEffects(track).reduce((sum, e) => sum + (effectDef(e.type)?.lag?.(effectValues(e)) ?? 0), wait);
+}
 
 export class TrackStrip {
   readonly input: GainNode;
@@ -36,6 +49,7 @@ export class TrackStrip {
   private shape = "";
   private track: StudioTrack | null = null;
   private lastSync: { time: number; beat: number } | null = null;
+  private ridden: number | null = null;
 
   constructor(
     private ctx: BaseAudioContext,
@@ -56,14 +70,18 @@ export class TrackStrip {
     this.input.connect(this.fader);
   }
 
+  skipPanner(destination: AudioNode) {
+    this.fader.disconnect();
+    this.fader.connect(destination);
+  }
+
   update(track: StudioTrack, doc: StudioDoc, live: boolean) {
     const now = live ? this.ctx.currentTime : null;
-    const effects = track.effectsOn ? track.effects.filter((e) => e.on && effectDef(e.type)) : [];
-    const tuned = track.tune.on && track.type === "audio";
-    this.delay = tuned ? tuneLatency(track.tune, this.monitored, this.ctx.sampleRate) : 0;
-    const shape = `${tuned ? `tune${this.delay}|` : ""}${effects.map((e) => `${e.id}:${e.type}`).join("|")}`;
+    const effects = activeEffects(track);
+    this.delay = trackDelay(track, this.monitored, this.ctx.sampleRate);
+    const shape = `${isTuned(track) ? `tune${tuneLatency(track.tune, this.monitored, this.ctx.sampleRate)}|` : ""}${effects.map((e) => `${e.id}:${e.type}`).join("|")}`;
     if (shape !== this.shape) this.rebuild(track, doc, effects, shape);
-    else if (this.track !== track || !live) effects.forEach((effect, i) => this.slots[i]?.node.update(effectValues(effect), now));
+    else if (this.track !== track || !live) effects.forEach((effect, i) => this.slots[i]?.node.update(valuesAt(track, effect, this.ridden), now));
     if (this.tune) {
       const options = tuneOptions(track, doc, this.monitored);
       const key = JSON.stringify(options);
@@ -97,11 +115,11 @@ export class TrackStrip {
     }
     this.slots = effects.map((effect) => {
       const node = (effectDef(effect.type) as NonNullable<ReturnType<typeof effectDef>>).build({ ctx: this.ctx, bpm: this.bpm });
-      node.update(effectValues(effect), null);
+      node.update(valuesAt(track, effect, this.ridden), null);
       if (this.lastSync) node.sync?.(this.lastSync.time, this.lastSync.beat);
       tail.connect(node.input);
       tail = node.output;
-      return { id: effect.id, type: effect.type, node, on: true };
+      return { id: effect.id, type: effect.type, node, last: "" };
     });
     tail.connect(this.fader);
     this.shape = shape;
@@ -127,29 +145,47 @@ export class TrackStrip {
   }
 
   automate(track: StudioTrack, fromBeat: number, toBeat: number, timeOf: (beat: number) => number, fresh: boolean) {
-    for (const [key, points] of Object.entries(track.automation)) {
+    const { volume = [], pan = [] } = track.automation;
+    const lanes = [
+      { param: this.fader.gain, points: volume, at: (beat: number) => dbToGain(automationAt(volume, beat, 0, faderScale)) },
+      { param: this.panner.pan, points: pan, at: (beat: number) => clamp(automationAt(pan, beat, 0, panScale), -1, 1) },
+    ];
+    for (const { param, points, at } of lanes) {
       if (points.length === 0) continue;
-      const fader = key === "volume" ? this.fader.gain : key === "pan" ? this.panner.pan : null;
-      if (fader) {
-        const convert = (value: number) => (key === "volume" ? dbToGain(value) : clamp(value, -1, 1));
-        const fallback = key === "volume" ? track.volume : track.pan;
-        if (fresh) {
-          fader.cancelScheduledValues(timeOf(fromBeat));
-          fader.setValueAtTime(convert(automationAt(points, fromBeat, fallback)), timeOf(fromBeat));
+      if (fresh) {
+        param.cancelScheduledValues(timeOf(fromBeat));
+        param.setValueAtTime(at(fromBeat), timeOf(fromBeat));
+      }
+      const stops = [fromBeat, ...points.filter((p) => p.beat > fromBeat && p.beat < toBeat).map((p) => p.beat), toBeat];
+      for (const [i, end] of stops.entries()) {
+        const start = stops[i - 1];
+        if (start === undefined || end <= start) continue;
+        const flat = at(start) === at((start + end) / 2) && at(end) === at((start + end) / 2);
+        const pieces = flat ? 1 : Math.ceil((timeOf(end) - timeOf(start)) / 0.02);
+        for (let k = 1; k <= pieces; k++) {
+          const beat = k === pieces ? end : start + ((end - start) * k) / pieces;
+          param.linearRampToValueAtTime(at(beat), timeOf(beat));
         }
-        for (const p of points) if (p.beat > fromBeat && p.beat < toBeat) fader.linearRampToValueAtTime(convert(p.value), timeOf(p.beat));
-        fader.linearRampToValueAtTime(convert(automationAt(points, toBeat, fallback)), timeOf(toBeat));
-        continue;
       }
-      const [, effectId, param] = key.split(":");
-      const effect = track.effects.find((e) => e.id === effectId);
-      const slot = this.slots.find((s) => s.id === effectId);
-      if (!effect || !slot || !param) continue;
-      const steps = Math.max(1, Math.ceil((toBeat - fromBeat) * 8));
-      for (let i = 0; i < steps; i++) {
-        const beat = fromBeat + ((toBeat - fromBeat) * i) / steps;
-        slot.node.update({ ...effectValues(effect), [param]: automationAt(points, beat, effect.params[param] ?? 0) }, timeOf(beat));
-      }
+    }
+  }
+
+  knobs(track: StudioTrack, beat: number) {
+    return this.slots.flatMap((slot) => {
+      const effect = track.effects.find((e) => e.id === slot.id);
+      if (!effect) return [];
+      const values = valuesAt(track, effect, beat);
+      return [{ slot, values, key: Object.values(values).join() }];
+    });
+  }
+
+  ride(track: StudioTrack, beat: number, now: number | null) {
+    if (!ridesKnobs(track)) return void (this.ridden = null);
+    this.ridden = beat;
+    for (const { slot, values, key } of this.knobs(track, beat)) {
+      if (slot.last === key) continue;
+      slot.last = key;
+      slot.node.update(values, now);
     }
   }
 
@@ -181,36 +217,96 @@ export const masterLooks: MasterLook[] = [
   { id: "tight", name: "Tight", blurb: "Controlled lows, sharp hits.", tone: [-0.6, -2.4, 2, 1.4], drive: 6.5, width: 1, warmth: 0.05 },
 ];
 
+export const masterLag = () => shaperLag() + limiterLag;
+
+export const buildFx = (type: string, ctx: BaseAudioContext) => (effectDef(type) as NonNullable<ReturnType<typeof effectDef>>).build({ ctx, bpm: () => 120 });
+
+export function masterSettings(master: StudioMaster) {
+  const look = masterLooks.find((l) => l.id === master.preset);
+  const strength = look ? 0.4 + master.intensity * 1.2 : 0;
+  return {
+    mastered: !!look,
+    tones: (look?.tone ?? [0, 0, 0, 0]).map((gain) => gain * strength),
+    eq: [master.low, master.mid, master.high].map((gain) => (master.eqOn ? gain : 0)),
+    warmth: (look?.warmth ?? 0) * 50 * strength,
+    width: look ? 100 + (look.width - 1) * 100 * strength : 100,
+    gain: dbToGain(master.volume),
+    glue: { threshold: look ? -14 - 6 * strength : 0, ratio: look ? 1.4 + 0.8 * strength : 1, attack: 0.025, release: 0.2, makeup: look ? look.drive * strength * 0.55 : 0 },
+    limit: { drive: look ? look.drive * strength * 0.45 : 0, ceiling: look ? -1 : -0.3 },
+  };
+}
+
+export class MasterFront {
+  readonly input: GainNode;
+  readonly reverb: GainNode;
+  readonly mastered: AudioNode;
+  readonly plain: DelayNode;
+  private tones: BiquadFilterNode[];
+  private eq: BiquadFilterNode[];
+  private warmth: FxNode;
+  private wired = "";
+
+  constructor(ctx: BaseAudioContext, withReverb = true) {
+    this.input = gainNode(ctx);
+    this.reverb = gainNode(ctx);
+    if (withReverb) {
+      const space = convolver(ctx);
+      space.buffer = impulse(ctx, 1.9, 0.65);
+      this.reverb.connect(filterNode(ctx, "highpass", 180)).connect(space).connect(this.input);
+    }
+    this.eq = [filterNode(ctx, "lowshelf", 140), filterNode(ctx, "peaking", 1200, 0.6), filterNode(ctx, "highshelf", 5200)];
+    this.tones = [filterNode(ctx, "lowshelf", 95), filterNode(ctx, "peaking", 330, 0.9), filterNode(ctx, "peaking", 3200, 0.7), filterNode(ctx, "highshelf", 9500)];
+    this.warmth = buildFx("warmth", ctx);
+    this.mastered = this.warmth.output;
+    this.plain = ctx.createDelay(0.1);
+    this.plain.delayTime.value = shaperLag();
+    chain(...this.eq);
+    chain(...this.tones, this.warmth.input);
+  }
+
+  private wire(eq: boolean, mastered: boolean) {
+    const key = `${eq}${mastered}`;
+    if (key === this.wired) return;
+    this.wired = key;
+    const last = this.eq[this.eq.length - 1] as AudioNode;
+    this.input.disconnect();
+    last.disconnect();
+    const next = (mastered ? this.tones[0] : this.plain) as AudioNode;
+    if (eq) this.input.connect(this.eq[0] as AudioNode);
+    (eq ? last : this.input).connect(next);
+  }
+
+  update(settings: ReturnType<typeof masterSettings>, eq: boolean, now: number | null) {
+    this.wire(eq, settings.mastered);
+    this.tones.forEach((node, i) => setParam(node.gain, settings.tones[i] ?? 0, now));
+    this.eq.forEach((node, i) => setParam(node.gain, settings.eq[i] ?? 0, now));
+    this.warmth.update({ amount: settings.warmth }, now);
+  }
+}
+
 export class MasterStrip {
   readonly input: GainNode;
   readonly reverb: GainNode;
   readonly output: GainNode;
-  private tones: BiquadFilterNode[];
-  private eq: BiquadFilterNode[];
+  private front: MasterFront;
   private glue: AudioWorkletNode;
-  private warmth: FxNode;
   private width: FxNode;
   private limiter: AudioWorkletNode;
   private meters: [AnalyserNode, AnalyserNode];
   private meterData = new Float32Array(1024);
 
   constructor(private ctx: BaseAudioContext, destination: AudioNode) {
-    const env = { ctx, bpm: () => 120 };
-    this.input = gainNode(ctx);
-    this.reverb = gainNode(ctx);
-    const space = convolver(ctx);
-    space.buffer = impulse(ctx, 1.9, 0.65);
-    this.reverb.connect(filterNode(ctx, "highpass", 180)).connect(space).connect(this.input);
-    this.eq = [filterNode(ctx, "lowshelf", 140), filterNode(ctx, "peaking", 1200, 0.6), filterNode(ctx, "highshelf", 5200)];
-    this.tones = [filterNode(ctx, "lowshelf", 95), filterNode(ctx, "peaking", 330, 0.9), filterNode(ctx, "peaking", 3200, 0.7), filterNode(ctx, "highshelf", 9500)];
+    this.front = new MasterFront(ctx);
+    this.input = this.front.input;
+    this.reverb = this.front.reverb;
     this.glue = worklet(ctx, "runo-dynamics");
-    this.warmth = (effectDef("warmth") as NonNullable<ReturnType<typeof effectDef>>).build(env);
-    this.width = (effectDef("width") as NonNullable<ReturnType<typeof effectDef>>).build(env);
+    this.width = buildFx("width", ctx);
     this.limiter = worklet(ctx, "runo-limiter");
     this.output = gainNode(ctx);
-    chain(this.input, ...this.eq, ...this.tones, this.warmth.input);
-    this.warmth.output.connect(this.glue).connect(this.width.input);
-    this.width.output.connect(this.output).connect(this.limiter).connect(destination);
+    this.front.mastered.connect(this.glue).connect(this.width.input);
+    this.width.output.connect(this.output);
+    this.front.plain.connect(this.output);
+    this.output.connect(this.limiter).connect(destination);
     const split = ctx.createChannelSplitter(2);
     this.limiter.connect(split);
     this.meters = [ctx.createAnalyser(), ctx.createAnalyser()];
@@ -222,20 +318,12 @@ export class MasterStrip {
 
   update(master: StudioMaster, live: boolean) {
     const now = live ? this.ctx.currentTime : null;
-    const look = masterLooks.find((l) => l.id === master.preset);
-    const strength = look ? 0.4 + master.intensity * 1.2 : 0;
-    this.tones.forEach((node, i) => setParam(node.gain, (look?.tone[i] ?? 0) * strength, now));
-    [master.low, master.mid, master.high].forEach((gain, i) => setParam((this.eq[i] as BiquadFilterNode).gain, master.eqOn ? gain : 0, now));
-    this.warmth.update({ amount: (look?.warmth ?? 0) * 50 * strength }, now);
-    this.width.update({ width: look ? 100 + (look.width - 1) * 100 * strength : 100 }, now);
-    workletParam(this.glue, "threshold", look ? -14 - 6 * strength : 0, now);
-    workletParam(this.glue, "ratio", look ? 1.4 + 0.8 * strength : 1, now);
-    workletParam(this.glue, "attack", 0.025, now);
-    workletParam(this.glue, "release", 0.2, now);
-    workletParam(this.glue, "makeup", look ? look.drive * strength * 0.55 : 0, now);
-    workletParam(this.limiter, "drive", look ? look.drive * strength * 0.45 : 0, now);
-    workletParam(this.limiter, "ceiling", look ? -1 : -0.3, now);
-    setParam(this.output.gain, dbToGain(master.volume), now);
+    const settings = masterSettings(master);
+    this.front.update(settings, live || master.eqOn, now);
+    this.width.update({ width: settings.width }, now);
+    for (const [name, value] of Object.entries(settings.glue)) workletParam(this.glue, name, value, now);
+    for (const [name, value] of Object.entries(settings.limit)) workletParam(this.limiter, name, value, now);
+    setParam(this.output.gain, settings.gain, now);
   }
 
   levels(): [number, number] {

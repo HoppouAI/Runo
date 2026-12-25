@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { StudioDoc, StudioNote, StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
+import { remapKnobs } from "./engine/automation";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
@@ -42,8 +43,9 @@ type StudioState = {
   playing: boolean;
   recording: boolean;
   busy: string;
+  exporting: { label: string; ratio: number; stop: () => void } | null;
   open: (project: { id: string; title: string; doc: StudioDoc; updatedAt: string }) => void;
-  set: (patch: Partial<Pick<StudioState, "title" | "pxPerBeat" | "snap" | "grid" | "follow" | "metronome" | "metronomeDb" | "countIn" | "timeMode" | "typing" | "octave" | "automation" | "bottom" | "side" | "playing" | "recording" | "busy" | "saveState" | "savedAt" | "regionIds" | "noteIds">>) => void;
+  set: (patch: Partial<Pick<StudioState, "title" | "pxPerBeat" | "snap" | "grid" | "follow" | "metronome" | "metronomeDb" | "countIn" | "timeMode" | "typing" | "octave" | "automation" | "bottom" | "side" | "playing" | "recording" | "busy" | "exporting" | "saveState" | "savedAt" | "regionIds" | "noteIds">>) => void;
   edit: (change: (doc: StudioDoc) => StudioDoc, mergeKey?: string) => void;
   rewrite: (change: (doc: StudioDoc) => StudioDoc) => void;
   undo: () => void;
@@ -114,6 +116,7 @@ export const useStudio = create<StudioState>((set, get) => ({
   playing: false,
   recording: false,
   busy: "",
+  exporting: null,
 
   open: (project) =>
     set({
@@ -220,7 +223,8 @@ export const useStudio = create<StudioState>((set, get) => ({
     const track = get().doc.tracks.find((t) => t.id === id);
     if (!track) return;
     set({ trackId: id });
-    get().addTrack({ ...track, id: uid(), effects: track.effects.map((e) => ({ ...e, id: uid() })), automation: remapAutomation(track), regions: track.regions.map((r) => ({ ...r, id: uid() })) });
+    const ids = new Map(track.effects.map((e) => [e.id, uid()]));
+    get().addTrack({ ...track, id: uid(), effects: track.effects.map((e) => ({ ...e, id: ids.get(e.id) ?? uid() })), automation: remapKnobs(track, ids), regions: track.regions.map((r) => ({ ...r, id: uid() })) });
   },
 
   moveTrack: (id, by) =>
@@ -303,10 +307,6 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   setTempo: (bpm) => get().edit((doc) => (bpm === doc.bpm ? doc : retempo(doc, clamp(bpm, 20, 400))), "tempo"),
 }));
-
-function remapAutomation(track: StudioTrack) {
-  return Object.fromEntries(Object.entries(track.automation).filter(([key]) => !key.startsWith("fx:")));
-}
 
 function keepSelection(s: StudioState, doc: StudioDoc) {
   const trackId = doc.tracks.some((t) => t.id === s.trackId) ? s.trackId : (doc.tracks[0]?.id ?? null);

@@ -3,11 +3,10 @@ import { create } from "zustand";
 import type { StudioPoint, StudioTrack } from "@runo/shared";
 import type { SelectOption } from "@/components/ui/select";
 import { snapBeat } from "../actions";
-import { dbToPos, posToDb } from "../controls";
+import { knobKey } from "../engine/automation";
 import { effectDef, formatParam } from "../engine/effects";
-import type { FxParam } from "../engine/fx-core";
 import { dragPointer } from "../frames";
-import { automationAt, clamp, formatDb, tint, uid } from "../model";
+import { clamp, faderScale, formatDb, knobScale, panScale, tint, uid, type PosScale } from "../model";
 import { useStudio } from "../studio-store";
 import { beatAtPointer, rowHeight } from "./view";
 
@@ -28,27 +27,21 @@ export function automationOptions(track: StudioTrack): SelectOption<string>[] {
   ];
   for (const effect of track.effects) {
     const def = effectDef(effect.type);
-    for (const p of def?.params ?? []) if (!p.options) own.push({ value: `fx:${effect.id}:${p.key}`, label: p.label, group: def?.name });
+    for (const p of def?.params ?? []) if (!p.options) own.push({ value: knobKey(effect.id, p.key), label: p.label, group: def?.name });
   }
   return own;
 }
 
-type Range = { toPos: (value: number) => number; fromPos: (pos: number) => number; base: number; format: (value: number) => string };
+type Range = PosScale & { base: number; format: (value: number) => string };
 
 function rangeOf(track: StudioTrack, key: string): Range {
-  if (key === "volume") return { toPos: dbToPos, fromPos: posToDb, base: track.volume, format: formatDb };
-  if (key === "pan") return { toPos: (v) => (1 - v) / 2, fromPos: (p) => 1 - p * 2, base: track.pan, format: (v) => (Math.abs(v) < 0.02 ? "Center" : `${Math.round(Math.abs(v) * 100)} ${v < 0 ? "left" : "right"}`) };
+  if (key === "volume") return { ...faderScale, base: track.volume, format: formatDb };
+  if (key === "pan") return { ...panScale, base: track.pan, format: (v) => (Math.abs(v) < 0.02 ? "Center" : `${Math.round(Math.abs(v) * 100)} ${v < 0 ? "left" : "right"}`) };
   const [, id, name] = key.split(":");
   const effect = track.effects.find((e) => e.id === id);
-  const param = effectDef(effect?.type ?? "")?.params.find((p) => p.key === name) as FxParam | undefined;
-  if (!effect || !param) return { toPos: (v) => v, fromPos: (p) => p, base: 0, format: String };
-  const { min, max, log } = param;
-  return {
-    toPos: (v) => (log ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min)),
-    fromPos: (p) => (log ? min * Math.pow(max / min, p) : min + (max - min) * p),
-    base: effect.params[param.key] ?? param.value,
-    format: (v) => formatParam(param, v),
-  };
+  const param = effectDef(effect?.type ?? "")?.params.find((p) => p.key === name);
+  if (!effect || !param) return { ...faderScale, base: 0, format: String };
+  return { ...knobScale(param), base: effect.params[param.key] ?? param.value, format: (v) => formatParam(param, v) };
 }
 
 export function AutomationLane({ track, pxPerBeat, width }: { track: StudioTrack; pxPerBeat: number; width: number }) {
@@ -116,7 +109,7 @@ export function AutomationLane({ track, pxPerBeat, width }: { track: StudioTrack
       ))}
       {shown && (
         <text x={shown.beat * pxPerBeat + 10} y={Math.max(14, yOf(shown.value) - 6)} fill="#f3efe6" fontSize={11}>
-          {range.format(automationAt(points, shown.beat, range.base))}
+          {range.format(shown.value)}
         </text>
       )}
     </svg>

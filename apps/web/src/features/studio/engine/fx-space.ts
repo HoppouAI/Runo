@@ -1,4 +1,4 @@
-import { chain, choice, convolver, divisionLength, divisions, divisionSeconds, dryWet, filterNode, gainNode, hz, impulse, lfo, pct, setParam, shaperCurve, syncedShape, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxValues } from "./fx-core";
+import { chain, choice, convolver, divisionLength, divisions, divisionSeconds, dryWet, filterNode, gainNode, hz, impulse, lfo, loopLag, pct, quantum, setParam, shaperCurve, syncedShape, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxValues } from "./fx-core";
 
 const v = (values: FxValues, key: string) => values[key] ?? 0;
 
@@ -46,18 +46,24 @@ function echo(env: FxEnv, pingPong: boolean, extra?: (ctx: BaseAudioContext) => 
   const input = gainNode(ctx);
   input.channelCount = pingPong ? 1 : 2;
   if (pingPong) input.channelCountMode = "explicit";
-  input.connect(loop.input);
+  const late = loopLag() / ctx.sampleRate;
+  const wait = ctx.createDelay(0.1);
+  wait.delayTime.value = pingPong ? 0 : late;
+  input.connect(wait).connect(loop.input);
   const mix = dryWet(ctx, input, output);
-  return { left, right, feedback, tone, mix };
+  const time = (l: number, r: number, now: number | null) => {
+    setParam(left.delayTime, pingPong ? l : l - late, now);
+    setParam(right.delayTime, r - late, now);
+  };
+  return { left, right, feedback, tone, mix, time };
 }
 
-function wobble(env: FxEnv, voices: { base: number; phase: number }[]) {
+function wobble(env: FxEnv, voices: { base: number; phase: number }[], loops = false) {
   const { ctx } = env;
   const input = gainNode(ctx);
   const output = gainNode(ctx);
   const merge = ctx.createChannelMerger(2);
   merge.connect(output);
-  const back = gainNode(ctx, 0);
   const parts = voices.map((voice, i) => {
     const delay = ctx.createDelay(0.1);
     delay.delayTime.value = voice.base;
@@ -66,12 +72,18 @@ function wobble(env: FxEnv, voices: { base: number; phase: number }[]) {
     const depth = gainNode(ctx, 0);
     osc.connect(depth).connect(delay.delayTime);
     osc.start();
-    input.connect(delay).connect(merge, 0, i % 2);
-    delay.connect(back);
-    return { delay, osc, depth, base: voice.base };
+    const entry = gainNode(ctx);
+    const back = loops ? gainNode(ctx, 0) : null;
+    input.connect(entry).connect(delay).connect(merge, 0, i % 2);
+    if (back) {
+      const rest = ctx.createDelay(0.1);
+      rest.delayTime.value = (quantum - loopLag()) / ctx.sampleRate;
+      delay.connect(back);
+      (loopLag() < quantum ? back.connect(rest) : back).connect(entry);
+    }
+    return { delay, osc, depth, back, base: voice.base };
   });
-  back.connect(input);
-  return { input, output, parts, back, stop: () => parts.forEach((p) => p.osc.stop()) };
+  return { input, output, parts, stop: () => parts.forEach((p) => p.osc.stop()) };
 }
 
 function pulse<T extends AudioNode>(env: FxEnv, node: T, target: (node: T) => AudioParam, curve: (phase: number) => number): FxNode {
@@ -88,7 +100,7 @@ function pulse<T extends AudioNode>(env: FxEnv, node: T, target: (node: T) => Au
   };
 }
 
-const sidechain =(x: number) => -Math.pow(1 - Math.min(1, x * 1.15), 2.2);
+const sidechain = (x: number) => -Math.pow(1 - Math.min(1, x * 1.15), 2.2);
 const gatePatterns: number[][] = [
   [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
   [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
@@ -109,8 +121,7 @@ export const spaceFx: FxDef[] = [
         input: e.mix.input,
         output: e.mix.output,
         update: (p, now) => {
-          setParam(e.left.delayTime, 0.11, now);
-          setParam(e.right.delayTime, 0.125, now);
+          e.time(0.11, 0.125, now);
           setParam(e.feedback.gain, 0.12, now);
           setParam(e.tone.frequency, 5000, now);
           e.mix.send((v(p, "amount") / 100) * 0.8, now);
@@ -139,8 +150,7 @@ export const spaceFx: FxDef[] = [
         output: e.mix.output,
         update: (p, now) => {
           const time = divisionSeconds(v(p, "time"), env.bpm());
-          setParam(e.left.delayTime, time, now);
-          setParam(e.right.delayTime, time, now);
+          e.time(time, time, now);
           setParam(e.feedback.gain, (v(p, "feedback") / 100) * 0.95, now);
           setParam(e.tone.frequency, v(p, "tone"), now);
           e.mix.send(v(p, "mix") / 100, now);
@@ -160,8 +170,7 @@ export const spaceFx: FxDef[] = [
         input: e.mix.input,
         output: e.mix.output,
         update: (p, now) => {
-          setParam(e.left.delayTime, divisionSeconds(v(p, "left"), env.bpm()), now);
-          setParam(e.right.delayTime, divisionSeconds(v(p, "right"), env.bpm()), now);
+          e.time(divisionSeconds(v(p, "left"), env.bpm()), divisionSeconds(v(p, "right"), env.bpm()), now);
           setParam(e.feedback.gain, (v(p, "feedback") / 100) * 0.95, now);
           setParam(e.tone.frequency, v(p, "tone"), now);
           e.mix.send(v(p, "mix") / 100, now);
@@ -185,8 +194,7 @@ export const spaceFx: FxDef[] = [
         update: (p, now) => {
           const wear = v(p, "wear") / 100;
           const time = divisionSeconds(v(p, "time"), env.bpm());
-          setParam(e.left.delayTime, time, now);
-          setParam(e.right.delayTime, time * 1.006, now);
+          e.time(time, time * 1.006, now);
           setParam(e.feedback.gain, (v(p, "feedback") / 100) * 0.9, now);
           setParam(e.tone.frequency, 7000 - wear * 5200, now);
           shaper.curve = shaperCurve("soft", wear * 0.08);
@@ -275,7 +283,7 @@ export const spaceFx: FxDef[] = [
     category: "Modulation",
     params: [pct("depth", "Depth", 60), { key: "speed", label: "Speed", min: 0.03, max: 5, value: 0.25, unit: "Hz", log: true }, pct("feedback", "Feedback", 50), pct("mix", "Mix", 50)],
     build: (env) => {
-      const w = wobble(env, [{ base: 0.004, phase: 0 }, { base: 0.004, phase: 0.6 }]);
+      const w = wobble(env, [{ base: 0.004, phase: 0 }, { base: 0.004, phase: 0.6 }], true);
       const mix = dryWet(env.ctx, w.input, w.output);
       return {
         input: mix.input,
@@ -284,8 +292,8 @@ export const spaceFx: FxDef[] = [
           for (const part of w.parts) {
             setParam(part.osc.frequency, v(p, "speed"), now);
             setParam(part.depth.gain, (v(p, "depth") / 100) * 0.0034, now);
+            if (part.back) setParam(part.back.gain, (v(p, "feedback") / 100) * 0.88, now);
           }
-          setParam(w.back.gain, (v(p, "feedback") / 100) * 0.44, now);
           mix.mix(v(p, "mix") / 100, now);
         },
         stop: w.stop,
@@ -327,6 +335,7 @@ export const spaceFx: FxDef[] = [
     blurb: "Pitch that wavers up and down.",
     category: "Modulation",
     params: [pct("depth", "Depth", 35), { key: "speed", label: "Speed", min: 0.5, max: 10, value: 5, unit: "Hz", log: true }],
+    lag: () => 0.008,
     build: (env) => {
       const w = wobble(env, [{ base: 0.008, phase: 0 }, { base: 0.008, phase: 0 }]);
       return {
@@ -447,6 +456,7 @@ export const spaceFx: FxDef[] = [
     blurb: "Moves everything up or down.",
     category: "Pitch",
     params: [{ key: "semitones", label: "Semitones", min: -24, max: 24, value: 12, unit: "st" }, pct("mix", "Mix", 100)],
+    lag: (p) => (v(p, "mix") > 99 ? 0.025 : 0),
     build: ({ ctx }) => {
       const node = worklet(ctx, "runo-shift");
       return {
