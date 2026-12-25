@@ -28,7 +28,7 @@ function paintLine(line: string, i: number) {
   return out;
 }
 
-function paint(text: string, reveal?: LyricsReveal | null) {
+export function paint(text: string, reveal?: LyricsReveal | null) {
   const old = reveal ? new Set(reveal.before.split("\n").map((l) => l.trim())) : null;
   const out: ReactNode[] = [];
   text.split("\n").forEach((line, i) => {

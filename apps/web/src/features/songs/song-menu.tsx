@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { navigate } from "@/lib/navigate";
 import { latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
-import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -26,6 +26,8 @@ import { downloadSongs } from "@/features/downloads/archive-tray";
 import { useSelection } from "./selection-store";
 import { canSyncLyrics, useLyricsDownload } from "@/features/song/synced-lyrics";
 import { useSaveShare, useShareUrl } from "@/features/share/use-share";
+import { noteFrom } from "@/features/notes/note-text";
+import { createNote } from "@/features/notes/use-notes";
 
 function download(href: string, name: string) {
   const a = document.createElement("a");
@@ -194,6 +196,19 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
           items: [
             { label: "Song Details", icon: <FileText />, disabled: !ready, onClick: () => setDetailsOpen(true) },
             { label: "Rename", icon: <TextCursorInput />, onClick: onRename },
+            {
+              label: "Save to Notes",
+              icon: <NotebookPen />,
+              disabled: !ready,
+              onClick: withFull((full) => {
+                const note = noteFrom({ title: full.title, lyrics: full.instrumental ? "" : full.lyrics, style: full.caption });
+                if (!note.blocks.length) return void toast.info("This song has no lyrics or styles to save");
+                createNote(note).then(
+                  () => toast.success(`Saved "${full.title}" to Notes`),
+                  (err: Error) => toast.error(err.message),
+                );
+              }),
+            },
             { type: "submenu", label: "Move to Workspace", icon: <FolderInput />, items: moveItems },
           ],
         },

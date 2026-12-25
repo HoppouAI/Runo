@@ -99,6 +99,19 @@ const migrations: ((db: Db) => void)[] = [
         created_at TEXT NOT NULL
       );
     `),
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS notes (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT 'local',
+        title TEXT NOT NULL DEFAULT '',
+        blocks_json TEXT NOT NULL DEFAULT '[]',
+        pinned INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS notes_user_idx ON notes(user_id, updated_at);
+    `),
 ];
 
 export function openDatabase(file: string): Db {

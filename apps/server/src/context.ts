@@ -9,6 +9,7 @@ import { PlaylistsRepo } from "./db/repos/playlists";
 import { VoicesRepo } from "./db/repos/voices";
 import { StylesRepo } from "./db/repos/styles";
 import { StudioRepo } from "./db/repos/studio";
+import { NotesRepo } from "./db/repos/notes";
 import { LorasRepo } from "./db/repos/loras";
 import { IncidentsRepo } from "./db/repos/incidents";
 import { EventBus } from "./events";
@@ -46,6 +47,7 @@ export type AppContext = {
   voices: VoicesRepo;
   styles: StylesRepo;
   studio: StudioRepo;
+  notes: NotesRepo;
   engine: EngineSupervisor;
   yue2: Yue2Supervisor;
   flash: FlashSupervisor;
@@ -77,6 +79,7 @@ export function createContext(): AppContext {
   const voices = new VoicesRepo(db);
   const styles = new StylesRepo(db);
   const studio = new StudioRepo(db);
+  const notes = new NotesRepo(db);
   songs.markStaleAsFailed();
   jobs.markStaleAsFailed();
   const progress = new ProgressTracker(events);
@@ -112,5 +115,5 @@ export function createContext(): AppContext {
   startEndedSweep(songs, events, auth);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, studio, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks };
+  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, studio, notes, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks };
 }

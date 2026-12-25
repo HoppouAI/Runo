@@ -12,6 +12,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { ArchiveTray } from "@/features/downloads/archive-tray";
 import { OverwriteDialog } from "@/features/create/overwrite-guard";
 import { MashupLyricsDialog } from "@/features/create/mashup-lyrics";
+import { FillDialog } from "@/features/notes/use-in-create";
 import { useServerEvents } from "@/lib/use-server-events";
 import { AuthGate } from "@/features/auth/auth-gate";
 import { useAudioElement } from "@/features/player/use-audio-element";
@@ -57,6 +58,7 @@ function SignedInShell() {
       </Toaster>
       <OverwriteDialog />
       <MashupLyricsDialog />
+      <FillDialog />
     </div>
   );
 }
@@ -84,6 +86,7 @@ function MobileShell() {
       </Toaster>
       <OverwriteDialog />
       <MashupLyricsDialog />
+      <FillDialog />
     </div>
   );
 }

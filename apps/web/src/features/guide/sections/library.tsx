@@ -11,7 +11,6 @@ export function LibrarySection() {
             { term: <Ui>Workspaces</Ui>, body: "Folders for songs. Picking one selects it and takes you to Create so new songs land there." },
             { term: <Ui>Voices</Ui>, body: "Saved singers. My Voices and Favorites, sort, search and the Create Voice row." },
             { term: <Ui>LoRAs</Ui>, body: "Add-ons for the sound models. The Recommended tab is a hand picked list of LoRAs from HuggingFace for each model family, ours included, with a Download button on each, Add LoRA uploads a file or pulls one from a HuggingFace link, Rescan picks up files you dropped into the folder yourself. Each card shows the model family it fits, its rank and size, and a menu for favorites, notes and deleting the files. Picking one happens on Create under More Options." },
-            { term: <Ui>Lyrics</Ui>, body: "Placeholder for lyric drafts. Coming soon." },
             { term: <Ui>Styles</Ui>, body: "Style prompts you saved from the Create form. Click one to load it into the Styles box and jump to Create, hover to rename or delete, search when the list gets long. The + button saves whatever is in the Styles box right now." },
             { term: <Ui>History</Ui>, body: "Every Create run with its stage, clip count and how long it took. In progress jobs have a Cancel button, finished ones an Open button." },
           ]}
@@ -19,6 +18,18 @@ export function LibrarySection() {
         <P>
           The two buttons top right are <Ui>Upload</Ui> (drop a file straight into the library, it becomes an Upload song you can cover) and <Ui>Trash</Ui>, which swaps the list for deleted songs. The upload button also has a YouTube option: paste a video link and its audio is downloaded and imported the same way. Trashed songs can be restored or deleted forever, and they are otherwise left alone. Dragging audio files from your computer onto any page uploads them the same way, several at once if you like.
         </P>
+      </GuideSection>
+
+      <GuideSection title="Notes" body="A notebook for lyrics, style prompts and song ideas. It has its own page in the sidebar, on a phone it is under More.">
+        <Terms
+          rows={[
+            { term: "Blocks", body: "A note has a title and as many blocks as you like: lyrics, style prompts and plain text. Click a block's name to call it something else, like Chorus take 2. Its menu moves it, turns it into another kind or deletes it." },
+            { term: "Section tags", body: "The tag button on a lyrics block drops in a tag like [Chorus] where your cursor is." },
+            { term: "Use in Create", body: "Fills Lyrics and Styles on Create from the note, plus the Song Title when that box is empty. It uses the first lyrics and the first style in the note, the sparkle button on a block sends just that one. It asks first if you already have something written." },
+            { term: "Saving into Notes", body: "The notebook button on the Lyrics box in Create saves your lyrics and styles as a note, or loads one you have. Any song can be saved too, from its menu under Manage." },
+            { term: "Finding notes", body: "Search looks through titles and everything inside. Pinned notes stay at the top. Notes save by themselves while you type." },
+          ]}
+        />
       </GuideSection>
 
       <GuideSection title="Finding songs" body="The toolbar above the song list.">
@@ -56,7 +67,7 @@ export function LibrarySection() {
             ["Remix", "Cover, Cover V2, Sample this song, New Render, Mashup, Reuse Prompt, Voice", "Cover, Sample, Mashup and Voice need a finished song with saved audio. New Render needs a song the composer wrote or one with saved audio. Voice is off for instrumentals. Reuse Prompt loads the song's text and sliders back into Create."],
             ["Edit", "Extend, Add Intro, Join With a Song, Replace Section, Remaster, then Crop, Reverse, Adjust Speed, Fade In, Fade Out, Normalize Volume, then Extract Stems, Add Stem, Add Instrumental", "The first five attach the song and open Create in that mode. The rest run on the spot or open a small dialog, see Covers and edits."],
             ["Download", "MP3, WAV", "WAV is decoded from the saved engine audio on demand and needs the engine running. A toast tells you when it starts."],
-            ["Manage", "Song Details, Rename, Move to Workspace", "Song Details opens the full editor, see below."],
+            ["Manage", "Song Details, Rename, Save to Notes, Move to Workspace", "Song Details opens the full editor, see below. Save to Notes copies the title, lyrics and style into a new note."],
             ["Play Next, Add to Queue, Add to Playlist", "", "Queue entries live until you clear them. Add to Playlist can create a new playlist inline, and playlists that already hold the song are greyed out with a check."],
             ["Move to Trash", "", "Undo from the Trash view with Restore."],
           ]}

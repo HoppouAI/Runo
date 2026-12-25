@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router";
-import { Blend, BookOpen, Library, LogOut, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { Blend, BookOpen, Library, LogOut, NotebookPen, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
@@ -67,6 +67,10 @@ export function MoreSheet() {
         <div onClick={() => setSheet(null)}>
           <EngineBadge collapsed={false} />
         </div>
+        <button type="button" className={rowClass} onClick={() => go("/notes")}>
+          <NotebookPen size={20} strokeWidth={1.75} />
+          Notes
+        </button>
         {staff && (
           <>
             <button type="button" className={rowClass} onClick={() => go("/staff")}>

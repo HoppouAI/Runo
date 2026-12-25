@@ -10,6 +10,7 @@ import { InstrumentalToggle } from "./text-cards";
 import { LyricsWriter, sayTitle, writtenPatch, type WriteKind } from "./lyrics-writer";
 import { LyricsFullscreen } from "./lyrics-fullscreen";
 import { LyricsField, type LyricsReveal } from "./lyrics-field";
+import { NotesButton } from "@/features/notes/notes-button";
 import { useWriteLyrics } from "./use-assist";
 import { WandStatus, type WandPhase } from "./wand-status";
 
@@ -103,6 +104,7 @@ export function LyricsCard() {
               <Undo2 size={18} strokeWidth={1.75} />
             </Button>
           )}
+          <NotesButton />
           <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics || working} onClick={clear}>
             <Eraser size={18} strokeWidth={1.75} />
           </Button>

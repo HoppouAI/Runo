@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import { useSelection } from "@/features/songs/selection-store";
@@ -22,7 +22,6 @@ const tabs = [
   { value: "workspaces", label: "Workspaces" },
   { value: "voices", label: "Voices" },
   { value: "loras", label: "LoRAs" },
-  { value: "lyrics", label: "Lyrics" },
   { value: "styles", label: "Styles" },
   { value: "history", label: "History" },
 ] as const;
@@ -73,7 +72,6 @@ export function LibraryPage() {
         {tab === "history" && <LibraryHistory />}
         {tab === "voices" && <LibraryVoices />}
         {tab === "loras" && <LibraryLoras />}
-        {tab === "lyrics" && <EmptyState title="Lyrics" body="Keep lyric drafts here and drop them into the Create form. Coming soon." />}
         {tab === "styles" && <LibraryStyles />}
       </div>
     </Panel>
