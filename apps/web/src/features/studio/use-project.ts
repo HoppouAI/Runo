@@ -12,6 +12,8 @@ import { useStudio } from "./studio-store";
 
 const listKey = ["studio", "projects"] as const;
 
+export const refreshProjects = () => void queryClient.invalidateQueries({ queryKey: listKey });
+
 export const useProjects = () => useQuery({ queryKey: listKey, queryFn: () => api.get<StudioProjectSummary[]>("/studio/projects") });
 
 export function useProjectActions() {

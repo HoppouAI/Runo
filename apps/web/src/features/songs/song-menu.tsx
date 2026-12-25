@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { songAudioUrl } from "@/lib/format";
+import { useIsMobile } from "@/lib/use-mobile";
 import { usePlayer } from "@/features/player/player-store";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
@@ -28,6 +29,20 @@ import { canSyncLyrics, useLyricsDownload } from "@/features/song/synced-lyrics"
 import { useSaveShare, useShareUrl } from "@/features/share/use-share";
 import { noteFrom } from "@/features/notes/note-text";
 import { createNote } from "@/features/notes/use-notes";
+
+let openingStudio = false;
+
+function toStudio(song: Song) {
+  if (openingStudio) return;
+  openingStudio = true;
+  toast.info(`Opening "${song.title}" in Studio`);
+  void import("@/features/studio/open-song")
+    .then((m) => m.openSongInStudio(song))
+    .catch((err: Error) => toast.error(err.message))
+    .finally(() => {
+      openingStudio = false;
+    });
+}
 
 function download(href: string, name: string) {
   const a = document.createElement("a");
@@ -55,6 +70,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
   const shareUrl = useShareUrl();
   const songEdit = useSongEdit();
   const lyricsDownload = useLyricsDownload();
+  const mobile = useIsMobile();
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && latentReady(song);
@@ -157,6 +173,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
             { label: "Add Instrumental", icon: <Piano />, disabled: song.instrumental, onClick: () => setInstrumentalOpen(true) },
           ],
         },
+        ...(mobile ? [] : [{ label: "Open in Studio", icon: <AudioLines />, disabled: !ready, onClick: withFull(toStudio) }]),
         { type: "separator" },
         {
           type: "submenu",

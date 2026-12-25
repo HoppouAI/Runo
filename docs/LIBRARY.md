@@ -64,6 +64,8 @@ Click any song title to open its page. It has the big cover art, the styles, whe
 
 **Manage**, **Song Details** in the song menu edits the title, styles and lyrics of a song and whether it is an instrumental. Covers, remasters and extensions of the song start from these, so fix them if an import got something wrong.
 
+**Open in Studio** in the song menu starts a new Studio project with the song on its own track, its tempo and key filled in and its lyrics in the notes. The song in your library stays as it is.
+
 - **Redescribe** listens again and rewrites the styles.
 - **Retranscribe** listens again and rewrites the lyrics.
 - **Re-encode** encodes the audio again with the decoder you use now, so covers and edits start from the same one that turns them back into audio.
