@@ -58,7 +58,7 @@ Some helpers live on these cards:
 
 | Button | What it does |
 |---|---|
-| The wand in the Lyrics box, or **Help me write lyrics** | Writes lyrics from a short request like *a country song about my truck breaking down in the rain*. An undo arrow brings your old text back |
+| The wand in the Lyrics box | Writes lyrics from a short request like *a country song about my truck breaking down in the rain*. An undo arrow brings your old text back |
 | The expand arrows on the Lyrics card | A full screen lyrics editor |
 | **Instrumental** | No vocals at all |
 | The sparkle under Styles (**Enhance**) | Turns a few style words into a full description of the sound, keeping everything you asked for |

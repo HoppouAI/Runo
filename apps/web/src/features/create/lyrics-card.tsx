@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Eraser, Maximize2, Undo2, WandSparkles } from "lucide-react";
+import { Eraser, Maximize2, Undo2 } from "lucide-react";
 import type { LyricsRequestInput, LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -115,10 +115,23 @@ export function LyricsCard() {
       }
       footer={
         <div className="flex items-center justify-between gap-2 px-4 pb-4">
-          <Button variant="standard" size="md" className="h-10 gap-1.5 pr-3 pl-2 text-xs" onClick={() => setWriterOpen(true)}>
-            <WandSparkles size={16} strokeWidth={2} />
-            Help me write lyrics
-          </Button>
+          <LyricsWriter
+            open={writerOpen}
+            onOpenChange={setWriterOpen}
+            running={running}
+            onRun={run}
+            trigger={
+              <Button
+                variant="aura"
+                size="icon-sm"
+                title="Help me write lyrics"
+                aria-label={phase === "busy" ? "Writing lyrics, open to see" : phase === "done" ? "Lyrics written" : "Help me write lyrics"}
+                className={cn("rounded-full transition-shadow", phase === "busy" && "shadow-[0_0_18px_#e9a93b80]")}
+              >
+                <WandStatus phase={phase} />
+              </Button>
+            }
+          />
           <InstrumentalToggle />
         </div>
       }
@@ -137,25 +150,7 @@ export function LyricsCard() {
         className={cn(cardTextarea, "pt-1 pb-12")}
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background-secondary/90" />
-      <div className="absolute right-3 bottom-2 z-10">
-        <LyricsWriter
-          open={writerOpen}
-          onOpenChange={setWriterOpen}
-          running={running}
-          onRun={run}
-          trigger={
-            <Button
-              variant="aura"
-              size="icon-sm"
-              aria-label={phase === "busy" ? "Writing lyrics, open to see" : phase === "done" ? "Lyrics written" : "Write lyrics with a prompt"}
-              className={cn("rounded-full shadow-lg transition-shadow", phase === "busy" && "shadow-[0_0_18px_#e9a93b80]")}
-            >
-              <WandStatus phase={phase} />
-            </Button>
-          }
-        />
-      </div>
-      <CardCounter count={lyrics.length} max={5000} visible={focused} className="right-14 bottom-3" />
+      <CardCounter count={lyrics.length} max={5000} visible={focused} />
       <LyricsFullscreen open={fullOpen} onOpenChange={setFullOpen} />
     </ResizableCard>
   );

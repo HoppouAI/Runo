@@ -77,7 +77,7 @@ export function CreateSection() {
             <>Keep sections clean. Verse lines belong to the verse, the chorus is the chorus every time, a blank line between sections.</>,
             <>Leave the box empty and the composer writes lyrics that fit your Styles. Set the language under <Path parts={["Settings", "Personal", "Lyrics language"]} />.</>,
             <>
-              Or ask for them: the glowing wand in the bottom right of the Lyrics box (and the <Ui>Help me write lyrics</Ui> button) opens a prompt. Type something like <Strong>a country song about my truck breaking down in the rain</Strong>, or pick a suggestion chip, and press <Kbd>Enter</Kbd>. The lyrics land in the box with section tags, and if Styles or Song Title were empty they get filled in too. An undo arrow in the card header brings your old text back. Who writes is chosen under <Path parts={["Settings", "AI", "Writing helpers"]} />, the built in composer follows the request loosely, the Local LLM, OpenAI and Gemini follow it closely.
+              Or ask for them: the gold wand in the bottom left of the Lyrics box opens a prompt. Type something like <Strong>a country song about my truck breaking down in the rain</Strong>, or pick a suggestion chip, and press <Kbd>Enter</Kbd>. The lyrics land in the box with section tags, and if Styles or Song Title were empty they get filled in too. An undo arrow in the card header brings your old text back. Who writes is chosen under <Path parts={["Settings", "AI", "Writing helpers"]} />, the built in composer follows the request loosely, the Local LLM, OpenAI and Gemini follow it closely.
             </>,
           ]}
         />

@@ -69,7 +69,7 @@ export function LyricsWriter({ open, onOpenChange, trigger, running, onRun }: Pr
     <Popover.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <Popover.Trigger render={trigger} />
       <Popover.Portal>
-        <Popover.Positioner side="top" align="end" sideOffset={8} className="z-50 outline-none">
+        <Popover.Positioner side="top" align="start" sideOffset={8} collisionPadding={16} className="z-50 outline-none">
           <Popover.Popup aria-label="Write lyrics" className="popup flex w-104 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-2xl bg-background-secondary/90 p-4 backdrop-blur-lg">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
