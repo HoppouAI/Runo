@@ -124,7 +124,7 @@ export function CreateSection() {
             { term: "YouTube", body: "Paste a video link and the audio is downloaded on this machine and imported like an upload. It reads the video first so you can check the title and length, then Import closes the window and the download finishes in the background, watch the sidebar until the song shows up in your Library. Longer than 10 minutes cannot be used as a source. The first import downloads the downloader itself (about 17 MB) once. Only links you have the right to use." },
             { term: "Voice", body: "Attach a saved voice so the singer sounds like a specific song you picked. Remove it with the x on the chip." },
             { term: "Sound like", body: "Shows next to Voice once a source is attached. Hands the model a whole song to borrow the sound from, either the source itself for a closer version or any song from the library. Voice and Sound like share one slot. Details in the Covers section." },
-            { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt. Cleared after each Create." },
+            { term: "Song Title", body: "Optional. Left empty, the title comes from the first lyric line or the style prompt, and a cover keeps the original's name. The lyrics writer only names brand new songs, never covers or edits, and its name goes away if you undo or clear those lyrics. Cleared after each Create." },
             { term: "Save to", body: "The workspace the songs go into. Only shows a picker when you have more than one workspace." },
             { term: "Clear All", body: "Trash icon next to Create. Wipes text, audio, voice, sound reference, LoRA and sliders back to defaults." },
           ]}

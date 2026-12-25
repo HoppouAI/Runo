@@ -4,10 +4,10 @@ import type { LyricsRequestInput, LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { useCreateStore } from "./create-store";
+import { typedTitle, useCreateStore } from "./create-store";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { InstrumentalToggle } from "./text-cards";
-import { LyricsWriter, writtenPatch, type WriteKind } from "./lyrics-writer";
+import { LyricsWriter, sayTitle, writtenPatch, type WriteKind } from "./lyrics-writer";
 import { LyricsFullscreen } from "./lyrics-fullscreen";
 import { LyricsField, type LyricsReveal } from "./lyrics-field";
 import { useWriteLyrics } from "./use-assist";
@@ -24,7 +24,7 @@ export function LyricsCard() {
   const [focused, setFocused] = useState(false);
   const [writerOpen, setWriterOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
-  const [before, setBefore] = useState<string | null>(null);
+  const [before, setBefore] = useState<{ lyrics: string; title: string; writtenTitle: string } | null>(null);
   const [running, setRunning] = useState<WriteKind | null>(null);
   const [phase, setPhase] = useState<WandPhase>("idle");
   const [reveal, setReveal] = useState<LyricsReveal | null>(null);
@@ -39,11 +39,23 @@ export function LyricsCard() {
     set({ lyrics: value });
   };
 
-  const onWritten = (r: LyricsResult) => {
-    const old = useCreateStore.getState().lyrics;
-    setBefore(old);
-    const { patch, instrumental } = writtenPatch(r);
+  const clear = () => {
+    set({ title: typedTitle(useCreateStore.getState()) });
+    edit("");
+  };
+
+  const undo = () => {
+    if (!before) return;
+    if (!typedTitle(useCreateStore.getState())) set({ title: before.title, writtenTitle: before.writtenTitle });
+    edit(before.lyrics);
+  };
+
+  const onWritten = (r: LyricsResult, asked: LyricsRequestInput) => {
+    const { lyrics: old, title, writtenTitle } = useCreateStore.getState();
+    setBefore({ lyrics: old, title, writtenTitle });
+    const { patch, instrumental } = writtenPatch(r, asked);
     set(patch);
+    sayTitle(patch);
     if (instrumental) toast.success("That one is an instrumental, no lyrics needed");
     else {
       const key = Date.now();
@@ -59,7 +71,7 @@ export function LyricsCard() {
       setPhase("busy");
       write.mutate(body, {
         onSuccess: (r) => {
-          onWritten(r);
+          onWritten(r, body);
           setWriterOpen(false);
           setPhase("done");
           later(() => setPhase((p) => (p === "done" ? "idle" : p)), 1400);
@@ -87,11 +99,11 @@ export function LyricsCard() {
       actions={
         <>
           {before !== null && !working && (
-            <Button variant="tertiary" size="icon-sm" aria-label="Undo written lyrics" onClick={() => edit(before)}>
+            <Button variant="tertiary" size="icon-sm" aria-label="Undo written lyrics" onClick={undo}>
               <Undo2 size={18} strokeWidth={1.75} />
             </Button>
           )}
-          <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics || working} onClick={() => edit("")}>
+          <Button variant="tertiary" size="icon-sm" aria-label="Clear lyrics" disabled={!lyrics || working} onClick={clear}>
             <Eraser size={18} strokeWidth={1.75} />
           </Button>
           <Button variant="tertiary" size="icon-sm" aria-label="Open full screen lyrics editor" disabled={instrumental || working} onClick={() => setFullOpen(true)}>

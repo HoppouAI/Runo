@@ -6,7 +6,7 @@ import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
 import { lyricsEditIdeas, lyricsPresets, type LyricsPreset, type LyricsRequestInput } from "@runo/shared";
 import { useCreateStore } from "./create-store";
-import { lyricsIdeas, writtenPatch } from "./lyrics-writer";
+import { lyricsIdeas, sayTitle, writtenPatch } from "./lyrics-writer";
 import { LyricsField } from "./lyrics-field";
 import { useWriteLyrics } from "./use-assist";
 
@@ -102,10 +102,11 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
       body,
       {
         onSuccess: (r) => {
-          const { patch, instrumental } = writtenPatch(r);
+          const { patch, instrumental } = writtenPatch(r, body);
           const { lyrics: next, ...rest } = patch;
           history.change(next, false);
           set(rest);
+          sayTitle(patch);
           setPrompt("");
           if (instrumental) {
             toast.success("That one is an instrumental, no lyrics needed");

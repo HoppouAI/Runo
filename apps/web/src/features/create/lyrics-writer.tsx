@@ -3,19 +3,28 @@ import { Popover } from "@base-ui/react/popover";
 import { Loader2, Sparkles, X } from "lucide-react";
 import { lyricsPresets, tierInfo, type AssistProvider, type LyricsPreset, type LyricsRequestInput, type LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/features/setup/use-setup";
-import { useCreateStore } from "./create-store";
+import { typedTitle, useCreateStore } from "./create-store";
 
 export const lyricsIdeas = ["Write a blues song about love", "Write an emo song about leaving home", "Write a spoken word poem", "Write a jazz standard", "Write a punk anthem", "Write a lullaby for a robot"];
 
-export function writtenPatch(r: LyricsResult) {
+type Written = { lyrics: string; instrumental: boolean; styles?: string; title?: string; writtenTitle?: string };
+
+export function writtenPatch(r: LyricsResult, asked: LyricsRequestInput): { patch: Written; instrumental: boolean } {
   const s = useCreateStore.getState();
   if (r.lyrics.trim() === "[Instrumental]") return { patch: { instrumental: true, lyrics: "" }, instrumental: true };
-  const patch: { lyrics: string; instrumental: boolean; styles?: string; title?: string } = { lyrics: r.lyrics.slice(0, 5000), instrumental: false };
+  const patch: Written = { lyrics: r.lyrics.slice(0, 5000), instrumental: false };
   if (!s.styles.trim() && r.styles) patch.styles = r.styles.slice(0, 1000);
-  if (!s.title.trim() && r.title) patch.title = r.title.slice(0, 120);
+  const newSong = !s.audio && !asked.preset && (r.provider === "engine" || !asked.current?.trim());
+  const title = r.title.trim().slice(0, 120);
+  if (newSong && title && !typedTitle(s).trim()) Object.assign(patch, { title, writtenTitle: title });
   return { patch, instrumental: false };
+}
+
+export function sayTitle({ title }: Written) {
+  if (title) toast.success(`Named it "${title}", change it under Song Title`);
 }
 
 const writers: Record<AssistProvider, string> = { engine: "Written by the built in composer", gemini: "Written by Gemini", openai: "Written by OpenAI", anthropic: "Written by Claude", local: "Written by your Local LLM" };

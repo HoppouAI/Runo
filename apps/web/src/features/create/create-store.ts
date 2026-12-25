@@ -22,6 +22,7 @@ type Fields = {
   lyrics: string;
   instrumental: boolean;
   title: string;
+  writtenTitle: string;
   workspaceId: string;
   voiceId: string | null;
   reference: SoundReference;
@@ -94,6 +95,7 @@ const blankFields: Fields = {
   lyrics: "",
   instrumental: false,
   title: "",
+  writtenTitle: "",
   workspaceId: "default",
   voiceId: null,
   reference: null,
@@ -152,6 +154,10 @@ export function loraFromSong(song: Song): LoraPick | null {
   }
 }
 
+export function typedTitle(s: Pick<Fields, "title" | "writtenTitle">) {
+  return s.title === s.writtenTitle ? "" : s.title;
+}
+
 const defaultLayout: Layout = {
   heights: { lyrics: 360, styles: 100, description: 100, more: 0 },
   collapsed: { lyrics: false, styles: false, description: false, more: true },
@@ -179,13 +185,14 @@ export const useCreateStore = create<CreateState>()(
         }),
       attachAudio: (song, mode, keepText = false) =>
         mode === "sample"
-          ? set({ audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60, yue2Abc: "" })
-          : set({
+          ? set((s) => ({ title: typedTitle(s), audio: { songId: song.id, mode, placement: "loop", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: Math.min(song.duration, sampleLimits.pick), extendBy: 60 }, mode: "advanced", audioInfluence: 60, yue2Abc: "" }))
+          : set((s) => ({
+              title: typedTitle(s),
               audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
               ...(keepText ? {} : { styles: song.caption.slice(0, 1000), lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
-            }),
+            })),
       resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSkipScore: false, flashRemix: false, flashRemixInfluence: 50, flashRemixLyrics: false, flashRemixNoScore: false, flashMashupScore: false, flashDehiss: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
