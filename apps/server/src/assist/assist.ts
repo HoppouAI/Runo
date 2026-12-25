@@ -11,6 +11,7 @@ import { anthropicEnhance, anthropicLyrics } from "./anthropic";
 import { sliceWords } from "../transcribe/slice";
 
 import { AssistError } from "./common";
+import { coverNote, withCoverNote, withoutCoverNote } from "./cover-note";
 
 export { AssistError };
 
@@ -27,6 +28,11 @@ export class Assist {
   }
 
   async enhance(input: EnhanceRequest, signal?: AbortSignal): Promise<EnhanceResult> {
+    const result = await this.expand({ ...input, styles: withoutCoverNote(input.styles) }, signal);
+    return { ...result, styles: withCoverNote(result.styles, coverNote(input)) };
+  }
+
+  private async expand(input: EnhanceRequest, signal?: AbortSignal): Promise<EnhanceResult> {
     const settings = this.settings.get();
     if (settings.enhanceProvider === "gemini") return geminiEnhance(input, settings, signal);
     if (settings.enhanceProvider === "local") return localEnhance(input, settings, this.local, signal);

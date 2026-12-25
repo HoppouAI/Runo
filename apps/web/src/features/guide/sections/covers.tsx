@@ -62,6 +62,9 @@ export function CoversSection() {
         <P>
           Picking a goal never deletes text you typed. Restyle and New instruments only empty the Styles box while it still holds the untouched original description, New singer and New lyrics only fill it when it is empty. The sliders are a starting point, move them afterwards like any other cover.
         </P>
+        <P>
+          On ACE Music v1 Flash, Enhance also ends a cover's Styles with a sentence that tells Flash to preserve the original's melody, lyrics and chords. It helps the cover keep the song's structure, most of all with Use Score on Remix. Turn Rewrite Style off in More Options so Flash reads that sentence word for word.
+        </P>
       </GuideSection>
 
       <GuideSection title="How Audio Influence works" body="One slider in More Options drives two engine controls at once.">
