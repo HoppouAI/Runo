@@ -15,6 +15,7 @@ export const User = z.object({
   nickname: z.string().default(""),
   guest: z.boolean().default(false),
   inviteId: z.string().nullable().default(null),
+  promoted: z.boolean().default(false),
   createdAt: z.string(),
   lastSeenAt: z.string().nullable(),
 });
@@ -63,5 +64,5 @@ export type UserStats = z.infer<typeof UserStats>;
 
 export const ImpersonateRequest = z.object({ userId: z.string().min(1).max(64) });
 
-export const UserPatch = z.object({ role: UserRole });
+export const UserPatch = z.object({ role: UserRole.optional(), promoted: z.boolean().optional() });
 export type UserPatch = z.infer<typeof UserPatch>;

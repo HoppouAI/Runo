@@ -10,7 +10,8 @@ import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import { UserAvatar } from "@/features/auth/user-avatar";
-import { useAuth } from "@/features/auth/use-auth";
+import { PromoteButton } from "@/features/auth/promote-button";
+import { useAuth, useIsStaff } from "@/features/auth/use-auth";
 import { useSettings } from "@/features/setup/use-setup";
 import { NumberSetting } from "@/features/settings/setting-input";
 import { formatInviteCode, useCreateInvite, useInvites, useInviteUrl, usePatchInvite } from "./use-invites";
@@ -122,6 +123,7 @@ function InviteCard({ invite, cap, showCreator }: { invite: Invite; cap: number;
 }
 
 function MemberRow({ member, limit }: { member: InviteMember; limit: number }) {
+  const staff = useIsStaff();
   const out = member.songsUsed >= limit;
   return (
     <div className="flex items-center gap-3 py-2.5">
@@ -132,9 +134,16 @@ function MemberRow({ member, limit }: { member: InviteMember; limit: number }) {
           {[member.guest ? "Guest, no Discord" : `@${member.username}`, member.role === "banned" ? "banned" : "", `joined ${formatRelative(member.joinedAt)}`, member.lastSeenAt ? `seen ${formatRelative(member.lastSeenAt)}` : ""].filter(Boolean).join(", ")}
         </span>
       </div>
-      <span className={cn("shrink-0 font-mono text-sm", out ? "text-accent-error" : "text-foreground-primary")}>
-        {member.songsUsed} / {limit}
-      </span>
+      <div className="flex shrink-0 items-center gap-3 max-sm:flex-col max-sm:items-end max-sm:gap-1.5">
+        {member.promoted ? (
+          <span className="text-sm text-foreground-secondary">No song limit</span>
+        ) : (
+          <span className={cn("font-mono text-sm", out ? "text-accent-error" : "text-foreground-primary")}>
+            {member.songsUsed} / {limit}
+          </span>
+        )}
+        {staff && <PromoteButton id={member.userId} promoted={member.promoted} />}
+      </div>
     </div>
   );
 }

@@ -114,6 +114,12 @@ export class AuthService {
     return user;
   }
 
+  setPromoted(id: string, promoted: boolean) {
+    const user = this.users.setPromoted(id, promoted);
+    this.cache.delete(id);
+    return user;
+  }
+
   setRole(id: string, role: UserRole) {
     const user = this.users.setRole(id, role);
     this.cache.delete(id);

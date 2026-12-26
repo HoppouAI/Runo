@@ -89,7 +89,7 @@ export const Settings = z.object({
   loginRequired: z.boolean().default(false),
   approveNewUsers: z.boolean().default(true),
   maxQueuedPerUser: z.number().int().min(0).max(50).default(3),
-  inviteSongCap: z.number().int().min(0).max(1000).default(50),
+  inviteSongCap: z.number().int().min(0).max(1000).default(500),
   uploadAnalysis: UploadAnalysis.default("ask"),
   normalizeUploads: z.boolean().default(false),
   playerVisualizer: z.boolean().default(false),

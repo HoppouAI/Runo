@@ -112,6 +112,7 @@ const migrations: ((db: Db) => void)[] = [
       );
       CREATE INDEX IF NOT EXISTS notes_user_idx ON notes(user_id, updated_at);
     `),
+  (db) => addColumn(db, "users", "promoted_at", "TEXT"),
 ];
 
 export function openDatabase(file: string): Db {

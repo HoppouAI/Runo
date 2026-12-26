@@ -21,10 +21,13 @@ export function userRoutes(ctx: AppContext) {
 
   app.patch("/:id", async (c) => {
     const id = c.req.param("id");
-    const { role } = await parseBody(c, UserPatch);
-    if (id === currentUserId() && role !== "staff") throw new HTTPException(400, { message: "You can't demote yourself" });
-    if (id === localUserId && role !== "staff") throw new HTTPException(400, { message: "The server owner always stays staff" });
-    return c.json(ctx.auth.setRole(id, role) ?? notFound("user"));
+    const { role, promoted } = await parseBody(c, UserPatch);
+    const demoted = role !== undefined && role !== "staff";
+    if (id === currentUserId() && demoted) throw new HTTPException(400, { message: "You can't demote yourself" });
+    if (id === localUserId && demoted) throw new HTTPException(400, { message: "The server owner always stays staff" });
+    if (promoted !== undefined) ctx.auth.setPromoted(id, promoted);
+    if (role !== undefined) ctx.auth.setRole(id, role);
+    return c.json(ctx.auth.user(id) ?? notFound("user"));
   });
 
   return app;

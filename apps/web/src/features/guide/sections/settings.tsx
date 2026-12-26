@@ -141,6 +141,7 @@ export function SettingsSection() {
       <GuideSection title="Access" body="Server, staff only. The site, sign in, limits and everyone who uses it, on one page.">
         <P>The site name and icon show up in browser tabs, on the sign in page and on shared song cards. The public address is used for shared links and Discord sign in. Discord sign in needs an application from the Discord developer portal: copy the redirect address shown there into its OAuth2 Redirects, then paste the client id and secret back. Link your own Discord before turning on Require sign in so you stay staff. Approve new accounts makes new people wait until staff lets them in.</P>
         <P>The queue limit caps how many creates one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite. Staff are never limited. The list below shows everyone with their role, people waiting to be let in come first, and a search box shows up once the list gets long.</P>
+        <P>Make full account, next to anyone who joined with an invite, takes the invite's song limit off them. They keep their songs and sign in the same way as before, guests with the key they already have. Back to invite undoes it. Staff see the same button on the Invites page.</P>
       </GuideSection>
 
       <GuideSection title="Setup wizard" body="Staff get a Run setup again link at the top right of Settings. It is the same wizard that ran on first launch.">

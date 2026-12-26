@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { formatRelative } from "@/lib/format";
 import { UserAvatar } from "@/features/auth/user-avatar";
+import { PromoteButton } from "@/features/auth/promote-button";
 import { useAuth, useSetRole, useUsers } from "@/features/auth/use-auth";
 import { useInvites } from "@/features/invites/use-invites";
 import { NumberSetting } from "./setting-input";
@@ -25,7 +26,7 @@ export function PeopleTab({ settings, update, part }: TabProps & { part: "limits
   const me = useAuth().data?.user;
   const users = useUsers(me?.role === "staff");
   const invites = useInvites(me?.role === "staff");
-  const inviter = new Map((invites.data ?? []).map((i) => [i.id, i.creatorName]));
+  const inviter = new Map((invites.data ?? []).flatMap((i) => i.members.map((m) => [m.userId, i.creatorName] as const)));
   const setRole = useSetRole();
   const [query, setQuery] = useState("");
 
@@ -69,12 +70,16 @@ export function PeopleTab({ settings, update, part }: TabProps & { part: "limits
                 </span>
                 <span className="truncate text-xs text-foreground-tertiary">
                   {user.discordLinked ? `@${user.username}` : user.guest ? "Guest, no Discord" : "Not linked to Discord"}
-                  {user.inviteId ? `, invited by ${inviter.get(user.inviteId) ?? "someone"}` : ""}
+                  {user.inviteId || user.promoted ? `, invited by ${inviter.get(user.id) ?? "someone"}` : ""}
+                  {user.promoted ? ", full account" : ""}
                   {user.lastSeenAt ? `, seen ${formatRelative(user.lastSeenAt)}` : ""}
                 </span>
               </div>
             </div>
-            <Select size="sm" ariaLabel={`Role for ${user.displayName}`} value={user.role} options={roleOptions} disabled={user.id === me?.id || user.id === "local" || setRole.isPending} onChange={(role) => changeRole(user.id, role)} />
+            <div className="flex shrink-0 items-center gap-2 max-sm:flex-col-reverse max-sm:items-end">
+              {(user.inviteId || user.promoted) && <PromoteButton id={user.id} promoted={user.promoted} />}
+              <Select size="sm" ariaLabel={`Role for ${user.displayName}`} value={user.role} options={roleOptions} disabled={user.id === me?.id || user.id === "local" || setRole.isPending} onChange={(role) => changeRole(user.id, role)} />
+            </div>
           </div>
         ))}
       </SettingsCard>

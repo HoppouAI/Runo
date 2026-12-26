@@ -18,7 +18,7 @@ export class InvitesRepo {
     const members = (this.db.prepare("SELECT id, songs_used, created_at FROM users WHERE invite_id = $id ORDER BY created_at ASC").all({ id }) as Row[]).flatMap((m): InviteMember[] => {
       const user = this.users.get(str(m.id));
       if (!user) return [];
-      return [{ userId: user.id, nickname: user.nickname, displayName: user.displayName, username: user.username, avatarUrl: user.avatarUrl, guest: user.guest, role: user.role, songsUsed: num(m.songs_used), joinedAt: str(m.created_at), lastSeenAt: user.lastSeenAt }];
+      return [{ userId: user.id, nickname: user.nickname, displayName: user.displayName, username: user.username, avatarUrl: user.avatarUrl, guest: user.guest, role: user.role, promoted: user.promoted, songsUsed: num(m.songs_used), joinedAt: str(m.created_at), lastSeenAt: user.lastSeenAt }];
     });
     return Invite.parse({ id, code: str(row.code), createdBy: str(row.created_by), creatorName: creator?.displayName ?? "someone", note: str(row.note), songLimit: num(row.song_limit), revoked: bool(row.revoked), createdAt: str(row.created_at), members });
   }

@@ -107,4 +107,5 @@ For letting other people use your Runo:
 - The site name and icon show in browser tabs, on the sign in page and on shared song cards.
 - Discord sign in needs an application from the Discord developer portal. Copy the redirect address shown on the page into its OAuth2 Redirects, then paste the client id and secret back. Link your own Discord before you turn on **Require sign in**, so you stay staff.
 - **Approve new accounts** makes new people wait until staff lets them in.
-- The queue limit caps how many songs one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite.
+- The queue limit caps how many songs one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite (500 unless you change it).
+- **Make full account**, next to anyone who joined with an invite, takes the invite's song limit off them for good. They keep their songs and sign in the same way as before, guests with the key they already have. **Back to invite** undoes it. Staff also see both on the Invites page.

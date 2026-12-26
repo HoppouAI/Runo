@@ -13,6 +13,7 @@ function avatarUrl(row: Row) {
 
 function toUser(row: Row): User {
   const guest = !str(row.discord_id) && !!str(row.guest_key_hash);
+  const promoted = !!str(row.promoted_at);
   return User.parse({
     id: str(row.id),
     username: str(row.username),
@@ -22,7 +23,8 @@ function toUser(row: Row): User {
     discordLinked: !!str(row.discord_id),
     nickname: str(row.nickname),
     guest,
-    inviteId: str(row.invite_id) || null,
+    inviteId: (!promoted && str(row.invite_id)) || null,
+    promoted,
     createdAt: str(row.created_at),
     lastSeenAt: row.last_seen_at == null ? null : str(row.last_seen_at),
   });
@@ -93,6 +95,11 @@ export class UsersRepo {
 
   setRole(id: string, role: UserRole) {
     this.db.prepare("UPDATE users SET role = $role WHERE id = $id").run({ id, role });
+    return this.get(id);
+  }
+
+  setPromoted(id: string, promoted: boolean) {
+    this.db.prepare("UPDATE users SET promoted_at = $at WHERE id = $id AND invite_id IS NOT NULL").run({ id, at: promoted ? nowIso() : null });
     return this.get(id);
   }
 

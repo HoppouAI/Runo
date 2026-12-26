@@ -12,6 +12,7 @@ export const InviteMember = z.object({
   avatarUrl: z.string(),
   guest: z.boolean(),
   role: z.string(),
+  promoted: z.boolean().default(false),
   songsUsed: z.number().int(),
   joinedAt: z.string(),
   lastSeenAt: z.string().nullable(),

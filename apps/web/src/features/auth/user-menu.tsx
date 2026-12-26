@@ -16,7 +16,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
   const user = auth?.user;
   if (!user || (auth.mode === "local" && !user.discordLinked)) return null;
   const quota = auth.quota;
-  const subtitle = user.role === "staff" ? "Staff" : quota ? `${Math.max(0, quota.songLimit - quota.songsUsed)} of ${quota.songLimit} songs left` : user.guest ? "Guest" : `@${user.username}`;
+  const subtitle = user.role === "staff" ? "Staff" : quota ? `${Math.max(0, quota.songLimit - quota.songsUsed)} of ${quota.songLimit} songs left` : user.promoted && user.guest ? "Full account" : user.guest ? "Guest" :`@${user.username}`;
   const items = [
     ...(collapsed && quota ? [{ label: subtitle, icon: <Music />, onClick: () => {}, disabled: true }] : []),
     ...(user.role === "staff" ? [{ label: "Accounts", icon: <Users />, onClick: () => void navigate("/settings/access") }] : []),
