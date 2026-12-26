@@ -31,7 +31,13 @@ export function addTrack(kind: StudioTrackType | "guitar" | "bass", patch: Param
 }
 
 export function applyPreset(trackId: string, preset: FxPreset | null) {
-  useStudio.getState().editTrack(trackId, { effects: presetEffects(preset ?? undefined), presetName: preset?.name ?? "", effectsOn: true });
+  useStudio.getState().editTrack(trackId, (t) => ({
+    ...t,
+    effects: presetEffects(preset ?? undefined),
+    presetName: preset?.name ?? "",
+    effectsOn: true,
+    automation: Object.fromEntries(Object.entries(t.automation).filter(([key]) => !key.startsWith("fx:"))),
+  }));
 }
 
 type Placement = { trackId?: string | null; beat?: number };

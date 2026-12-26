@@ -1,27 +1,46 @@
-import type { StudioEffect, StudioTrack } from "@runo/shared";
-import { automationAt, faderScale, knobScale, panScale, type PosScale } from "../model";
+import type { StudioEffect, StudioPoint, StudioTrack } from "@runo/shared";
+import { automationAt, knobScale, uid } from "../model";
 import { effectDef, effectValues } from "./effects";
 
 export const knobKey = (effectId: string, param: string) => `fx:${effectId}:${param}`;
 
-export function scaleOf(track: StudioTrack, key: string): PosScale | null {
-  if (key === "volume") return faderScale;
-  if (key === "pan") return panScale;
-  const [, id, name] = key.split(":");
-  const param = effectDef(track.effects.find((e) => e.id === id)?.type ?? "")?.params.find((p) => p.key === name);
-  return param ? knobScale(param) : null;
+export const powerKey = (effectId: string) => knobKey(effectId, "on");
+export const isPower = (key: string) => key.startsWith("fx:") && key.endsWith(":on");
+const isKnob = (key: string) => key.startsWith("fx:") && !isPower(key);
+
+export const ridesKnobs = (track: StudioTrack) => Object.entries(track.automation).some(([key, points]) => isKnob(key) && points.length > 0);
+
+export function sameTimed(a: StudioTrack, b: StudioTrack) {
+  if (a.automation === b.automation) return true;
+  const keys = new Set([...Object.keys(a.automation), ...Object.keys(b.automation)]);
+  return [...keys].every((key) => isKnob(key) || a.automation[key] === b.automation[key]);
 }
 
-export const ridesKnobs = (track: StudioTrack) => Object.entries(track.automation).some(([key, points]) => key.startsWith("fx:") && points.length > 0);
+export function poweredAt(points: StudioPoint[] | undefined, beat: number) {
+  const first = points?.[0];
+  if (!points || !first) return true;
+  if (beat < first.beat) return first.value < 0.5;
+  return (points.findLast((p) => p.beat <= beat) ?? first).value >= 0.5;
+}
+
+export function powerOver(points: StudioPoint[], from: number, to: number): StudioPoint[] {
+  const before = points.length > 0 && poweredAt(points, from - 1e-6);
+  const after = points.length > 0 && poweredAt(points, to);
+  const kept = points.filter((p) => p.beat < from || p.beat > to);
+  if (!before) kept.push({ id: uid(), beat: from, value: 1 });
+  if (!after) kept.push({ id: uid(), beat: to, value: 0 });
+  return kept.sort((a, b) => a.beat - b.beat);
+}
+
+const heldAt = (points: StudioPoint[], beat: number) => (points.findLast((p) => p.beat <= beat) ?? points[0])?.value;
 
 export function valuesAt(track: StudioTrack, effect: StudioEffect, beat: number | null) {
   const values = effectValues(effect);
   if (beat === null) return values;
-  for (const name of Object.keys(values)) {
-    const key = knobKey(effect.id, name);
-    const points = track.automation[key];
-    const scale = points?.length ? scaleOf(track, key) : null;
-    if (points && scale) values[name] = automationAt(points, beat, values[name] ?? 0, scale);
+  for (const param of effectDef(effect.type)?.params ?? []) {
+    const points = track.automation[knobKey(effect.id, param.key)];
+    const base = values[param.key] ?? param.value;
+    if (points?.length) values[param.key] = param.options ? (heldAt(points, beat) ?? base) : automationAt(points, beat, base, knobScale(param));
   }
   return values;
 }

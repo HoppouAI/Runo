@@ -135,6 +135,7 @@ export function automationAt(points: StudioPoint[], beat: number, fallback: numb
     if (beat > b.beat) continue;
     const a = points[i - 1] as StudioPoint;
     if (b.beat === a.beat || a.value === b.value) return b.value;
+    if (a.hold) return beat === b.beat ? b.value : a.value;
     const from = toPos(a.value);
     return fromPos(from + ((toPos(b.value) - from) * (beat - a.beat)) / (b.beat - a.beat));
   }

@@ -2,6 +2,7 @@ import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { almostReady, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
+import { sameTimed } from "./automation";
 import { gainNode } from "./fx-core";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
 import { playNote, scheduleTrack, type Handle } from "./schedule";
@@ -101,11 +102,14 @@ class Player {
         strip.update(track, doc, true);
         if (this.playing && delay !== strip.delay) this.stale.add(track.id);
       }
-      if (!this.playing) continue;
+      if (!this.playing) {
+        strip.park(track, this.parked);
+        continue;
+      }
       const old = before?.tracks.find((t) => t.id === track.id);
       const parts = old && sounding(old);
       if (!parts || sounding(track).some((x, i) => x !== parts[i])) this.stale.add(track.id);
-      else if (old.automation !== track.automation) this.stale.add(track.id);
+      else if (!sameTimed(old, track)) this.stale.add(track.id);
     }
     if (!this.playing) return;
     if (before && (before.bpm !== doc.bpm || before.beatsPerBar !== doc.beatsPerBar)) this.jump(this.position());
@@ -274,7 +278,12 @@ class Player {
     this.starting++;
     if (this.playing) this.parked = Math.max(0, this.position());
     this.silence();
+    this.parkAll();
     useStudio.getState().set({ playing: false });
+  }
+
+  private parkAll() {
+    for (const track of useStudio.getState().doc.tracks) this.strips.get(track.id)?.park(track, this.parked);
   }
 
   private jump(beat: number) {
@@ -284,6 +293,7 @@ class Player {
   seek(beat: number) {
     this.parked = Math.max(0, beat);
     if (this.playing) this.jump(this.parked);
+    else this.parkAll();
   }
 
   position() {

@@ -3,13 +3,13 @@ import { knobKey, ridesKnobs } from "./automation";
 import { StandIn, StandInContext, stepRunner, type Step } from "./direct";
 import { effectDef, effectValues } from "./effects";
 import { gainNode } from "./fx-core";
-import { activeEffects, buildFx, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
+import { activeEffects, buildFx, effectLag, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
 import { scheduleTrack } from "./schedule";
 import { tuneOptions } from "./tune-styles";
 
 export type Shot = { doc: StudioDoc; from: number; to: number; spb: number; seconds: number };
 export type Progress = (ratio: number) => void;
-type Stage = { effects: StudioEffect[] } | { steps: Step[] };
+type Stage = { effects: StudioEffect[]; lag: number } | { steps: Step[]; lag: number };
 
 export const sampleRate = 48000;
 const lead = 0.2;
@@ -40,27 +40,28 @@ function stepsOf(effect: StudioEffect, bpm: number) {
 }
 
 function stagesOf(track: StudioTrack, doc: StudioDoc) {
-  const stages: Stage[] = [{ effects: [] }];
+  const stages: Stage[] = [{ effects: [], lag: 0 }];
   const add = (steps: Step[] | null, effect: StudioEffect | null) => {
     const last = stages[stages.length - 1] as Stage;
     if (steps) {
       if ("steps" in last) last.steps.push(...steps);
-      else stages.push({ steps });
+      else stages.push({ steps, lag: 0 });
     } else if (effect) {
       if ("effects" in last) last.effects.push(effect);
-      else stages.push({ effects: [effect] });
+      else stages.push({ effects: [effect], lag: 0 });
     }
+    if (effect) (stages[stages.length - 1] as Stage).lag += effectLag(effect);
   };
   if (isTuned(track)) add([{ name: "runo-tune", options: tuneOptions(track, doc, false), values: {} }], null);
   for (const effect of activeEffects(track)) add(automated(track, effect) ? null : stepsOf(effect, doc.bpm), effect);
-  if ("steps" in (stages[stages.length - 1] as Stage)) stages.push({ effects: [] });
+  if ("steps" in (stages[stages.length - 1] as Stage)) stages.push({ effects: [], lag: 0 });
   return stages;
 }
 
 export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Progress) {
   const run = stepRunner();
   const delay = trackDelay(track, false, sampleRate);
-  if (!run) return renderStage(track, shot, { delay, audio: null, last: true, onProgress });
+  if (!run) return renderStage(track, shot, { delay, after: 0, audio: null, last: true, onProgress });
   const stages = stagesOf(track, shot.doc);
   let audio: AudioBuffer | null = null;
   for (const [i, stage] of stages.entries()) {
@@ -69,20 +70,22 @@ export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Pr
     if ("steps" in stage) continue;
     const knobs = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:")));
     const part: StudioTrack = { ...track, effects: stage.effects, tune: { ...track.tune, on: false }, ...(last ? {} : { volume: 0, pan: 0, automation: knobs }) };
-    audio = await renderStage(part, shot, { delay, audio, last, onProgress: (ratio) => onProgress((i + ratio) / stages.length) });
+    const after = stages.slice(i + 1).reduce((sum, s) => sum + s.lag, 0);
+    audio = await renderStage(part, shot, { delay, after, audio, last, onProgress: (ratio) => onProgress((i + ratio) / stages.length) });
   }
   return audio as AudioBuffer;
 }
 
-type StageOptions = { delay: number; audio: AudioBuffer | null; last: boolean; onProgress: Progress };
+type StageOptions = { delay: number; after: number; audio: AudioBuffer | null; last: boolean; onProgress: Progress };
 
-async function renderStage(track: StudioTrack, shot: Shot, { delay, audio, last, onProgress }: StageOptions) {
+async function renderStage(track: StudioTrack, shot: Shot, { delay, after, audio, last, onProgress }: StageOptions) {
   const { doc, from, to, spb, seconds } = shot;
   const ctx = openContext(shot);
   if (activeEffects(track).length > 0 || isTuned(track)) await loadWorklets(ctx);
   const timeOf = (beat: number) => lead + (beat - from) * spb;
   const strip = new TrackStrip(ctx, () => doc.bpm, ctx.destination, gainNode(ctx, 0));
   if (!last) strip.skipPanner(ctx.destination);
+  strip.after = after;
   strip.ride(track, from, null);
   strip.update(track, doc, false);
   strip.sync(lead, from);

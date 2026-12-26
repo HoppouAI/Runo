@@ -11,6 +11,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { StarterDialog } from "./add-track";
 import { IconButton } from "./controls";
 import { StudioDialogs } from "./dialogs";
+import { EffectPicker } from "./effect-picker";
 import { dragPointer } from "./frames";
 import { clamp } from "./model";
 import { AudioEditor } from "./panels/audio-editor";
@@ -151,6 +152,7 @@ function Editor({ id }: { id: string }) {
       <StarterDialog />
       <StudioDialogs open={dialog} close={() => setDialog(null)} />
       <StudioSplits />
+      <EffectPicker />
     </div>
   );
 }

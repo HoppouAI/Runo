@@ -30,6 +30,7 @@ type KnobProps = Scale & {
   disabled?: boolean;
   className?: string;
   face?: (pos: number) => ReactNode;
+  corner?: ReactNode;
 };
 
 export function whiteFace(pos: number) {
@@ -44,7 +45,7 @@ export function whiteFace(pos: number) {
   );
 }
 
-export function Knob({ label, value, onChange, format, reset, step, size = 44, color = "var(--color-accent-brand)", center, hideLabel, disabled, className, face, ...scale }: KnobProps) {
+export function Knob({ label, value, onChange, format, reset, step, size = 44, color = "var(--color-accent-brand)", center, hideLabel, disabled, className, face, corner, ...scale }: KnobProps) {
   const { toPos, fromPos } = knobScale(scale);
   const pos = clamp(toPos(value), 0, 1);
   const set = (next: number) => {
@@ -76,29 +77,32 @@ export function Knob({ label, value, onChange, format, reset, step, size = 44, c
   return (
     <div className={cn("flex w-16 flex-col items-center gap-1 select-none", disabled && "opacity-40", className)}>
       {!hideLabel && <span className="max-w-full truncate text-[11px] text-foreground-tertiary">{label}</span>}
-      <div
-        role="slider"
-        tabIndex={disabled ? -1 : 0}
-        aria-label={label}
-        aria-valuemin={scale.min}
-        aria-valuemax={scale.max}
-        aria-valuenow={value}
-        aria-valuetext={format(value)}
-        title={`${label}: ${format(value)}`}
-        onPointerDown={down}
-        onKeyDown={key}
-        onDoubleClick={() => !disabled && reset !== undefined && onChange(reset)}
-        className="cursor-ns-resize touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60"
-        style={{ width: size, height: size }}
-      >
-        {face?.(pos) ?? (
-          <svg viewBox="0 0 40 40" className="size-full">
-            <path d={arc(0, 1, 17)} fill="none" stroke="var(--color-background-glass-thick)" strokeWidth={3} strokeLinecap="round" />
-            {Math.abs(pos - zero) > 0.004 && <path d={arc(zero, pos, 17)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />}
-            <circle cx={20} cy={20} r={12.5} fill="var(--color-ink-250)" />
-            <line x1={20} y1={11} x2={20} y2={16} stroke="var(--color-foreground-primary)" strokeWidth={2.2} strokeLinecap="round" transform={`rotate(${pos * 270 - 135} 20 20)`} />
-          </svg>
-        )}
+      <div className="relative">
+        <div
+          role="slider"
+          tabIndex={disabled ? -1 : 0}
+          aria-label={label}
+          aria-valuemin={scale.min}
+          aria-valuemax={scale.max}
+          aria-valuenow={value}
+          aria-valuetext={format(value)}
+          title={`${label}: ${format(value)}`}
+          onPointerDown={down}
+          onKeyDown={key}
+          onDoubleClick={() => !disabled && reset !== undefined && onChange(reset)}
+          className="cursor-ns-resize touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60"
+          style={{ width: size, height: size }}
+        >
+          {face?.(pos) ?? (
+            <svg viewBox="0 0 40 40" className="size-full">
+              <path d={arc(0, 1, 17)} fill="none" stroke="var(--color-background-glass-thick)" strokeWidth={3} strokeLinecap="round" />
+              {Math.abs(pos - zero) > 0.004 && <path d={arc(zero, pos, 17)} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" />}
+              <circle cx={20} cy={20} r={12.5} fill="var(--color-ink-250)" />
+              <line x1={20} y1={11} x2={20} y2={16} stroke="var(--color-foreground-primary)" strokeWidth={2.2} strokeLinecap="round" transform={`rotate(${pos * 270 - 135} 20 20)`} />
+            </svg>
+          )}
+        </div>
+        {corner && <span className="absolute -top-1.5 left-full -ml-2">{corner}</span>}
       </div>
       {!hideLabel && <span className="text-[11px] text-foreground-secondary tabular-nums">{format(value)}</span>}
     </div>

@@ -13,7 +13,8 @@ export const shortcutList: { group: string; items: [string, string][] }[] = [
   { group: "Transport", items: [["Play or stop", "Space"], ["Record", "R"], ["Back to the start", "Enter"], ["Cycle", "C"], ["Metronome", "M"]] },
   { group: "Edit", items: [["Slice at the playhead", "S"], ["Quantize notes", "Q"], ["Move the playhead or notes", "Left, Right"], ["Move notes up or down", "Up, Down"], ["Move notes an octave", "Shift+Up, Shift+Down"], ["Move sung notes one grid step", "Shift+Left, Shift+Right"],["Copy, cut, paste", "Ctrl+C, X, V"], ["Select all", "Ctrl+A"], ["Undo, redo", "Ctrl+Z, Ctrl+Shift+Z"], ["Duplicate a region or note", "Alt+drag"], ["Delete", "Delete"]] },
   { group: "Tracks", items: [["Add a track", "Shift+T"], ["Duplicate the track", "Shift+D"], ["Delete the track", "Shift+Delete"], ["Mute, solo", "Shift+M, Shift+S"], ["Play notes with the keyboard", "Ctrl+K"]] },
-  { group: "View", items: [["Zoom in, out", "Ctrl++, Ctrl+-"], ["Zoom with the mouse", "Ctrl+wheel"], ["Automation", "A"], ["Library", "L"], ["Snap to grid", "G"], ["Ignore snap", "hold Ctrl"], ["Save", "Ctrl+S"], ["This list", "Ctrl+/"]] },
+  { group: "Keyframes", items: [["Add one", "Click the line"], ["Move without snapping", "Ctrl+drag"], ["Exact time and value", "Right click"], ["Remove one", "Double click"]] },
+  { group: "View", items:[["Zoom in, out", "Ctrl++, Ctrl+-"], ["Zoom with the mouse", "Ctrl+wheel"], ["Automation", "A"], ["Library", "L"], ["Snap to grid", "G"], ["Ignore snap", "hold Ctrl"], ["Save", "Ctrl+S"], ["This list", "Ctrl+/"]] },
 ];
 
 const pianoKeys = "awsedftgyhujkolp;";

@@ -6,8 +6,9 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { Meter, PanKnob, VolumeSlider } from "../controls";
 import { player } from "../engine/player";
+import { useAutomationTargets, useEffectPicker } from "../keyframes";
 import { useStudio } from "../studio-store";
-import { automationOptions, automationTarget, useAutomationTargets } from "./automation";
+import { automationOptions, automationTarget } from "./automation";
 import { trackMenu, useRenaming } from "./track-menu";
 import { headWidth, rowHeight } from "./view";
 
@@ -87,7 +88,7 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
       {!track.collapsed && (
         <div className="flex items-center gap-2 pl-1">
           {automation ? (
-            <Select ariaLabel="What to automate" size="sm" className="h-7 min-w-0 flex-1 px-3" value={target} options={automationOptions(track)} onChange={(key) => useAutomationTargets.getState().choose(track.id, key)} />
+            <Select ariaLabel="What to automate" size="sm" className="h-7 min-w-0 flex-1 px-3" value={target} options={automationOptions(track)} onChange={(key) => (key === "add" ? useEffectPicker.setState({ trackId: track.id, spans: [] }) : useAutomationTargets.getState().choose(track.id, key))} />
           ) : (
             <>
               <button

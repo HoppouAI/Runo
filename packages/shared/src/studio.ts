@@ -102,7 +102,7 @@ export const StudioTune = z.object({
 });
 export type StudioTune = z.infer<typeof StudioTune>;
 
-export const StudioPoint = z.object({ id, beat: beats, value: z.number() });
+export const StudioPoint = z.object({ id, beat: beats, value: z.number(), hold: z.boolean().optional() });
 export type StudioPoint = z.infer<typeof StudioPoint>;
 
 export const StudioTrack = z.object({

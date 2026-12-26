@@ -1,4 +1,4 @@
-import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, MicVocal, Pencil, Repeat, Scissors, SquareSplitHorizontal, Timer, Trash2, Volume2, X } from "lucide-react";
+import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, MicVocal, Pencil, Repeat, Scissors, SlidersHorizontal, SquareSplitHorizontal, Timer, Trash2, Volume2, X } from "lucide-react";
 import { studioPatternNames, type StudioRegion, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -8,7 +8,8 @@ import { splitOf } from "../engine/assets";
 import { player } from "../engine/player";
 import { saveBlob } from "../engine/render";
 import { exportRegion } from "../exports";
-import { gridBeats, secondsPerBeat, snapTo } from "../model";
+import { useEffectPicker } from "../keyframes";
+import { gridBeats, regionEnd, secondsPerBeat, snapTo } from "../model";
 import { cancelSplit, clipsWith, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { useEditorLook } from "../sung-edits";
@@ -41,6 +42,11 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
   }
   const change = (fn: (r: StudioRegion) => StudioRegion) => () => s().editRegion(region.id, fn);
   const spb = secondsPerBeat(s().doc.bpm);
+  const effectHere = () => {
+    const picked = new Set([region.id, ...s().regionIds]);
+    const spans = s().doc.tracks.flatMap((t) => t.regions.filter((r) => picked.has(r.id)).map((r) => ({ trackId: t.id, from: r.start, to: regionEnd(r) })));
+    useEffectPicker.setState({ trackId: "", spans });
+  };
   const basic: MenuItemSpec[] = [
     { label: "Cut", icon: <Scissors />, onClick: () => (s().copyRegions(), s().removeRegions()) },
     { label: "Copy", icon: <Copy />, onClick: () => (useStudio.setState({ noteClipboard: [] }), s().copyRegions()) },
@@ -51,6 +57,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     { label: region.kind === "audio" ? "Open Editor" : "Edit", icon: <AudioWaveform />, onClick: on.edit },
     ...(region.kind === "audio" ? [{ label: "Edit Sung Notes", icon: <MicVocal />, onClick: () => (useEditorLook.setState({ view: "notes" }), on.edit()) }] : []),
     { label: "Rename", icon: <Pencil />, onClick: on.rename },
+    { label: "Add Effect to This Part", icon: <SlidersHorizontal />, onClick: effectHere },
     { label: "Set Cycle to Region", icon: <Repeat />, onClick: () => setCycleTo(region) },
     { label: "Export as WAV", icon: <Download />, onClick: () => void exportRegion(region.id) },
   ];
