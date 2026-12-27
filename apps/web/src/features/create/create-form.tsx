@@ -80,7 +80,7 @@ export function CreateForm() {
       vocalGender: s.vocalGender,
       weirdness: s.weirdness,
       styleInfluence: s.styleInfluence,
-      audioInfluence: flash && (audioMode === "extend" || audioMode === "sample" || !s.audio) ? s.keepInfluence : s.audioInfluence,
+      audioInfluence: !flash ? s.audioInfluence : audioMode === "extend" || audioMode === "sample" || !s.audio ? s.keepInfluence : s.flashInfluence,
       duration: s.duration,
       bpm: s.bpm,
       keyscale: s.keyscale,

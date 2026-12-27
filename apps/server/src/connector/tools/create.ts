@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bpmLimits, ConnectorError, connectorTool, idField, instrumentalParts, mashupCuts, maxClips, stemTracks, StemTrack, type CreateRequestInput, type Job, type Song, type SongSections } from "@runo/shared";
+import { bpmLimits, ConnectorError, connectorTool, flashHearsInfluence, idField, instrumentalParts, mashupCuts, maxClips, stemTracks, StemTrack, type CreateRequestInput, type Job, type Song, type SongSections } from "@runo/shared";
 import type { Host } from "../host";
 import { started } from "../views";
 import { engineOf, modelsFor, pickModel, type ModelChoice } from "./models";
@@ -122,7 +122,7 @@ export const createTools = [
       const mode = method === "v2" ? "cover-v2" : method === "v3" ? "cover-v3" : "cover";
       return send(host, {
         ...base(model, a),
-        ...defined({ audioInfluence: a.audio_influence }),
+        ...defined({ audioInfluence: a.audio_influence ?? (engine === "flash" ? flashHearsInfluence : undefined) }),
         audio: { source: { songId: a.song }, mode, ...(mode === "cover-v3" && a.audio_influence !== undefined && host.ctx.engine.features().remakeListen ? { influence: a.audio_influence } : {}) },
         flash: { remix: method === "remix", skipScore: method === "no_score", ...(a.audio_influence !== undefined && method === "remix" ? { remixInfluence: a.audio_influence } : {}) },
         yue2: { stream: true, cot: a.keep_original_chords ? "full" : "melody", arrange: method === "rewrite" ? "rearranged" : "original" },

@@ -55,13 +55,14 @@ export const flashSamplerInfo: Record<FlashSampler, { label: string; steps: numb
 };
 export const flashSamplerFor = (engine: unknown, steps: unknown): FlashSampler | null => flashSamplers.find((s) => flashSamplerInfo[s].engine === engine && flashSamplerInfo[s].steps === steps) ?? flashSamplers.find((s) => flashSamplerInfo[s].engine === engine) ?? null;
 
+export const flashHearsInfluence = 42;
 export const flashReferenceWeight = (influence: number) => {
   const v = Math.min(100, Math.max(0, influence));
-  return Math.round((v <= 50 ? v * 0.024 : 1.2 + (v - 50) * 0.046) * 1e4) / 1e4;
+  return Math.round((v <= flashHearsInfluence ? v / flashHearsInfluence : v <= 50 ? 1 + (v - flashHearsInfluence) * 0.025 : 1.2 + (v - 50) * 0.046) * 1e4) / 1e4;
 };
 export const flashRemixWeight = (influence: number) => Math.round((1 + Math.min(100, Math.max(0, influence)) / 100) * 1e4) / 1e4;
 export const flashRemixInfluence = (weight: number) => Math.min(1, Math.max(0, weight - 1));
-export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1.2 ? weight / 0.024 : 50 + (weight - 1.2) / 0.046) / 100));
+export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1 ? weight * flashHearsInfluence : weight <= 1.2 ? flashHearsInfluence + (weight - 1) / 0.025 : 50 + (weight - 1.2) / 0.046) / 100));
 
 export const flashLoopDepths = [1, 2, 3] as const;
 export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);

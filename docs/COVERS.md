@@ -67,7 +67,7 @@ The cover rows in More Options:
 
 | Row | What it does |
 |---|---|
-| Audio Influence | How hard Flash leans on the sound of the original. It hears a clip of the song, usually 40 seconds from across it, so it picks up the singer, instruments, groove and mix. 0 only follows the score. Above 0 composing is slower |
+| Audio Influence | How hard Flash leans on the sound of the original. It hears a clip of the song, usually 40 seconds from across it, so it picks up the singer, instruments, groove and mix. 42, the default, simply lets it hear the clip, higher pushes the cover toward it and 0 only follows the score. Composing is slower above or below 42 |
 | Use Score | **On** follows the transcribed score note for note at the original tempo and key. **Remix** is described below. **Off** skips the score and Flash hears the whole original instead, then Audio Influence sets how closely it follows |
 | Melody Only | On hands Flash just the melody without the chords, so the tune stays and the backing can change its harmony |
 | Duration | Auto plans the length from the score and your lyrics, usually close to the original |

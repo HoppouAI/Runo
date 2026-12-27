@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Ban, RotateCcw, X } from "lucide-react";
-import { bpmLimits, flashDehissLevels, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
+import { bpmLimits, flashDehissLevels, flashHearsInfluence, guidanceRange, keyRoots, maxModeFactor, tierInfo, yue2CotInfo, yue2DualDefaults, yue2Steps, yue2WriterLabels, type CoverV3Order, type SamplePlacement, type VocalGender, type Yue2Cot } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { TickSlider } from "@/components/ui/tick-slider";
@@ -240,7 +240,7 @@ export function MoreOptionsCard() {
   const maxHint = turbo && `Renders the song at ${turbo.steps * maxModeFactor} steps instead of ${turbo.steps} for a little more detail, only adds a few seconds.${settings && settings.advanced.steps > 0 ? ` Off for now, your Diffusion steps override under Settings, ACE-Step is set to ${settings.advanced.steps}` : ""}`;
   const advanced = s.optionsView === "advanced";
   const simpleRetention = coverV2 && !yue2;
-  const hiddenChanges = !advanced && (advancedDirty(s, simpleRetention) || (flashHears && s.audioInfluence !== 25) || (flash && ((audioMode === "cover" && s.flashRemix) || audioMode === "mashup" || audioMode === "sample") && s.flashRemixInfluence !== 50) || (flashKeeps && s.keepInfluence !== 0));
+  const hiddenChanges = !advanced && (advancedDirty(s, simpleRetention) || (flashHears && s.flashInfluence !== flashHearsInfluence) || (flash && ((audioMode === "cover" && s.flashRemix) || audioMode === "mashup" || audioMode === "sample") && s.flashRemixInfluence !== 50) || (flashKeeps && s.keepInfluence !== 0));
   const sourceRows = showAudio || coverV3 || sampling;
   const songGuidance = !s.audio && !yue2 && !flash && !!turbo?.turbo;
   const flashScore = s.flashScore ?? settings?.flash.score ?? true;
@@ -286,9 +286,9 @@ export function MoreOptionsCard() {
   );
   const scoreFree = flash && audioMode === "cover" && s.flashSkipScore && !s.flashRemix && !s.yue2Abc.trim();
   const flashAudioHint = scoreFree
-    ? "How hard Flash follows the original while it writes the cover. With the score off it hears the whole song, and this slider is what keeps the tune, tempo and key. Around 40 it simply hears it and writes something inspired by it, above the middle it gets pushed toward it, and the top end follows the original closely without copying it. Pair it with Style Influence to push your new style against it. Above 0 composing is slower"
-    : "How hard Flash leans on the sound of the original while it plans and performs the cover. It hears a clip of the source, usually 40 seconds from across the song, so it picks up the singer, instruments, groove and mix without a whole performance to copy. If this server has the Reference Flash LoRA it is added for you, unless you pick another LoRA. 0 only follows the score. The low end borrows a little of the source and leaves room for a restyle, around 40 Flash simply hears it, and above the middle it gets pushed toward it, harder the higher you go. Pair it with Style Influence to push your new style against it. Above 0 composing is slower";
-  const flashAudio = flashHears && <SliderRow label="Audio Influence" hint={flashAudioHint} value={s.audioInfluence} onChange={(v) => s.set({ audioInfluence: v })} thresholdLabel={audioLabel} defaultValue={25} />;
+    ? "How hard Flash follows the original while it writes the cover. With the score off it hears the whole song, and this slider is what keeps the tune, tempo and key. At 42, the default, it simply hears it and writes something inspired by it, higher pushes it toward the original, and the top end follows it closely without copying it. Pair it with Style Influence to push your new style against it. Composing is slower above or below 42"
+    : "How hard Flash leans on the sound of the original while it plans and performs the cover. It hears a clip of the source, usually 40 seconds from across the song, so it picks up the singer, instruments, groove and mix without a whole performance to copy. If this server has the Reference Flash LoRA it is added for you, unless you pick another LoRA. 0 only follows the score. The low end borrows a little of the source and leaves room for a restyle, at 42, the default, Flash simply hears it, and above that it gets pushed toward it, harder the higher you go. Pair it with Style Influence to push your new style against it. Composing is slower above or below 42";
+  const flashAudio = flashHears && <SliderRow label="Audio Influence" hint={flashAudioHint} value={s.flashInfluence} onChange={(v) => s.set({ flashInfluence: v })} thresholdLabel={audioLabel} defaultValue={flashHearsInfluence} />;
   const remixing = flash && ((audioMode === "cover" && s.flashRemix) || audioMode === "mashup" || audioMode === "sample") && !s.yue2Abc.trim();
   const remixHint =
     audioMode === "mashup"

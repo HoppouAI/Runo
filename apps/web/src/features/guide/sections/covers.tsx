@@ -66,7 +66,7 @@ export function CoversSection() {
           On ACE Music v1 Flash, Enhance also ends a cover's Styles with a sentence that tells Flash to preserve the original's melody, lyrics and chords. It helps the cover keep the song's structure, most of all with Use Score on Remix. Turn Rewrite Style off in More Options so Flash reads that sentence word for word.
         </P>
         <P>
-          Flash covers with Audio Influence above 0 also use the Reference Flash LoRA on their own when the server has it. It was trained to follow the clip Flash hears, so the singer, instruments and structure land closer to the original. Pick another LoRA and that one is used instead. Covers with Use Score off skip it.
+          On Flash, Audio Influence starts at 42, where Flash simply hears a clip of the original. Higher pushes the cover toward it, lower leaves more room for your Styles, and 0 plays it nothing. Flash covers with Audio Influence above 0 also use the Reference Flash LoRA on their own when the server has it. It was trained to follow the clip Flash hears, so the singer, instruments and structure land closer to the original. Pick another LoRA and that one is used instead. Covers with Use Score off skip it.
         </P>
       </GuideSection>
 
