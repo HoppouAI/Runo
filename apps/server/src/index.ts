@@ -19,6 +19,8 @@ import { withInviteMeta, withShareMeta } from "./embed/meta";
 import { startServerMode } from "./offload/serve";
 import { siteIconFile } from "./site-icon";
 import { immutableAssets, jsonEtag, noStoreErrors } from "./http-cache";
+import { connectorServer } from "./connector/server";
+import { oauthRoutes } from "./connector/oauth";
 
 const ctx = createContext();
 const app = new Hono();
@@ -38,9 +40,18 @@ app.use("/api/*", guard);
 app.use("/api/*", staffGuard);
 app.use("/api/*", jsonEtag);
 app.use("/media/*", guard);
-app.route("/api", apiRoutes(ctx));
+const api = apiRoutes(ctx);
+app.route("/api", api);
 app.route("/media", mediaRoutes(ctx));
 app.route("/embed", embedRoutes(ctx));
+app.route("/", connectorServer(ctx, api));
+app.route("/", oauthRoutes(ctx));
+app.use("/connect", async (c, next) => {
+  await next();
+  c.header("x-frame-options", "DENY");
+  c.header("content-security-policy", "frame-ancestors 'none'");
+  c.header("referrer-policy", "no-referrer");
+});
 
 app.get("/site-icon", (c) => {
   const file = siteIconFile(ctx.settings.server().siteIcon);

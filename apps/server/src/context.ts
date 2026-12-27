@@ -34,6 +34,7 @@ import { whisperIdle } from "./transcribe/whisper";
 import { LoraService } from "./loras/service";
 import { AuthService } from "./auth/service";
 import { startEndedSweep } from "./engine/ended-sweep";
+import { ConnectorStore } from "./connector/store";
 
 export type AppContext = {
   db: Db;
@@ -63,6 +64,7 @@ export type AppContext = {
   incidents: IncidentsRepo;
   revisions: RevisionsRepo;
   scoreTasks: ScoreTasks;
+  connector: ConnectorStore;
 };
 
 export function createContext(): AppContext {
@@ -107,6 +109,7 @@ export function createContext(): AppContext {
   const incidents = new IncidentsRepo(db);
   const revisions = new RevisionsRepo(db);
   const scoreTasks = new ScoreTasks(pipeline);
+  const connector = new ConnectorStore(db);
   engine.onIncident = (kind, message, detail) => incidents.record("engine", kind, message, detail);
   yue2.onIncident = (kind, message, detail) => incidents.record("yue2", kind, message, detail);
   flash.onIncident = (kind, message, detail) => incidents.record("flash", kind, message, detail);
@@ -115,5 +118,5 @@ export function createContext(): AppContext {
   startEndedSweep(songs, events, auth);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, studio, notes, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks };
+  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, studio, notes, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks, connector };
 }

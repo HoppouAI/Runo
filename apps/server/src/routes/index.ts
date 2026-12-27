@@ -29,6 +29,7 @@ import { chunkRoutes } from "./chunks";
 import { yue2Routes } from "./yue2";
 import { studioRoutes } from "./studio";
 import { noteRoutes } from "./notes";
+import { connectorRoutes } from "./connector";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -63,5 +64,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/yue2", yue2Routes(ctx));
   api.route("/studio", studioRoutes(ctx));
   api.route("/notes", noteRoutes(ctx));
+  api.route("/connector", connectorRoutes(ctx));
   return api;
 }

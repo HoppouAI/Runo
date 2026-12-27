@@ -12,6 +12,7 @@ import { currentActor, currentUser } from "../auth/scope";
 
 const stateCookie = "os_oauth";
 const inviteCookie = "os_invite";
+const nextCookie = "os_next";
 
 const remote = (c: Context) => isRemote((n) => c.req.header(n));
 
@@ -110,12 +111,17 @@ export function authRoutes(ctx: AppContext) {
     if (!ctx.auth.discordReady()) return c.redirect("/create?login_error=Discord+login+is+not+set+up+yet");
     const state = randomBytes(24).toString("base64url");
     setCookie(c, stateCookie, state, { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/api/auth", maxAge: 600 });
+    const next = c.req.query("next") ?? "";
+    if (/^\/connect\?[^\s\\]{1,3000}$/.test(next)) setCookie(c, nextCookie, Buffer.from(next).toString("base64url").slice(0, 3900), { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/api/auth", maxAge: 600 });
+    else deleteCookie(c, nextCookie, { path: "/api/auth" });
     return c.redirect(discordAuthorizeUrl(discordApp(ctx, c), state));
   });
 
   app.get("/discord/callback", async (c) => {
     const expected = getCookie(c, stateCookie) ?? "";
+    const next = Buffer.from(getCookie(c, nextCookie) ?? "", "base64url").toString("utf8");
     deleteCookie(c, stateCookie, { path: "/api/auth" });
+    deleteCookie(c, nextCookie, { path: "/api/auth" });
     const code = c.req.query("code") ?? "";
     const state = c.req.query("state") ?? "";
     if (c.req.query("error")) return c.redirect("/create?login_error=Login+was+cancelled");
@@ -124,7 +130,7 @@ export function authRoutes(ctx: AppContext) {
       const user = ctx.auth.signIn(await discordProfile(discordApp(ctx, c), code), remote(c), pendingClaim(c));
       if (user.role === "banned") return c.redirect("/create?login_error=This+account+is+banned");
       startSession(c, user);
-      return c.redirect("/");
+      return c.redirect(next.startsWith("/connect?") ? next : "/");
     } catch (err) {
       return c.redirect(`/create?login_error=${encodeURIComponent(err instanceof Error ? err.message : "Login failed")}`);
     }

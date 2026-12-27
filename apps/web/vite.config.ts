@@ -28,6 +28,9 @@ export default defineConfig({
     proxy: {
       "/api": proxy,
       "/media": proxy,
+      "/mcp": proxy,
+      "/oauth": proxy,
+      "/.well-known": proxy,
     },
   },
 });

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Runo</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1d1b18; --soft: #6d675e; --line: rgba(29, 27, 24, 0.12); --fill: rgba(29, 27, 24, 0.05); --honey: #b97a12; --on: #fffaf0; }
+  :root[data-theme="dark"] { --ink: #f4efe6; --soft: #a69e92; --line: rgba(244, 239, 230, 0.14); --fill: rgba(244, 239, 230, 0.06); --honey: #e9b44c; --on: #1d1b18; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.4 var(--font-sans, "Segoe UI", system-ui, sans-serif); color: var(--ink); background: transparent; }
+  ul { list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; }
+  li + li { border-top: 1px solid var(--line); }
+  .art { position: relative; width: 48px; height: 48px; border: 0; padding: 0; border-radius: 8px; background: var(--fill) center / cover; cursor: pointer; }
+  .art:disabled { cursor: default; }
+  .art span { position: absolute; inset: 8px; display: grid; place-items: center; border-radius: 50%; background: rgba(20, 18, 15, 0.62); }
+  .art svg { width: 14px; height: 14px; fill: #fff; }
+  .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .about { color: var(--soft); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .open { border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 12px; padding: 5px 10px; cursor: pointer; }
+  .open:hover { background: var(--fill); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--honey); outline-offset: 2px; }
+  .seek { grid-column: 1 / -1; display: none; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+  li.on .seek { display: grid; }
+  input[type="range"] { width: 100%; accent-color: var(--honey); }
+  .bar { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--honey); transition: width 0.4s linear; }
+  p { color: var(--soft); padding: 4px 0; }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<script>
+const view = document.getElementById("view");
+const audio = new Audio();
+const waiting = new Map();
+let ids = 0;
+let songs = [];
+let current = "";
+let watching = "";
+let percent = 0;
+
+const post = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+const ask = (method, params) =>
+  new Promise((resolve, reject) => {
+    const id = ++ids;
+    waiting.set(id, { resolve, reject });
+    post({ id, method, params });
+  });
+const tell = (method, params = {}) => post({ method, params });
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const shapes = { play: "M4 2.5v11l9-5.5z", pause: "M4 3h3v10H4zM9 3h3v10H9z" };
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", shapes[name]);
+  svg.append(path);
+  return svg;
+}
+
+function toggle(song) {
+  if (current === song.id && !audio.paused) return audio.pause();
+  if (current !== song.id) {
+    current = song.id;
+    audio.src = song.listen;
+  }
+  audio.play().catch(() => undefined);
+}
+
+function row(song) {
+  const on = current === song.id;
+  const ready = !!song.listen;
+  const playing = on && !audio.paused;
+  const art = el("button", { className: "art", disabled: !ready, onclick: () => toggle(song) });
+  art.setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${song.title}`);
+  if (song.art) art.style.backgroundImage = `url("${song.art}")`;
+  if (ready) art.append(el("span", {}, icon(playing ? "pause" : "play")));
+  const facts = ready ? [song.model, song.length, song.bpm && `${song.bpm} BPM`, song.key] : [song.status === "failed" ? song.error || "Failed" : "Being made"];
+  const text = el("div", { style: "min-width:0" }, el("div", { className: "name", textContent: song.title }), el("div", { className: "about", textContent: facts.filter(Boolean).join(" · ") }));
+  const open = el("button", { className: "open", textContent: "Open", onclick: () => ask("ui/open-link", { url: song.page }).catch(() => undefined) });
+  const item = el("li", { className: on ? "on" : "" }, art, text, open);
+  if (ready) {
+    const at = el("span", { textContent: clock(on ? audio.currentTime : 0) });
+    const seek = el("input", { type: "range", min: 0, max: song.seconds || 1, step: 0.1, value: on ? audio.currentTime : 0, oninput: () => (audio.currentTime = Number(seek.value)) });
+    seek.setAttribute("aria-label", "Position");
+    item.append(el("div", { className: "seek" }, at, seek, el("span", { textContent: song.length || "" })));
+    if (on) item.tick = () => ((at.textContent = clock(audio.currentTime)), (seek.value = audio.currentTime));
+  } else if (song.status !== "failed") {
+    const fill = el("i");
+    fill.style.width = `${percent}%`;
+    item.append(el("div", { className: "bar" }, fill));
+  }
+  return item;
+}
+
+function draw() {
+  view.replaceChildren(songs.length ? el("ul", {}, ...songs.map(row)) : el("p", { textContent: "No songs to show." }));
+  tell("ui/notifications/size-changed", { width: Math.ceil(document.body.scrollWidth), height: Math.ceil(document.body.scrollHeight) + 2 });
+}
+
+function read(result) {
+  const data = result?.structuredContent;
+  if (!data) return null;
+  const list = Array.isArray(data.songs) ? data.songs : data.song ? [data.song] : [];
+  return { data, list };
+}
+
+async function follow(job) {
+  if (watching) return;
+  watching = job;
+  for (let tries = 0; tries < 60; tries++) {
+    const got = read(await ask("tools/call", { name: "wait_for", arguments: { id: job, seconds: 20 } }).catch(() => null));
+    if (!got) break;
+    percent = got.data.percent ?? percent;
+    if (got.list.length) songs = songs.map((s) => ({ ...s, ...got.list.find((n) => n.id === s.id) }));
+    draw();
+    if (["done", "failed", "cancelled"].includes(got.data.status)) break;
+  }
+  watching = "";
+}
+
+function show(result) {
+  const got = read(result);
+  if (!got) return;
+  songs = got.list;
+  draw();
+  if (got.data.job && songs.some((s) => !s.listen)) void follow(got.data.job);
+}
+
+function dress(context) {
+  if (!context) return;
+  if (context.theme) document.documentElement.dataset.theme = context.theme;
+  for (const [key, value] of Object.entries(context.styles?.variables ?? {})) if (value) document.documentElement.style.setProperty(key, value);
+}
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const message = event.data;
+  if (message?.jsonrpc !== "2.0") return;
+  if (message.method === "ui/notifications/tool-result") return show(message.params);
+  if (message.method === "ui/notifications/host-context-changed") return dress(message.params);
+  if (message.method === "ui/resource-teardown") {
+    audio.pause();
+    return post({ id: message.id, result: {} });
+  }
+  if (message.method === "ping") return post({ id: message.id, result: {} });
+  const held = waiting.get(message.id);
+  if (!held || message.method) return;
+  waiting.delete(message.id);
+  if (message.error) held.reject(new Error(message.error.message));
+  else held.resolve(message.result);
+});
+
+for (const type of ["play", "pause", "ended"]) audio.addEventListener(type, draw);
+audio.addEventListener("timeupdate", () => view.querySelector("li.on")?.tick?.());
+ask("ui/initialize", { appInfo: { name: "runo-player", version: "1.0.0" }, appCapabilities: { availableDisplayModes: ["inline"] }, protocolVersion: "2026-01-26" }).then((host) => {
+  dress(host?.hostContext);
+  tell("ui/notifications/initialized");
+});
+</script>
+</body>
+</html>
