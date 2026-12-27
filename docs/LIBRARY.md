@@ -29,6 +29,7 @@ On a song row:
 - Click the cover art to play. A small dot next to it means you have not listened to the song yet.
 - Click the row to show the song in the details panel without changing what is playing. Double click plays it.
 - Click the title to open the song page.
+- The X on a song that is waiting or rendering cancels only that song. The others made in the same run keep going. To stop the whole run, use Cancel on the History tab.
 - The three dots, or a right click anywhere on the row, open the song menu.
 - Tick the checkbox that shows up on hover to select songs. Hold Shift and click another one to select everything in between. A bar shows up at the bottom to like, add to a playlist, move or trash all of them at once.
 

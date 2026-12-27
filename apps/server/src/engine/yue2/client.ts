@@ -141,7 +141,11 @@ export class Yue2Client {
         await this.cancel(id);
         return { status: "cancelled", error: "Cancelled" };
       }
-      const job = await this.status(id, opts.signal);
+      const job = await this.status(id, opts.signal).catch((err: unknown) => {
+        if (opts.signal?.aborted) return null;
+        throw err;
+      });
+      if (!job) continue;
       if (job.status !== "running" && job.status !== "queued") return { status: job.status, error: job.error };
       seen(job);
       await new Promise((r) => setTimeout(r, interval));

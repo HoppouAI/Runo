@@ -13,7 +13,7 @@ import { useUi } from "@/app/ui-store";
 import { usePlayer } from "@/features/player/player-store";
 import { useSongStream } from "@/features/player/stream-store";
 import { VoiceChip } from "@/features/voices/voice-chip";
-import { loadSong, useCancelJob, usePatchSong } from "./use-songs";
+import { loadSong, useCancelSong, usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
 import { guardedAttach } from "@/features/create/overwrite-guard";
@@ -70,7 +70,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
   const showDetails = useUi((s) => s.showDetails);
   const inDetails = useUi((s) => s.detailsOpen && !s.queueOpen && (s.detailsSong ? s.detailsSong.id === song.id : current));
   const patch = usePatchSong();
-  const cancel = useCancelJob();
+  const cancel = useCancelSong();
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<"ready" | "open" | null>(null);
   const [draft, setDraft] = useState(song.title);
@@ -199,7 +199,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
               <ThumbsDown size={14} strokeWidth={1.75} fill={song.disliked ? "currentColor" : "none"} />
             </Button>
             {busy && song.jobId && (
-              <Button variant="standard" size="icon-xs" aria-label="Cancel" title="Cancel" disabled={cancel.isPending} onClick={() => song.jobId && cancel.mutate(song.jobId)}>
+              <Button variant="standard" size="icon-xs" aria-label="Cancel this song" title="Cancel this song" disabled={cancel.isPending} onClick={() => song.jobId && cancel.mutate({ jobId: song.jobId, songId: song.id })}>
                 <X size={14} strokeWidth={2} />
               </Button>
             )}

@@ -3,6 +3,7 @@ import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
 import type { JobsRepo } from "../db/repos/jobs";
 import type { SettingsRepo } from "../db/repos/settings";
+import { isDropped } from "./clips";
 import type { AceClient } from "./client";
 import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
@@ -91,7 +92,7 @@ export class SeparationJob {
     const kept: { songId: string; wav: Buffer; label: string }[] = [];
     for (const [i, out] of plan.outputs.entries()) {
       const songId = songIds[i];
-      if (!songId) continue;
+      if (!songId || isDropped(songId)) continue;
       const part = parts.find((p) => p.name === out.track);
       if (quietPart(out.track)) this.dropSong(songId);
       else if (!part) this.h.setSongStatus(songId, "failed", "The engine did not return this stem");
@@ -100,10 +101,13 @@ export class SeparationJob {
     const bitrate = this.h.settings.get().mp3Bitrate;
     for (const [i, stem] of kept.entries()) {
       if (signal.aborted) throw new Error("Cancelled");
+      if (isDropped(stem.songId)) continue;
       this.h.setSongStatus(stem.songId, "finishing");
       this.h.progress.stepTo(jobId, "encode", `Saving ${stem.label.toLowerCase()}, ${i + 1} of ${kept.length}`, i, kept.length);
       const [mp3, , latent] = await Promise.all([toMp3(stem.wav, bitrate), writeFlac(stem.wav, songMasterPath(stem.songId)), this.encodeStem(stem.wav, signal)]);
+      if (isDropped(stem.songId)) continue;
       await writeSongFiles(stem.songId, mp3, latent);
+      if (isDropped(stem.songId)) continue;
       const song = this.h.songs.update(stem.songId, { status: "done", error: "", duration: latent ? latentDuration(latent.length) : wavDuration(stem.wav), hasLatent: !!latent });
       if (song) this.h.events.emit({ type: "song", song });
     }

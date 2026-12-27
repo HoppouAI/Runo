@@ -25,5 +25,11 @@ export function jobRoutes(ctx: AppContext) {
     return c.json({ ok: cancelled, job: ctx.jobs.get(id) });
   });
 
+  app.post("/:id/songs/:songId/cancel", (c) => {
+    const { id, songId } = c.req.param();
+    if (!ctx.jobs.get(id)) return notFound("job");
+    return c.json({ ok: ctx.pipeline.cancelSong(id, songId), job: ctx.jobs.get(id) });
+  });
+
   return app;
 }

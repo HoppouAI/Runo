@@ -4,6 +4,7 @@ import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashSamp
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
+import { clipPlace, clipSignal, isDropped } from "../clips";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { readCachedAbc, transcribeSong } from "../yue2/abc";
 import { sectionsBetween, type BarTime } from "../yue2/reference";
@@ -210,40 +211,44 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const parallel = props?.parallel ?? 1;
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
   const together = songIds.length > 1 && parallel > 1;
-  if (!server && parallel > 1) deps.flash.holdSlots(jobId, songIds.length);
+  if (!server && parallel > 1) deps.flash.holdSlots(jobId, clipPlace(songIds, "").clips);
   const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;
   const running = new Set<number>();
   let shown = -1;
   const makeClip = async (i: number, songId: string) => {
+    if (isDropped(songId)) return;
     const seed = fixed !== null ? clipSeed(fixed, i) : randomInt(1, 2 ** 31 - 1);
-    const prefix = songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "";
+    const place = () => clipPlace(songIds, songId);
+    const prefix = () => (place().clips > 1 ? `Clip ${place().clip} of ${place().clips}: ` : "");
+    const stop = clipSignal(item, [songId], signal);
     setSongStatus(songId, "generating");
     running.add(i);
     const report = (job: Yue2JobStatus | null) => {
       if (Math.min(...running) !== i) {
-        const s = stageOf(job, prefix, offset);
+        const s = stageOf(job, prefix(), offset);
         deps.progress.side(jobId, songId, s.detail, { status: "running", phase: s.phase, step: s.step, total: s.total });
         return;
       }
       if (shown !== i) {
         shown = i;
         deps.progress.side(jobId, songId, "", null);
-        deps.progress.clip(jobId, i + 1, `${prefix}Planning the song`, songId);
+        deps.progress.clip(jobId, place().clip, `${prefix()}Planning the song`, songId);
       }
-      if (job) applyStage(deps, jobId, job, prefix, offset);
+      if (job) applyStage(deps, jobId, job, prefix(), offset);
     };
     report(null);
     const id = await client.submit({ ...request, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
     const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
     const { status, error } = await client
       .wait(id, {
-        signal,
+        signal: stop,
         onProgress: (job) => {
           report(job);
           feed?.pull(job.stream?.chunks ?? 0);
         },
       })
       .catch(async (err: unknown) => {
+        if (isDropped(songId)) return { status: "cancelled", error: "" };
         await feed?.close(false);
         throw err;
       })
@@ -252,7 +257,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
         deps.progress.side(jobId, songId, "", null);
         deps.flash.freeSlot(jobId);
       });
-    await feed?.close(status === "done");
+    await feed?.close(status === "done" && !isDropped(songId));
+    if (isDropped(songId)) return;
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
     const tracks = await client.result(id);
     setSongStatus(songId, "finishing");
@@ -353,10 +359,12 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
     const meta = abc ? abcMetadata(abc) : { bpm: 0, keyscale: "", timesignature: "" };
     const bpm = Number(r.metadata.bpm) || meta.bpm;
     const mp3 = await toMp3(tracks.audio, bitrate);
+    if (isDropped(songId)) return null;
     await writeSongFiles(songId, mp3, null);
     await writeFlac(tracks.audio, songMasterPath(songId));
     const duration = r.audio_seconds || wavDuration(tracks.audio);
     const rewritten = request.keep_caption ? "" : r.caption.trim();
+    if (isDropped(songId)) return null;
     const song = deps.songs.update(songId, {
       status: "done",
       error: "",

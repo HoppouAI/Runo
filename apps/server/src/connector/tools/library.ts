@@ -93,10 +93,10 @@ export const libraryTools = [
   connectorTool({
     name: "cancel_job",
     title: "Cancel a job",
-    description: "Stop a job or task that is waiting or running.",
-    input: { id: z.string().regex(/^[\w-]+$/).max(100) },
+    description: "Stop a job or task that is waiting or running. Give song to stop only that song and let the rest of the batch finish.",
+    input: { id: z.string().regex(/^[\w-]+$/).max(100), song: idField("Only this song of the job").optional() },
     danger: true,
-    run: async (a, host: Host) => ({ cancelled: a.id.startsWith("task_") ? host.parts.tasks.cancel(host.user.id, a.id) : (await host.api<{ ok: boolean }>("POST", `/jobs/${a.id}/cancel`)).ok }),
+    run: async (a, host: Host) => ({ cancelled: a.id.startsWith("task_") ? host.parts.tasks.cancel(host.user.id, a.id) : (await host.api<{ ok: boolean }>("POST", `/jobs/${a.id}/${a.song ? `songs/${a.song}/` : ""}cancel`)).ok }),
   }),
   connectorTool({
     name: "write_lyrics",

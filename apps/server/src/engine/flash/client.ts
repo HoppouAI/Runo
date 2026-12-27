@@ -122,7 +122,8 @@ export class FlashClient {
         job = await this.status(id, opts.signal);
         missed = 0;
       } catch (err) {
-        if (opts.signal?.aborted || !(err instanceof UnreachableError) || ++missed > pollRetries) throw err;
+        if (opts.signal?.aborted) continue;
+        if (!(err instanceof UnreachableError) || ++missed > pollRetries) throw err;
         await new Promise((r) => setTimeout(r, 1000));
         continue;
       }

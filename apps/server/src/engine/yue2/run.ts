@@ -4,6 +4,7 @@ import { abcSeconds, clipSeed, evenBars, yue2Files, yue2TokenizerFile, yue2Write
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, songYue2LatentPath, writeSongFiles } from "../../audio/files";
+import { clipPlace, clipSignal, isDropped } from "../clips";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import type { Yue2Client, Yue2Progress, Yue2Tracks } from "./client";
 import { pickReference, type BarTime } from "./reference";
@@ -114,27 +115,41 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
   const clip = arrange && !written ? { ...request, abc: "" } : request;
   const wire = clip.blend && source ? await referenceRequest(deps, jobId, client, source, clip, measures, signal) : clip;
   const guess: Guess = { abc: clip.abc ?? "", seconds: mode && source ? source.duration : 0 };
-  const seeds = songIds.map((_, i) => (fixedSeed !== null ? clipSeed(fixedSeed, i) : randomInt(1, 2 ** 31 - 1)));
+  const live = songIds.filter((id) => !isDropped(id));
+  const seeds = live.map((id) => (fixedSeed !== null ? clipSeed(fixedSeed, songIds.indexOf(id)) : randomInt(1, 2 ** 31 - 1)));
+  const place = (songId: string) => clipPlace(live, songId).clip || 1;
+  const prefix = (songId: string) => {
+    const { clip, clips } = clipPlace(live, songId);
+    return clip && clips > 1 ? `Clip ${clip} of ${clips}: ` : "";
+  };
   const failed = async (status: string, error: string) => {
     await Promise.all(saves);
     throw new Error(status === "cancelled" ? "Cancelled" : error || "YuE2 could not render the song, check its log");
   };
-  const group = Math.min(deps.yue2.maxBatch(), songIds.length);
-  if (songIds.length > 1 && group > 1 && deps.settings.get().yue2.batch) {
-    for (let start = 0; start < songIds.length; start += group) {
-      const ids = songIds.slice(start, start + group);
+  const group = Math.min(deps.yue2.maxBatch(), live.length);
+  if (live.length > 1 && group > 1 && deps.settings.get().yue2.batch) {
+    for (let start = 0; start < live.length; start += group) {
+      const ids = live.slice(start, start + group);
+      if (ids.every(isDropped)) continue;
       const batchSeeds = seeds.slice(start, start + group);
       for (const songId of ids) setSongStatus(songId, "generating");
-      const label = ids.length === songIds.length ? `All ${ids.length} clips` : `Clips ${start + 1} to ${start + ids.length} of ${songIds.length}`;
-      deps.progress.clip(jobId, start + 1, `Composing ${ids.length} clips at once`);
+      const label = () => {
+        const here = ids.filter((songId) => !isDropped(songId)).length;
+        const all = clipPlace(live, "").clips;
+        return here < 2 ? "" : here === all ? `All ${here} clips: ` : `${here} of ${all} clips: `;
+      };
+      deps.progress.clip(jobId, place(ids[0] as string), `Composing ${ids.length} clips at once`);
       deps.progress.splitClips(jobId);
       const id = await client.submitSynthBatch(wire, batchSeeds);
       let rendering = -1;
       const saved = new Set<number>();
+      const enough = new AbortController();
+      const settled = () => ids.some(isDropped) && ids.every((songId, k) => saved.has(k) || isDropped(songId));
       let early = Promise.resolve();
       const keep = (k: number, track: Yue2Tracks) => {
         const songId = ids[k] as string;
         saved.add(k);
+        if (isDropped(songId)) return;
         setSongStatus(songId, "finishing");
         saves.push(saveClip(deps, songId, { ...clip, seed: batchSeeds[k] }, track, bitrate, setSongStatus, plan.extras ?? {}));
       };
@@ -148,20 +163,23 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
         });
       };
       const { status, error } = await client.wait(id, {
-        signal,
+        signal: AbortSignal.any([clipSignal(item, ids, signal), enough.signal]),
         onProgress: (p, job) => {
-          const index = p.clip !== undefined && p.stage !== "abc" && p.stage !== "semantic" ? start + p.clip : -1;
-          if (index >= 0 && index !== rendering) {
+          if (settled()) return enough.abort();
+          const index = p.clip !== undefined && p.stage !== "abc" && p.stage !== "semantic" ? p.clip : -1;
+          const current = ids[index];
+          if (current && index !== rendering) {
             rendering = index;
-            for (const [k, songId] of ids.entries()) if (start + k > index && !saved.has(k)) setSongStatus(songId, "queued");
-            setSongStatus(songIds[index] as string, "generating");
-            deps.progress.clip(jobId, index + 1, undefined, songIds[index]);
+            for (const [k, songId] of ids.entries()) if (k > index && !saved.has(k)) setSongStatus(songId, "queued");
+            setSongStatus(current, "generating");
+            deps.progress.clip(jobId, place(current), undefined, current);
           }
           if (job.clips_done > saved.size) collect(job.clips_done);
-          applyStage(deps, jobId, p, job, guess, index >= 0 ? `Clip ${index + 1} of ${songIds.length}: ` : `${label}: `);
+          applyStage(deps, jobId, p, job, guess, current ? prefix(current) : label());
         },
       });
       await early;
+      if (settled()) continue;
       if (status !== "done") await failed(status, error);
       if (saved.size < ids.length) {
         const tracks = await client.resultBatch(id, ids.length);
@@ -169,20 +187,22 @@ export async function runYue2(deps: PipelineDeps, item: QueuedJob, signal: Abort
       }
     }
   } else {
-    for (const [i, songId] of songIds.entries()) {
+    for (const [i, songId] of live.entries()) {
+      if (isDropped(songId)) continue;
       const seed = seeds[i];
       setSongStatus(songId, "generating");
-      deps.progress.clip(jobId, i + 1, songIds.length > 1 ? `Composing clip ${i + 1} of ${songIds.length}` : "Loading the model");
+      deps.progress.clip(jobId, place(songId), prefix(songId) ? `${prefix(songId)}Composing` : "Loading the model");
       const id = await client.submitSynth({ ...wire, seed });
       const feed = request.stream ? streamFeed(deps, songId, id) : null;
       const { status, error } = await client.wait(id, {
-        signal,
+        signal: clipSignal(item, [songId], signal),
         onProgress: (p, job) => {
-          applyStage(deps, jobId, p, job, guess, songIds.length > 1 ? `Clip ${i + 1} of ${songIds.length}: ` : "");
+          applyStage(deps, jobId, p, job, guess, prefix(songId));
           feed?.pull(job.stream?.chunks ?? 0);
         },
       });
-      await feed?.close(status === "done");
+      await feed?.close(status === "done" && !isDropped(songId));
+      if (isDropped(songId)) continue;
       if (status !== "done") await failed(status, error);
       const tracks = await client.resultTracks(id);
       setSongStatus(songId, "finishing");
@@ -366,9 +386,11 @@ async function saveClip(deps: PipelineDeps, songId: string, request: Yue2Request
     const duration = tracks.result.audio_seconds || wavDuration(tracks.audio);
     const meta = abcMetadata(abc);
     const mp3 = await toMp3(tracks.audio, bitrate);
+    if (isDropped(songId)) return null;
     await writeSongFiles(songId, mp3, null);
     await writeFlac(tracks.audio, songMasterPath(songId));
     if (tracks.latent) await writeFile(songYue2LatentPath(songId), tracks.latent);
+    if (isDropped(songId)) return null;
     const song = deps.songs.update(songId, {
       status: "done",
       error: "",

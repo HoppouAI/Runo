@@ -137,6 +137,13 @@ export class ProgressTracker {
     this.put({ ...p, clip, songId, detail: detail ?? (p.clips > 1 ? `Composing clip ${clip} of ${p.clips}` : p.detail), step: 0, total: 0 });
   }
 
+  keepClips(jobId: string, songIds: string[]) {
+    const p = this.jobs.get(jobId);
+    if (!p) return;
+    const side = Object.fromEntries(Object.entries(p.side).filter(([id]) => songIds.includes(id)));
+    this.put({ ...p, side, clips: songIds.length, clip: songIds.indexOf(p.songId) + 1 || Math.min(p.clip, songIds.length) });
+  }
+
   engine(jobId: string, s: EngineJobState) {
     const p = this.jobs.get(jobId);
     if (!p || !s.phase) return;

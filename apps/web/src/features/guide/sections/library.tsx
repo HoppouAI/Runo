@@ -12,7 +12,7 @@ export function LibrarySection() {
             { term: <Ui>Voices</Ui>, body: "Saved singers. My Voices and Favorites, sort, search and the Create Voice row." },
             { term: <Ui>LoRAs</Ui>, body: "Add-ons for the sound models. The Recommended tab is a hand picked list of LoRAs from HuggingFace for each model family, ours included, with a Download button on each, Add LoRA uploads a file or pulls one from a HuggingFace link, Rescan picks up files you dropped into the folder yourself. Each card shows the model family it fits, its rank and size, and a menu for favorites, notes and deleting the files. Picking one happens on Create under More Options." },
             { term: <Ui>Styles</Ui>, body: "Style prompts you saved from the Create form. Click one to load it into the Styles box and jump to Create, hover to rename or delete, search when the list gets long. The + button saves whatever is in the Styles box right now." },
-            { term: <Ui>History</Ui>, body: "Every Create run with its stage, clip count and how long it took. In progress jobs have a Cancel button, finished ones an Open button." },
+            { term: <Ui>History</Ui>, body: "Every Create run with its stage, clip count and how long it took. In progress jobs have a Cancel button that stops every song in the run, finished ones an Open button." },
           ]}
         />
         <P>
@@ -50,6 +50,7 @@ export function LibrarySection() {
         <Bullets
           items={[
             <>Click the art to play or pause. A shimmering art means it is still rendering.</>,
+            <>The X on a song that is waiting or rendering cancels only that song. The others made in the same run keep going.</>,
             <>Click anywhere else on the row to open that song in the details panel on the right without changing what is playing. Double click plays it. The panel goes back to following the player when you start another song.</>,
             <>A small amber dot to the left of the art marks songs you have not listened to yet. It disappears the first time the song plays.</>,
             <>Click the title to open the song page. Hover it for the pencil to rename inline, Enter saves, Escape cancels.</>,

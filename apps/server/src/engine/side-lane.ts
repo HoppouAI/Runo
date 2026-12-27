@@ -16,9 +16,17 @@ export type SideLaneDeps = {
 
 export class SideLane {
   private queue: QueuedJob[] = [];
-  private running: Running | null = null;
+  private current: Running | null = null;
 
   constructor(private deps: SideLaneDeps) {}
+
+  waiting(jobId: string) {
+    return this.queue.find((q) => q.job.id === jobId);
+  }
+
+  running(jobId: string) {
+    return this.current?.id === jobId ? this.current.item : undefined;
+  }
 
   push(item: QueuedJob) {
     this.queue.push(item);
@@ -27,14 +35,14 @@ export class SideLane {
   }
 
   snapshot(): QueueLane {
-    const r = this.running;
+    const r = this.current;
     const phases = r ? this.deps.eta.phases(this.deps.workload(r.item)) : [];
     const running = r ? { jobId: r.id, estimate: phases.reduce((t, p) => t + p.estimate, 0), elapsed: (Date.now() - r.startedAt) / 1000, phases, where: "" } : null;
     return { running, also: [], waiting: this.queue.map((q) => ({ jobId: q.job.id, estimate: this.deps.eta.estimate(this.deps.workload(q)) })) };
   }
 
   active() {
-    return this.running !== null || this.queue.length > 0;
+    return this.current !== null || this.queue.length > 0;
   }
 
   cancel(jobId: string) {
@@ -45,17 +53,17 @@ export class SideLane {
       this.deps.changed();
       return true;
     }
-    if (this.running?.id !== jobId) return false;
-    this.running.abort.abort();
+    if (this.current?.id !== jobId) return false;
+    this.current.abort.abort();
     return true;
   }
 
   private async pump() {
-    if (this.running) return;
+    if (this.current) return;
     const item = this.queue.shift();
     if (!item) return;
     const abort = new AbortController();
-    this.running = { id: item.job.id, abort, item, startedAt: Date.now() };
+    this.current = { id: item.job.id, abort, item, startedAt: Date.now() };
     this.deps.changed();
     await this.deps.as(item, async () => {
       try {
@@ -64,7 +72,7 @@ export class SideLane {
         this.deps.fail(item, abort.signal.aborted, abort.signal.aborted ? "Cancelled" : err instanceof Error ? err.message : String(err));
       } finally {
         this.deps.done(item);
-        this.running = null;
+        this.current = null;
         this.deps.changed();
         void this.pump();
       }

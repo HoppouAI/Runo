@@ -210,6 +210,14 @@ export function useSongAction() {
   });
 }
 
+export function useCancelSong() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ jobId, songId }: { jobId: string; songId: string }) => api.post(`/jobs/${jobId}/songs/${songId}/cancel`),
+    onSuccess: () => void client.invalidateQueries({ queryKey: jobKeys.all }),
+  });
+}
+
 export function useCancelJob() {
   const client = useQueryClient();
   return useMutation({
