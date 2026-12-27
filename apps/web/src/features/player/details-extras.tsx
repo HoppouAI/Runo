@@ -126,7 +126,7 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
     knobs.push({ label: "Use Score", value: request.remix === true ? "Remix" : useScore ? "on" : "off" });
     if (request.remix === true && typeof request.remix_weight === "number") knobs.push({ label: "Score Influence", value: pct(flashRemixInfluence(request.remix_weight)), dial: true });
     if (request.remix === true && typeof request.remix_lyrics === "boolean") knobs.push({ label: "Original Lyrics", value: request.remix_lyrics ? "on" : "off" });
-    if (request.remix_singer === true) knobs.push({ label: "Keep Singer", value: "on" });
+    if (typeof request.remix_singer === "boolean") knobs.push({ label: "Keep Singer", value: request.remix_singer ? "on" : "Voice not found" });
     if (request.melody_only === true) knobs.push({ label: "Melody Only", value: "on" });
     if (request.score_rewrite === true) knobs.push({ label: "Rewrite Style", value: "on" });
     if (typeof request.init_noise === "number") knobs.push({ label: "Start From Recording", value: pct((1 - request.init_noise) / 0.45), dial: true });

@@ -9,7 +9,9 @@ const shortest = 10;
 
 export function singerSpan(abc: string, measures: BarTime[], duration: number) {
   const list = sectionTimes(abc, measures);
-  const sung = list.map((s, i) => ({ ...s, i })).filter((s) => s.vocal && !/^(intro|outro)/i.test(s.label));
+  const parts = list.map((s, i) => ({ ...s, i })).filter((s) => s.start + shortest < duration && !/^(intro|outro)/i.test(s.label));
+  const noted = parts.filter((s) => s.vocal);
+  const sung = noted.length ? noted : parts.filter((s) => /^(verse|chorus)/i.test(s.label));
   const first = sung.find((s) => /^verse/i.test(s.label)) ?? sung[0];
   if (!first) return null;
   const chorus = sung.find((s) => s.i > first.i && /^chorus/i.test(s.label));

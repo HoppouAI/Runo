@@ -185,7 +185,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     ? {
         use_score: !plan.extras?.reference_cover,
         ...(plan.extras?.melody_only ? { melody_only: true } : {}),
-        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1, remix_lyrics: !!plan.extras?.remix_lyrics, ...(singer.length ? { remix_singer: true } : {}) } : {}),
+        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1, remix_lyrics: !!plan.extras?.remix_lyrics, ...(plan.extras?.remix_singer ? { remix_singer: singer.length > 0 } : {}) } : {}),
         ...(plan.extras?.score_rewrite ? { score_rewrite: true } : {}),
       }
     : {};
