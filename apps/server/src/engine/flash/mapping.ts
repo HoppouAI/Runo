@@ -113,7 +113,7 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   }
   if (req.seed >= 0) flash.seed = req.seed;
   else if (settings.advanced.seed >= 0) flash.seed = settings.advanced.seed;
-  const remixSwitches = { ...(req.flash.remixLyrics ? { remix_lyrics: true } : {}), ...(req.flash.remixNoScore ? { remix_no_score: true } : {}) };
+  const remixSwitches = { ...(req.flash.remixLyrics ? { remix_lyrics: true } : {}), ...(req.flash.remixNoScore ? { remix_no_score: true } : {}), ...(remix && req.flash.remixSinger ? { remix_singer: true } : {}) };
   const [first, second] = mashup;
   const derived = mode === "mashup" && first && second ? `${first.title} x ${second.title}` : cover && source ? `${source.title} (Cover)` : "";
   const title = req.title.trim() || derived || (lyrics && lyrics !== "[Instrumental]" ? titleFrom(lyrics, caption, "") : "");

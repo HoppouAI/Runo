@@ -83,6 +83,7 @@ Remix is a choice in **Use Score** on a Flash cover. Flash gets the original's s
 - **Score Influence** sets how close the remix stays to the original melody. 0 leaves it to Flash, higher pushes it toward the original.
 - **Original Lyrics** decides whether Flash sees the old words next to its score. Turn it off when you changed the lyrics, so it sings yours instead of drifting back to the old ones.
 - **Write Score** off skips writing a new score and goes straight to the music. It starts much sooner, but the new song has no sheet music.
+- **Keep Singer** is an experiment. On, Flash also hears the original's first verse and chorus, so the remix can carry the same singer into your new style. Some of the old band can come along with the voice. Only copy voices you have the okay to use.
 
 ## Mashup
 

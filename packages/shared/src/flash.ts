@@ -126,6 +126,7 @@ export const FlashQuick = z.object({
   remixInfluence: z.number().int().min(0).max(100).default(50),
   remixLyrics: z.boolean().default(false),
   remixNoScore: z.boolean().default(false),
+  remixSinger: z.boolean().default(false),
   dehiss: FlashDehiss.nullable().default(null),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
@@ -150,6 +151,7 @@ export const FlashRequestInput = z.object({
   prior_lyrics: z.string().optional(),
   prior_plan: z.string().optional(),
   prior_score: z.string().optional(),
+  prior_music: z.array(z.number().int()).optional(),
   priors: z.array(z.object({ caption: z.string(), lyrics: z.string(), plan: z.string(), score: z.string() })).optional(),
   prior_guidance: z.number().optional(),
   prior_stages: z.string().optional(),

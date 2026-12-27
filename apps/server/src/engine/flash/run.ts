@@ -17,6 +17,7 @@ import type { FlashClient, FlashTracks } from "./client";
 import { planCover, shortestCover } from "./cover-plan";
 import { mashupTurn, priorPlan, priorTurn } from "./remix";
 import { retuneScore, scoreBpm } from "./retune";
+import { hearSinger } from "./singer";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
@@ -166,6 +167,17 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       kept = null;
     } else if (kept.lyrics && request.lyrics.trim() !== "[Instrumental]") request.lyrics = `${kept.lyrics}\n\n${request.lyrics}`.trim();
   }
+  let singer: number[] = [];
+  if (cover && source && plan.extras?.remix_singer && request.prior_score) {
+    const spoken = String(plan.base.vocal_language ?? "");
+    const encoder = await hasEncoder();
+    const kin = await hearSinger(deps, jobId, source, request, layout, /^[a-z]{2}$/.test(spoken) ? spoken : "en", signal, encoder, encoder ? await flashHear() : undefined);
+    if (kin) {
+      Object.assign(request, kin.turn);
+      singer = kin.tokens;
+    } else console.warn(`flash could not find a sung part to keep the singer of ${source.title}`);
+  }
+  const past = singer.length ? { prior_music: singer } : {};
   if (!server) await claimFlash(deps);
   const lmModel = server ? server.flashModel() : deps.flash.lmModel();
   const keptPart: Partial<FlashRequestInput> = kept ? await keptPrefix(kept, client, say, signal) : {};
@@ -173,7 +185,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     ? {
         use_score: !plan.extras?.reference_cover,
         ...(plan.extras?.melody_only ? { melody_only: true } : {}),
-        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1, remix_lyrics: !!plan.extras?.remix_lyrics } : {}),
+        ...(request.prior_score ? { remix: true, remix_weight: request.prior_guidance ?? 1, remix_lyrics: !!plan.extras?.remix_lyrics, ...(singer.length ? { remix_singer: true } : {}) } : {}),
         ...(plan.extras?.score_rewrite ? { score_rewrite: true } : {}),
       }
     : {};
@@ -242,7 +254,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     };
     report(null);
     const sing = async (ask: FlashRequestInput) => {
-      const id = await client.submit({ ...ask, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
+      const id = await client.submit({ ...ask, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...past, ...keptPart });
       const feed = ask.stream ? streamFeed(deps, client, songId, id, kept) : null;
       const end = await client
         .wait(id, {
@@ -263,7 +275,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const withLora = { lora: flashReferenceLora, lora_scale: 1 };
     const writePlan = async (lora: boolean) => {
       if (stop.aborted) return null;
-      const id = await client.submit({ ...request, ...(lora ? withLora : {}), seed, reference_tokens: heard, plan_only: true, stream: false });
+      const id = await client.submit({ ...request, ...(lora ? withLora : {}), seed, reference_tokens: heard, ...past, plan_only: true, stream: false });
       const end = await client.wait(id, { signal: stop, onProgress: report });
       return end.status === "done" ? (await client.result(id)).result.metadata : null;
     };
