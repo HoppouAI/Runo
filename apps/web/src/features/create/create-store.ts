@@ -143,7 +143,8 @@ const blankFields: Fields = {
 
 export function loraFromSong(song: Song): LoraPick | null {
   try {
-    const request = JSON.parse(song.requestJson) as { adapter?: unknown; adapter_scale?: unknown; lora?: unknown; lora_scale?: unknown };
+    const request = JSON.parse(song.requestJson) as { adapter?: unknown; adapter_scale?: unknown; lora?: unknown; lora_scale?: unknown; reference_lora?: unknown };
+    if (request.reference_lora === true) return null;
     const id = typeof request.adapter === "string" && request.adapter ? request.adapter : typeof request.lora === "string" ? request.lora : "";
     if (!id) return null;
     const scale = id === request.adapter ? request.adapter_scale : request.lora_scale;

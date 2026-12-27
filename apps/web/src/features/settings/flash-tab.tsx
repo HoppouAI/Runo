@@ -8,6 +8,7 @@ import {
   flashLoopDepths,
   flashReferenceHides,
   flashReferenceLengths,
+  flashReferenceLora,
   flashReferencePartInfo,
   flashReferenceParts,
   flashSamplerInfo,
@@ -22,6 +23,7 @@ import {
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
 import { useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
+import { useLoras } from "@/features/loras/use-loras";
 import { bestVram } from "@/features/setup/plans";
 import { useHardware } from "@/features/setup/use-setup";
 import { DownloadsSection } from "./downloads-section";
@@ -44,6 +46,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   const set = (patch: Partial<Settings["flash"]>) => update({ flash: { ...f, ...patch } });
   const installed = status?.installed;
   const files = useFileDownload();
+  const hasReferenceLora = !!useLoras().data?.loras.some((l) => l.id === flashReferenceLora);
 
   const reset = () => {
     const d = Settings.parse({}).flash;
@@ -219,6 +222,20 @@ export function FlashTab({ settings, update, pending }: TabProps) {
             label="Flash reference keeps its vocals"
             checked={f.referenceVocals}
             onChange={(referenceVocals) => set({ referenceVocals })}
+          />
+        )}
+        {f.audioInfluence && f.referenceSeconds !== 0 && (
+          <ToggleRow
+            title="Reference Flash on covers"
+            body={
+              hasReferenceLora
+                ? "Adds the Reference Flash LoRA to every cover with Audio Influence above 0. It was trained to follow the clip it hears, so the singer, instruments and structure land closer to the original. Covers with Use Score off skip it, and picking another LoRA for a cover uses that one instead."
+                : `Needs the Reference Flash LoRA. Put ${flashReferenceLora} in the adapters folder and rescan on the LoRA Lab page.`
+            }
+            label="Flash covers use Reference Flash"
+            checked={f.referenceLora && hasReferenceLora}
+            disabled={!hasReferenceLora}
+            onChange={(referenceLora) => set({ referenceLora })}
           />
         )}
       </SettingsSection>

@@ -34,6 +34,8 @@ Every LoRA card shows which models it fits (**2B**, **XL** or **FLASH**), its ra
 
 The x on the LoRA row removes it. **Reuse Prompt** on a song brings back the LoRA it was made with.
 
+Flash covers can also add the **Reference Flash** LoRA by themselves, see [Covers](COVERS.md).
+
 ## The LoRA Lab
 
 The **LoRA Lab** in the sidebar is for staff. The **Manage** tab lists every LoRA with **All LoRAs**, **Favorites** and **Recommended** tabs and a search box. Use the star on a card to pin the ones you use most, and right click a card for its options, like notes and deleting its files.

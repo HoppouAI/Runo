@@ -67,12 +67,14 @@ The cover rows in More Options:
 
 | Row | What it does |
 |---|---|
-| Audio Influence | How hard Flash leans on the sound of the original. It hears a clip of the song with the vocals taken out, so it picks up the instruments, groove and mix without the old words. 0 only follows the score. Above 0 composing is slower |
+| Audio Influence | How hard Flash leans on the sound of the original. It hears a clip of the song, usually 40 seconds from across it, so it picks up the singer, instruments, groove and mix. 0 only follows the score. Above 0 composing is slower |
 | Use Score | **On** follows the transcribed score note for note at the original tempo and key. **Remix** is described below. **Off** skips the score and Flash hears the whole original instead, then Audio Influence sets how closely it follows |
 | Melody Only | On hands Flash just the melody without the chords, so the tune stays and the backing can change its harmony |
 | Duration | Auto plans the length from the score and your lyrics, usually close to the original |
 
 Audio Influence and the **Off** choice only show up when the server has the parts they need.
+
+When the server has the **Reference Flash** LoRA, covers with Audio Influence above 0 use it on their own. It was trained to follow the clip Flash hears, so the cover lands closer to the original. Picking another LoRA uses that one instead, and covers with Use Score off skip it. The song's details show it under LoRA, and staff can turn it off under **Hearing other songs** on the ACE Music Flash settings page.
 
 ## Remix
 

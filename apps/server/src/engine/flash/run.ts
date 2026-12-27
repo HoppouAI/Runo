@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashReferenceLora, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -210,6 +210,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const props = await client.props(signal).catch(() => null);
   const parallel = props?.parallel ?? 1;
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
+  const { referenceLora, referenceSeconds: clipSeconds } = deps.settings.get().flash;
+  const hearsClip = cover && !plan.extras?.reference_cover && clipSeconds !== 0 && !!request.reference_guidance && heard.length > 0;
+  const ownLora = hearsClip && !request.lora && referenceLora && !!props?.loras.includes(flashReferenceLora);
   const together = songIds.length > 1 && parallel > 1;
   if (!server && parallel > 1) deps.flash.holdSlots(jobId, clipPlace(songIds, "").clips);
   const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;
@@ -237,27 +240,32 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       if (job) applyStage(deps, jobId, job, prefix(), offset);
     };
     report(null);
-    const id = await client.submit({ ...request, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
-    const feed = request.stream ? streamFeed(deps, client, songId, id, kept) : null;
-    const { status, error } = await client
-      .wait(id, {
-        signal: stop,
-        onProgress: (job) => {
-          report(job);
-          feed?.pull(job.stream?.chunks ?? 0);
-        },
-      })
-      .catch(async (err: unknown) => {
-        if (isDropped(songId)) return { status: "cancelled", error: "" };
-        await feed?.close(false);
-        throw err;
-      })
+    const sing = async (ask: FlashRequestInput) => {
+      const id = await client.submit({ ...ask, seed, ...(heard.length ? { reference_tokens: heard } : {}), ...keptPart });
+      const feed = ask.stream ? streamFeed(deps, client, songId, id, kept) : null;
+      const end = await client
+        .wait(id, {
+          signal: stop,
+          onProgress: (job) => {
+            report(job);
+            feed?.pull(job.stream?.chunks ?? 0);
+          },
+        })
+        .catch(async (err: unknown) => {
+          if (isDropped(songId)) return { status: "cancelled", error: "" };
+          await feed?.close(false);
+          throw err;
+        });
+      await feed?.close(end.status === "done" && !isDropped(songId));
+      return { ...end, id, ask };
+    };
+    const { status, error, id, ask } = await sing(ownLora ? { ...request, lora: flashReferenceLora, lora_scale: 1 } : request)
+      .then((made) => (ownLora && made.status === "failed" && /plan failed/.test(made.error) && !isDropped(songId) ? sing(request) : made))
       .finally(() => {
         running.delete(i);
         deps.progress.side(jobId, songId, "", null);
         deps.flash.freeSlot(jobId);
       });
-    await feed?.close(status === "done" && !isDropped(songId));
     if (isDropped(songId)) return;
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : error || "Flash could not make the song, check its log");
     const tracks = await client.result(id);
@@ -267,7 +275,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    saves.push(saveSong(deps, songId, { ...request, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, coverNotes));
+    saves.push(saveSong(deps, songId, { ...ask, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...(ownLora && ask.lora ? { reference_lora: true } : {}) }));
   };
   if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId)));
   else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);

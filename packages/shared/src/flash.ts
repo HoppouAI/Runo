@@ -22,7 +22,9 @@ export const flashFiles = {
   audiotokProjector: "audiotok-proj",
 } as const;
 
-export const flashKeepModes = ["extend", "sample", "voice", "replace"] as const;
+export const flashReferenceLora = "Reference Flash.safetensors";
+
+export const flashKeepModes =["extend", "sample", "voice", "replace"] as const;
 export type FlashKeepMode = (typeof flashKeepModes)[number];
 export type FlashKeep = { mode: FlashKeepMode; songId: string; start: number; end: number; auto: boolean; add: number };
 export const flashKeepLimits = { min: 4, voice: 30, extend: 60, join: 1, gapMin: 3, gapMax: 90, after: 2 } as const;
@@ -103,6 +105,7 @@ export const FlashSettings = z.object({
   referenceSeconds: FlashReferenceSeconds.default(40),
   referencePart: FlashReferencePart.default("spread"),
   referenceHide: FlashReferenceHide.default(0),
+  referenceLora: z.boolean().default(true),
   audiotok: z.boolean().default(true),
   yue2Render: z.boolean().default(false),
   renderReference: z.boolean().default(true),
@@ -211,6 +214,7 @@ export const FlashProps = z.object({
   parallel: z.number().int().default(1),
   yue2_renderer: z.boolean().default(false),
   samplers: z.array(z.string()).default([]),
+  loras: z.array(z.string()).default([]),
 });
 export type FlashProps = z.infer<typeof FlashProps>;
 
