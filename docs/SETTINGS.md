@@ -16,12 +16,13 @@ What the Settings pages do and when you would change them. Changes save as you g
 The bar across the top has:
 
 - **Personal**: your own defaults for Create, uploads and covers. Everyone sees this one.
+- **Connector**: lets Claude, ChatGPT and other AI apps use Runo as you. Everyone sees this one too, see [Connector](CONNECTOR.md).
 - **Models**: one page each for ACE Music Flash, ACE-Step and YuE2, plus the **Model picker** page for what people can pick on Create.
 - **Server**: **Engine**, **Servers** and **Storage**.
 - **AI**: who listens to imports and who writes styles and lyrics.
 - **Access**: the site name, Discord sign in, limits and everyone who uses your Runo.
 
-Everything except Personal is for staff. **Run setup again** in the top right opens the setup wizard, see [Setup](SETUP.md#running-setup-again).
+Everything except Personal and Connector is for staff. **Run setup again** in the top right opens the setup wizard, see [Setup](SETUP.md#running-setup-again).
 
 ## The engine
 

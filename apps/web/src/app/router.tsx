@@ -15,10 +15,12 @@ import { SharePage } from "@/features/share/share-page";
 import { InvitePage } from "@/features/invites/invite-page";
 import { InvitesPage } from "@/features/invites/invites-page";
 import { RevisePage } from "@/features/revise/revise-page";
+import { ConnectPage } from "@/features/connector/connect-page";
 
 export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
   { path: "/invite/:code", Component: InvitePage },
+  { path: "/connect", Component: ConnectPage },
   { path: "/studio/:id", lazy: async () => ({ Component: (await import("@/features/studio/editor-page")).StudioEditorPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   {
     path: "/",

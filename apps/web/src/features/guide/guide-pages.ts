@@ -6,6 +6,7 @@ import { LibrarySection } from "./sections/library";
 import { PlayerSection } from "./sections/player";
 import { VoicesSection } from "./sections/voices";
 import { ModelsSection } from "./sections/models";
+import { ConnectorSection } from "./sections/connector";
 import { SettingsSection } from "./sections/settings";
 import { FaqSection } from "./sections/faq";
 
@@ -17,6 +18,7 @@ export const guidePages = [
   { value: "models", label: "Models", group: "Making music", description: "How a song gets made, which model fits which job, and how much video memory each one needs.", Section: ModelsSection },
   { value: "library", label: "Library", group: "Using Runo", description: "Finding, sorting and managing everything you have made or uploaded.", Section: LibrarySection },
   { value: "player", label: "Player", group: "Using Runo", description: "The player bar, the queue, downloads and keyboard shortcuts.", Section: PlayerSection },
+  { value: "connector", label: "Connector", group: "Using Runo", description: "Let Claude, ChatGPT and other AI apps make songs and work in Studio for you.", Section: ConnectorSection },
   { value: "settings", label: "Settings", group: "Using Runo", description: "What each Settings page controls and how to reset things.", Section: SettingsSection },
   { value: "faq", label: "FAQ", group: "Help", description: "Answers to the usual questions about sound, lyrics, covers and hardware.", Section: FaqSection },
 ] as const satisfies readonly { value: string; label: string; group: string; description: string; Section: () => JSX.Element }[];

@@ -186,6 +186,7 @@ export function withPads(track: StudioTrack, pads: z.infer<typeof PadSpec>[], so
   for (const p of pads) {
     const old = next[p.pad - 1] as StudioPad;
     const loaded = p.song || p.sound ? sounds.of(p) : null;
+    if (!loaded && !old.assetId) return fail(`Pad ${p.pad} is empty, give it a song or a sound first`);
     next[p.pad - 1] = { ...old, ...(loaded ? { assetId: loaded.id, name: loaded.name, start: 0, end: 1 } : {}), ...Object.fromEntries(Object.entries({ name: p.name, start: p.start, end: p.end, gain: p.gain_db, semitones: p.pitch, oneShot: p.one_shot }).filter(([, v]) => v !== undefined)) };
   }
   return { ...track, pads: next };

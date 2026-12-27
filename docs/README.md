@@ -14,6 +14,7 @@ How to do things in Runo, with screenshots of the actual screens. If you have no
 | [Editing and mastering](EDITING.md) | Crop, speed, fades, Normalize, Master, Match a Song, Remove Hiss and stems |
 | [Library and player](LIBRARY.md) | Workspaces, playlists, the song page, the details panel, the queue, downloads and sharing |
 | [LoRAs](LORAS.md) | Adding LoRAs, the LoRA Lab, merging and using one on a song |
+| [Connector](CONNECTOR.md) | Using Runo from Claude, ChatGPT, Claude Code and other AI apps, Studio included |
 | [Settings](SETTINGS.md) | The engine, video memory, two graphics cards, other computers, imports and writing helpers |
 
 The app has its own Guide page too (the book icon in the sidebar). It goes deeper into every slider and switch, these docs are the quick walkthrough.

@@ -1,4 +1,4 @@
-import { AudioWaveform, HardDrive, ListChecks, Monitor, Music4, Server, Sparkles, Users, Wand2, Zap, type LucideIcon } from "lucide-react";
+import { AudioWaveform, Cable, HardDrive, ListChecks, Monitor, Music4, Server, Sparkles, Users, Wand2, Zap, type LucideIcon } from "lucide-react";
 import type { Settings } from "@runo/shared";
 
 export type SettingsScope = "you" | "server";
@@ -9,6 +9,7 @@ type TabDef = { id: string; label: string; blurb: string; icon: LucideIcon; scop
 
 export const settingsTabs = [
   { id: "general", group: "Personal", label: "Personal", icon: Sparkles, scope: "you", blurb: "Your own defaults for creating, uploads and covers. They only change your songs." },
+  { id: "connector", group: "Connector", label: "Connector", icon: Cable, scope: "you", blurb: "Use Runo from Claude, ChatGPT and other AI apps." },
   { id: "flash", group: "Models", label: "ACE Music Flash", icon: Zap, scope: "server", blurb: "Flash's language model, how it writes songs, and how covers hear the original." },
   { id: "ace", group: "Models", label: "ACE-Step", icon: AudioWaveform, scope: "server", blurb: "ACE-Step's sound models and composers, the values every song uses, and how it uses the graphics card." },
   { id: "yue2", group: "Models", label: "YuE2", icon: Music4, scope: "server", blurb: "The model that writes a lead sheet before it sings: its parts, defaults and memory." },
@@ -32,6 +33,8 @@ export const tabAliases: Record<string, SettingsTabId> = {
   helpers: "ai",
   connections: "ai",
   integrations: "ai",
+  mcp: "connector",
+  connectors: "connector",
   site: "access",
   people: "access",
   accounts: "access",

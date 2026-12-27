@@ -157,6 +157,8 @@ export function connectorServer(ctx: AppContext, api: Hono) {
     return runAs(held.user, () => from.request(held.link.path, { headers: range ? { range } : {} }));
   });
 
+  app.on(["PUT", "POST"], `${connectorPath}/upload/:token`, (c) => c.json({ error: "Add a slash and the file's name to the end of the link, like /song.wav" }, 400));
+
   app.on(["PUT", "POST"], `${connectorPath}/upload/:token/:name`, async (c) => {
     const held = linked(c.req.param("token"));
     if (!held || (held.link.does !== "song" && held.link.does !== "asset")) return c.json({ error: "That link has ended, ask for a new one" }, 404);

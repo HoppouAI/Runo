@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { usePageTitle } from "@/lib/use-page-title";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useAuth } from "@/features/auth/use-auth";
+import { ConnectorTab } from "@/features/connector/connector-tab";
 import { AccessTab } from "./access-tab";
 import { AceTab } from "./ace-tab";
 import { AiTab } from "./ai-tab";
@@ -26,6 +27,7 @@ import { Yue2Tab } from "./yue2-tab";
 
 const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   general: GeneralTab,
+  connector: ConnectorTab,
   ace: AceTab,
   yue2: Yue2Tab,
   flash: FlashTab,
@@ -55,7 +57,7 @@ export function SettingsPage() {
   const found = settingsTabs.find((t) => t.id === wanted && (staff || t.scope === "you"));
   const active = found ?? settingsTabs[0];
   const View = views[active.id];
-  const fill = active.id !== "ai" && active.id !== "picker";
+  const fill = active.id !== "ai" && active.id !== "picker" && active.id !== "connector";
 
   useEffect(() => {
     if (!params.tab || auth.isLoading) return;

@@ -5,7 +5,7 @@ export function SettingsSection() {
     <>
       <GuideSection title="How it is laid out" body="A bar across the top. Groups with more than one page open a dropdown, the page you are on shows in its button.">
         <P>
-          <Ui>Personal</Ui> is what everyone gets, one page that only changes your own songs. Staff also see <Ui>Models</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Engine, Servers, Storage), <Ui>AI</Ui> (who does each job plus every key, server and local model) and <Ui>Access</Ui> (the site, sign in and everyone who uses it). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
+          Everyone gets <Ui>Personal</Ui>, one page that only changes your own songs, and <Ui>Connector</Ui>, where you let AI apps like Claude use Runo for you. Staff also see <Ui>Models</Ui> (one page each for ACE-Step, YuE2 and Flash, plus the Model picker), <Ui>Server</Ui> (Engine, Servers, Storage), <Ui>AI</Ui> (who does each job plus every key, server and local model) and <Ui>Access</Ui> (the site, sign in and everyone who uses it). Everything about one engine lives on its page: its status and start button, its models, the values every song uses and how it uses the graphics card. Changes save as you go. Rows tagged <Ui>Restarts engine</Ui>, <Ui>Restarts YuE2</Ui> or <Ui>Reconnects</Ui> ask before they apply, because anything rendering at that moment gets cut off.
         </P>
       </GuideSection>
 
