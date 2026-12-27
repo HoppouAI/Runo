@@ -5,10 +5,11 @@ import { planFlash } from "./flash/mapping";
 
 export { captionFor, lyricsFor, PlanError, round4, titleFrom, type LoraRef, type Plan, type PlanExtras, type SourceTransform } from "./plan";
 
-const familyModels: Record<"2b" | "xl" | "flash" | "none", string> = {
+const familyModels: Record<"2b" | "xl" | "flash" | "flash-dit" | "none", string> = {
   "2b": "Fast, Quality or Studio",
   xl: "one of the XL models",
   flash: "ACE Music Flash",
+  "flash-dit": "ACE Music Flash",
   none: "an ACE-Step model",
 };
 
@@ -84,11 +85,11 @@ function applyAdvanced(base: AceRequestInput, settings: Settings, seed: number) 
   if (a.latentRescale !== 1) base.latent_rescale = a.latentRescale;
 }
 
-export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = [], reference: Song | null = null): Plan {
+export function planCreate(req: CreateRequest, settings: Settings, source: Song | null, lora: LoraRef | null = null, partner: Song | null = null, mashup: Song[] = [], reference: Song | null = null, ditLora: LoraRef | null = null): Plan {
   const tier = req.modelTier ?? settings.modelTier;
   const info = tierFor(tier, req.customModel ?? settings.customModel);
   if (info.engine === "yue2") return planYue2(req, settings, source, lora, tier, mashup);
-  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup, reference, lora);
+  if (info.engine === "flash") return planFlash(req, settings, source, tier, mashup, reference, lora, ditLora);
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const style = req.styleInfluence / 100;

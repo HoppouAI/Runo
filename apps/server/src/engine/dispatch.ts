@@ -13,7 +13,7 @@ export type Spot = { server: RemoteServer | null; local: boolean };
 type Deps = { engine: EngineSupervisor; flash: FlashSupervisor; settings: SettingsRepo; eta: QueueEta };
 
 const plainFlash = (item: QueuedJob) => item.plan.engine === "flash" && !item.separation && item.plan.kind === "song" && !item.plan.flashKeep && !item.plan.needsLyrics && !item.plan.extras?.mashup_song_ids?.length;
-const loraOf = (item: QueuedJob) => `${item.plan.flash?.lora ?? ""}|${item.plan.flash?.lora_scale ?? ""}`;
+const loraOf = (item: QueuedJob) => `${item.plan.flash?.lora ?? ""}|${item.plan.flash?.lora_scale ?? ""}|${item.plan.flash?.dit_lora ?? ""}|${item.plan.flash?.dit_lora_scale ?? ""}`;
 
 export function fairOrder(queue: QueuedJob[], lastServed: Map<string, number>, from: number) {
   const served = new Map(lastServed);

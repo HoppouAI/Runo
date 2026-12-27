@@ -87,6 +87,7 @@ export function CreateForm() {
       timesignature: s.timesignature,
       excludeStyles: s.excludeStyles,
       lora: yue2 && !flash ? null : s.lora,
+      ditLora: flash ? s.ditLora : null,
       clips: s.clips ?? undefined,
       seed: s.seed,
       maxMode: s.maxMode,

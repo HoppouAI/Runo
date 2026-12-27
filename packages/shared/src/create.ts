@@ -251,8 +251,9 @@ export const CreateRequest = z.object({
   cover: CoverOptions.prefault({}),
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),
+  ditLora: LoraPick.nullable().default(null),
 });
-export type CreateRequest = z.infer<typeof CreateRequest>;
+export type CreateRequest= z.infer<typeof CreateRequest>;
 export type CreateRequestInput = z.input<typeof CreateRequest>;
 
 export const LyricsHelpRequest = z.object({

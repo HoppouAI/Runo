@@ -2,7 +2,7 @@ import { useState } from "react";
 import { loraDisplayName, type Song } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, styleChips } from "@/lib/format";
-import { loraFromSong } from "@/features/create/create-store";
+import { ditLoraFromSong, loraFromSong } from "@/features/create/create-store";
 
 export const tierLabel: Record<string, string> = { fast: "Fast", quality: "Quality", "xl-fast": "XL Fast", "hoppouai-fast": "HoppouAI Fast V1", hoppouai: "HoppouAI V1", "hoppouai-v2": "HoppouAI V2", "xl-blend": "XL Blend", "xl-quality": "XL Quality", studio: "Studio", "xl-studio": "XL Studio", "turbo-studio": "Turbo Studio", yue2: "YuE2" };
 
@@ -30,11 +30,13 @@ export function SongMeta({ song, detailed = false }: { song: Song; detailed?: bo
     );
   }
   const lora = loraFromSong(song);
+  const ditLora = ditLoraFromSong(song);
   const rows: [string, string][] = [
     ["Style", song.caption || ""],
     ["Duration", formatDuration(song.duration)],
     ["Model", song.modelName || (song.modelTier ? (tierLabel[song.modelTier] ?? song.modelTier) : "")],
     ["LoRA", lora ? `${loraDisplayName(lora.id)} at ${lora.scale}%` : ""],
+    ["DiT LoRA", ditLora ? `${loraDisplayName(ditLora.id)} at ${ditLora.scale}%` : ""],
     ["Tempo", song.bpm ? `${song.bpm} bpm` : ""],
     ["Key", song.keyscale],
     ["Time signature", song.timesignature],

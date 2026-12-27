@@ -47,13 +47,29 @@ function applyLora(flash: FlashRequestInput, req: CreateRequest, lora: LoraRef |
   if (req.lora.scale <= 0) return;
   flash.lora = lora.id;
   flash.lora_scale = round4(req.lora.scale / 100);
-  const trigger = lora.trigger?.trim().replace(/,$/, "") ?? "";
-  if (trigger && !flash.caption.toLowerCase().startsWith(trigger.toLowerCase())) flash.caption = `${trigger}, ${flash.caption}`;
+  addTrigger(flash, lora);
 }
 
-export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = [], reference: Song | null = null, lora: LoraRef | null = null): Plan {
+function applyDitLora(flash: FlashRequestInput, req: CreateRequest, lora: LoraRef | null) {
+  if (!req.ditLora || !lora) return;
+  if (lora.family !== "flash-dit") throw new PlanError(`${loraDisplayName(lora.id)} was not made for Flash's DiT, pick it in the LoRA row instead or drop it`);
+  if (req.ditLora.scale <= 0) return;
+  flash.dit_lora = lora.id;
+  flash.dit_lora_scale = round4(req.ditLora.scale / 100);
+  addTrigger(flash, lora);
+}
+
+function addTrigger(flash: FlashRequestInput, lora: LoraRef) {
+  const trigger = lora.trigger?.trim().replace(/,$/, "") ?? "";
+  if (trigger && !flash.caption.toLowerCase().includes(trigger.toLowerCase())) flash.caption = `${trigger}, ${flash.caption}`;
+}
+
+export function planFlash(req: CreateRequest, settings: Settings, source: Song | null, tier: ModelTier, mashup: Song[] = [], reference: Song | null = null, lora: LoraRef | null = null, ditLora: LoraRef | null = null): Plan {
   const plan = planFlashBase(req, settings, source, tier, mashup, reference);
-  if (plan.flash) applyLora(plan.flash, req, lora);
+  if (plan.flash) {
+    applyLora(plan.flash, req, lora);
+    applyDitLora(plan.flash, req, ditLora);
+  }
   return plan;
 }
 

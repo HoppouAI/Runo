@@ -39,6 +39,7 @@ type Fields = {
   excludeStyles: string;
   audio: AudioSelection;
   lora: LoraPick | null;
+  ditLora: LoraPick | null;
   clips: number | null;
   seed: number;
   maxMode: boolean;
@@ -114,6 +115,7 @@ const blankFields: Fields = {
   excludeStyles: "",
   audio: null,
   lora: null,
+  ditLora: null,
   clips: null,
   seed: -1,
   maxMode: false,
@@ -151,12 +153,24 @@ export function loraFromSong(song: Song): LoraPick | null {
     if (request.reference_lora === true) return null;
     const id = typeof request.adapter === "string" && request.adapter ? request.adapter : typeof request.lora === "string" ? request.lora : "";
     if (!id) return null;
-    const scale = id === request.adapter ? request.adapter_scale : request.lora_scale;
-    const raw = typeof scale === "number" ? Math.round(scale * 100) : loraScaleDefault;
-    return { id, scale: Math.min(loraScaleMax, Math.max(0, raw)) };
+    return pickOf(id, id === request.adapter ? request.adapter_scale : request.lora_scale);
   } catch {
     return null;
   }
+}
+
+export function ditLoraFromSong(song: Song): LoraPick | null {
+  try {
+    const request = JSON.parse(song.requestJson) as { dit_lora?: unknown; dit_lora_scale?: unknown };
+    return typeof request.dit_lora === "string" && request.dit_lora ? pickOf(request.dit_lora, request.dit_lora_scale) : null;
+  } catch {
+    return null;
+  }
+}
+
+function pickOf(id: string, scale: unknown): LoraPick {
+  const raw = typeof scale === "number" ? Math.round(scale * 100) : loraScaleDefault;
+  return { id, scale: Math.min(loraScaleMax, Math.max(0, raw)) };
 }
 
 export function typedTitle(s: Pick<Fields, "title" | "writtenTitle">) {
@@ -187,6 +201,7 @@ export const useCreateStore = create<CreateState>()(
           title: "",
           workspaceId: song.workspaceId,
           lora: loraFromSong(song),
+          ditLora: ditLoraFromSong(song),
         }),
       attachAudio: (song, mode, keepText = false) =>
         mode === "sample"
@@ -198,7 +213,7 @@ export const useCreateStore = create<CreateState>()(
               ...(keepText ? {} : { styles: song.caption.slice(0, 1000), lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             })),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, flashInfluence: flashHearsInfluence, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSkipScore: false, flashRemix: false, flashRemixInfluence: 50, flashRemixLyrics: false, flashRemixNoScore: false, flashRemixSinger: false, flashMashupScore: false, flashDehiss: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, flashInfluence: flashHearsInfluence, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, ditLora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSkipScore: false, flashRemix: false, flashRemixInfluence: 50, flashRemixLyrics: false, flashRemixNoScore: false, flashRemixSinger: false, flashMashupScore: false, flashDehiss: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -247,6 +262,7 @@ export function optionsDirty(s: Fields) {
     s.timesignature !== "" ||
     s.excludeStyles !== "" ||
     s.lora !== null ||
+    s.ditLora !== null ||
     s.clips !== null ||
     s.seed >= 0 ||
     s.maxMode ||
@@ -274,5 +290,5 @@ export function optionsDirty(s: Fields) {
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.lora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSkipScore || s.flashRemix || s.flashRemixLyrics || s.flashRemixNoScore || s.flashRemixSinger || s.flashMashupScore || s.flashDehiss !== null || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.lora !== null || s.ditLora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSkipScore || s.flashRemix || s.flashRemixLyrics || s.flashRemixNoScore || s.flashRemixSinger || s.flashMashupScore || s.flashDehiss !== null || coverDirty(cover);
 }

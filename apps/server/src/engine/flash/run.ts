@@ -200,6 +200,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     if (server?.yue2Render() || (await client.props(signal).then((p) => p.yue2_renderer, () => false))) {
       const s = deps.settings.get();
       request.renderer = "yue2";
+      delete request.dit_lora;
+      delete request.dit_lora_scale;
       request.yue2 = {
         tags: request.caption,
         steps: s.yue2.steps,
@@ -221,6 +223,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const fixed = typeof request.seed === "number" ? request.seed : null;
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
   const props = await client.props(signal).catch(() => null);
+  if (request.dit_lora && props && !props.dit_lora) throw new Error("This Flash engine is too old for DiT LoRAs, update the engine from Setup or drop the DiT LoRA");
   const parallel = props?.parallel ?? 1;
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
   const { referenceLora, referenceSeconds: clipSeconds } = deps.settings.get().flash;

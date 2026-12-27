@@ -109,6 +109,7 @@ export function CreateSection() {
             ["Seed", "Type a number to reproduce a song exactly with the same prompt, model and settings, extra songs count up from it. The dice rolls a random seed you can keep. Empty means fresh noise every time, unless a Seed is set on the General tab in Settings, which then applies. A number here always wins.", "Random or a number"],
             ["LoRA", "Pick a LoRA add-on for the sound model. The button opens the picker, the x removes it. Cards made for a different model family than the one picked top right are greyed out. See the Models section.", "None or a name"],
             ["LoRA Strength", "Only with a LoRA picked. 100 is how it was trained, lower blends it in gently, up to 150 pushes harder and can add artifacts.", "Off, Subtle, Light, As trained, Strong, Overdriven"],
+            ["DiT LoRA", "Flash only. A second add-on for the part of Flash that turns the written song into sound, so it changes the instruments, mix and voice tone and leaves the melody and words alone. It has its own strength slider and works together with the LoRA above it. Does nothing on songs that render with YuE2.", "None or a name"],
           ]}
         />
         <Note kind="info" title="Defaults are the sweet spot">

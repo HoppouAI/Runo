@@ -62,9 +62,7 @@ export function songKnobs(song: Song): Knob[] {
   if (request.solver === "midpoint") knobs.push({ label: "Solver", value: "Midpoint" });
   if (request.max_mode === true) knobs.push({ label: "Max Mode", value: "On" });
   const adapter = typeof request.adapter === "string" ? request.adapter : "";
-  const flashLora = typeof request.lora === "string" ? request.lora : "";
   if (adapter) knobs.push({ label: "LoRA", value: `${loraDisplayName(adapter)} at ${Math.round((num("adapter_scale") ?? 1) * 100)}%` });
-  else if (flashLora) knobs.push({ label: "LoRA", value: `${loraDisplayName(flashLora)} at ${Math.round((num("lora_scale") ?? 1) * 100)}%` });
   const reference = typeof request.reference_song_id === "string" ? request.reference_song_id : "";
   if (reference) knobs.push({ label: "Sounds like", value: reference === song.parentId ? "the source song" : "", songId: reference });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
@@ -130,6 +128,9 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
     if (request.melody_only === true) knobs.push({ label: "Melody Only", value: "on" });
     if (request.score_rewrite === true) knobs.push({ label: "Rewrite Style", value: "on" });
     if (typeof request.init_noise === "number") knobs.push({ label: "Start From Recording", value: pct((1 - request.init_noise) / 0.45), dial: true });
+  }
+  for (const [label, id, scale] of [["LoRA", request.lora, request.lora_scale], ["DiT LoRA", request.dit_lora, request.dit_lora_scale]] as const) {
+    if (typeof id === "string" && id) knobs.push({ label, value: `${loraDisplayName(id)} at ${Math.round((typeof scale === "number" ? scale : 1) * 100)}%` });
   }
   const sampler = flashSamplerFor(request.sampler, request.steps);
   if (request.renderer === "yue2") knobs.push({ label: "Renderer", value: "YuE2" });

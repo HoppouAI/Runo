@@ -1,6 +1,6 @@
 # LoRAs
 
-A LoRA is a small add-on trained on top of a model that pulls its songs toward what it learned, like a genre or a sound. Runo works with LoRAs for the ACE-Step sound models and for the ACE Music Flash composer.
+A LoRA is a small add-on trained on top of a model that pulls its songs toward what it learned, like a genre or a sound. Runo works with LoRAs for the ACE-Step sound models and for ACE Music Flash, both its composer and its DiT.
 
 - [Get a LoRA](#get-a-lora)
 - [Use one on a song](#use-one-on-a-song)
@@ -21,7 +21,7 @@ For anything else, press **Add LoRA**:
 - Or paste a HuggingFace repo name or a link to the file and press **Download**.
 - Or copy files into the adapters folder shown at the bottom yourself and press the rescan button.
 
-Every LoRA card shows which models it fits (**2B**, **XL** or **FLASH**), its rank and its size.
+Every LoRA card shows which models it fits (**2B**, **XL**, **FLASH** or **FLASH DIT**), its rank and its size.
 
 ## Use one on a song
 
@@ -36,6 +36,17 @@ The x on the LoRA row removes it. **Reuse Prompt** on a song brings back the LoR
 
 Flash covers can also add the **Reference Flash** LoRA by themselves, see [Covers](COVERS.md).
 
+### DiT LoRAs on Flash
+
+Flash works in two steps. Its composer writes the song, then its DiT turns that into sound. Each one takes its own LoRAs, so with Flash picked there is a second row called **DiT LoRA** right under the normal one.
+
+- A **FLASH** LoRA goes in the **LoRA** row. It changes what gets written: melody, structure and arrangement.
+- A **FLASH DIT** LoRA goes in the **DiT LoRA** row. It changes how it sounds: instruments, mix and voice tone.
+
+You can use one of each on the same song, and each has its own strength. Runo reads the file and works out which kind it is. A DiT LoRA does nothing when Flash songs render with YuE2, so turn off **Render with YuE2** in Settings under Flash first.
+
+DiT LoRAs load as a single `.safetensors` file or a folder with `adapter_model.safetensors` in it. LoKr, LoHa and DoRA files are not supported there.
+
 ## The LoRA Lab
 
 The **LoRA Lab** in the sidebar is for staff. The **Manage** tab lists every LoRA with **All LoRAs**, **Favorites** and **Recommended** tabs and a search box. Use the star on a card to pin the ones you use most, and right click a card for its options, like notes and deleting its files.
@@ -44,7 +55,7 @@ The **LoRA Lab** in the sidebar is for staff. The **Manage** tab lists every LoR
 
 <p align="center"><img src="images/lora-merge.webp" width="900" alt="The Merge tab of the LoRA Lab"></p>
 
-Runo runs one LoRA at a time, so to combine two styles you merge them into a new file.
+Runo runs one LoRA of each kind at a time, so to combine two styles you merge them into a new file.
 
 1. Open the **Merge** tab and press **Pick the first LoRA**, then **Add another**.
 2. Set how hard each one pushes.

@@ -389,7 +389,7 @@ export function MoreOptionsCard() {
           </Group>
           {!yue2 && (
             <Group title="LoRA">
-              <LoraRows />
+              <LoraRows ditHeard={flashOwnRender} />
             </Group>
           )}
         </div>

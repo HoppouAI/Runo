@@ -49,7 +49,12 @@ export function readSafetensorsHeader(file: string): Tensor[] {
 const flashDown = /^\d+\/(linear_attn|self_attn|mlp)\/[a-z_]+\/A$/;
 
 function isDown(name: string) {
-  return name.includes(".lora_A.") || name.includes(".lora_down.");
+  return name.includes(".lora_A.") || name.includes(".lora_down.") || name.includes(".lora.down.");
+}
+
+function flashPart(tensors: Tensor[], meta: Record<string, string>): LoraFamily | null {
+  if (meta.target === "dit" || tensors.some((t) => t.name.includes("transformer.layers."))) return "flash-dit";
+  return tensors.some((t) => flashDown.test(t.name) || t.name.includes(".linear_attn.")) ? "flash" : null;
 }
 
 function dims(t: Tensor | undefined) {
@@ -80,12 +85,13 @@ function isV1(tensors: Tensor[]) {
 export function inspectSafetensors(file: string) {
   const header = readHeader(file);
   const tensors = tensorsOf(header);
-  const flash = tensors.find((t) => flashDown.test(t.name));
-  if (flash) {
-    const meta = (header.__metadata__ ?? {}) as Record<string, string>;
-    return { family: "flash" as LoraFamily, rank: flash.shape[0] ?? 0, algorithm: "lora", trigger: (meta.trigger ?? "").trim() };
-  }
+  const meta = (header.__metadata__ ?? {}) as Record<string, string>;
   const lokr = tensors.some((t) => t.name.includes(".lokr_w1") || t.name.includes(".lokr_w2"));
+  const part = flashPart(tensors, meta);
+  if (part) {
+    const down = tensors.find((t) => flashDown.test(t.name) || isDown(t.name));
+    return { family: part, rank: down?.shape[0] ?? 0, algorithm: lokr ? "lokr" : "lora", trigger: (meta.trigger ?? "").trim() };
+  }
   const { inDim, rank } = lokr ? lokrFeatures(tensors) : inFeatures(tensors);
   const family: LoraFamily = isV1(tensors) ? "v1" : (hiddenSizes[inDim] ?? "unknown");
   return { family, rank, algorithm: lokr ? "lokr" : "lora", trigger: "" };

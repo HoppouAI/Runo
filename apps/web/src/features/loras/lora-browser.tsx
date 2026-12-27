@@ -30,7 +30,10 @@ type Props = {
 function mismatch(lora: Lora, family?: LoraFamily, baked?: CustomModel | null) {
   if (baked && bakedLoraClash(lora.id, baked)) return `Already baked into ${baked.name}, pick the plain model to use it`;
   if (lora.family === "v1") return "Made for ACE-Step 1.0, the engine only runs 1.5 models";
-  if (!family || lora.family === "unknown" || lora.family === family) return undefined;
+  if (!family || lora.family === family) return undefined;
+  if (family === "flash-dit") return lora.family === "flash" ? "Made for Flash's composer, pick it in the LoRA row" : "Not made for Flash's DiT";
+  if (family === "flash" && lora.family === "flash-dit") return "Made for Flash's DiT, pick it in the DiT LoRA row";
+  if (lora.family === "unknown") return undefined;
   return `Made for the ${loraFamilyLabels[lora.family]} models, the picked sound model is ${loraFamilyLabels[family]}`;
 }
 
@@ -56,6 +59,8 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
   const hidden = onlyFitting && !showAll ? matching.length - fitting.length : 0;
   const shown = hidden ? fitting : matching;
   const modelName = family ? loraFamilyLabels[family] : "this model";
+  const curated = family !== "flash-dit";
+  const tabs = (Object.keys(tabLabels) as Tab[]).filter((t) => curated || t !== "browse");
   const strip = tab === "browse" ? downloads.filter((d) => !inCatalog(d)) : downloads;
 
   const doRescan = () =>
@@ -69,7 +74,7 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
       <div className="flex flex-col gap-3 px-4">
         <div className="flex items-center gap-2">
           <div role="tablist" className="flex h-10 items-center rounded-[6.25rem] border border-white/10 p-1">
-            {(Object.keys(tabLabels) as Tab[]).map((t) => (
+            {tabs.map((t) => (
               <button
                 key={t}
                 type="button"
@@ -140,10 +145,12 @@ export function LoraBrowser({ selectedId, onSelect, family, baked, onlyFitting, 
               "Loading LoRAs"
             ) : hidden > 0 ? (
               <>
-                <span>No LoRAs for {modelName} yet. Grab one from the Recommended tab, or train one in LoRA Lab.</span>
-                <button type="button" onClick={() => setTab("browse")} className="text-xs text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
-                  Open Recommended
-                </button>
+                <span>{curated ? `No LoRAs for ${modelName} yet. Grab one from the Recommended tab, or train one in LoRA Lab.` : "No DiT LoRAs yet. Press Add LoRA to bring one in from a file or HuggingFace."}</span>
+                {curated && (
+                  <button type="button" onClick={() => setTab("browse")} className="text-xs text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
+                    Open Recommended
+                  </button>
+                )}
                 <button type="button" onClick={() => setShowAll(true)} className="text-xs text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
                   Show the {hidden} made for other models
                 </button>

@@ -10,6 +10,8 @@ import { findUv, pythonReady } from "../setup/python-env";
 import { mergeLoras } from "./merge";
 import { scanLoras, type ScannedLora } from "./scan";
 
+const onDemand = (family: string | undefined) => family === "flash" || family === "flash-dit";
+
 export class LoraService {
   constructor(
     private repo: LorasRepo,
@@ -37,7 +39,7 @@ export class LoraService {
         trigger: s.trigger,
         bytes: s.bytes,
         favorite: meta.favorite,
-        loaded: s.family === "flash" || loaded.has(s.id),
+        loaded: onDemand(s.family) || loaded.has(s.id),
         createdAt: meta.createdAt,
       };
     });
@@ -58,7 +60,7 @@ export class LoraService {
   }
 
   ensureLoaded(id: string) {
-    if (this.find(id)?.family === "flash") return;
+    if (onDemand(this.find(id)?.family)) return;
     if (!this.engine.status().adapters.includes(id)) this.engine.modelsChanged();
   }
 

@@ -141,16 +141,22 @@ export function createRoutes(ctx: AppContext) {
       if (!soundSource || soundSource.status !== "done" || !hasSongAudio(soundSource.id)) return badRequest("The song to borrow the voice and sound from is not ready or has no audio, pick another one");
     }
     let lora: LoraRef | null = null;
+    let ditLora: LoraRef | null = null;
+    if (engineName === "flash" && req.lora && !req.ditLora && ctx.loras.find(req.lora.id)?.family === "flash-dit") Object.assign(req, { ditLora: req.lora, lora: null });
     if (req.lora && !yue2) {
       const found = ctx.loras.find(req.lora.id);
       if (!found) return badRequest("That LoRA is not in the LoRAs folder anymore, pick another one or drop it");
-      const flashLora = engineName === "flash" || found.family === "flash";
       lora = { id: found.id, family: found.family, trigger: found.trigger };
-      if (!flashLora) ctx.loras.ensureLoaded(found.id);
+      if (engineName !== "flash") ctx.loras.ensureLoaded(found.id);
+    }
+    if (req.ditLora && engineName === "flash") {
+      const found = ctx.loras.find(req.ditLora.id);
+      if (!found) return badRequest("That DiT LoRA is not in the LoRAs folder anymore, pick another one or drop it");
+      ditLora = { id: found.id, family: found.family, trigger: found.trigger };
     }
     let plan: Plan;
     try {
-      plan = planCreate(req, settings, source, lora, partner, mashup, soundSource);
+      plan = planCreate(req, settings, source, lora, partner, mashup, soundSource, ditLora);
     } catch (err) {
       if (err instanceof PlanError) return badRequest(err.message);
       throw err;
