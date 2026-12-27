@@ -1,0 +1,25 @@
+import type { FlashRequestInput, Song } from "@runo/shared";
+
+const wordCount = (text: string) => (text.replace(/\[[^\]]*\]/g, " ").match(/[\p{L}\p{N}']+/gu) ?? []).length;
+
+export function shortestCover(source: Song, lyrics: string) {
+  const before = wordCount(source.lyrics);
+  const now = wordCount(lyrics);
+  const kept = before > 0 && now > 0 ? Math.min(1, now / before) : 1;
+  return source.duration * 0.5 * kept;
+}
+
+export type PlanPins = Pick<FlashRequestInput, "bpm" | "duration" | "keyscale" | "timesignature">;
+
+export function planPins(metadata: Record<string, string>): PlanPins | null {
+  const duration = Number(metadata.duration);
+  const bpm = Number(metadata.bpm);
+  if (!(duration > 0) || !(bpm > 0 && bpm <= 300)) return null;
+  return { bpm, duration, ...(metadata.keyscale ? { keyscale: metadata.keyscale } : {}), ...(metadata.timesignature ? { timesignature: metadata.timesignature } : {}) };
+}
+
+export async function planCover(write: (lora: boolean) => Promise<Record<string, string> | null>, shortest: number) {
+  const own = planPins((await write(true)) ?? {});
+  if (own && (own.duration ?? 0) >= shortest) return own;
+  return planPins((await write(false)) ?? {}) ?? own;
+}

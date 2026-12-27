@@ -14,6 +14,7 @@ import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
+import { planCover, shortestCover } from "./cover-plan";
 import { mashupTurn, priorPlan, priorTurn } from "./remix";
 import { retuneScore, scoreBpm } from "./retune";
 import { flashInstalled } from "../../setup/flash-manifest";
@@ -259,7 +260,19 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       await feed?.close(end.status === "done" && !isDropped(songId));
       return { ...end, id, ask };
     };
-    const { status, error, id, ask } = await sing(ownLora ? { ...request, lora: flashReferenceLora, lora_scale: 1 } : request)
+    const withLora = { lora: flashReferenceLora, lora_scale: 1 };
+    const writePlan = async (lora: boolean) => {
+      if (stop.aborted) return null;
+      const id = await client.submit({ ...request, ...(lora ? withLora : {}), seed, reference_tokens: heard, plan_only: true, stream: false });
+      const end = await client.wait(id, { signal: stop, onProgress: report });
+      return end.status === "done" ? (await client.result(id)).result.metadata : null;
+    };
+    const start = async () => {
+      if (!ownLora || !source) return sing(request);
+      const pins = await planCover(writePlan, request.duration ? 0 : shortestCover(source, request.lyrics));
+      return sing(pins ? { ...request, ...pins, ...withLora } : request);
+    };
+    const { status, error, id, ask } = await start()
       .then((made) => (ownLora && made.status === "failed" && /plan failed/.test(made.error) && !isDropped(songId) ? sing(request) : made))
       .finally(() => {
         running.delete(i);
@@ -275,7 +288,8 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    saves.push(saveSong(deps, songId, { ...ask, seed }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...(ownLora && ask.lora ? { reference_lora: true } : {}) }));
+    const helped = ownLora && !!ask.lora;
+    saves.push(saveSong(deps, songId, { ...request, seed, ...(helped ? withLora : {}) }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...(helped ? { reference_lora: true } : {}) }));
   };
   if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId)));
   else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);
