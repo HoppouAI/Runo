@@ -94,6 +94,7 @@ export function useServerEvents() {
       if (event.type === "progress") useProgress.getState().set(event.progress, event.jobId);
       if (event.type === "queue") useProgress.getState().setQueue(event.queue);
       if (event.type === "maintenance") void client.invalidateQueries({ queryKey: ["settings"] });
+      if (event.type === "studio") void client.invalidateQueries({ queryKey: ["studio", "projects"] });
       if (event.type === "song") applySongEvent(event.song);
       if (event.type === "songRemoved") applySongRemoved(event.id);
       if (event.type === "job") {

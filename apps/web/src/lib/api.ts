@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public data: unknown = null,
   ) {
     super(message);
   }
@@ -17,15 +18,9 @@ async function request<T>(method: string, path: string, body?: unknown, init?: R
     ...init,
   });
   if (!res.ok) {
-    let message = res.statusText;
-    try {
-      const data = (await res.json()) as { error?: string };
-      if (data.error) message = data.error;
-    } catch {
-      message = res.statusText;
-    }
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
     if (res.status === 401) window.dispatchEvent(new Event(authLostEvent));
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, data?.error || res.statusText, data);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

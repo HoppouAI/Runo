@@ -11,7 +11,7 @@ import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { planSeparation } from "../engine/separate";
 import { assetPath, cancelStudioSplits, splitBlocked, startStudioSplit, studioSplitState } from "../engine/studio-split";
-import { StudioExports } from "../studio/exports";
+import { studioExports } from "../studio/exports";
 import { chunkUploads, moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
 import { badRequest, notFound, parseBody } from "./validate";
@@ -40,7 +40,7 @@ const baseName = (name: string) => name.replace(/\.[^.]+$/, "").trim() || "Audio
 
 export function studioRoutes(ctx: AppContext) {
   const app = new Hono();
-  const exports = new StudioExports();
+  const exports = studioExports();
 
   app.get("/projects", (c) => c.json(ctx.studio.list()));
 
@@ -53,7 +53,9 @@ export function studioRoutes(ctx: AppContext) {
 
   app.put("/projects/:id", async (c) => {
     const patch = await parseBody(c, StudioProjectSave);
-    return c.json(ctx.studio.save(c.req.param("id"), patch) ?? notFound("project"));
+    const saved = ctx.studio.save(c.req.param("id"), patch);
+    if (saved === "changed") return c.json({ error: "This project was changed somewhere else", project: ctx.studio.get(c.req.param("id")) }, 409);
+    return c.json(saved ?? notFound("project"));
   });
 
   app.post("/projects/:id/duplicate", (c) => {

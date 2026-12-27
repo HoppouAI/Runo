@@ -113,6 +113,52 @@ const migrations: ((db: Db) => void)[] = [
       CREATE INDEX IF NOT EXISTS notes_user_idx ON notes(user_id, updated_at);
     `),
   (db) => addColumn(db, "users", "promoted_at", "TEXT"),
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS connector_apps (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        redirects_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS connector_grants (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        app_id TEXT NOT NULL DEFAULT '',
+        name TEXT NOT NULL,
+        access TEXT NOT NULL,
+        hint TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        last_used_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS connector_grants_user_idx ON connector_grants(user_id);
+      CREATE TABLE IF NOT EXISTS connector_tokens (
+        hash TEXT PRIMARY KEY,
+        grant_id TEXT NOT NULL REFERENCES connector_grants(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        expires_at INTEGER,
+        spent_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS connector_tokens_grant_idx ON connector_tokens(grant_id);
+    `),
+  (db) => {
+    addColumn(db, "studio_projects", "rev", "INTEGER NOT NULL DEFAULT 1");
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS studio_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        label TEXT NOT NULL,
+        before_doc BLOB NOT NULL,
+        after_doc BLOB NOT NULL,
+        undone INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS studio_history_project_idx ON studio_history(project_id, id);
+    `);
+  },
 ];
 
 export function openDatabase(file: string): Db {

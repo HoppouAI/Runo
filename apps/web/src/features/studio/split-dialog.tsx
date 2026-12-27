@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { SplitPicker, useStemModels, type SplitChoice } from "@/features/stems/split-picker";
-import { useServerEvents } from "@/lib/use-server-events";
 import { say } from "./actions";
 import { useAssets } from "./engine/assets";
 import { findRegion } from "./model";
@@ -45,7 +44,6 @@ function SplitForm({ ids }: { ids: string[] }) {
 }
 
 function Watch() {
-  useServerEvents();
   useSplitWatch();
   return null;
 }

@@ -1,21 +1,19 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import type { StudioDoc, StudioRegion, StudioSplit, StudioSplitStart, StudioSplitState, StudioTrack } from "@runo/shared";
+import type { StudioDoc, StudioRegion, StudioSplitStart, StudioSplitState, StudioTrack } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import type { SplitChoice } from "@/features/stems/split-picker";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { assetBuffer, holdStems, loadStems, releaseStems, useAssets } from "./engine/assets";
 import { assetSaved } from "./engine/uploads";
-import { findRegion, newTrack, uid } from "./model";
+import { findRegion } from "./model";
+import { maxTracks, settleSplit, uses, withStems, type Ending } from "./split-doc";
 import { useStudio } from "./studio-store";
-
-type Ending = { landed: boolean; ready: Set<string> };
 
 const endings = new Map<string, Ending>();
 const checking = new Set<string>();
 const unused = new Map<string, number>();
-const maxTracks = 100;
 
 export const useSplitDialog = create<{ ids: string[] }>(() => ({ ids: [] }));
 
@@ -42,41 +40,13 @@ export async function splitRegions(ids: string[], choice: SplitChoice, mute: boo
   const { jobId, stems } = await api.post<StudioSplitStart>(`/studio/assets/${assetId}/separate`, { ...choice, projectId, name: name.slice(0, 160), seconds: assetBuffer(assetId)?.duration ?? 0 });
   if (useStudio.getState().projectId !== projectId) return void cancelSplit(jobId);
   holdStems(jobId, stems.map((s) => s.assetId));
-  useStudio.getState().edit((now) => {
-    const at = now.tracks.findIndex((t) => t.regions.some((r) => ids.includes(r.id)));
-    const source = now.tracks[at];
-    if (!source) return now;
-    const clips = source.regions.filter((r) => ids.includes(r.id));
-    const tracks = [...now.tracks];
-    for (const [i, stem] of stems.slice(0, maxTracks - now.tracks.length).entries()) {
-      const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null }));
-      tracks.splice(at + 1 + i, 0, newTrack({ ...now, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, regions }));
-    }
-    const split: StudioSplit = { jobId, muteTrack: mute ? source.id : "", assets: stems.map((s) => s.assetId) };
-    return { ...now, tracks, splits: [...now.splits, split] };
-  });
-}
-
-const uses = (doc: StudioDoc, ids: string[]) => doc.tracks.some((t) => t.regions.some((r) => r.assetId && ids.includes(r.assetId)));
-
-function settle(doc: StudioDoc, jobId: string, { landed, ready }: Ending): StudioDoc {
-  const split = doc.splits.find((s) => s.jobId === jobId);
-  if (!split) return doc;
-  const lost = split.assets.filter((id) => !ready.has(id));
-  const mute = landed && uses(doc, [...ready]) ? split.muteTrack : "";
-  const tracks = doc.tracks.flatMap((t) => {
-    const track = t.id === mute ? { ...t, mute: true, solo: false } : t;
-    const regions = track.regions.filter((r) => !r.assetId || !lost.includes(r.assetId));
-    if (regions.length === track.regions.length) return [track];
-    return regions.length > 0 ? [{ ...track, regions }] : [];
-  });
-  return { ...doc, tracks, splits: doc.splits.filter((s) => s.jobId !== jobId) };
+  useStudio.getState().edit((now) => withStems(now, ids, { jobId, stems }, mute));
 }
 
 function settleAll() {
   const { doc, rewrite } = useStudio.getState();
   const over = doc.splits.filter((s) => endings.has(s.jobId));
-  if (over.length > 0) rewrite((d) => over.reduce((next, s) => settle(next, s.jobId, endings.get(s.jobId) as Ending), d));
+  if (over.length > 0) rewrite((d) => over.reduce((next, s) => settleSplit(next, s.jobId, endings.get(s.jobId) as Ending), d));
 }
 
 export async function checkSplit(jobId: string, announced = false) {
@@ -92,7 +62,7 @@ export async function checkSplit(jobId: string, announced = false) {
     if (useStudio.getState().projectId !== projectId) return;
     endings.set(jobId, { landed, ready: new Set(state.ready) });
     const { rewrite } = useStudio.getState();
-    rewrite((d) => settle(d, jobId, endings.get(jobId) as Ending));
+    rewrite((d) => settleSplit(d, jobId,endings.get(jobId) as Ending));
     releaseStems(jobId);
     if (state.stage === "failed" && !announced) toast.error(state.error || "The split failed");
     if (landed && split) {
@@ -118,6 +88,13 @@ export function resumeSplits(doc: StudioDoc) {
     endings.delete(split.jobId);
     holdStems(split.jobId, split.assets);
   }
+}
+
+export function joinSplits(before: StudioDoc, now: StudioDoc) {
+  const known = new Set(before.splits.map((s) => s.jobId));
+  for (const split of now.splits) if (!known.has(split.jobId) && !endings.has(split.jobId)) holdStems(split.jobId, split.assets);
+  const open = new Set(now.splits.map((s) => s.jobId));
+  for (const split of before.splits) if (!open.has(split.jobId)) releaseStems(split.jobId);
 }
 
 export function useSplitWatch() {

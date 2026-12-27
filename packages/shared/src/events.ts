@@ -70,5 +70,6 @@ export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("queue"), queue: QueueSnapshot }),
   z.object({ type: z.literal("toast"), level: z.enum(["info", "warning", "error"]), message: z.string(), title: z.string().optional() }),
   z.object({ type: z.literal("maintenance"), on: z.boolean(), message: z.string() }),
+  z.object({ type: z.literal("studio"), projectId: z.string(), rev: z.number(), label: z.string(), gone: z.boolean().default(false) }),
 ]);
 export type ServerEvent = z.infer<typeof ServerEvent>;

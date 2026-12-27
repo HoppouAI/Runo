@@ -48,6 +48,7 @@ type StudioState = {
   set: (patch: Partial<Pick<StudioState, "title" | "pxPerBeat" | "snap" | "grid" | "follow" | "metronome" | "metronomeDb" | "countIn" | "timeMode" | "typing" | "octave" | "automation" | "bottom" | "side" | "playing" | "recording" | "busy" | "exporting" | "saveState" | "savedAt" | "regionIds" | "noteIds">>) => void;
   edit: (change: (doc: StudioDoc) => StudioDoc, mergeKey?: string) => void;
   rewrite: (change: (doc: StudioDoc) => StudioDoc) => void;
+  takeIn: (doc: StudioDoc, title: string, saved: boolean) => void;
   undo: () => void;
   redo: () => void;
   selectTrack: (id: string | null) => void;
@@ -156,6 +157,13 @@ export const useStudio = create<StudioState>((set, get) => ({
       const history = { past: s.past.map(change), future: s.future.map(change) };
       if (doc === s.doc) return history;
       return { doc, ...history, revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
+    }),
+
+  takeIn: (doc, title, saved) =>
+    set((s) => {
+      const saveState = saved ? "saved" : "dirty";
+      if (doc === s.doc) return { title, saveState };
+      return { doc, title, past: [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey: "", revision: s.revision + 1, saveState, ...keepSelection(s, doc) };
     }),
 
   undo: () =>

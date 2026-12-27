@@ -16,7 +16,10 @@ const maxMs = 30 * 60 * 1000;
 const root = resolve(paths.tmp, "studio-exports");
 const worker = resolve(import.meta.dirname, "render-worker.ts");
 
-export class StudioExports {
+let shared: StudioExports | null = null;
+export const studioExports = () => (shared ??= new StudioExports());
+
+class StudioExports {
   private items = new Map<string, Export>();
   private broken = !existsSync(resolve(config.root, "apps/web/src/features/studio/engine/render-server.ts"));
 

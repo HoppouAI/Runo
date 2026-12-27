@@ -8,6 +8,7 @@ import { usePlayer } from "@/features/player/player-store";
 import { cn } from "@/lib/cn";
 import { useIsMobile } from "@/lib/use-mobile";
 import { usePageTitle } from "@/lib/use-page-title";
+import { useServerEvents } from "@/lib/use-server-events";
 import { StarterDialog } from "./add-track";
 import { IconButton } from "./controls";
 import { StudioDialogs } from "./dialogs";
@@ -120,6 +121,7 @@ function Editor({ id }: { id: string }) {
   const [dialog, setDialog] = useState<StudioDialog | null>(null);
   const mobile = useIsMobile();
   usePageTitle(status === "ready" ? title : "Studio");
+  useServerEvents();
   useStudioShortcuts(useCallback((what) => setDialog(what), []));
   useEffect(() => {
     usePlayer.setState({ playing: false });

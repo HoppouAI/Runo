@@ -1,0 +1,35 @@
+import type { StudioDoc, StudioSplit, StudioSplitStart } from "@runo/shared";
+import { newTrack, uid } from "./model";
+
+export const maxTracks = 100;
+export type Ending = { landed: boolean; ready: Set<string> };
+
+export const uses = (doc: StudioDoc, ids: string[]) => doc.tracks.some((t) => t.regions.some((r) => r.assetId && ids.includes(r.assetId)));
+
+export function withStems(doc: StudioDoc, regionIds: string[], { jobId, stems }: StudioSplitStart, mute: boolean): StudioDoc {
+  const at = doc.tracks.findIndex((t) => t.regions.some((r) => regionIds.includes(r.id)));
+  const source = doc.tracks[at];
+  if (!source) return doc;
+  const clips = source.regions.filter((r) => regionIds.includes(r.id));
+  const tracks = [...doc.tracks];
+  for (const [i, stem] of stems.slice(0, maxTracks - doc.tracks.length).entries()) {
+    const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null }));
+    tracks.splice(at + 1 + i, 0, newTrack({ ...doc, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, regions }));
+  }
+  const split: StudioSplit = { jobId, muteTrack: mute ? source.id : "", assets: stems.map((s) => s.assetId) };
+  return { ...doc, tracks, splits: [...doc.splits, split] };
+}
+
+export function settleSplit(doc: StudioDoc, jobId: string, { landed, ready }: Ending): StudioDoc {
+  const split = doc.splits.find((s) => s.jobId === jobId);
+  if (!split) return doc;
+  const lost = split.assets.filter((id) => !ready.has(id));
+  const mute = landed && uses(doc, [...ready]) ? split.muteTrack : "";
+  const tracks = doc.tracks.flatMap((t) => {
+    const track = t.id === mute ? { ...t, mute: true, solo: false } : t;
+    const regions = track.regions.filter((r) => !r.assetId || !lost.includes(r.assetId));
+    if (regions.length === track.regions.length) return [track];
+    return regions.length > 0 ? [{ ...track, regions }] : [];
+  });
+  return { ...doc, tracks, splits: doc.splits.filter((s) => s.jobId !== jobId) };
+}

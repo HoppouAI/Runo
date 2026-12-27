@@ -149,6 +149,17 @@ export function middleOf(notes: Float32Array, from: number, to: number) {
   return kept.reduce((sum, x) => sum + x, 0) / Math.max(1, kept.length);
 }
 
+const exact = (x: number) => Math.round(x * 1e4) / 1e4;
+
+export const sungFrom = (reading: VoiceReading): StudioSungNote[] =>
+  findNotes(reading).map((f, i) => ({ id: `s${i}`, start: exact(f.start), end: exact(f.end), pitch: exact(f.pitch), shift: 0, drift: 1, vibrato: 1, formant: 0, gain: 0, muted: false, move: 0, stretch: 1, lane: "" }));
+
+export function loudOf({ step, level }: VoiceReading, note: Pick<StudioSungNote, "start" | "end">) {
+  let loud = 0;
+  for (let f = Math.round(note.start / step); f < note.end / step; f++) loud = Math.max(loud, level[f] ?? 0);
+  return loud;
+}
+
 export function findNotes({ step, notes, level }: VoiceReading): FoundNote[] {
   let x = 0;
   let y = 0;
