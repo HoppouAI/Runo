@@ -105,7 +105,15 @@ Under `Settings`, `Servers` you can add other computers that run Runo. The queue
 
 ## The engine
 
-Music generation runs in [runo.cpp](https://github.com/HoppouAI/runo.cpp), one C++ server the app starts for you. Setup downloads a ready made build on Windows (CUDA or Vulkan) and on Linux x64 with an NVIDIA card.
+Music generation runs in [runo.cpp](https://github.com/HoppouAI/runo.cpp), one C++ server the app starts for you. Setup downloads the latest ready made build for you:
+
+| System | What you get |
+|---|---|
+| **Windows** | The Vulkan build |
+| **Linux x64 with a V100, RTX 20, RTX 30 or RTX 40** | The CUDA build, with the CUDA libraries already in it |
+| **Linux x64 with any other NVIDIA card** | The Vulkan build |
+
+Running setup again also updates the engine when there is a newer release. An engine you built yourself is left alone.
 
 Anything else, you build it yourself. The steps are in the [runo.cpp README](https://github.com/HoppouAI/runo.cpp#build), it needs CMake, Ninja and a C++17 compiler, plus CUDA or the Vulkan SDK. Then put `runo-server` in `bin/runo` inside the Runo folder, or point `RUNO_CPP_ENGINE` at the folder it is in.
 

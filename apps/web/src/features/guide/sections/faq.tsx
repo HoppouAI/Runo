@@ -162,7 +162,7 @@ export function FaqSection() {
         </Qa>
         <Qa q="The engine says the CUDA or Vulkan backend could not be loaded, or every song takes ages.">
           <p>
-            The engine loads its GPU backends from ggml-cuda.dll and ggml-vulkan.dll in the engine folder when the first song starts. If neither loads it either stops with that message or, on Auto, silently renders on the CPU. Almost always the GPU driver: install or update it from the card maker (this engine build needs a recent NVIDIA driver, and Vulkan comes with the driver). Then check the engine folder holds both DLLs, about 120 MB and 50 MB, and rerun the setup wizard from Settings if one is missing. The engine log under <Path parts={["Settings", "Hardware"]} /> shows a loaded line per backend that worked.
+            Almost always the GPU driver: install or update it from the card maker, Vulkan comes with it. When the engine finds no graphics card it renders on the CPU, which takes minutes. If the driver is fine, run setup again from Settings, it updates the engine when there is a newer one. The engine log under <Path parts={["Settings", "Hardware"]} /> shows which card it found.
           </p>
         </Qa>
         <Qa q="Can I teach it a style or an artist?">

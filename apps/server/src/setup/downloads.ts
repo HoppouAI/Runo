@@ -1,10 +1,10 @@
-import { spawn } from "node:child_process";
-import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { createWriteStream, existsSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
+import { dirname } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { DownloadItem } from "@runo/shared";
 import type { EventBus } from "../events";
+import { installEngine } from "./engine-release";
 import { fetchRanges, RangesUnsupported } from "./fetch-ranges";
 import { ensurePython, unpackUv } from "./python-env";
 import { authHeaders } from "./runo-manifest";
@@ -17,6 +17,7 @@ export class Downloader {
   constructor(
     private events: EventBus,
     private onModelDone: () => void = () => undefined,
+    private beforeEngineSwap: () => Promise<void> = async () => undefined,
   ) {}
 
   items() {
@@ -78,9 +79,10 @@ export class Downloader {
       const remote = await this.remoteSize(it.url, signal);
       if (remote > 0) it.bytes = remote;
       if (existsSync(it.dest) && (remote === 0 || statSync(it.dest).size === remote)) {
-        if (it.id.startsWith("engine:")) await unpack(it.dest);
+        if (it.id.startsWith("engine:")) await installEngine(it, this.beforeEngineSwap);
         if (it.id === "tool:uv") await unpackUv(it.dest);
         this.update(it, { state: "done", received: it.bytes });
+        if (it.id.startsWith("engine:")) this.onModelDone();
         return;
       }
       this.update(it, { state: "downloading", received: 0 });
@@ -107,7 +109,7 @@ export class Downloader {
       if (existsSync(it.dest)) unlinkSync(it.dest);
       renameSync(part, it.dest);
       const bytes = statSync(it.dest).size;
-      if (it.id.startsWith("engine:")) await unpack(it.dest);
+      if (it.id.startsWith("engine:")) await installEngine(it, this.beforeEngineSwap);
       if (it.id === "tool:uv") await unpackUv(it.dest);
       this.update(it, { state: "done", received: bytes, bytes });
       if (it.id.startsWith("model:") || it.id.startsWith("lora:") || it.id.startsWith("engine:")) this.onModelDone();
@@ -156,19 +158,6 @@ export class Downloader {
       return 0;
     }
   }
-}
-
-async function unpack(archive: string) {
-  const dir = dirname(archive);
-  const tar = process.platform === "win32" ? resolve(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
-  const code = await new Promise<number | null>((done) => {
-    const child = spawn(tar, ["-xf", archive, "-C", dir], { windowsHide: true, stdio: "ignore" });
-    child.on("error", () => done(-1));
-    child.on("exit", done);
-  });
-  if (code !== 0) throw new Error("could not unpack the engine download");
-  unlinkSync(archive);
-  if (process.platform !== "win32") chmodSync(resolve(dir, "runo-server"), 0o755);
 }
 
 class TransformStreamCounter extends Transform {

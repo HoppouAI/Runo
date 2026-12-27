@@ -46,6 +46,8 @@ Runo shows what it found: the graphics card, how much video memory it has, your 
 | Auto detect | Tries the best backend first and falls back on its own |
 | CPU only | No graphics card. Slow |
 
+On Linux, NVIDIA (CUDA) and Auto detect download the CUDA engine when your card is a V100 or an RTX 20, 30 or 40 and the driver is 525 or newer. It is a bigger download because the CUDA libraries come with it, so you don't have to install a toolkit. Other cards, and Windows, get the Vulkan engine, which runs on NVIDIA cards too.
+
 Under the choices there is a plain explanation of what your card can run, for example **What a 12 GB card runs**. Read it, it tells you what setup is going to pick in the next step and why.
 
 > [!TIP]
@@ -75,7 +77,9 @@ Open Settings and press **Run setup again** in the top right corner.
 
 <p align="center"><img src="images/setup-welcome.webp" width="900" alt="The setup wizard opened again from Settings, titled Add models or change hardware"></p>
 
-Anything already installed is skipped and your songs and settings stay as they are, so this is the easy way to add a model later or switch from Vulkan to CUDA.
+Anything already installed is skipped and your songs and settings stay as they are, so this is the easy way to add a model later or switch from Vulkan to CUDA on Linux.
+
+It also updates the engine. When a newer release is out, **Runo engine update** shows up in the download list, and Runo waits for the songs being made to finish before it swaps the engine. If you built the engine yourself, setup leaves it alone.
 
 ## When something is wrong
 

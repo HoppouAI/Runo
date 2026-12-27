@@ -6,7 +6,8 @@ import { badRequest, parseBody } from "./validate";
 import { aceReady, coreModelsInstalled, installedLmSizes, installedQualities, installedTiers, listenItems, modelItems } from "../setup/manifest";
 import { qualityOptions } from "../setup/availability";
 import { detectHardware } from "../setup/hardware";
-import { engineGb, engineItems, runoBytes, runoInstalled, runoModelDir, runoModelItem } from "../setup/runo-manifest";
+import { engineGb, engineItems } from "../setup/engine-release";
+import { runoBytes,runoInstalled, runoModelDir, runoModelItem } from "../setup/runo-manifest";
 import { itemsGb, lyricsAlignerItems, lyricsAlignerPath, yue2Items, yue2Ready } from "../setup/yue2-manifest";
 import { flashItems, flashReady } from "../setup/flash-manifest";
 import { pythonGb, pythonItems, pythonReady } from "../setup/python-env";
@@ -28,7 +29,7 @@ export function setupRoutes(ctx: AppContext) {
       qualityOptions: qualityOptions(),
       installedQualities: installedQualities(),
       packGb: {
-        engine: (runoInstalled() ? 0 : engineGb) + (pythonReady() ? 0 : pythonGb),
+        engine: (await engineGb(ctx.settings.server().backend)) + (pythonReady() ? 0 : pythonGb),
         yue2: Object.fromEntries(yue2SetupModels.map((m) => [m, itemsGb(yue2Items(m))])) as SetupState["packGb"]["yue2"],
         flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb([...flashItems(b), ...listenItems(), ...lyricsAlignerItems()])])) as SetupState["packGb"]["flash"],
       },
@@ -40,7 +41,7 @@ export function setupRoutes(ctx: AppContext) {
 
   app.post("/plan", async (c) => {
     const plan = await parseBody(c, SetupPlan);
-    const items: DownloadItem[] = [...engineItems()];
+    const items: DownloadItem[] = await engineItems(plan.backend);
     if (plan.engines.includes("ace")) items.push(...modelItems(plan.tiers.length ? plan.tiers : ["fast"], plan.lm, plan.modelQuality, plan.lmQuality), ...lyricsAlignerItems());
     const yue2Render = plan.engines.includes("flash") && plan.flashYue2Render === true;
     const wantsYue2 = plan.engines.includes("yue2") || yue2Render;

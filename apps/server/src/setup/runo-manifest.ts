@@ -5,7 +5,6 @@ import { runoFileBytes, type DownloadItem } from "@runo/shared";
 import { paths } from "../config";
 
 const onWindows = process.platform === "win32";
-const releaseBase = process.env.RUNO_ENGINE_RELEASE ?? "https://github.com/HoppouAI/runo.cpp/releases/latest/download/";
 export const runoModelsBase = "https://huggingface.co/HoppouAI/Runo-Models/resolve/main/";
 
 export const runoBytes = runoFileBytes;
@@ -23,22 +22,6 @@ export function runoBinary() {
 
 export function runoInstalled() {
   return existsSync(runoBinary());
-}
-
-export function engineAsset() {
-  if (process.arch !== "x64") return null;
-  if (onWindows) return "runo-server-windows-vulkan.zip";
-  if (process.platform === "linux") return "runo-server-linux-vulkan.tar.gz";
-  return null;
-}
-
-export const engineGb = 0.03;
-
-export function engineItems(): DownloadItem[] {
-  if (runoInstalled()) return [];
-  const asset = engineAsset();
-  if (!asset) return [];
-  return [{ id: `engine:${asset}`, label: "Runo engine", url: `${releaseBase}${asset}`, dest: resolve(paths.runoEngine, asset), bytes: 0, received: 0, state: "pending", error: "" }];
 }
 
 export function runoModelItem(path: string, label: string, dir: string): DownloadItem {

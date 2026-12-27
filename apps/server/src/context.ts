@@ -101,9 +101,17 @@ export function createContext(): AppContext {
   } });
   const ingest = new Ingest(engine, events, songs, jobs, progress, settings, local, eta, () => pipeline.emitQueueNow(), yue2, flash);
   pipeline.imports = () => ingest.snapshot();
-  const downloader = new Downloader(events, () => {
-    for (const sup of [engine, yue2, flash]) sup.modelsChanged();
-  });
+  const downloader = new Downloader(
+    events,
+    () => {
+      for (const sup of [engine, yue2, flash]) sup.modelsChanged();
+    },
+    async () => {
+      const giveUp = Date.now() + 15 * 60_000;
+      while (Date.now() < giveUp && (pipeline.isBusy() || [engine, yue2, flash].some((sup) => sup.isBusy()))) await new Promise((r) => setTimeout(r, 1000));
+      await runo.restartAll();
+    },
+  );
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   const auth = new AuthService(db, settings);
   const incidents = new IncidentsRepo(db);
