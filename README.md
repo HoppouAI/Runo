@@ -165,7 +165,8 @@ That does not cover the models it downloads. Every model keeps the license its m
 |---|---|
 | ACE Music v1 Flash | ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. Anything you put in front of people has to show "ACE Music" linked to https://acemusic.ai, and a hosted service whose main purpose is music generation needs a separate license from them |
 | ACE-Step 1.5 | See [its repo](https://github.com/ace-step/ACE-Step-1.5) |
-| YuE2, SheetSage2 and the YuE2 fine-tunes | Non commercial (CC BY-NC 4.0 or similar) |
+| YuE2 and SheetSage2 | Non commercial (CC BY-NC 4.0 or similar) |
+| [YuE2-RS-FTW-4.6B](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B) by Ruach Studio | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Non commercial, and merges or fine-tunes made from it have to keep the same license |
 
 Check a model's license before you use what it makes, especially in anything you sell or monetize. Our GGUF conversions keep the original license and credit in their model cards, and the full list of who made what is on the [Runo-Models](https://huggingface.co/HoppouAI/Runo-Models) card.
 
