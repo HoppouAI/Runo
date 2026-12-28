@@ -22,7 +22,7 @@ const allowed: Record<Target, [string, RegExp][]> = {
   ],
 };
 
-const FlashLaunch = FlashSettings.pick({ bits: true, model: true, loops: true, drafter: true }).partial();
+const FlashLaunch = FlashSettings.pick({ bits: true, model: true, drafter: true }).partial();
 const quietMs = 15000;
 
 function addresses(port: number) {

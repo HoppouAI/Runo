@@ -99,8 +99,8 @@ export function FlashTab({ settings, update, pending }: TabProps) {
           {part("Drafter", "A small helper that guesses the next few plan and score tokens so those stages write about twice as fast.", !!installed?.drafter, ["flash/drafter-Q8_0.gguf"])}
         </CardGrid>
       </SettingsSection>
-      <SettingsSection title="How it runs" body="These restart Flash when changed.">
-        <SettingsRow title="Loops" tag="Restarts Flash" body="How many times the model runs its middle layers for every token. 2 is the default it ships with. 3 scored best on SongBench and is about a quarter slower to compose, 1 is fastest and scored best on production quality.">
+      <SettingsSection title="How it runs">
+        <SettingsRow title="Loops" body="How many times the model runs its middle layers for every token. 2 is the default it ships with. 3 scored best on SongBench and is about a quarter slower to compose, 1 is fastest and scored best on production quality. The in between ones mix the last two passes, so 1.5 sits halfway between 1 and 2.">
           <Select ariaLabel="Flash loops" value={String(f.loops)} onChange={(v) => set({ loops: Number(v) as FlashLoopDepth })} options={flashLoopDepths.map((d) => ({ value: String(d), label: d === 2 ? "2, default" : String(d) }))} />
         </SettingsRow>
         <ToggleRow title="Drafter" tag="Restarts Flash" body="Uses the drafter above. The music itself is the same with it off. Songs with Style Influence off the middle skip it." label="Use the Flash drafter" checked={f.drafter} disabled={!installed?.drafter} onChange={(drafter) => set({ drafter })} />

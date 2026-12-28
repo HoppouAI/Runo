@@ -224,6 +224,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const saves: Promise<{ songId: string; wav: Buffer } | null>[] = [];
   const props = await client.props(signal).catch(() => null);
   if (request.dit_lora && props && !props.dit_lora) throw new Error("This Flash engine is too old for DiT LoRAs, update the engine from Setup or drop the DiT LoRA");
+  if (request.loops && request.loops !== 2 && props && !props.max_loops) throw new Error("This Flash engine is too old to change Loops, update the engine from Setup or set Loops to 2");
   const parallel = props?.parallel ?? 1;
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
   const { referenceLora, referenceSeconds: clipSeconds } = deps.settings.get().flash;

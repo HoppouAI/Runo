@@ -64,8 +64,8 @@ export const flashRemixWeight = (influence: number) => Math.round((1 + Math.min(
 export const flashRemixInfluence = (weight: number) => Math.min(1, Math.max(0, weight - 1));
 export const flashReferenceInfluence = (weight: number) => Math.min(1, Math.max(0, (weight <= 1 ? weight * flashHearsInfluence : weight <= 1.2 ? flashHearsInfluence + (weight - 1) / 0.025 : 50 + (weight - 1.2) / 0.046) / 100));
 
-export const flashLoopDepths = [1, 2, 3] as const;
-export const FlashLoopDepth = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+export const flashLoopDepths = [1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
+export const FlashLoopDepth = z.union([z.literal(1), z.literal(1.25), z.literal(1.5), z.literal(1.75), z.literal(2), z.literal(2.5), z.literal(3)]);
 export type FlashLoopDepth = z.infer<typeof FlashLoopDepth>;
 
 export const flashReferenceLengths = [20, 40, 60, 90, 120, 0] as const;
@@ -160,6 +160,7 @@ export const FlashRequestInput = z.object({
   stream: z.boolean().optional(),
   master: z.boolean().optional(),
   dehiss: z.number().optional(),
+  loops: z.number().optional(),
   music: z.boolean().optional(),
   guidance: z.number().optional(),
   guidance_exclude: z.string().optional(),
@@ -215,6 +216,7 @@ export const FlashProps = z.object({
   audiotok: z.boolean().default(false),
   audiotok_version: z.string().default(""),
   loops: z.number().int().default(2),
+  max_loops: z.number().default(0),
   max_batch: z.number().int().default(1),
   parallel: z.number().int().default(1),
   yue2_renderer: z.boolean().default(false),

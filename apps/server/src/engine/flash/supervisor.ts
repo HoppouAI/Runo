@@ -71,7 +71,7 @@ export class FlashSupervisor extends HostedEngine<FlashStatus> {
     this.model = flashInstalledLm(flash.model).length ? flash.model : "stock";
     const have = flashInstalledLm(this.model);
     const bits = FlashLmPrecision.safeParse(process.env.RUNO_FLASH_BITS).data ?? (have.includes(flash.bits) ? flash.bits : (have[0] ?? flash.bits));
-    args.push("--bits", bits, "--loop-depth", String(flash.loops));
+    args.push("--bits", bits);
     if (this.model !== "stock") args.push("--lm", `${flashLmFile(this.model, have.includes(bits) ? bits : (have[0] ?? bits))}.gguf`);
     if (!flash.drafter || process.env.RUNO_FLASH_DRAFTER === "0") args.push("--no-drafter");
     const s = this.settings.get();

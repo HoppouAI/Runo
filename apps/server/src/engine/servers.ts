@@ -35,8 +35,8 @@ export class RemoteServer {
     this.flash = new FlashClient(
       () => `${this.url()}/flash`,
       () => {
-        const { bits, model, loops, drafter } = this.settings.server().flash;
-        return { authorization: `Bearer ${this.key()}`, [serverBothHeader]: this.both() ? "1" : "0", [serverFlashHeader]: JSON.stringify({ bits, model, loops, drafter }) };
+        const { bits, model, drafter } = this.settings.server().flash;
+        return { authorization: `Bearer ${this.key()}`, [serverBothHeader]: this.both() ? "1" : "0", [serverFlashHeader]: JSON.stringify({ bits, model, drafter }) };
       },
     );
   }

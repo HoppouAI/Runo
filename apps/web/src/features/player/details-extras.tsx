@@ -137,6 +137,7 @@ function flashKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   else if (sampler) knobs.push({ label: "Sampler", value: flashSamplerInfo[sampler].label });
   if (request.lm_model === "hoppouai") knobs.push({ label: "Language model", value: "HoppouAI v2" });
   else if (typeof request.lm_model === "string" && request.lm_model !== "stock" && request.lm_model in flashLmModelInfo) knobs.push({ label: "Language model", value: flashLmModelInfo[request.lm_model as FlashLmModel].label });
+  if (typeof request.loops === "number") knobs.push({ label: "Loops", value: String(request.loops) });
   if (request.stream === false) knobs.push({ label: "Streaming", value: "off" });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
   return knobs;
