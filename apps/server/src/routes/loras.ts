@@ -78,9 +78,11 @@ export function loraRoutes(ctx: AppContext) {
 
   app.patch("/:id", async (c) => {
     const id = c.req.param("id");
-    if (!ctx.loras.find(id)) return notFound("LoRA");
+    const found = ctx.loras.find(id);
+    if (!found) return notFound("LoRA");
     const patch = await parseBody(c, LoraPatch);
-    return c.json(ctx.loras.update(id, { name: patch.name?.trim(), notes: patch.notes?.trim(), favorite: patch.favorite }));
+    if (patch.family && !found.family.startsWith("flash")) return badRequest("Only Flash LoRAs can switch between the composer and the DiT");
+    return c.json(ctx.loras.update(id, { name: patch.name?.trim(), notes: patch.notes?.trim(), favorite: patch.favorite, family: patch.family }));
   });
 
   app.delete("/:id", (c) => {

@@ -159,6 +159,7 @@ const migrations: ((db: Db) => void)[] = [
       CREATE INDEX IF NOT EXISTS studio_history_project_idx ON studio_history(project_id, id);
     `);
   },
+  (db) => addColumn(db, "loras", "family", "TEXT NOT NULL DEFAULT ''"),
 ];
 
 export function openDatabase(file: string): Db {

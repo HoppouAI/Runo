@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { loraDisplayName, type Lora, type LoraMergeRequest } from "@runo/shared";
+import { loraDisplayName, type Lora, type LoraFamily, type LoraMergeRequest, type LoraPatch } from "@runo/shared";
 import { config } from "../config";
 import type { LorasRepo } from "../db/repos/loras";
 import type { EngineSupervisor } from "../engine/supervisor";
@@ -11,6 +11,7 @@ import { mergeLoras } from "./merge";
 import { scanLoras, type ScannedLora } from "./scan";
 
 const onDemand = (family: string | undefined) => family === "flash" || family === "flash-dit";
+const familyOf = (found: LoraFamily, picked = "") => (onDemand(found) && onDemand(picked) ? (picked as LoraFamily) : found);
 
 export class LoraService {
   constructor(
@@ -32,7 +33,7 @@ export class LoraService {
         id: s.id,
         name: meta.name,
         notes: meta.notes,
-        family: s.family,
+        family: familyOf(s.family, meta.family),
         algorithm: s.algorithm,
         layout: s.layout,
         rank: s.rank,
@@ -46,7 +47,8 @@ export class LoraService {
   }
 
   find(id: string): ScannedLora | null {
-    return scanLoras().find((s) => s.id === id) ?? null;
+    const found = scanLoras().find((s) => s.id === id);
+    return found ? { ...found, family: familyOf(found.family, this.repo.get(id)?.family) } : null;
   }
 
   rescan(): Lora[] {
@@ -64,7 +66,7 @@ export class LoraService {
     if (!this.engine.status().adapters.includes(id)) this.engine.modelsChanged();
   }
 
-  update(id: string, patch: { name?: string; notes?: string; favorite?: boolean }) {
+  update(id: string, patch: LoraPatch) {
     this.repo.ensure(id, loraDisplayName(id));
     this.repo.update(id, patch);
     return this.list().find((l) => l.id === id) ?? null;

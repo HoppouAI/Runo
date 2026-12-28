@@ -52,9 +52,16 @@ function isDown(name: string) {
   return name.includes(".lora_A.") || name.includes(".lora_down.") || name.includes(".lora.down.");
 }
 
-function flashPart(tensors: Tensor[], meta: Record<string, string>): LoraFamily | null {
-  if (meta.target === "dit" || tensors.some((t) => t.name.includes("transformer.layers."))) return "flash-dit";
-  return tensors.some((t) => flashDown.test(t.name) || t.name.includes(".linear_attn.")) ? "flash" : null;
+const ditOnly = /transformer\.layers\.|prompt_encoder\.|lyrics_encoder\.|flow_head|t_embed\.|proj_in\.|ace_music_token_proj/;
+const ditInName = /(^|[^a-z])dit([^a-z]|$)/i;
+
+function flashPart(tensors: Tensor[], meta: Record<string, string>, id: string): LoraFamily | null {
+  if (meta.target === "dit") return "flash-dit";
+  if (!tensors.some((t) => flashDown.test(t.name) || t.name.includes("linear_attn."))) return tensors.some((t) => t.name.includes("transformer.layers.")) ? "flash-dit" : null;
+  if (meta.target === "lm" || / lm$/.test(meta.base ?? "")) return "flash";
+  if (tensors.some((t) => ditOnly.test(t.name))) return "flash-dit";
+  if (tensors.some((t) => t.name.includes("language_model.layers."))) return "flash";
+  return ditInName.test(id) ? "flash-dit" : "flash";
 }
 
 function dims(t: Tensor | undefined) {
@@ -82,12 +89,12 @@ function isV1(tensors: Tensor[]) {
   return tensors.some((t) => t.name.startsWith("lyric_encoder.") || /^transformer_blocks\.\d+\.attn\.to_q\./.test(t.name));
 }
 
-export function inspectSafetensors(file: string) {
+export function inspectSafetensors(file: string, id = "") {
   const header = readHeader(file);
   const tensors = tensorsOf(header);
   const meta = (header.__metadata__ ?? {}) as Record<string, string>;
   const lokr = tensors.some((t) => t.name.includes(".lokr_w1") || t.name.includes(".lokr_w2"));
-  const part = flashPart(tensors, meta);
+  const part = flashPart(tensors, meta, id);
   if (part) {
     const down = tensors.find((t) => flashDown.test(t.name) || isDown(t.name));
     return { family: part, rank: down?.shape[0] ?? 0, algorithm: lokr ? "lokr" : "lora", trigger: (meta.trigger ?? "").trim() };
@@ -105,7 +112,7 @@ function entryFor(id: string, path: string, file: string, layout: LoraLayout): S
   if (hit) return hit;
   let info = { family: "unknown" as LoraFamily, rank: 0, algorithm: "lora", trigger: "" };
   try {
-    info = inspectSafetensors(file);
+    info = inspectSafetensors(file, id);
   } catch {
     info = { family: "unknown", rank: 0, algorithm: "lora", trigger: "" };
   }

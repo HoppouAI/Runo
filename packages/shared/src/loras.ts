@@ -39,6 +39,7 @@ export const LoraPatch = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   notes: z.string().max(500).optional(),
   favorite: z.boolean().optional(),
+  family: z.enum(["flash", "flash-dit"]).optional(),
 });
 export type LoraPatch = z.infer<typeof LoraPatch>;
 

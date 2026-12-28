@@ -43,7 +43,9 @@ Flash works in two steps. Its composer writes the song, then its DiT turns that 
 - A **FLASH** LoRA goes in the **LoRA** row. It changes what gets written: melody, structure and arrangement.
 - A **FLASH DIT** LoRA goes in the **DiT LoRA** row. It changes how it sounds: instruments, mix and voice tone.
 
-You can use one of each on the same song, and each has its own strength. Runo reads the file and works out which kind it is. A DiT LoRA does nothing when Flash songs render with YuE2, so turn off **Render with YuE2** in Settings under Flash first.
+You can use one of each on the same song, and each has its own strength. Runo reads the file and works out which kind it is. The composer and the DiT are built out of the same layers though, so some files don't say which one they are for. Runo then goes by the file name, a name with `dit` in it counts as a DiT LoRA. If the badge is still wrong, open the menu on its card and pick **Use as a DiT LoRA** or **Use as a composer LoRA**.
+
+A DiT LoRA does nothing when Flash songs render with YuE2, so turn off **Render with YuE2** in Settings under Flash first.
 
 DiT LoRAs load as a single `.safetensors` file or a folder with `adapter_model.safetensors` in it. LoKr, LoHa and DoRA files are not supported there.
 

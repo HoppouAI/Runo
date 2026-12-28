@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Blend, Check, Copy, FileBox, Folder, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Blend, Check, Copy, FileBox, Folder, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
 import { loraFamilyLabels, type Lora } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -7,6 +7,7 @@ import { ContextMenu, ContextMenuPopup, Menu, type MenuItemSpec } from "@/compon
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/format";
+import { useCreateStore } from "@/features/create/create-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { LoraDialog } from "./lora-dialog";
 import { useLoraMutations } from "./use-loras";
@@ -45,12 +46,25 @@ export function LoraCard({ lora, selected, disabledReason, onSelect, extraItems,
     onSelect?.(lora);
   };
   const toggleFavorite = () => patch.mutate({ id: lora.id, favorite: !lora.favorite });
+  const other = lora.family === "flash" ? ("flash-dit" as const) : lora.family === "flash-dit" ? ("flash" as const) : null;
+  const switchPart = () => {
+    if (!other) return;
+    const create = useCreateStore.getState();
+    const text = other === "flash-dit" ? "Runo treats it as a DiT LoRA now" : "Runo treats it as a composer LoRA now";
+    const done = () => {
+      if (create.lora?.id === lora.id) create.set({ lora: null });
+      if (create.ditLora?.id === lora.id) create.set({ ditLora: null });
+      toast.success(text);
+    };
+    patch.mutate({ id: lora.id, family: other }, { onSuccess: done, onError: (e) => toast.error(e.message) });
+  };
 
   const items: MenuItemSpec[] = [
     ...(onSelect ? [{ label: selected ? "Already picked" : "Use this LoRA", icon: <Check />, disabled: !!disabledReason || selected, onClick: pick }] : []),
     ...(extraItems ?? []),
     { label: lora.favorite ? "Remove from favorites" : "Add to favorites", icon: <Star />, onClick: toggleFavorite },
     { label: "Edit name and notes", icon: <Pencil />, onClick: () => setEdit(true) },
+    ...(other ? [{ label: other === "flash-dit" ? "Use as a DiT LoRA" : "Use as a composer LoRA", icon: <ArrowLeftRight />, onClick: switchPart }] : []),
     { label: "Copy file name", icon: <Copy />, onClick: () => void navigator.clipboard.writeText(lora.id).then(() => toast.success("File name copied")) },
     { type: "separator" },
     { label: "Delete files", icon: <Trash2 />, danger: true, onClick: () => setConfirm(true) },

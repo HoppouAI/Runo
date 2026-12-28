@@ -44,6 +44,7 @@ export function useLoraMutations() {
     onSuccess: (_data, id) => {
       const create = useCreateStore.getState();
       if (create.lora?.id === id) create.set({ lora: null });
+      if (create.ditLora?.id === id) create.set({ ditLora: null });
       return invalidate();
     },
   });
