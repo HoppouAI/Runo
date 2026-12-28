@@ -26,7 +26,6 @@ export function yue2Installed() {
     lm: yue2InstalledQualities(),
     vae: yue2ModelInstalled(yue2Files.vae),
     vaeLegacy: yue2ModelInstalled(yue2Files.vaeLegacy),
-    rsTw: yue2ModelInstalled(yue2BackboneFiles["rs-tw"]),
     ftw: yue2ModelInstalled(yue2BackboneFiles.ftw),
     transcriber: yue2ModelInstalled(yue2Files.transcriber),
     transcriberRefined: yue2ModelInstalled(yue2Files.transcriberRefined),

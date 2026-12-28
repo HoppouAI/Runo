@@ -23,6 +23,7 @@ function migrate(raw: unknown): unknown {
   if (!Array.isArray(s.servers) && typeof s.offloadUrl === "string" && s.offloadUrl.trim()) {
     s.servers = [{ id: "server-1", url: s.offloadUrl, key: typeof s.offloadKey === "string" ? s.offloadKey : "", tasks: { generate: false, ...obj(s.offloadTasks) } }];
   }
+  if (obj(s.yue2).backbone === "rs-tw") s.yue2 = { ...obj(s.yue2), backbone: "stock" };
   return s;
 }
 

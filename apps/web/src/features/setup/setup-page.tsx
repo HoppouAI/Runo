@@ -419,7 +419,7 @@ export function SetupPage() {
             runsOn={backendOptions.find((o) => o.value === (settings.data?.backend ?? backend))?.label ?? backend}
             nothingNew={nothingNew}
             flashRender={picked.includes("flash") && settings.data ? (settings.data.flash.yue2Render ? "yue2" : "flash") : undefined}
-            versions={{ yue2: settings.data ? { stock: "3B", "rs-tw": "RS-TW 3B", ftw: "FTW 4.6B" }[settings.data.yue2.backbone] : undefined, flash: settings.data ? `v1, ${settings.data.flash.bits} bit` : undefined }}
+            versions={{ yue2: settings.data ? { stock: "3B", ftw: "FTW 4.6B" }[settings.data.yue2.backbone] : undefined, flash: settings.data ? `v1, ${settings.data.flash.bits} bit` : undefined }}
           />
         )}
       </div>

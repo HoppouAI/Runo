@@ -263,9 +263,9 @@ export function yue2TranscriberFile(pick: Yue2Transcriber, installed: { transcri
   return pick === "refined" ? refined || stock : stock || refined;
 }
 
-export const Yue2Backbone = z.enum(["stock", "rs-tw", "ftw"]);
+export const Yue2Backbone = z.enum(["stock", "ftw"]);
 export type Yue2Backbone = z.infer<typeof Yue2Backbone>;
-export const yue2BackboneFiles: Record<Exclude<Yue2Backbone, "stock">, string> = { "rs-tw": "yue2-3b-rs-tw-2.0x0.75-q8_0", ftw: "yue2-ftw-4.6b-q8_0" };
+export const yue2BackboneFiles: Record<Exclude<Yue2Backbone, "stock">, string> = { ftw: "yue2-ftw-4.6b-q8_0" };
 
 export const yue2Bytes: Record<string, number> = {
   "yue2-3b-q8_0": 3807465536,
@@ -285,7 +285,7 @@ export const Yue2Status = z.object({
   message: z.string().default(""),
   port: z.number().int(),
   device: z.string().default(""),
-  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), rsTw: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), transcriberRefined: z.boolean().default(false), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false), tokenizerFlash: z.boolean().default(false), lyricsAligner: z.boolean().default(false) }),
+  installed: z.object({ engine: z.boolean(), lm: z.array(ModelQuality), vae: z.boolean(), vaeLegacy: z.boolean().default(false), ftw: z.boolean().default(false), transcriber: z.boolean(), transcriberRefined: z.boolean().default(false), tokenizer: z.boolean().default(false), tokenizerWannabe: z.boolean().default(false), tokenizerFlash: z.boolean().default(false), lyricsAligner: z.boolean().default(false) }),
   loaded: z.object({ lm: z.string().default(""), vae: z.boolean().default(false), transcriber: z.boolean().default(false) }).prefault({}),
 });
 export type Yue2Status = z.infer<typeof Yue2Status>;

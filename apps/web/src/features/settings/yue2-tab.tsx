@@ -106,7 +106,7 @@ export function Yue2Tab({ settings, update, pending }: TabProps) {
   );
 
   const items: SplitItem[] = [
-    { id: "model", label: "Song model", blurb: "Stock, RS-TW or FTW", icon: Boxes, panel: <Yue2SongModels settings={settings} update={update} /> },
+    { id: "model", label: "Song model", blurb: "Stock or FTW", icon: Boxes, panel: <Yue2SongModels settings={settings} update={update} /> },
     { id: "decoder", label: "Decoder", blurb: "Standard or legacy codec", icon: Waves, panel: <Yue2Decoders settings={settings} update={update} /> },
     { id: "listening", label: "Hearing songs", blurb: "Transcriber and tokenizer", icon: Ear, panel: <Yue2Listening settings={settings} update={update} /> },
     { id: "rendering", label: "Rendering", blurb: "Quality, solver, guidance", icon: AudioWaveform, panel: rendering },

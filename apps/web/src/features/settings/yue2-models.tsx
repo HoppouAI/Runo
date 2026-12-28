@@ -9,7 +9,6 @@ type Props = { settings: Settings; update: (patch: Partial<Settings>) => void };
 
 const backbones: { id: Yue2Backbone; title: string; blurb: string }[] = [
   { id: "stock", title: "YuE2 3B", blurb: "m-a-p's YuE2-3B as released. The song model, planner and performance in one file." },
-  { id: "rs-tw", title: "RS-TW 2.0", blurb: "Ruach Studio's fine-tune of YuE2-3B, retrained on about 1,800 hours of music. Non-commercial only." },
   { id: "ftw", title: "FTW 4.6B", blurb: "Ruach Studio's deeper YuE2 with ten trained layers added, about a third slower. Non-commercial only." },
 ];
 
@@ -31,7 +30,7 @@ export function Yue2SongModels({ settings, update }: Props) {
       <CardGrid>
         {backbones.map((b) => {
           const path = `yue2/${b.id === "stock" ? ditFile("yue2", quality) : yue2BackboneFiles[b.id]}.gguf`;
-          const on = b.id === "stock" ? have.includes(quality) : b.id === "ftw" ? !!installed?.ftw : !!installed?.rsTw;
+          const on = b.id === "stock" ? have.includes(quality) : !!installed?.ftw;
           const label = `${b.title}${b.id === "stock" ? ` ${quality}` : ""}`;
           return (
             <ModelCard
