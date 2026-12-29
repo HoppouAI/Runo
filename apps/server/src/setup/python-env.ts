@@ -10,6 +10,7 @@ const exe = onWindows ? "uv.exe" : "uv";
 const uvRelease = process.env.RUNO_UV_RELEASE ?? "https://github.com/astral-sh/uv/releases/latest/download/";
 
 export const helperPackages = ["matchering==2.0.6", "numpy>=1.26"];
+const helperFloors = ["numba>=0.60"];
 export const pythonGb = 0.2;
 
 export const pythonPaths = {
@@ -120,7 +121,7 @@ export function ensurePython() {
     if (!uv) throw new Error("uv is missing, run setup again so it can download it");
     mkdirSync(pythonPaths.root, { recursive: true });
     if (!existsSync(venvPython())) await runUv(uv, ["venv", "--quiet", "--python", "3.12", pythonPaths.venv]);
-    await runUv(uv, ["pip", "install", "--quiet", "--link-mode", "copy", "--python", venvPython(), ...helperPackages]);
+    await runUv(uv, ["pip", "install", "--quiet", "--link-mode", "copy", "--python", venvPython(), ...helperPackages, ...helperFloors]);
     writeFileSync(marker(), JSON.stringify(helperPackages));
     rmSync(pythonPaths.cache, { recursive: true, force: true });
   })().finally(() => {

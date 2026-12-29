@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["matchering==2.0.6"]
+# dependencies = ["matchering==2.0.6", "numba>=0.60"]
 # ///
 import json, sys
 import matchering as mg
