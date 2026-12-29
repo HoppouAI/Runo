@@ -86,7 +86,7 @@ Which one it starts on, Stem Fission **Small** or **Large**, and **Fast splittin
 
 In Studio the stems play while they are still being split. The original track mutes itself once the stems are ahead of the playhead, so the song keeps going. Staff can turn on the same thing for Create and the Library.
 
-The Stem Fission files go in the models folder and come in three sizes, F16, Q8_0 and Q4_0. Q8_0 is the one to get if you are short on video memory, Q4_0 if that still does not fit.
+Setup does not download the stem models yet. Get them from [HoppouAI/Runo-Models](https://huggingface.co/HoppouAI/Runo-Models/tree/main), put them in the models folder and restart Runo. `stem-fission-small-F16.gguf` is the default one. The Stem Fission files come in three sizes, F16, Q8_0 and Q4_0. Q8_0 is the one to get if you are short on video memory, Q4_0 if that still does not fit. They need engine v0.3.0 or newer, run setup again to update it.
 
 Stems show up in the Library as their own rows with a **Stem** badge, and the source song gets a Stems list on its page with a **Download all** button.
 
