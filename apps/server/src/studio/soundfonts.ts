@@ -3,6 +3,7 @@ import type { StudioFontSound } from "@runo/shared";
 
 const known = new Map<string, StudioFontSound[]>();
 const compressed = 0x10;
+const mostChunks = 1000;
 
 export async function soundFontSounds(path: string): Promise<StudioFontSound[]> {
   const hit = known.get(path);
@@ -19,7 +20,8 @@ export async function soundFontSounds(path: string): Promise<StudioFontSound[]> 
     const head = size < 12 ? null : await read(0, 12);
     if (!head || name(head, 0) !== "RIFF" || name(head, 8) !== "sfbk") throw new Error("That is not a SoundFont file");
     const chunks = new Map<string, { at: number; size: number }>();
-    for (let at = 12; at + 8 <= size; ) {
+    for (let at = 12, seen = 0; at + 8 <= size; ) {
+      if (++seen > mostChunks) throw new Error("That SoundFont is damaged");
       const chunk = await read(at, 8);
       const id = name(chunk, 0);
       const length = chunk.readUInt32LE(4);
