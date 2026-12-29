@@ -277,7 +277,7 @@ export class VoiceTrainings {
       if (this.closing) return;
       const asked = live.wants !== null;
       const message = asked ? (training.voiceId ? "" : "Stopped before there was a voice to keep") : err instanceof Error ? err.message : String(err);
-      const final = err instanceof TrainerFailure && ["no_audio", "audio_too_short"].includes(err.code);
+      const final = err instanceof TrainerFailure && ["no_audio", "audio_too_short", "bad_voice"].includes(err.code);
       this.show(item, { status: asked ? "stopped" : "failed", message, secondsLeft: null, stopping: false, canResume: !final });
       if (asked) return;
       this.ctx().events.toast("error", message, `${training.name} did not finish training`);

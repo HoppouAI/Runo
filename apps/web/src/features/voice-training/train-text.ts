@@ -42,6 +42,7 @@ export function story(t: VoiceTraining): string {
   if (t.status === "stopped") return `You stopped it at step ${count(t.step)}. The voice is from step ${count(t.keptStep)}.`;
   if (t.status !== "done") return "";
   if (t.baseId && !t.voiceId) return `${count(t.step)} more steps did not make it better than ${t.baseName}, so there is no new voice. Your old one is still in My Voices. New recordings of the same person can help more than more steps.`;
+  if (t.baseId && t.startScore === null) return `There was too little audio to keep some back, so this one was never compared with ${t.baseName}. Listen to both before you pick one.`;
   if (!t.early) return `Went all the way to step ${count(t.step)}. The voice is from step ${count(t.keptStep)}.`;
   if (t.reason === "overtraining" || o.worseFrom !== null) return `Stopped by itself at step ${count(t.step)} because it started to overtrain. The voice is from step ${count(t.keptStep)}, before that.`;
   return `Stopped by itself at step ${count(t.step)}. It leveled off at step ${count(o.gainStep)}, and ${count(t.step - o.gainStep)} more steps did not make it better.`;

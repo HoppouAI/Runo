@@ -141,6 +141,7 @@ function Fact({ label, children, note }: { label: string; children: ReactNode; n
 function Facts({ training: t }: { training: VoiceTraining }) {
   const o = voiceOutlook(t);
   const running = t.status === "training";
+  const live = isTraining(t);
   const level = o.levelFrom !== null && t.step - o.gainStep >= 100;
   const lowest = t.points.length ? t.points.reduce((a, b) => (b.score < a.score ? b : a)) : null;
   const best = lowest?.score ?? 0;
@@ -163,7 +164,7 @@ function Facts({ training: t }: { training: VoiceTraining }) {
       )}
       {t.baseId && t.startScore !== null && lowest && (
         <Fact label="Next to the old voice" note={`${t.startScore.toFixed(3)} before, ${best.toFixed(3)} now`}>
-          {best < t.startScore ? `${(((t.startScore - best) / t.startScore) * 100).toFixed(1)}% closer` : running ? "Not better yet" : "Not better"}
+          {best < t.startScore && (live || t.voiceId) ? `${(((t.startScore - best) / t.startScore) * 100).toFixed(1)}% closer` : running ? "Not better yet" : "Not better"}
         </Fact>
       )}
       {t.points.length > 1 && o.gainStep > 0 && (

@@ -106,6 +106,7 @@ A finished voice can go on learning. Pick **Train Further** in its menu under **
 - It needs recordings again. Runo keeps the ones from your last training for two weeks and fills them in for you, after that you add them again. New recordings of the same person help more than the same ones.
 - The old voice is checked first and the graph shows it as a line. You only get a new voice when it comes out better than that line, and it is saved next to the old one, so you can compare them.
 - When it does not get better, nothing changes.
+- With very little audio there is nothing left to compare them on. You get the new voice anyway, and Runo tells you.
 
 The check is a measurement and not a pair of ears, so listen to both before you delete the old one.
 

@@ -15,7 +15,7 @@ const root = resolve(config.binDir, "voice-trainer");
 const venv = resolve(root, "venv");
 const cache = resolve(root, "cache");
 const marker = resolve(root, "installed.json");
-const release = "https://github.com/HoppouAI/hsvc-trainer/archive/refs/tags/v0.2.0.tar.gz";
+const release = "https://github.com/HoppouAI/hsvc-trainer/archive/refs/tags/v0.3.0.tar.gz";
 const layout = 1;
 
 export const trainerModels = resolve(config.modelsDir, "hsvc-trainer");

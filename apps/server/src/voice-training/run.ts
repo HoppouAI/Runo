@@ -14,7 +14,7 @@ export type TrainEvent =
   | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number; verdict?: string; steps_without_gain?: number }
   | { event: "warning"; code: string; message: string }
   | { event: "error"; code: string; message: string }
-  | { event: "result"; status: "finished" | "stopped_early" | "stopped"; reason: string; voice_pth: string | null; voice_step: number; steps_done: number; can_resume: boolean; improved?: boolean; start_score?: number | null };
+  | { event: "result"; status: "finished" | "stopped_early" | "stopped"; reason: string; voice_pth: string | null; voice_step: number; steps_done: number; can_resume: boolean; improved?: boolean | null };
 
 export type TrainResult = Extract<TrainEvent, { event: "result" }>;
 
