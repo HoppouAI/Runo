@@ -10,7 +10,7 @@ const reverb: RunoFile = { path: "bs-roformer-dereverb-anvuew-F16.gguf", label: 
 
 const removers: { value: Separator; file: RunoFile; blurb: string }[] = [
   { value: "uvr", file: reverb, blurb: "The UVR one. Quick, and it comes along when you download a stem model. It goes by stereo width, so wide layered vocals can lose parts and mono ones keep their reverb." },
-  { value: "fission", file: { path: "stem-fission-dereverb-F16.gguf", label: "Stem Fission reverb remover" }, blurb: "Stem Fission's own, a lot slower. Splits made with Stem Fission, voice conversions and voice training always use it once it is installed." },
+  { value: "fission", file: { path: "stem-fission-dereverb-F16.gguf", label: "Stem Fission reverb remover" }, blurb: "Stem Fission's own, a lot slower. Splits made with Stem Fission, Studio, voice conversions and voice training always use it once it is installed." },
 ];
 
 const files: Record<StemPack, RunoFile[]> = {

@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { CreateRequest, voiceClipMinutes, voiceSetupProblem, type SeparateRequest, type Song, type StudioSplitStart, type StudioVoiceRequest, type VoiceConvertRequest, type VoiceSettings } from "@runo/shared";
+import { CreateRequest, voiceClipMinutes, voiceSetupProblem, type SeparateRequest, type Song, type StudioDryRequest, type StudioSplitStart, type StudioVoiceRequest, type VoiceConvertRequest, type VoiceSettings } from "@runo/shared";
 import type { z } from "zod";
 import { f32ToFlacFile } from "../audio/ffmpeg";
 import { checkQueueLimit } from "../auth/limits";
@@ -15,6 +15,7 @@ import type { VoiceSink } from "./voice-job";
 
 type SongBody = z.output<typeof VoiceConvertRequest>;
 type StudioBody = z.output<typeof StudioVoiceRequest>;
+type DryBody = z.output<typeof StudioDryRequest>;
 type Problem = { problem: string };
 
 const withSeed = (s: VoiceSettings): VoiceSettings => ({ ...s, seed: s.seed < 0 ? Math.floor(Math.random() * 2 ** 31) : s.seed });
@@ -90,12 +91,18 @@ export function startVoiceSong(ctx: AppContext, source: Song, body: SongBody): {
   return { song, jobId };
 }
 
-function studioSink(ctx: AppContext, sources: StoredAsset[], ids: string[], name: string): VoiceSink {
+function studioSink(ctx: AppContext, sources: StoredAsset[], ids: string[], name: string, made: string[]): VoiceSink {
   const file = (i: number) => ({ id: ids[i] as string, ext: ".flac" });
   return {
     paths: sources.map(assetPath),
     save: async (i, pcm) => void (await f32ToFlacFile(pcm, assetPath(file(i)))),
-    finish: () => sources.forEach((s, i) => ctx.studio.addAsset({ ...file(i), name: `${sources.length > 1 ? s.name : name} (Converted)`.slice(0, 160), bytes: statSync(assetPath(file(i))).size })),
+    finish: () =>
+      made.forEach((what, m) =>
+        sources.forEach((s, i) => {
+          const own = file(m * sources.length + i);
+          ctx.studio.addAsset({ ...own, name: `${sources.length > 1 ? s.name : name} (${what})`.slice(0, 160), bytes: statSync(assetPath(own)).size });
+        }),
+      ),
     undo: async () => void (await Promise.all(ids.map((_, i) => rm(assetPath(file(i)), { force: true })))),
   };
 }
@@ -122,7 +129,30 @@ export function startStudioVoice(ctx: AppContext, sources: StoredAsset[], body: 
     songIds: [],
     parts: null,
     sourceSeconds: body.seconds,
-    conversion: { voice: { name: voice.name, file: ctx.voiceModels.file(voice.id), kind: voice.kind }, settings, split: split.plan, rest: false, sourceId: "", sink: studioSink(ctx, sources, ids, name) },
+    conversion: { voice: { name: voice.name, file: ctx.voiceModels.file(voice.id), kind: voice.kind }, settings, split: split.plan, rest: false, sourceId: "", sink: studioSink(ctx, sources, ids, name, ["Converted"]) },
   });
   return { jobId, stems: ids.map((assetId) => ({ assetId, label: voice.name })) };
+}
+
+export function startStudioDry(ctx: AppContext, sources: StoredAsset[], body: DryBody): StudioSplitStart | Problem {
+  const split = vocalSplit(ctx, { source: "vocals", leadOnly: false, dry: true });
+  if ("problem" in split) return split;
+  if (!split.plan) return { problem: "The reverb remover is not installed" };
+  checkQueueLimit(ctx);
+  const name = body.name || sources[0]?.name || "Vocals";
+  const made = body.reverb ? ["Dry", "Reverb"] : ["Dry"];
+  const jobId = newId();
+  const ids = made.flatMap(() => sources.map(() => newId()));
+  const job = ctx.jobs.insert(jobId, `${name} (Remove Reverb)`, { separate: { mode: "dereverb" }, studio: { projectId: body.projectId, assets: ids } });
+  ctx.events.emit({ type: "job", job });
+  ctx.pipeline.enqueue({
+    job,
+    plan: { ...jobPlan(ctx, name), kind: "stem", taskType: "extract" },
+    request: CreateRequest.parse({ title: name.slice(0, 120) }),
+    songIds: [],
+    parts: null,
+    sourceSeconds: body.seconds,
+    separation: { plan: split.plan, sourceId: "", drying: { sink: studioSink(ctx, sources, ids, name, made), reverb: body.reverb } },
+  });
+  return { jobId, stems: ids.map((assetId, i) => ({ assetId, label: made[Math.floor(i / sources.length)] as string })) };
 }

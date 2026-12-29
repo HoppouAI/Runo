@@ -11,7 +11,9 @@ import type { QueuedJob } from "./pipeline";
 import { latentDuration, songMasterPath, writeSongFiles } from "../audio/files";
 import { f32ToWav, toMp3, toWav48k, wavDuration, wavToF32, writeFlac } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
-import { needsModelList, sepEngineRequest } from "./separate";
+import { DryJob, type Drying } from "./dry-job";
+import { needsModelList, sepEngineRequest, type SeparationPlan } from "./separate";
+import type { StemSink } from "./studio-split";
 import { bytes, floats } from "./floats";
 import { StemFeed, wavFrames } from "./stem-feed";
 
@@ -22,6 +24,8 @@ async function wavWithout(song: Buffer, stem: Buffer) {
   const left = all.map((v, i) => v - (part[i] ?? 0));
   return f32ToWav(bytes(left));
 }
+
+export type SeparationWork = { plan: SeparationPlan; sourceId: string; sink?: StemSink; drying?: Drying };
 
 export type SeparationHelpers = {
   engine: EngineSupervisor;
@@ -39,7 +43,8 @@ export class SeparationJob {
   constructor(private h: SeparationHelpers) {}
 
   async run(item: QueuedJob, signal: AbortSignal) {
-    const { plan, sink } = item.separation as NonNullable<QueuedJob["separation"]>;
+    const { plan, sink, drying } = item.separation as SeparationWork;
+    if (drying) return new DryJob(this.h).run(item, plan, drying, signal);
     const remote = this.h.engine.servers.pick("stems", { sep: plan.models });
     this.h.progress.begin(item.job, ["render", "encode", "save"], sink?.count ?? item.songIds.length, remote ? `Sending it to ${remote.name()}` : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
     await this.h.engine.servers.use("stems", { sep: plan.models }, (client) => this.separateOn(item, client, signal), async () => {
@@ -66,7 +71,7 @@ export class SeparationJob {
   }
 
   private async separateOn(item: QueuedJob, client: AceClient, signal: AbortSignal) {
-    const { plan, sourceId, sink } = item.separation as NonNullable<QueuedJob["separation"]>;
+    const { plan, sourceId, sink } = item.separation as SeparationWork;
     const { songIds } = item;
     const jobId = item.job.id;
     this.h.stage(item, "synth");

@@ -76,6 +76,21 @@ export function StudioSection() {
         />
       </GuideSection>
 
+      <GuideSection title="Removing reverb" body="Right click a vocal track or a clip and pick Remove Reverb.">
+        <Bullets
+          items={[
+            <>It takes the room and echo out of the recording. The dry copy lands on its own track right above, with the same effects.</>,
+            <>
+              Turn on <Ui>Keep the reverb on its own track</Ui> to get the room as a second track, so you can turn it back up a little later.
+            </>,
+            <>Right clicking the track does every clip on it. Right clicking a clip does that one, or all the ones you selected.</>,
+            <>
+              Reverb you added in <Ui>Effects</Ui> stays, turn that off there.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Pitch correction" body="On every audio track, under Pitch.">
         <P>
           Pick a style and a scale and turn up <Strong>Strength</Strong>. While the song plays, the note you are pulled to lights up on the keys, and the needle under them shows how far off you sang.

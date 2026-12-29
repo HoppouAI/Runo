@@ -34,8 +34,7 @@ export type Conversion = {
 };
 
 const rate = 48000;
-const limiter = "alimiter=limit=0.97:level=false";
-
+export const limiter = "alimiter=limit=0.97:level=false";
 
 export function backingShift(pitch: number) {
   return ((((pitch % 12) + 18) % 12) - 6) || 0;

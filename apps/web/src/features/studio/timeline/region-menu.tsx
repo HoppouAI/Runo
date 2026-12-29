@@ -1,4 +1,4 @@
-import { AudioWaveform, Check, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, ListX, MicVocal, Pencil, Repeat, Scissors, SlidersHorizontal, SquareSplitHorizontal, Timer, Trash2, Volume2, X } from "lucide-react";
+import { AudioWaveform, Check, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, ListX, MicVocal, Pencil, Repeat, Scissors, SlidersHorizontal, SquareSplitHorizontal, Timer, Trash2, Volume2, Waves, X } from "lucide-react";
 import { studioPatternNames, type StudioRegion, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -11,7 +11,8 @@ import { exportFormats } from "../export-format";
 import { exportRegion } from "../exports";
 import { useEffectPicker } from "../keyframes";
 import { gridBeats, regionEnd, secondsPerBeat, snapTo } from "../model";
-import { cancelSplit, clipsWith, useSplitDialog } from "../splits";
+import { openReverbDialog } from "../reverb-dialog";
+import { cancelSplit, clipsWith, splitWords, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { openVoiceDialog } from "../voice-dialog";
 import { useEditorLook } from "../sung-edits";
@@ -47,7 +48,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
   const jobId = splitOf(region);
   if (jobId) {
     return [
-      { label: s().doc.splits.some((x) => x.jobId === jobId && x.kind === "voice") ? "Cancel Conversion" : "Cancel Split", icon: <X />, onClick: () => void cancelSplit(jobId) },
+      { label: splitWords[s().doc.splits.find((x) => x.jobId === jobId)?.kind ?? "split"].cancel, icon: <X />, onClick: () => void cancelSplit(jobId) },
       { type: "separator" },
       { label: "Rename", icon: <Pencil />, onClick: on.rename },
       { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeRegions() },
@@ -112,6 +113,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     },
     { label: "Split Into Stems", icon: <Layers />, onClick: () => useSplitDialog.setState({ ids: clipsWith(track, region) }) },
     { label: "Convert Voice", icon: <MicVocal />, onClick: () => openVoiceDialog(track, region.id) },
+    { label: "Remove Reverb", icon: <Waves />, onClick: () => openReverbDialog(track, region.id) },
     { label: "Turn Into MIDI Notes", icon: <FileMusic />, onClick: () => void makeMidi(region.id) },
     { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
     { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },

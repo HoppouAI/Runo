@@ -5,14 +5,14 @@ import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { StudioConvertRequest, StudioDoc, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioRight } from "@runo/shared";
+import { StudioConvertRequest, StudioDoc, StudioDryRequest, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioRight } from "@runo/shared";
 import type { AppContext } from "../context";
 import { toShareFile } from "../audio/ffmpeg";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { assetPath, chooseSplit, soundsSung, startStudioSplit, studioSplitState } from "../engine/studio-split";
-import { startStudioVoice } from "../engine/voice-start";
+import { startStudioDry, startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
 import { copyProject, throwAway } from "../studio/keep";
 import { soundFontRoutes } from "./soundfonts";
@@ -129,14 +129,22 @@ export function studioRoutes(ctx: AppContext) {
     return c.json(startStudioSplit(ctx, asset, split.plan, { ...body, ...split.choice }), 201);
   });
 
+  const recordings = (assetIds: string[]) => {
+    const sources = [...new Set(assetIds)].map((id) => ctx.studio.asset(id) ?? notFound("audio"));
+    refuse(assetIds, "edit");
+    return sources.some((a) => !existsSync(assetPath(a))) ? notFound("audio") : sources;
+  };
+
   app.post("/voice", async (c) => {
     const body = await parseBody(c, StudioVoiceRequest);
-    const sources = [...new Set(body.assetIds)].map((id) => ctx.studio.asset(id) ?? notFound("audio"));
-    refuse(body.assetIds, "edit");
-    if (sources.some((a) => !existsSync(assetPath(a)))) return notFound("audio");
-    const made = startStudioVoice(ctx, sources, body);
-    if ("problem" in made) return badRequest(made.problem);
-    return c.json(made, 201);
+    const made = startStudioVoice(ctx, recordings(body.assetIds), body);
+    return "problem" in made ? badRequest(made.problem) : c.json(made, 201);
+  });
+
+  app.post("/dereverb", async (c) => {
+    const body = await parseBody(c, StudioDryRequest);
+    const made = startStudioDry(ctx, recordings(body.assetIds), body);
+    return "problem" in made ? badRequest(made.problem) : c.json(made, 201);
   });
 
   app.post("/exports", async (c) => {

@@ -2,88 +2,47 @@ import { useState } from "react";
 import { ChevronDown, Loader2, WandSparkles } from "lucide-react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { defaultVoiceSettings, fitVoice, voiceClipMinutes, voiceTuned, type StudioSplitStart, type StudioTrack, type StudioVoiceRequest, type VoiceModel, type VoiceSettings } from "@runo/shared";
+import { defaultVoiceSettings, fitVoice, voiceTuned, type StudioTrack, type StudioVoiceRequest, type VoiceSettings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
 import { useStemModels } from "@/features/stems/split-picker";
 import { useVoiceModel, useVoiceModels } from "@/features/voice-models/use-voice-models";
 import { keptSettings } from "@/features/voice-models/voice-store";
 import { useRvcLacks, VoiceField, VoiceSetupNotice } from "@/features/voice-models/voice-field";
 import { PitchCard, SwitchKnob, VoiceKnobs } from "@/features/voice-models/voice-knobs";
-import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { quietStorage } from "@/lib/quiet-storage";
 import { say } from "./actions";
-import { withVoice } from "./copy-track";
-import { assetBuffer, holdStems, useAssets } from "./engine/assets";
-import { assetSaved } from "./engine/uploads";
-import { maxTracks } from "./split-doc";
-import { cancelSplit } from "./splits";
-import { mayEdit, useStudio } from "./studio-store";
+import { MuteOriginal } from "./mute-original";
+import { noClips, pickClips, remake, useClips, type Clips } from "./remake";
 
-const maxFiles = 20;
+const useVoiceDialog = create<Clips>(() => noClips);
 
-type Target = { trackId: string; ids: string[] };
+const close = () => useVoiceDialog.setState(noClips);
 
-export const useVoiceDialog = create<Target>(() => ({ trackId: "", ids: [] }));
-
-const close = () => useVoiceDialog.setState({ trackId: "", ids: [] });
+export const openVoiceDialog = (track: StudioTrack, regionId?: string) => useVoiceDialog.setState(pickClips(track, regionId));
 
 type Look = { voiceId: string | null; settings: VoiceSettings; dry: boolean; more: boolean };
 
 const useLook = create<Look>()(persist((): Look => ({ voiceId: null, settings: defaultVoiceSettings, dry: false, more: false }), { name: "runo-studio-voice", version: 1, storage: quietStorage(), merge: keptSettings }));
 
-export function convertible(track: StudioTrack) {
-  const { splitting } = useAssets.getState();
-  return track.regions.filter((r) => r.kind === "audio" && r.assetId && !splitting[r.assetId]);
-}
-
-export function openVoiceDialog(track: StudioTrack, regionId?: string) {
-  const { regionIds } = useStudio.getState();
-  const all = convertible(track).map((r) => r.id);
-  const picked = regionId && regionIds.includes(regionId) ? regionIds : regionId ? [regionId] : all;
-  useVoiceDialog.setState({ trackId: track.id, ids: all.filter((id) => picked.includes(id)) });
-}
-
-async function convertTrack({ trackId, ids }: Target, voice: VoiceModel, settings: VoiceSettings, dry: boolean, mute: boolean) {
-  if (!mayEdit()) return;
-  const { doc, projectId } = useStudio.getState();
-  const track = doc.tracks.find((t) => t.id === trackId);
-  const assetIds = [...new Set(track?.regions.flatMap((r) => (r.assetId && ids.includes(r.id) ? [r.assetId] : [])) ?? [])];
-  if (!track || assetIds.length === 0) throw new Error("Those clips are gone");
-  if (doc.tracks.length >= maxTracks) throw new Error(`A project can have ${maxTracks} tracks, remove some first`);
-  if (assetIds.length > maxFiles) throw new Error(`That is ${assetIds.length} different recordings, select up to ${maxFiles} clips and convert those`);
-  const lengths = assetIds.map((id) => assetBuffer(id)?.duration ?? 0);
-  if (lengths.some((s) => s > voiceClipMinutes * 60)) throw new Error(`One of these recordings is longer than ${voiceClipMinutes} minutes. Export the part you need and import it again`);
-  await Promise.all(assetIds.map(assetSaved));
-  const body: StudioVoiceRequest = { voiceId: voice.id, projectId, name: track.name.slice(0, 160), assetIds, seconds: lengths.reduce((a, b) => a + b, 0), dry, settings };
-  const { jobId, stems } = await api.post<StudioSplitStart>("/studio/voice", body);
-  if (useStudio.getState().projectId !== projectId) return void cancelSplit(jobId);
-  const assets = new Map(assetIds.flatMap((id, i) => (stems[i] ? [[id, stems[i].assetId] as const] : [])));
-  holdStems(jobId, [...assets.values()]);
-  useStudio.getState().edit((now) => withVoice(now, { jobId, trackId, regionIds: ids, assets, name: `${track.name} (${voice.name})`, pitch: settings.pitch, mute }));
-}
-
-function VoiceForm({ target }: { target: Target }) {
+function VoiceForm({ clips }: { clips: Clips }) {
   const { voiceId, settings, dry, more } = useLook();
-  const track = useStudio((s) => s.doc.tracks.find((t) => t.id === target.trackId));
+  const { alone, title } = useClips(clips);
   const list = useVoiceModels();
   const voice = useVoiceModel(voiceId);
   const lacks = useRvcLacks(voice);
   const { dereverb } = useStemModels();
-  const alone = !!track && track.regions.every((r) => target.ids.includes(r.id));
   const [mute, setMute] = useState(alone);
   const [busy, setBusy] = useState(false);
   const change = (patch: Partial<VoiceSettings>) => useLook.setState({ settings: { ...settings, ...patch } });
   const changed = dry || voiceTuned(settings);
-  const count = target.ids.length;
 
   const start = async () => {
     if (!voice) return;
     setBusy(true);
     try {
-      await convertTrack(target, voice, fitVoice(settings, voice), dry && dereverb, mute);
+      await remake<StudioVoiceRequest>(clips, { kind: "voice", path: "/studio/voice", names: [voice.name], pitch: settings.pitch, mute }, { voiceId: voice.id, dry: dry && dereverb, settings: fitVoice(settings, voice) });
       close();
     } catch (err) {
       say(err);
@@ -96,7 +55,7 @@ function VoiceForm({ target }: { target: Target }) {
       open
       onOpenChange={(o) => !o && close()}
       title="Convert Voice"
-      description={`${track?.name ?? "This track"}${alone ? "" : `, ${count} ${count === 1 ? "clip" : "clips"}`}`}
+      description={title}
       className="max-h-[90dvh] max-w-lg"
       footer={
         <>
@@ -127,13 +86,7 @@ function VoiceForm({ target }: { target: Target }) {
             </div>
           )}
         </section>
-        <label className="flex items-center justify-between gap-4 px-1">
-          <span className="flex flex-col">
-            <span className="text-sm font-medium">Mute the original track</span>
-            <span className="text-xs text-foreground-tertiary">{alone ? "Once the new voice is in, only that one plays." : "This track has other clips on it, they would be muted too."}</span>
-          </span>
-          <Switch checked={mute} onChange={setMute} label="Mute the original track" />
-        </label>
+        <MuteOriginal alone={alone} hint="Once the new voice is in, only that one plays." checked={mute} onChange={setMute} />
         <p className="px-1 text-xs text-foreground-tertiary">The new track lands above this one with the same effects, pitch correction, volume and automation. Runo converts the plain recording, so your effects stay editable.</p>
       </div>
     </Dialog>
@@ -141,6 +94,6 @@ function VoiceForm({ target }: { target: Target }) {
 }
 
 export function StudioVoiceDialog() {
-  const target = useVoiceDialog();
-  return target.ids.length > 0 ? <VoiceForm key={target.ids.join()} target={target} /> : null;
+  const clips = useVoiceDialog();
+  return clips.ids.length > 0 ? <VoiceForm key={clips.ids.join()} clips={clips} /> : null;
 }

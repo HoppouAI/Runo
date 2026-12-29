@@ -83,15 +83,18 @@ export const VoiceConvertRequest = z.object({
 });
 export type VoiceConvertRequest = z.input<typeof VoiceConvertRequest>;
 
-export const StudioVoiceRequest = z.object({
-  voiceId: z.string().min(1),
+const StudioRemake = z.object({
   projectId: z.string().min(1).max(64),
   name: z.string().trim().max(160).default(""),
   assetIds: z.array(z.string().min(1).max(64)).min(1).max(20),
   seconds: z.number().min(0).max(100_000).default(0),
-  dry: z.boolean().default(false),
-  settings: VoiceSettings.prefault({}),
 });
+export type StudioRemake = z.input<typeof StudioRemake>;
+
+export const StudioVoiceRequest = StudioRemake.extend({ voiceId: z.string().min(1), dry: z.boolean().default(false), settings: VoiceSettings.prefault({}) });
 export type StudioVoiceRequest = z.input<typeof StudioVoiceRequest>;
+
+export const StudioDryRequest = StudioRemake.extend({ reverb: z.boolean().default(false) });
+export type StudioDryRequest = z.input<typeof StudioDryRequest>;
 
 export const voicePitchText = (pitch: number) => (pitch === 0 ? "Same key" : pitch % 12 === 0 ? `${Math.abs(pitch) / 12 === 1 ? "An octave" : `${Math.abs(pitch) / 12} octaves`} ${pitch > 0 ? "up" : "down"}` : `${pitch > 0 ? "+" : ""}${pitch} semitone${Math.abs(pitch) === 1 ? "" : "s"}`);

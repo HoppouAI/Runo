@@ -156,6 +156,17 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 
 Right click a vocal track or a clip and pick **Convert Voice** to have it sung by one of your voices. It lands on a new track above with the same effects. See [Voice conversion](VOICES.md).
 
+## Taking the reverb off in Studio
+
+Right click a vocal track or a clip and pick **Remove Reverb**. It takes the room and echo out of the recording and puts a dry copy on a new track above, with the same effects.
+
+- Turn on **Keep the reverb on its own track** to get the room back as a second track, so you can turn it up a little later.
+- On a track it does every clip. On a clip it does that one, or all the ones you selected.
+- The original gets muted when the dry one is in. Turn off **Mute the original track** to hear both.
+- Reverb you added in Effects stays. Turn that off in Effects.
+
+It is made for vocals, and a recording can be up to 10 minutes long.
+
 ## Exporting from Studio
 
 **Export** downloads the mix or the stems. Pick the file type at the top, Studio remembers it:

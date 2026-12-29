@@ -16,6 +16,12 @@ const endings = new Map<string, Ending>();
 const checking = new Set<string>();
 const unused = new Map<string, number>();
 
+export const splitWords = {
+  split: { doing: "Splitting", cancel: "Cancel Split", failed: "The split failed" },
+  voice: { doing: "Converting", cancel: "Cancel Conversion", failed: "The conversion failed" },
+  dry: { doing: "Removing reverb", cancel: "Stop Removing Reverb", failed: "The reverb could not be removed" },
+};
+
 export const useSplitDialog = create<{ ids: string[] }>(() => ({ ids: [] }));
 
 export function splittable(track: StudioTrack) {
@@ -66,11 +72,11 @@ export async function checkSplit(jobId: string, announced = false) {
     const { rewrite } = useStudio.getState();
     rewrite((d) => settleSplit(d, jobId,endings.get(jobId) as Ending));
     releaseStems(jobId);
-    if (state.stage === "failed" && !announced) toast.error(state.error || (split?.kind === "voice" ? "The conversion failed" : "The split failed"));
+    if (state.stage === "failed" && !announced) toast.error(state.error || splitWords[split?.kind ?? "split"].failed);
     if (landed && split) {
       const silent = split.assets.length - state.ready.length;
       const count = state.ready.length;
-      if (split.kind === "voice") toast.success(`The new voice is in${split.muteTrack ? ". The original track is muted" : ""}`);
+      if (split.kind !== "split") toast.success(`${split.kind === "voice" ? "The new voice is in" : "The reverb is off"}${split.muteTrack ? ". The original track is muted" : ""}`);
       else if (count === 0) toast.info("Every part was silent, so no tracks were added");
       else toast.success(`${count} ${count === 1 ? "stem is" : "stems are"} in${silent > 0 ? `, ${silent} silent ${silent === 1 ? "one was" : "ones were"} left out` : ""}${split.muteTrack ? ". The original track is muted" : ""}`);
     }

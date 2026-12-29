@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderInput, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderInput, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX, Waves } from "lucide-react";
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
@@ -7,9 +7,11 @@ import { exportFormats } from "../export-format";
 import { exportTrack } from "../exports";
 import { canWrap, editGroup, foldersFor, newFolder, place, takeOut } from "../groups";
 import { newRegion, uid } from "../model";
+import { remakeable } from "../remake";
+import { openReverbDialog } from "../reverb-dialog";
 import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
-import { convertible, openVoiceDialog } from "../voice-dialog";
+import { openVoiceDialog } from "../voice-dialog";
 import { FolderIcon } from "./folder-look";
 
 const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
@@ -59,7 +61,8 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
       ? [
           { label: "Import from Disk", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id }) },
           { label: "Split Into Stems", icon: <Layers />, disabled: splittable(track).length === 0, onClick: () => useSplitDialog.setState({ ids: splittable(track).map((r) => r.id) }) },
-          { label: "Convert Voice", icon: <MicVocal />, disabled: convertible(track).length === 0, onClick: () => openVoiceDialog(track) },
+          { label: "Convert Voice", icon: <MicVocal />, disabled: remakeable(track).length === 0, onClick: () => openVoiceDialog(track) },
+          { label: "Remove Reverb", icon: <Waves />, disabled: remakeable(track).length === 0, onClick: () => openReverbDialog(track) },
         ]
       : []),
     { type: "submenu", label: "Export as", icon: <Download />, disabled: track.regions.length === 0 || !s().rights.export, items: exportFormats.map(({ value, label }) => ({ label, onClick: () => void exportTrack(track.id, value) })) },

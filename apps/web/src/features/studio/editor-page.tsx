@@ -17,6 +17,7 @@ import { MobileSettings, MobileTransport } from "./mobile-bars";
 import { usePluginNews } from "./panels/plugin-news";
 import { SidePanel } from "./side-panels";
 import { StudioSplits } from "./split-dialog";
+import { StudioReverbDialog } from "./reverb-dialog";
 import { StudioVoiceDialog } from "./voice-dialog";
 import { useStudio } from "./studio-store";
 import { Timeline } from "./timeline/timeline";
@@ -69,6 +70,7 @@ function Editor({ id }: { id: string }) {
       <StudioDialogs open={dialog} close={() => setDialog(null)} />
       <StudioSplits />
       <StudioVoiceDialog />
+      <StudioReverbDialog />
       <EffectPicker />
     </div>
   );

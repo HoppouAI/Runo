@@ -4,6 +4,7 @@ import { etaText, useJobEta, waitText } from "@/features/engine/progress-store";
 import { liveRegion, useAssets } from "../engine/assets";
 import { useLive } from "../engine/live-stems";
 import { clamp, secondsPerBeat } from "../model";
+import { splitWords } from "../splits";
 import { useStudio } from "../studio-store";
 import { headWidth } from "./view";
 
@@ -11,8 +12,8 @@ export const useRegionSplit = (region: StudioRegion | undefined) => useAssets((s
 
 export function useSplitText(jobId: string) {
   const eta = useJobEta(jobId, true);
-  const voice = useStudio((s) => s.doc.splits.some((x) => x.jobId === jobId && x.kind === "voice"));
-  const doing = voice ? "Converting" : "Splitting";
+  const kind = useStudio((s) => s.doc.splits.find((x) => x.jobId === jobId)?.kind ?? "split");
+  const { doing } = splitWords[kind];
   if (!eta) return { fraction: 0, short: doing, long: doing, detail: "" };
   if (eta.state === "queued") return { fraction: 0, short: "In line", long: `In line, ${waitText(eta.startsIn)}`, detail: "Other work is ahead of this" };
   const percent = `${doing} ${Math.round(eta.fraction * 100)}%`;
