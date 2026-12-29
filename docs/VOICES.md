@@ -86,7 +86,7 @@ Staff can do this in `Settings`, `Voice conversion`, under **Voice training**. I
 - Windows or Linux with an NVIDIA card that has 6 GB of memory or more. **Ignore minimum memory** lets smaller cards try.
 - About 4 GB of disk space on Windows and 6 GB on Linux.
 
-There are two trainers and both are ours. [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer) is based on the training code of HSVC, RVC Trainer makes RVC v2 voices. They install together and share one Python and PyTorch in a separate folder, along with the models a new voice starts from. **Update** shows up there when a newer trainer is out. A training you stopped before an update may start over when you go on with it. **Remove** deletes all of that again, voices people trained keep working.
+There are two trainers and both are ours. [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer) is based on the training code of HSVC, [RVC Trainer](https://github.com/HoppouAI/rvc-trainer) makes RVC v2 voices. They install together and share one Python and PyTorch in a separate folder, along with the models a new voice starts from. **Update** shows up there when a newer trainer is out. A training you stopped before an update may start over when you go on with it. **Remove** deletes all of that again, voices people trained keep working.
 
 ### Make a voice
 
@@ -127,7 +127,7 @@ The trainer brings Original along when there is none yet.
 
 Not sure? Take Original. You can train the same recordings with another one and compare.
 
-Got your own pretrained model? The RVC Trainer can turn its `G` and `D` files into a `.gguf`. Put that into the `rvc-pretrained` folder inside your models folder and it shows up next to the others.
+Got your own pretrained model? The [RVC Trainer](https://github.com/HoppouAI/rvc-trainer#pretrained-models) can turn its `G` and `D` files into a `.gguf`. Put that into the `rvc-pretrained` folder inside your models folder and it shows up next to the others.
 
 ### Train a voice further
 
