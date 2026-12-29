@@ -42,7 +42,7 @@ Whole octaves keep the key, so the music stays where it is. In Advanced you can 
 
 | Setting | What it does |
 |---|---|
-| **Voice Match** | Pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words |
+| **Index Rate** | How much of the index to use. It pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words. HSVC keeps the index inside the `.pth`, so there is no extra file to upload |
 | **Breath** | How loud the breathy part of the voice is. 100% is how it was trained |
 | **Seed** | The same number gives the same result. Empty is a new one every time |
 | **Keep the Music** | Off gives you only the new vocal |

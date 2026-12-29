@@ -86,11 +86,11 @@ export function VoiceKnobs({ settings, onChange, voice }: { settings: VoiceSetti
         </Row>
       )}
       {unindexed ? (
-        <Row label="Voice Match" hint="Pulls the way words are said toward the voice's own recordings">
+        <Row label="Index Rate" hint="Pulls the way words are said toward the voice's own recordings">
           <span className="flex-1 text-right text-foreground-tertiary">This voice has no index</span>
         </Row>
       ) : (
-        <SliderRow label="Voice Match" hint="Pulls the way words are said toward the voice's own recordings. Higher sounds more like them, too high can blur words" value={settings.index} defaultValue={0} onChange={(index) => onChange({ index })} thresholdLabel={matchLabel} />
+        <SliderRow label="Index Rate" hint="How much of the voice's index to use, the same as index rate in HSVC. Pulls the way words are said toward its own recordings, too high can blur words" value={settings.index} defaultValue={0} onChange={(index) => onChange({ index })} thresholdLabel={matchLabel} />
       )}
       <SliderRow label="Breath" hint="How loud the breathy, noisy part of the voice is. 100% is how it was trained" value={settings.breath} defaultValue={100} max={200} onChange={(breath) => onChange({ breath })} thresholdLabel={breathLabel} />
       <SeedRow value={settings.seed} onChange={(seed) => onChange({ seed })} hint="The same number gives the same result with the same settings. Leave it empty for a new one every time" />

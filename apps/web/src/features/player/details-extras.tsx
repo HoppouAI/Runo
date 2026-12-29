@@ -112,7 +112,7 @@ function voiceKnobs(song: Song, request: Record<string, unknown>): Knob[] {
   const voice = request.voice as { name?: string; speaker?: string } | undefined;
   const settings = VoiceSettings.safeParse(request.settings).data ?? defaultVoiceSettings;
   const knobs: Knob[] = [{ label: "Voice", value: [voice?.name, voice?.speaker].filter(Boolean).join(", ") || song.modelName }, { label: "Pitch", value: voicePitchText(settings.pitch) }];
-  if (settings.index > 0) knobs.push({ label: "Voice Match", value: `${settings.index}%`, dial: true });
+  if (settings.index > 0) knobs.push({ label: "Index Rate", value: `${settings.index}%`, dial: true });
   if (settings.breath !== defaultVoiceSettings.breath) knobs.push({ label: "Breath", value: `${settings.breath}%` });
   if (request.leadOnly === true) knobs.push({ label: "Lead Vocal Only", value: "on" });
   if (request.dry === true) knobs.push({ label: "Remove Reverb First", value: "on" });

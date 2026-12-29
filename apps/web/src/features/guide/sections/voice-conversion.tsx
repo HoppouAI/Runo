@@ -38,7 +38,7 @@ export function VoiceConversionSection() {
       <GuideSection title="Advanced" body="Switch to Advanced at the top to get these.">
         <Terms
           rows={[
-            { term: "Voice Match", body: "Pulls the way words are said toward the recordings the voice was trained on. 0 is off. Too high can blur words." },
+            { term: "Index Rate", body: "How much of the index to use. It pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words. HSVC keeps the index inside the .pth, so there is no extra file to upload." },
             { term: "Breath", body: "How loud the breathy part of the voice is. 100% is how it was trained." },
             { term: "Seed", body: "The same number gives the same result. Leave it empty for a new one every time." },
             { term: "Keep the Music", body: "Off gives you only the new vocal, without the song under it." },
