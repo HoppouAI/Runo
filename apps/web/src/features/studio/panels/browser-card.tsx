@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Check, MoreHorizontal, Trash2 } from "lucide-react";
-import type { StudioPerson } from "@runo/shared";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
-import { UserAvatar } from "@/features/auth/user-avatar";
 
-export type BrowserItem = { key: string; name: string; blurb: string; group: string; also?: string; tags?: string[]; by?: StudioPerson; badge?: string; words?: string; stay?: string; pick: () => void; remove?: () => void; menu?: MenuItemSpec[] };
+export type BrowserItem = { key: string; name: string; blurb: string; group: string; also?: string; tags?: string[]; badge?: string; words?: string; stay?: string; pick: () => void; remove?: () => void; menu?: MenuItemSpec[] };
 type Props = { item: BrowserItem; on: boolean; removes: string; onClose: () => void; onGroup: (group: string) => void };
 
 const shownTags = 3;
@@ -37,12 +35,6 @@ export function BrowserCard({ item, on, removes, onClose, onGroup }: Props) {
           <span title={tags.join(", ")} className="line-clamp-2 text-xs text-foreground-tertiary">
             {tags.slice(0, shownTags).join(", ")}
             {more > 0 && ` and ${more} more`}
-          </span>
-        )}
-        {item.by && (
-          <span className="mt-auto flex max-w-full items-center gap-1.5 pt-1.5 text-xs text-foreground-secondary">
-            <UserAvatar user={{ avatarUrl: item.by.avatarUrl, displayName: item.by.name }} className="size-5 text-[10px]" />
-            <span className="truncate">{item.by.name}</span>
           </span>
         )}
       </button>

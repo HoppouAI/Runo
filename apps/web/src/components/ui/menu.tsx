@@ -42,10 +42,12 @@ export function Nub() {
   );
 }
 
-export function MenuItems({ items, itemClassName }: { items: MenuItemSpec[]; itemClassName?: string }) {
+export type MenuList = MenuItemSpec[] | (() => MenuItemSpec[]);
+
+export function MenuItems({ items, itemClassName }: { items: MenuList; itemClassName?: string }) {
   return (
     <>
-      {items.map((item, i) => {
+      {(typeof items === "function" ? items() : items).map((item, i) => {
         if (item.type === "separator") return <BaseMenu.Separator key={i} className="my-1 h-px bg-border-primary" />;
         if (item.type === "submenu") {
           return (
@@ -76,7 +78,7 @@ export function MenuItems({ items, itemClassName }: { items: MenuItemSpec[]; ite
 
 type Props = {
   trigger: ReactElement;
-  items: MenuItemSpec[];
+  items: MenuList;
   align?: "start" | "end" | "center";
   side?: "top" | "bottom" | "left" | "right";
   popupClassName?: string;
@@ -103,7 +105,7 @@ export function Menu({ trigger, items, align = "end", side = "bottom", popupClas
 
 export { ContextMenu };
 
-export function ContextMenuPopup({ items }: { items: MenuItemSpec[] }) {
+export function ContextMenuPopup({ items }: { items: MenuList }) {
   return (
     <ContextMenu.Portal>
       <ContextMenu.Positioner className="z-50 outline-none">

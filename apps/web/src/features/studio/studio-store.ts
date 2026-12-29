@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { allStudioRights, sameValue, studioRefusals, type StudioDoc, type StudioNote, type StudioRegion, type StudioRights, type StudioSungNote, type StudioTrack } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { copyTrack } from "./copy-track";
-import { moveTrack, tidyGroups } from "./groups";
+import { dropRow, moveRow, tidyGroups } from "./groups";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
@@ -250,7 +250,7 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   removeTrack: (id) => {
     const index = get().doc.tracks.findIndex((t) => t.id === id);
-    get().edit((doc) => ({ ...doc, tracks: doc.tracks.filter((t) => t.id !== id) }));
+    get().edit((doc) => dropRow(doc, id));
     const tracks = get().doc.tracks;
     const next = tracks[Math.min(index, tracks.length - 1)];
     set((s) => ({ trackId: next?.id ?? null, regionIds: [], noteIds: [], bottom: defaultTab(next, s.bottom) }));
@@ -263,7 +263,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().addTrack(copyTrack(track));
   },
 
-  moveTrack: (id, by) => get().edit((doc) => moveTrack(doc, id, by)),
+  moveTrack: (id, by) => get().edit((doc) => moveRow(doc, id, by)),
 
   removeRegions: (ids = get().regionIds) => {
     if (ids.length === 0) return;

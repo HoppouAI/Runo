@@ -34,10 +34,12 @@ export function useSharingActions(id: string) {
 export const useInvite = (token: string) => useQuery({ queryKey: ["studio", "join", token], queryFn: () => api.get<StudioInvite>(`/studio/join/${encodeURIComponent(token)}`), retry: false });
 export const useJoin = (token: string) => useMutation({ mutationFn: () => api.post<{ projectId: string }>(`/studio/join/${encodeURIComponent(token)}`) });
 
-export function useJoinUrl() {
+export function useLinkTo(page: "join" | "preset") {
   const base = (useSettings().data?.publicUrl.trim() || window.location.origin).replace(/\/+$/, "");
-  return (token: string) => `${base}/studio/join/${token}`;
+  return (token: string) => `${base}/studio/${page}/${token}`;
 }
+
+export const onlyHere = (url: string) => /^https?:\/\/(localhost|127\.|\[::1\])/.test(url);
 
 export function usePresence(id: string) {
   const client = useQueryClient();

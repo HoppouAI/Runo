@@ -10,10 +10,8 @@ import { isVoiceEffect } from "./engine/plugins";
 const presetKey = ["studio", "presets"] as const;
 const load = () => api.get<StudioPreset[]>("/studio/presets");
 const refresh = () => queryClient.invalidateQueries({ queryKey: presetKey });
-const sharedKey = ["studio", "shared-presets"] as const;
 
 export const myPresets = "My Presets";
-export const sharedPresets = "Shared";
 export type PresetChoice = { key: string; name: string; blurb: string; group: string; saved?: StudioPreset; make: () => StudioEffect[] };
 
 const stock: PresetChoice[] = effectPresets.map((p) => ({ key: p.name, name: p.name, blurb: p.blurb, group: p.category, make: () => presetEffects(p) }));
@@ -42,22 +40,19 @@ function blurbOf(effects: StudioPresetSave["effects"]) {
 }
 
 export function usePresets(): PresetChoice[] {
-  const { data = [] } = useQuery({ queryKey: presetKey, queryFn: load });
+  const { data = [] } = useQuery({ queryKey: presetKey, queryFn: load, refetchOnWindowFocus: true });
   const saved = data.map((p) => ({ key: p.id, saved: p, name: p.name, blurb: p.blurb || blurbOf(p.effects), group: myPresets, make: makeOf(p) }));
   return [...saved, ...stock];
 }
 
-export function useSharedPresets(open: boolean): StudioSharedPreset[] {
-  return useQuery({ queryKey: sharedKey, queryFn: () => api.get<StudioSharedPreset[]>("/studio/shared-presets"), enabled: open, staleTime: 0 }).data ?? [];
-}
-
-type About = Pick<StudioPresetSave, "blurb" | "group" | "shared">;
-const plain: About = { blurb: "", group: "", shared: false };
+type About = Pick<StudioPresetSave, "blurb" | "group">;
+const plain: About = { blurb: "", group: "" };
 export const presetOf = (name: string, effects: StudioEffect[], about = plain): StudioPresetSave => ({ ...about, name: name.trim().slice(0, 80), blurb: about.blurb.trim().slice(0, 80), effects: effects.filter((e) => !isVoiceEffect(e)).map(({ type, on, params, name, state }) => ({ type, on, params, ...(name && { name }), ...(state && { state }) })) });
 
 export async function savePreset(preset: StudioPresetSave) {
-  await api.post<StudioPreset>("/studio/presets", preset);
+  const saved = await api.post<StudioPreset>("/studio/presets", preset);
   await refresh();
+  return saved;
 }
 
 export async function changePreset(id: string, patch: StudioPresetPatch) {
@@ -65,23 +60,24 @@ export async function changePreset(id: string, patch: StudioPresetPatch) {
   await refresh();
 }
 
-export async function openShared(id: string): Promise<PresetChoice> {
-  const preset = await api.get<StudioPreset>(`/studio/shared-presets/${id}`);
-  return { key: id, name: preset.name, blurb: preset.blurb, group: sharedPresets, make: makeOf(preset) };
+export async function linkPreset(id: string) {
+  const preset = await api.post<StudioPreset>(`/studio/presets/${id}/link`);
+  await refresh();
+  return preset;
 }
 
-export async function copyPreset(id: string) {
-  const [{ name, blurb, group, effects }, mine] = await Promise.all([api.get<StudioPreset>(`/studio/shared-presets/${id}`), load()]);
-  const taken = new Set(mine.map((p) => p.name.toLowerCase()));
-  let free = name;
-  for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${name.slice(0, 75)} ${n}`;
-  await savePreset({ name: free, blurb, group, effects, shared: false });
-  return free;
+export async function unlinkPreset(id: string) {
+  await api.del(`/studio/presets/${id}/link`);
+  await refresh();
 }
 
-export async function takeDownPreset(id: string) {
-  await api.del(`/studio/shared-presets/${id}`);
-  await queryClient.invalidateQueries({ queryKey: sharedKey });
+const linkPath = (token: string) => `/studio/preset-links/${encodeURIComponent(token)}`;
+export const useSharedPreset = (token: string) => useQuery({ queryKey: ["studio", "preset-link", token], queryFn: () => api.get<StudioSharedPreset>(linkPath(token)), retry: false });
+
+export async function addSharedPreset(token: string) {
+  const preset = await api.post<StudioPreset>(linkPath(token));
+  await refresh();
+  return preset;
 }
 
 export async function removePreset(id: string) {

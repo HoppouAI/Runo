@@ -1,9 +1,8 @@
-import { Activity, AudioLines, AudioWaveform, Bookmark, CircleDot, Drum, FileMusic, Gauge, Guitar, Layers, LayoutGrid, type LucideIcon, MicVocal, Music, Piano, Plug, Repeat, SlidersHorizontal, Sparkles, SprayCan, Timer, Users, Wand2, Waves, Wind, Wrench, Zap } from "lucide-react";
+import { Activity, AudioLines, AudioWaveform, Bookmark, CircleDot, Drum, FileMusic, Gauge, Guitar, Layers, LayoutGrid, type LucideIcon, MicVocal, Music, Piano, Plug, Repeat, SlidersHorizontal, Sparkles, SprayCan, Timer, Wand2, Waves, Wind, Wrench, Zap } from "lucide-react";
 
 const icons: Record<string, LucideIcon> = {
   All: LayoutGrid,
   "My Presets": Bookmark,
-  Shared: Users,
   "My SoundFonts": FileMusic,
   "VST Plugins": Plug,
   "Lead Vocals": MicVocal,

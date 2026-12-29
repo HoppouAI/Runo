@@ -16,7 +16,7 @@ export function Browser({ open, onClose, title, groups, items, pinned = [], empt
   const words = search.trim().toLowerCase();
   const wanted = group ?? (words ? "All" : start);
   const picked = [...pinned, ...groups].includes(wanted) ? wanted : "All";
-  const found = words ? items.filter((i) => `${i.name} ${i.blurb} ${i.group} ${i.also ?? ""} ${i.tags?.join(" ") ?? ""} ${i.by?.name ?? ""} ${i.words ?? ""}`.toLowerCase().includes(words)) : items;
+  const found = words ? items.filter((i) => `${i.name} ${i.blurb} ${i.group} ${i.also ?? ""} ${i.tags?.join(" ") ?? ""} ${i.words ?? ""}`.toLowerCase().includes(words)) : items;
   const inGroup = (name: string) => (name === "All" ? found.filter((i) => !i.stay) : found.filter((i) => within(i, name)));
   const sections = (picked === "All" ? [...pinned, ...groups].map((name) => ({ name, items: found.filter((i) => i.group === name && !i.stay) })) : [{ name: picked, items: inGroup(picked) }]).filter((s) => s.items.length > 0);
   const shut = () => {

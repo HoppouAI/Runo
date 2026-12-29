@@ -1,10 +1,10 @@
 import { Hono } from "hono";
-import { StudioPresetPatch, StudioPresetSave } from "@runo/shared";
+import { sameValue, StudioPresetPatch, StudioPresetSave } from "@runo/shared";
 import type { AppContext } from "../context";
-import { requireStaff } from "../auth/scope";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const maxPresets = 500;
+const full = `You can save ${maxPresets} presets, delete one first`;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 export function studioPresetRoutes(ctx: AppContext) {
@@ -16,7 +16,7 @@ export function studioPresetRoutes(ctx: AppContext) {
   app.post("/presets", async (c) => {
     const body = await parseBody(c, StudioPresetSave);
     const saved = presets.list();
-    if (saved.length >= maxPresets && !saved.some((p) => same(p.name, body.name))) return badRequest(`You can save ${maxPresets} presets, delete one first`);
+    if (saved.length >= maxPresets && !saved.some((p) => same(p.name, body.name))) return badRequest(full);
     return c.json(presets.save(body), 201);
   });
 
@@ -33,13 +33,24 @@ export function studioPresetRoutes(ctx: AppContext) {
     return c.json({ ok: true });
   });
 
-  app.get("/shared-presets", (c) => c.json(presets.shared()));
+  app.post("/presets/:id/link", (c) => c.json(presets.makeLink(c.req.param("id")) ?? notFound("preset")));
 
-  app.get("/shared-presets/:id", (c) => c.json(presets.openShared(c.req.param("id")) ?? notFound("preset")));
+  app.delete("/presets/:id/link", (c) => {
+    presets.closeLink(c.req.param("id"));
+    return c.json({ ok: true });
+  });
 
-  app.delete("/shared-presets/:id", (c) => {
-    requireStaff();
-    return presets.takeDown(c.req.param("id")) ? c.json({ ok: true }) : notFound("preset");
+  app.get("/preset-links/:token", (c) => c.json((presets.byLink(c.req.param("token")) ?? notFound("preset")).about));
+
+  app.post("/preset-links/:token", (c) => {
+    const { preset, about } = presets.byLink(c.req.param("token")) ?? notFound("preset");
+    const mine = presets.list();
+    const have = about.mine ? preset : mine.find((p) => p.name.toLowerCase().startsWith(preset.name.slice(0, 75).toLowerCase()) && sameValue(p.effects, preset.effects));
+    if (have) return c.json(have);
+    if (mine.length >= maxPresets) return badRequest(full);
+    let name = preset.name;
+    for (let n = 2; mine.some((p) => same(p.name, name)); n++) name = `${preset.name.slice(0, 75)} ${n}`;
+    return c.json(presets.save({ name, blurb: preset.blurb, group: preset.group, effects: preset.effects }), 201);
   });
 
   return app;

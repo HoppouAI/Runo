@@ -13,10 +13,12 @@ import { EffectCard } from "./effect-card";
 import { useEffectItems } from "./plugin-items";
 import { PresetBrowser } from "./preset-browser";
 import { PresetDialog } from "./preset-dialog";
+import { PresetLink } from "./preset-link";
 import { StripControls } from "./strip-controls";
 
 export function EffectsPanel({ track }: { track: StudioTrack }) {
   const [open, setOpen] = useState<"effects" | "presets" | "save" | StudioPreset | null>(null);
+  const [link, setLink] = useState<StudioPreset | null>(null);
   const presets = usePresets();
   const { editTrack } = useStudio.getState();
   const any = track.effects.length > 0;
@@ -26,6 +28,10 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
   const step = (by: number) => applyPreset(track.id, presets[(at < 0 ? first + Math.min(by, 0) : at + by) % presets.length] ?? presets[presets.length - 1] ?? null);
   const add = (type: string) => editTrack(track.id, (t) => ({ ...t, effects: [...t.effects, newEffect(type)], effectsOn: true }));
   const choices = useEffectItems(add);
+  const share = (preset: StudioPreset) => {
+    setOpen(null);
+    setLink(preset);
+  };
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   return (
     <div className="flex h-full min-w-0 max-md:flex-col max-md:overflow-y-auto">
@@ -76,8 +82,9 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
       </div>
       <StripControls track={track} />
       <Browser open={open === "effects"} onClose={() => setOpen(null)} title="Add an effect" {...choices} />
-      <PresetBrowser track={track} presets={presets} open={open === "presets"} start={home} current={presets[at]?.key} onClose={() => setOpen(null)} onSave={() => setOpen("save")} onEdit={setOpen} />
-      {(open === "save" || (open && typeof open === "object")) && <PresetDialog track={track} mine={presets.flatMap((p) => p.saved ?? [])} edit={typeof open === "object" ? open : undefined} close={() => setOpen(typeof open === "object" ? "presets" : null)} />}
+      <PresetBrowser track={track} presets={presets} open={open === "presets"} start={home} current={presets[at]?.key} onClose={() => setOpen(null)} onSave={() => setOpen("save")} onEdit={setOpen} onShare={share} />
+      {(open === "save" || (open && typeof open === "object")) && <PresetDialog track={track} mine={presets.flatMap((p) => p.saved ?? [])} edit={typeof open === "object" ? open : undefined} close={() => setOpen(typeof open === "object" ? "presets" : null)} onShare={share} />}
+      {link && <PresetLink preset={link} close={() => setLink(null)} />}
     </div>
   );
 }

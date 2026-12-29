@@ -124,13 +124,21 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - The menu picks which keyboard to use, moves it by octaves and can make every note equally loud.
 - It works in Chrome, Edge and Firefox, not in Safari or on iPhones and iPads. Like all of Studio it needs https or the computer that runs Runo.
 
-## Effect presets, groups and takes in Studio
+## Track folders in Studio
+
+- **Add Track**, then **Folder** makes an empty folder. **Put in New Folder** in a track's menu makes one around that track.
+- Drag a track or a folder by its name to sort it, or drop it on a folder to put it inside. On a phone use **Move to Folder** in the menu.
+- Folders can hold more folders, up to 4 deep. **New Folder Inside** is in the folder's menu.
+- Click a folder's icon to pick another icon and a color.
+- A folder has its own volume, mute and solo for everything in it. The arrow folds it away.
+- **Remove Folder, Keep Tracks** takes only the folder away.
+
+## Effect presets and takes in Studio
 
 - Click the preset name in the **Effects** panel to pick a preset. There are presets for singing, rap, backing vocals, guitar, bass, keys, drums, rooms and whole mixes, and the list opens on the ones that fit the track.
 - **Save** in the Effects panel keeps the effects on a track and their settings. Click the preset name to find them under **My Presets**, in every project. Saving under the same name replaces the old one. The menu on its card has **Edit**, **Share** and **Delete**.
-- To share a preset, turn on **Share it** when you save, or pick **Share** in the menu on its card. Everyone on your Runo finds it under **Shared** with your name on it, and can use it or add a copy to their own presets. Staff can take a shared preset down.
+- To share a preset, pick **Share** in the menu on its card, or turn on **Share it** when you save. You get a link to send. Whoever opens it and signs in can add their own copy to **My Presets**. Nobody else sees it. **Turn the link off** stops new people from adding it, and copies people already have stay theirs.
 - **Blend** sets how much of the effects you hear. At 100% it's only the sound with effects, lower mixes the plain sound back in. You can automate it, and the reverb too.
-- **New Group from Track** in the track menu starts a group with its own volume, mute and solo. The arrow folds its tracks away.
 - Drag a clip straight up or down to another track and it keeps its exact time. Dragging sideways snaps to the grid, the edges of other clips, the playhead and the loop, and a line shows what it caught on. Hold **Ctrl** to place it freely.
 - **Record** plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets the count in to two bars or off.
 - Recording over an audio clip keeps the old one as a **take**. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
@@ -165,7 +173,7 @@ A single track or clip has **Export as** in its menu.
 A `.runo` file is a whole Studio project in one file. Keep it as a backup, or send it to someone with their own Runo.
 
 - To save one, click **Export** in the project and pick **Project file**. It is also in the menu of each project on the Studio page.
-- All the audio is in it with its takes, plus notes, drum patterns, SoundFonts, effects, tuning, automation, groups, the master, tempo, key and lyrics. One file holds up to 4 GB.
+- All the audio is in it with its takes, plus notes, drum patterns, SoundFonts, effects, tuning, automation, folders, the master, tempo, key and lyrics. One file holds up to 4 GB.
 - To open one, click **Import project** on the Studio page or in an empty project, or drop the file there. It takes `.runo` and `.bandlab` files. An empty project is filled, otherwise you get a new one in the folder you are in.
 - VST plugins are not in the file, only their settings. The other computer needs the same plugins.
 - In a project someone invited you to, you need permission to both export and copy it.

@@ -118,6 +118,37 @@ export function StudioSection() {
         />
       </GuideSection>
 
+      <GuideSection title="Track folders" body="Keep a big project tidy by sorting its tracks into folders.">
+        <Bullets
+          items={[
+            <>
+              <Ui>Add Track</Ui>, then <Ui>Folder</Ui> makes an empty one. <Ui>Put in New Folder</Ui> in a track's menu makes one around that track.
+            </>,
+            <>
+              Drag a track or folder by its name to sort it, or drop it on a folder to put it inside. On a phone use <Ui>Move to Folder</Ui> in the menu.
+            </>,
+            <>Folders can hold more folders, up to 4 deep. Click a folder's icon to pick another icon and a color.</>,
+            <>A folder has its own volume, mute and solo for everything in it. The arrow folds it away.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Effect presets" body="Save the effects on a track and use them again in any project.">
+        <Bullets
+          items={[
+            <>
+              <Ui>Save</Ui> in the Effects panel keeps them as a preset. Click the preset name to find it under <Strong>My Presets</Strong>.
+            </>,
+            <>
+              <Ui>Share</Ui> in the menu on its card gives you a link to send. Whoever opens it can add their own copy, and nobody else sees it.
+            </>,
+            <>
+              <Ui>Turn the link off</Ui> stops new people from adding it. Copies people already have stay theirs.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="MIDI keyboards" body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
         <Bullets
           items={[

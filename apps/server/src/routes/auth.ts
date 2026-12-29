@@ -13,7 +13,7 @@ import { currentActor, currentUser } from "../auth/scope";
 const stateCookie = "os_oauth";
 const inviteCookie = "os_invite";
 const nextCookie = "os_next";
-const nextPages = /^\/(?:connect\?[^\s\\]{1,3000}|studio\/join\/[\w-]{10,64})$/;
+const nextPages = /^\/(?:connect\?[^\s\\]{1,3000}|studio\/(?:join|preset)\/[\w-]{10,64})$/;
 
 const remote = (c: Context) => isRemote((n) => c.req.header(n));
 

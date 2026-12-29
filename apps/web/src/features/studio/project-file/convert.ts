@@ -259,7 +259,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
   };
 
   for (const t of [...settings.tracks].sort((a, b) => a.order - b.order).slice(0, 100)) doc.tracks.push(track(t));
-  doc.groups = [...groups.values()];
+  doc.groups = [...groups.values()].filter((g) => doc.tracks.some((t) => t.groupId === g.id));
   Object.assign(doc.master, readMaster(settings));
 
   const notes = [

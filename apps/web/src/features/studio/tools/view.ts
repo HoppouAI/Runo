@@ -2,7 +2,7 @@ import { sameValue, type StudioDoc, type StudioHost, type StudioProject, type St
 import { tuneKnobOf } from "../engine/tune-knobs";
 import { drumRows } from "../engine/drums";
 import { effectDef, effectValues } from "../engine/effects";
-import { groupOf, tidyGroups } from "../groups";
+import { folderPath, groupOf, tidyGroups } from "../groups";
 import { docLength, formatBars, secondsPerBeat } from "../model";
 import { keyText, notesText, round, stepCount, stepsText } from "./spec";
 
@@ -96,7 +96,7 @@ export function projectView(host: StudioHost, { id, title, doc }: StudioProject,
     master: { volume_db: round(master.volume, 1), look: master.preset || "none", ...(master.preset ? { strength: round(master.intensity, 2) } : {}), ...(master.eqOn ? { eq: { low: master.low, mid: master.mid, high: master.high } } : {}) },
     ...(cycle.on ? { loop: { from: round(cycle.start), until: round(cycle.end) } } : {}),
     ...(doc.notes ? { lyrics: detail === "full" ? doc.notes : `${doc.notes.slice(0, 200)}${doc.notes.length > 200 ? "..." : ""}` } : {}),
-    ...(doc.groups.length > 0 ? { groups: doc.groups.map((g) => ({ name: g.name, volume_db: round(g.volume, 1), ...tidy({ mute: g.mute, solo: g.solo }) })) } : {}),
+    ...(doc.groups.length > 0 ? { groups: doc.groups.map((g) => ({ name: g.name, ...tidy({ inside: folderPath(doc, g.parentId) || undefined }), volume_db: round(g.volume, 1), ...tidy({ mute: g.mute, solo: g.solo }) })) } : {}),
     tracks: doc.tracks.map((t) => trackView(doc, t, detail)),
   };
 }

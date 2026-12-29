@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
-import { Activity, FileMusic, FolderInput, Magnet, Plus, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, FileMusic, FolderInput, FolderPlus, Magnet, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
@@ -20,10 +20,11 @@ import { GroupRow } from "./group-row";
 import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
 import { LoopShade } from "./loop-bar";
+import { DropLine } from "./row-drag";
 import { Ruler } from "./ruler";
 import { useSnapLines } from "./snap";
 import { TrackHead } from "./track-head";
-import { addRegionAt, laneMenu } from "./track-menu";
+import { addFolder, addRegionAt, laneMenu } from "./track-menu";
 import { beatAtPointer, fitCanvas, groupHeight, headWidth, readView, rowHeight, rulerHeight, timelineBeats, useView } from "./view";
 
 export const songDrag = "application/x-runo-songs";
@@ -127,7 +128,7 @@ function Lane({ track, selected, pxPerBeat, width, automation, quiet }: { track:
         {recording && <LiveTake height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />}
         {automation && <AutomationLane track={track} pxPerBeat={pxPerBeat} width={width} />}
       </ContextMenu.Trigger>
-      <ContextMenuPopup items={laneMenu(track, menuAt.beat)} />
+      <ContextMenuPopup items={() => laneMenu(track, menuAt.beat)} />
     </ContextMenu.Root>
   );
 }
@@ -286,7 +287,7 @@ export function Timeline() {
                   </button>
                 }
                 popupClassName="min-w-72"
-                items={addTrackItems()}
+                items={() => [...addTrackItems(), { type: "separator" }, { label: "Folder", icon: <FolderPlus />, onClick: () => addFolder() }]}
               />
               <span className="flex-1" />
               <IconButton label="Automation" keys="A" className="max-md:hidden" active={automation} onClick={() => useStudio.getState().set({ automation: !automation })}>
@@ -299,11 +300,11 @@ export function Timeline() {
           {rowsOf(doc).map((row) =>
             "track" in row ? (
               <div key={row.track.id} className="relative flex">
-                <TrackHead track={row.track} index={row.index} selected={row.track.id === trackId} automation={automation} />
-                <Lane track={row.track} selected={row.track.id === trackId} pxPerBeat={pxPerBeat} width={width} automation={automation} quiet={!!row.group?.mute} />
+                <TrackHead track={row.track} index={row.index} depth={row.depth} selected={row.track.id === trackId} automation={automation} />
+                <Lane track={row.track} selected={row.track.id === trackId} pxPerBeat={pxPerBeat} width={width} automation={automation} quiet={row.quiet} />
               </div>
             ) : (
-              <GroupRow key={row.group.id} group={row.group} tracks={row.tracks} pxPerBeat={pxPerBeat} width={width} />
+              <GroupRow key={row.group.id} group={row.group} tracks={row.tracks} depth={row.depth} pxPerBeat={pxPerBeat} width={width} />
             ),
           )}
           <div className="relative flex min-h-24 flex-1">
@@ -311,6 +312,7 @@ export function Timeline() {
             <div data-empty="1" className="flex-1" />
           </div>
           <LoopShade pxPerBeat={pxPerBeat} style={{ top: rulerHeight, bottom: 0 }} />
+          <DropLine />
           <SnapLines pxPerBeat={pxPerBeat} />
           <OthersPlayheads />
           <Playhead scroller={scroller} />

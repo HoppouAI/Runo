@@ -244,6 +244,13 @@ const migrations: ((db: Db) => void)[] = [
     addColumn(db, "studio_presets", "category", "TEXT NOT NULL DEFAULT ''");
     addColumn(db, "studio_presets", "shared", "INTEGER NOT NULL DEFAULT 0");
   },
+  (db) => {
+    addColumn(db, "studio_presets", "link_token", "TEXT");
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS studio_presets_link_idx ON studio_presets(link_token) WHERE link_token IS NOT NULL;
+      ALTER TABLE studio_presets DROP COLUMN shared;
+    `);
+  },
 ];
 
 export function openDatabase(file: string): Db {

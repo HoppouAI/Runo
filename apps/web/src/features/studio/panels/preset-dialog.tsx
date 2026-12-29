@@ -7,19 +7,20 @@ import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { say } from "../actions";
-import { changePreset, presetGroupFor, presetOf, savePreset } from "../presets";
+import { changePreset, linkPreset, presetGroupFor, presetOf, savePreset } from "../presets";
 import { useStudio } from "../studio-store";
 
-type Props = { track: StudioTrack; mine: StudioPreset[]; edit?: StudioPreset; close: () => void };
+type Props = { track: StudioTrack; mine: StudioPreset[]; edit?: StudioPreset; close: () => void; onShare: (preset: StudioPreset) => void };
 
-export function PresetDialog({ track, mine, edit, close }: Props) {
+export function PresetDialog({ track, mine, edit, close, onShare }: Props) {
   const [name, setName] = useState(edit?.name ?? track.presetName);
-  const [typed, setTyped] = useState<Partial<Pick<StudioPresetSave, "blurb" | "group" | "shared">>>({});
+  const [typed, setTyped] = useState<Partial<Pick<StudioPresetSave, "blurb" | "group">>>({});
+  const [share, setShare] = useState(false);
   const [saving, setSaving] = useState(false);
   const same = mine.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
   const old = edit ?? same;
   const taken = !!edit && !!same && same.id !== edit.id;
-  const about = { blurb: old?.blurb ?? "", group: old ? old.group : presetGroupFor(track), shared: old?.shared ?? false, ...typed };
+  const about = { blurb: old?.blurb ?? "", group: old ? old.group : presetGroupFor(track), ...typed };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || saving || taken) return;
@@ -28,10 +29,11 @@ export function PresetDialog({ track, mine, edit, close }: Props) {
       if (edit) await changePreset(edit.id, { name: name.trim(), ...about });
       else {
         const preset = presetOf(name, track.effects, about);
-        await savePreset(preset);
+        const saved = await savePreset(preset);
         useStudio.getState().editTrack(track.id, { presetName: preset.name });
+        if (share) return onShare(await linkPreset(saved.id));
       }
-      toast.success(about.shared && !old?.shared ? `${name.trim()} is saved and shared` : `Saved ${name.trim()}`);
+      toast.success(`Saved ${name.trim()}`);
       close();
     } catch (err) {
       say(err);
@@ -51,7 +53,7 @@ export function PresetDialog({ track, mine, edit, close }: Props) {
           <span className="text-sm font-medium">Made for</span>
           <Select ariaLabel="Made for" value={about.group || "Anything"} options={["Anything" as const, ...studioPresetGroups].map((g) => ({ value: g, label: g }))} onChange={(g) => setTyped({ ...typed, group: g === "Anything" ? "" : g })} />
         </div>
-        <SwitchRow label="Share this preset" title="Share it" body="Everyone on this Runo finds it under Shared, with your name on it." checked={about.shared} onChange={(shared) => setTyped({ ...typed, shared })} />
+        {!edit && <SwitchRow label="Share this preset" title="Share it" body="Gives you a link to send. Only people who open it can add the preset." checked={share} onChange={setShare} />}
         <div className="flex items-center justify-between gap-4">
           <span className="text-xs text-foreground-tertiary">{taken ? "You already have a preset with that name." : old && !edit ? `Replaces your ${old.name} preset.` : ""}</span>
           <Button type="submit" variant="primary" disabled={!name.trim() || saving || taken}>

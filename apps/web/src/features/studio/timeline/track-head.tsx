@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type CSSProperties } from "react";
 import { ChevronDown, Drum, Grid3x3, MicVocal, MoreHorizontal, Piano } from "lucide-react";
 import type { StudioTrack, StudioTrackType } from "@runo/shared";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
@@ -12,13 +12,16 @@ import { OthersOnTrack } from "../people/on-timeline";
 import { useStudio } from "../studio-store";
 import { automationOptions, automationTarget } from "./automation";
 import { NameField, Toggle } from "./head-parts";
+import { dragRow, useRowDrag } from "./row-drag";
 import { trackMenu, useRenaming } from "./track-menu";
-import { headWidth, rowHeight } from "./view";
+import { headWidth, indentOf, rowHeight } from "./view";
 
 export const trackIcons: Record<StudioTrackType, typeof Drum> = { audio: MicVocal, instrument: Piano, drums: Drum, sampler: Grid3x3 };
 
-export const TrackHead = memo(function TrackHead({ track, index, selected, automation }: { track: StudioTrack; index: number; selected: boolean; automation: boolean }) {
+export const TrackHead = memo(function TrackHead({ track, index, depth, selected, automation }: { track: StudioTrack; index: number; depth: number; selected: boolean; automation: boolean }) {
   const renaming = useRenaming((s) => s.id === track.id);
+  const dragged = useRowDrag((s) => s.id === track.id);
+  const indent = indentOf(depth);
   const setRenaming = (on: boolean) => useRenaming.setState({ id: on ? track.id : "" });
   const target = useAutomationTargets((s) => automationTarget(track, s.targets));
   const Icon = trackIcons[track.type];
@@ -46,7 +49,7 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
             <MoreHorizontal size={16} />
           </button>
         }
-        items={trackMenu(track)}
+        items={() => trackMenu(track)}
       />
     </>
   );
@@ -55,14 +58,17 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
       <ContextMenu.Trigger
         render={
           <div
-            onPointerDown={() => useStudio.getState().selectTrack(track.id)}
-            className={cn("sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-b border-border-primary px-2.5 data-popup-open:z-11 max-md:px-1.5", track.groupId && "pl-5.5 max-md:pl-4.5")}
-            style={{ width: headWidth, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 20%, var(--color-background-secondary))` : "var(--color-background-secondary)", boxShadow: track.groupId ? `inset 12px 0 0 var(--color-background-tertiary), inset 15px 0 0 ${track.color}` : `inset 3px 0 0 ${track.color}` }}
+            onPointerDown={(e) => {
+              useStudio.getState().selectTrack(track.id);
+              dragRow(e, track.id);
+            }}
+            className={cn("sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-b border-border-primary pr-2.5 pl-(--pad) data-popup-open:z-11 max-md:pr-1.5", dragged && "opacity-50")}
+            style={{ "--pad": `${indent + (mobile ? 6 : 10)}px`, width: headWidth, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 20%, var(--color-background-secondary))` : "var(--color-background-secondary)", boxShadow: `inset ${indent}px 0 0 var(--color-background-tertiary), inset ${indent + 3}px 0 0 ${track.color}` } as CSSProperties}
           />
         }
       >
       <OthersOnTrack trackId={track.id} />
-      <div className="flex items-center gap-1.5 pl-1">
+      <div data-grip="1" className="flex items-center gap-1.5 pl-1">
         <Icon size={16} strokeWidth={2} className="shrink-0" style={{ color: track.color }} />
         <span className="font-mono text-[11px] text-foreground-tertiary tabular-nums max-md:hidden">{String(index + 1).padStart(2, "0")}</span>
         <NameField name={track.name} renaming={renaming} setRenaming={setRenaming} onName={(name) => edit({ name })} />
@@ -100,7 +106,7 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
         </button>
       )}
       </ContextMenu.Trigger>
-      <ContextMenuPopup items={trackMenu(track)} />
+      <ContextMenuPopup items={() => trackMenu(track)} />
     </ContextMenu.Root>
   );
 });

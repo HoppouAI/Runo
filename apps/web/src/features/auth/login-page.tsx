@@ -63,7 +63,7 @@ export function LoginPage({ ready, name = "" }: { ready: boolean; name?: string 
   return (
     <Frame name={name}>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-lg font-medium">{connectPath() ? "Sign in to connect the app" : next ? "Sign in to join the project" : "Sign in to make songs"}</h1>
+        <h1 className="text-lg font-medium">{connectPath() ? "Sign in to connect the app" : next.startsWith("/studio/preset/") ? "Sign in to get the preset" : next ? "Sign in to join the project" : "Sign in to make songs"}</h1>
         <p className="text-sm text-foreground-tertiary">This server uses your Discord account. We only see your name and profile picture.</p>
       </div>
       {error && <p className="w-full rounded-lg bg-accent-error/10 px-3 py-2 text-sm wrap-anywhere text-accent-error">{error}</p>}

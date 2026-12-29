@@ -12,7 +12,7 @@ import { say } from "../actions";
 import { useStudio } from "../studio-store";
 import { Face, Faces } from "./faces";
 import { RightsMenu } from "./rights";
-import { useHere, useJoinUrl, usePresence, useSharing, useSharingActions } from "./use-people";
+import { onlyHere, useHere, useLinkTo, usePresence, useSharing, useSharingActions } from "./use-people";
 
 const single = (here: StudioHere[]) => [...new Map(here.map((h) => [h.id, h])).values()];
 
@@ -40,11 +40,10 @@ function PeopleBody({ id, here }: { id: string; here: StudioHere[] }) {
   const navigate = useNavigate();
   const { data, error } = useSharing(id);
   const { link, closeLink, remove, setRights, setLinkRights } = useSharingActions(id);
-  const joinUrl = useJoinUrl();
+  const joinUrl = useLinkTo("join");
   if (error) return <p className="text-sm text-accent-error">{error.message}</p>;
   if (!data) return <p className="text-sm text-foreground-tertiary">Loading</p>;
   const url = data.token ? joinUrl(data.token) : "";
-  const local = /^https?:\/\/(localhost|127\.|\[::1\])/.test(url);
   const copy = (text: string) => void copyText(text).then(() => toast.success("Invite link copied"), say);
   const make = (fresh: boolean) => link.mutate(fresh, { onSuccess: (s) => copy(joinUrl(s.token)), onError: say });
   const drop = (person: StudioPerson | null) => remove.mutate(person?.id ?? "me", { onSuccess: () => void (person ? toast.success(`${person.name} was removed`) : navigate("/studio")), onError: say });
@@ -63,7 +62,7 @@ function PeopleBody({ id, here }: { id: string; here: StudioHere[] }) {
               <Copy size={15} /> Copy
             </Button>
           </div>
-          <p className="text-xs text-foreground-tertiary">{local ? "This link only opens on this computer. To invite someone else, set your public address in the site settings." : "Anyone who can sign in here can join with this link."}</p>
+          <p className="text-xs text-foreground-tertiary">{onlyHere(url) ? "This link only opens on this computer. To invite someone else, set your public address in the site settings." : "Anyone who can sign in here can join with this link."}</p>
           {data.mine && (
             <div className="flex gap-4 text-xs">
               <button type="button" onClick={() => make(true)} className="text-foreground-secondary hover:text-foreground-primary">

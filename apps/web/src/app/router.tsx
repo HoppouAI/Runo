@@ -23,6 +23,7 @@ export const router = createBrowserRouter([
   { path: "/invite/:code", Component: InvitePage },
   { path: "/connect", Component: ConnectPage },
   { path: "/studio/join/:token", lazy: async () => ({ Component: (await import("@/features/studio/people/join-page")).StudioJoinPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
+  { path: "/studio/preset/:token", lazy: async () => ({ Component: (await import("@/features/studio/preset-page")).StudioPresetPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   { path: "/studio/:id", lazy: async () => ({ Component: (await import("@/features/studio/editor-page")).StudioEditorPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   {
     path: "/",

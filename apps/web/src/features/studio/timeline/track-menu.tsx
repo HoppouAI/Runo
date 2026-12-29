@@ -1,15 +1,16 @@
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderInput, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { pickAudio, snapBeat } from "../actions";
 import { exportFormats } from "../export-format";
 import { exportTrack } from "../exports";
-import { groupTrack, setGroup } from "../groups";
-import { newRegion } from "../model";
+import { canWrap, editGroup, foldersFor, newFolder, place, takeOut } from "../groups";
+import { newRegion, uid } from "../model";
 import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { convertible, openVoiceDialog } from "../voice-dialog";
+import { FolderIcon } from "./folder-look";
 
 const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
 
@@ -23,13 +24,20 @@ export function addRegionAt(track: StudioTrack, beat: number) {
   set({ bottom: track.type === "drums" ? "drums" : "midi" });
 }
 
-function groupItems(track: StudioTrack): MenuItemSpec[] {
+export function addFolder(where: { parentId?: string; around?: string } = {}) {
+  const id = uid();
+  const { edit } = useStudio.getState();
+  edit((doc) => editGroup(newFolder(doc, { id, ...where }), where.parentId ?? "", { collapsed: false }));
+  if (useStudio.getState().doc.groups.some((g) => g.id === id)) setTimeout(() => useRenaming.setState({ id }), 60);
+}
+
+export function folderItems(id: string, parentId: string): MenuItemSpec[] {
   const { doc, edit } = useStudio.getState();
-  const others = doc.groups.filter((g) => g.id !== track.groupId);
-  const start: MenuItemSpec = { label: "New Group from Track", icon: <FolderPlus />, onClick: () => edit((d) => groupTrack(d, track.id)) };
+  const others = foldersFor(doc, id);
+  const start: MenuItemSpec = { label: "New Folder", icon: <FolderPlus />, disabled: !canWrap(doc, id), onClick: () => addFolder({ around: id }) };
   return [
-    others.length > 0 ? { type: "submenu", label: "Move to Group", icon: <FolderPlus />, items: [start, { type: "separator" }, ...others.map((g) => ({ label: g.name, onClick: () => edit((d) => setGroup(d, track.id, g.id)) }))] } : start,
-    ...(track.groupId ? [{ label: "Remove from Group", icon: <FolderMinus />, onClick: () => edit((d) => setGroup(d, track.id, "")) }] : []),
+    others.length > 0 ? { type: "submenu", label: "Move to Folder", icon: <FolderInput />, items: [start, { type: "separator" }, ...others.map(({ group, path }) => ({ label: path, icon: <FolderIcon group={{ ...group, collapsed: true }} />, onClick: () => edit((d) => place(d, id, { parentId: group.id })) }))] } : { ...start, label: "Put in New Folder" },
+    ...(parentId ? [{ label: "Take Out of Folder", icon: <FolderMinus />, onClick: () => edit((d) => takeOut(d, id)) }] : []),
   ];
 }
 
@@ -45,7 +53,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
     { label: track.solo ? "Unsolo" : "Solo", icon: <Headphones />, onClick: () => s().editTrack(track.id, { solo: !track.solo }) },
     { label: "Move Up", icon: <ArrowUp />, onClick: () => s().moveTrack(track.id, -1) },
     { label: "Move Down", icon: <ArrowDown />, onClick: () => s().moveTrack(track.id, 1) },
-    ...groupItems(track),
+    ...folderItems(track.id, track.groupId),
     { type: "separator" },
     ...(track.type === "audio"
       ? [

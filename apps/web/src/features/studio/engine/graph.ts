@@ -1,5 +1,5 @@
 import type { StudioDoc, StudioEffect, StudioMaster, StudioTrack } from "@runo/shared";
-import { groupOf, isHeard } from "../groups";
+import { folderGain, isHeard } from "../groups";
 import { automationAt, clamp, dbToGain, faderScale, panScale } from "../model";
 import { poweredAt, powerKey, ridesKnobs, valuesAt } from "./automation";
 import { effectDef, effectValues } from "./effects";
@@ -122,7 +122,7 @@ export class TrackStrip {
       setParam(this.blend.wait.delayTime, effectsLag(track), now);
       if (!track.automation.blend?.length) this.mix(track.blend, now);
     }
-    setParam(this.audible.gain, isHeard(doc, track) ? dbToGain(groupOf(doc, track)?.volume ?? 0) : 0, now);
+    setParam(this.audible.gain, isHeard(doc, track) ? folderGain(doc, track) : 0, now);
     this.track = track;
   }
 

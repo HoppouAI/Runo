@@ -160,7 +160,19 @@ export const StudioTrack = z.object({
 });
 export type StudioTrack = z.infer<typeof StudioTrack>;
 
-export const StudioGroup = z.object({ id, name: z.string().max(200), volume: db.default(0), mute: z.boolean().default(false), solo: z.boolean().default(false), collapsed: z.boolean().default(false) });
+export const maxFolderDepth = 4;
+export const StudioGroup = z.object({
+  id,
+  name: z.string().max(200),
+  icon: z.string().max(20).default(""),
+  color: z.string().regex(/^(#[0-9a-f]{6})?$/i).default(""),
+  parentId: z.string().max(64).default(""),
+  before: z.string().max(64).default(""),
+  volume: db.default(0),
+  mute: z.boolean().default(false),
+  solo: z.boolean().default(false),
+  collapsed: z.boolean().default(false),
+});
 export type StudioGroup = z.infer<typeof StudioGroup>;
 
 export const StudioMaster = z.object({
