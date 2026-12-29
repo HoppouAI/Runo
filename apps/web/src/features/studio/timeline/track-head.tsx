@@ -9,18 +9,11 @@ import { player } from "../engine/player";
 import { useAutomationTargets, useEffectPicker } from "../keyframes";
 import { useStudio } from "../studio-store";
 import { automationOptions, automationTarget } from "./automation";
+import { NameField, Toggle } from "./head-parts";
 import { trackMenu, useRenaming } from "./track-menu";
 import { headWidth, rowHeight } from "./view";
 
 export const trackIcons: Record<StudioTrackType, typeof Drum> = { audio: MicVocal, instrument: Piano, drums: Drum, sampler: Grid3x3 };
-
-function Toggle({ on, label, letter, tone, onClick }: { on: boolean; label: string; letter: string; tone: string; onClick: () => void }) {
-  return (
-    <button type="button" aria-pressed={on} aria-label={label} title={label} onClick={onClick} className={cn("size-6 rounded-md text-[11px] font-bold transition-colors", on ? tone : "bg-background-glass-thick text-foreground-secondary hover:text-foreground-primary")}>
-      {letter}
-    </button>
-  );
-}
 
 export const TrackHead = memo(function TrackHead({ track, index, selected, automation }: { track: StudioTrack; index: number; selected: boolean; automation: boolean }) {
   const renaming = useRenaming((s) => s.id === track.id);
@@ -44,35 +37,15 @@ export const TrackHead = memo(function TrackHead({ track, index, selected, autom
         render={
           <div
             onPointerDown={() => useStudio.getState().selectTrack(track.id)}
-            className="sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-b border-border-primary px-2.5 data-popup-open:z-11"
-            style={{ width: headWidth, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 20%, var(--color-background-secondary))` : "var(--color-background-secondary)", boxShadow: `inset 3px 0 0 ${track.color}` }}
+            className={cn("sticky left-0 z-10 flex shrink-0 flex-col justify-center gap-1.5 border-r border-b border-border-primary px-2.5 data-popup-open:z-11", track.groupId && "pl-5.5")}
+            style={{ width: headWidth, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 20%, var(--color-background-secondary))` : "var(--color-background-secondary)", boxShadow: track.groupId ? `inset 12px 0 0 var(--color-background-tertiary), inset 15px 0 0 ${track.color}` : `inset 3px 0 0 ${track.color}` }}
           />
         }
       >
       <div className="flex items-center gap-1.5 pl-1">
         <Icon size={16} strokeWidth={2} className="shrink-0" style={{ color: track.color }} />
         <span className="font-mono text-[11px] text-foreground-tertiary tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-        {renaming ? (
-          <input
-            autoFocus
-            defaultValue={track.name}
-            onFocus={(e) => e.target.select()}
-            onBlur={(e) => {
-              setRenaming(false);
-              const name = e.target.value.trim();
-              if (name && name !== track.name) edit({ name });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-              if (e.key === "Escape") setRenaming(false);
-            }}
-            className="h-6 min-w-0 flex-1 rounded bg-background-glass-thick px-1.5 text-[13px] outline-none"
-          />
-        ) : (
-          <span className="min-w-0 flex-1 truncate text-[13px] font-medium" onDoubleClick={() => setRenaming(true)} title={track.name}>
-            {track.name}
-          </span>
-        )}
+        <NameField name={track.name} renaming={renaming} setRenaming={setRenaming} onName={(name) => edit({ name })} />
         <Toggle on={track.mute} label="Mute" letter="M" tone="bg-accent-warning text-ink-50" onClick={() => edit({ mute: !track.mute })} />
         <Toggle on={track.solo} label="Solo" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => edit({ solo: !track.solo })} />
         <Menu

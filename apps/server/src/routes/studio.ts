@@ -4,7 +4,7 @@ import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { z } from "zod";
-import { StudioDoc, StudioExportRequest, StudioProjectSave, StudioSplitRequest, studioAssetIds } from "@runo/shared";
+import { StudioDoc, StudioExportRequest, StudioPresetSave, StudioProjectSave, StudioSplitRequest, studioAssetIds } from "@runo/shared";
 import type { AppContext } from "../context";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
@@ -18,6 +18,7 @@ import { badRequest, notFound, parseBody } from "./validate";
 const maxBytes = 500 * 1024 * 1024;
 const maxSplitSeconds = 20 * 60;
 const maxExportSeconds = 60 * 60;
+const maxPresets = 500;
 const types: Record<string, string> = {
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
@@ -67,6 +68,20 @@ export function studioRoutes(ctx: AppContext) {
     const orphans = ctx.studio.remove(c.req.param("id"));
     cancelStudioSplits(ctx, c.req.param("id"));
     await Promise.all(orphans.map((a) => rm(assetPath(a), { force: true })));
+    return c.json({ ok: true });
+  });
+
+  app.get("/presets", (c) => c.json(ctx.studio.presets()));
+
+  app.post("/presets", async (c) => {
+    const body = await parseBody(c, StudioPresetSave);
+    const saved = ctx.studio.presets();
+    if (saved.length >= maxPresets && !saved.some((p) => p.name.toLowerCase() === body.name.toLowerCase())) return badRequest(`You can save ${maxPresets} presets, delete one first`);
+    return c.json(ctx.studio.savePreset(body), 201);
+  });
+
+  app.delete("/presets/:id", (c) => {
+    ctx.studio.removePreset(c.req.param("id"));
     return c.json({ ok: true });
   });
 

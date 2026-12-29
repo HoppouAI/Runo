@@ -7,7 +7,7 @@ import { instrumentById, instruments } from "../engine/instruments";
 import { player } from "../engine/player";
 import { scaleNotes } from "../model";
 import { useStudio } from "../studio-store";
-import { Browser } from "./effects-panel";
+import { Browser } from "./browser";
 import { PianoKeys } from "./piano-keys";
 import { useBox } from "./audio-editor";
 

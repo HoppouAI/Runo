@@ -1,6 +1,7 @@
 import { sameValue, type StudioDoc, type StudioHost, type StudioProject, type StudioRegion, type StudioTrack } from "@runo/shared";
 import { drumRows } from "../engine/drums";
 import { effectDef, effectValues } from "../engine/effects";
+import { groupOf, tidyGroups } from "../groups";
 import { docLength, formatBars, secondsPerBeat } from "../model";
 import { keyText, notesText, round, stepCount, stepsText } from "./spec";
 
@@ -25,6 +26,7 @@ export function clipView(r: StudioRegion, detail: Detail, waiting = false) {
       sound: r.assetId,
       skip_seconds: r.kind === "audio" ? round(r.offset) : undefined,
       vocal_notes_edited: !!r.sung,
+      takes: r.takes.length,
       still_splitting: waiting,
       note_count: r.kind === "midi" ? r.notes.length : undefined,
       notes: r.kind === "midi" && detail === "full" ? notesText(r.notes.filter((n) => n.start >= r.offset - 1e-6 && n.start < r.offset + (r.loop || r.length)), r.offset, false) : undefined,
@@ -53,6 +55,8 @@ export function trackView(doc: StudioDoc, track: StudioTrack, detail: Detail) {
     ...tidy({
       pan: round(track.pan, 2),
       reverb: round(track.reverb, 2),
+      effects_blend: track.blend < 1 ? round(track.blend, 2) || "0" : undefined,
+      group: groupOf(doc, track)?.name,
       mute: track.mute,
       solo: track.solo,
       instrument: track.type === "instrument" || track.type === "drums" ? track.instrument : undefined,
@@ -89,6 +93,7 @@ export function projectView(host: StudioHost, { id, title, doc }: StudioProject,
     master: { volume_db: round(master.volume, 1), look: master.preset || "none", ...(master.preset ? { strength: round(master.intensity, 2) } : {}), ...(master.eqOn ? { eq: { low: master.low, mid: master.mid, high: master.high } } : {}) },
     ...(cycle.on ? { loop: { from: round(cycle.start), until: round(cycle.end) } } : {}),
     ...(doc.notes ? { lyrics: detail === "full" ? doc.notes : `${doc.notes.slice(0, 200)}${doc.notes.length > 200 ? "..." : ""}` } : {}),
+    ...(doc.groups.length > 0 ? { groups: doc.groups.map((g) => ({ name: g.name, volume_db: round(g.volume, 1), ...tidy({ mute: g.mute, solo: g.solo }) })) } : {}),
     tracks: doc.tracks.map((t) => trackView(doc, t, detail)),
   };
 }
@@ -97,7 +102,7 @@ export function applied(host: StudioHost, id: string, label: string, change: (do
   let before = host.project(id).doc;
   const after = host.edit(id, label, (doc) => {
     before = doc;
-    return change(doc);
+    return tidyGroups(change(doc));
   });
   return whole ? { done: true, ...projectView(host, after) } : changedView(host, before, after);
 }

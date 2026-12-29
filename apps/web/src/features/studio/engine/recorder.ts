@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { StudioNote } from "@runo/shared";
 import { cutOut, newNote, newRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
+import { recordedRegion, stackTakes } from "../takes";
 import { gainNode, worklet } from "./fx-core";
 import { masterLag } from "./graph";
 import { peakStep, type Peaks } from "./peaks";
@@ -223,7 +224,7 @@ export async function stopRecording() {
   const buffer = new AudioBuffer({ numberOfChannels: channels.length, length, sampleRate: ctx.sampleRate });
   channels.forEach((c, i) => buffer.copyToChannel(c, i));
   const assetId = addRecording(buffer);
-  const region = newRegion({ kind: "audio", name, start: done.beat, length: buffer.duration / spb, assetId });
+  const region = stackTakes(track?.regions ?? [], recordedRegion({ name, assetId, start: done.beat, length: buffer.duration / spb }, state.doc.cycle, spb), spb);
   state.editTrack(done.trackId, (t) => ({ ...t, regions: [...t.regions.flatMap((r) => cutOut(r, region.start, region.start + region.length, spb)), region] }));
   state.selectRegion(region.id);
   state.set({ busy: "Saving your take" });

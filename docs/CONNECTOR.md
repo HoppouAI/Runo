@@ -47,7 +47,7 @@ It works as your account. Songs count toward your limits, and it can't reach sta
 The app can do nearly everything you can do by hand:
 
 - start projects, or open a song or its stems as one
-- add, rename, reorder, color and delete tracks
+- add, rename, reorder, group, color and delete tracks
 - write chords, melodies, bass lines and drum patterns, and load sampler pads
 - cut, move, copy, loop, reverse and fade clips, and change their pitch and speed
 - tune vocals, by key or note by note

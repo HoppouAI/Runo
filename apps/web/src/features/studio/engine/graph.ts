@@ -1,4 +1,5 @@
 import type { StudioDoc, StudioEffect, StudioMaster, StudioTrack } from "@runo/shared";
+import { groupOf, isHeard } from "../groups";
 import { automationAt, clamp, dbToGain, faderScale, panScale } from "../model";
 import { poweredAt, powerKey, ridesKnobs, valuesAt } from "./automation";
 import { effectDef, effectValues } from "./effects";
@@ -24,6 +25,7 @@ export function loadWorklets(ctx: BaseAudioContext) {
 }
 
 type Gate = { wet: GainNode; dry: GainNode; wait: DelayNode };
+type Blend = { wet: GainNode; dry: GainNode; wait: DelayNode };
 type Slot = { id: string; type: string; node: FxNode; output: AudioNode; gate: Gate | null; last: string };
 const fade = 0.005;
 
@@ -32,9 +34,14 @@ export const isTuned = (track: StudioTrack) => track.tune.on && track.type === "
 export const effectLag = (effect: StudioEffect) => effectDef(effect.type)?.lag?.(effectValues(effect)) ?? 0;
 const isGated = (track: StudioTrack, effect: StudioEffect) => !!track.automation[powerKey(effect.id)]?.length;
 
+export const isBlended = (track: StudioTrack) => activeEffects(track).length > 0 && (track.blend < 1 || !!track.automation.blend?.length);
+const effectsLag = (track: StudioTrack) => activeEffects(track).reduce((sum, e) => sum + effectLag(e), 0);
+const shareAt = (track: StudioTrack, key: "blend" | "reverb", beat: number) => clamp(automationAt(track.automation[key] ?? [], beat, track[key]), 0, 1);
+export const sendAt = (track: StudioTrack, beat: number) => shareAt(track, "reverb", beat) * 0.9;
+
 export function trackDelay(track: StudioTrack, monitored: boolean, sampleRate: number) {
   const wait = isTuned(track) ? tuneLatency(track.tune, monitored, sampleRate) : 0;
-  return activeEffects(track).reduce((sum, e) => sum + effectLag(e), wait);
+  return wait + effectsLag(track);
 }
 
 export class TrackStrip {
@@ -49,6 +56,7 @@ export class TrackStrip {
   private readonly meter: AnalyserNode;
   private readonly meterData = new Float32Array(1024);
   private slots: Slot[] = [];
+  private blend: Blend | null = null;
   private tune: AudioWorkletNode | null = null;
   private tuneKey = "";
   private shape = "";
@@ -85,7 +93,7 @@ export class TrackStrip {
     const now = live ? this.ctx.currentTime : null;
     const effects = activeEffects(track);
     this.delay = trackDelay(track, this.monitored, this.ctx.sampleRate);
-    const shape = `${isTuned(track) ? `tune${tuneLatency(track.tune, this.monitored, this.ctx.sampleRate)}|` : ""}${effects.map((e) => `${e.id}:${e.type}${isGated(track, e) ? "~" : ""}`).join("|")}`;
+    const shape = `${isTuned(track) ? `tune${tuneLatency(track.tune, this.monitored, this.ctx.sampleRate)}|` : ""}${isBlended(track) ? "blend|" : ""}${effects.map((e) => `${e.id}:${e.type}${isGated(track, e) ? "~" : ""}`).join("|")}`;
     if (shape !== this.shape) this.rebuild(track, doc, effects, shape);
     else if (this.track !== track || !live) {
       effects.forEach((effect, i) => {
@@ -104,14 +112,26 @@ export class TrackStrip {
     }
     if (!track.automation.volume?.length) setParam(this.fader.gain, dbToGain(track.volume), now);
     if (!track.automation.pan?.length) setParam(this.panner.pan, track.pan, now);
-    setParam(this.send.gain, track.reverb * 0.9, now);
-    const soloed = doc.tracks.some((t) => t.solo);
-    setParam(this.audible.gain, track.mute || (soloed && !track.solo) ? 0 : 1, now);
+    if (!track.automation.reverb?.length) setParam(this.send.gain, track.reverb * 0.9, now);
+    if (this.blend) {
+      setParam(this.blend.wait.delayTime, effectsLag(track), now);
+      if (!track.automation.blend?.length) this.mix(track.blend, now);
+    }
+    setParam(this.audible.gain, isHeard(doc, track) ? dbToGain(groupOf(doc, track)?.volume ?? 0) : 0, now);
     this.track = track;
+  }
+
+  private mix(wet: number, now: number | null) {
+    if (!this.blend) return;
+    setParam(this.blend.wet.gain, wet, now);
+    setParam(this.blend.dry.gain, 1 - wet, now);
   }
 
   private rebuild(track: StudioTrack, doc: StudioDoc, effects: StudioEffect[], shape: string) {
     this.input.disconnect();
+    this.blend?.wet.disconnect();
+    this.blend?.dry.disconnect();
+    this.blend = null;
     for (const slot of this.slots) {
       slot.node.stop?.();
       slot.node.output.disconnect();
@@ -125,6 +145,13 @@ export class TrackStrip {
       this.tune = worklet(this.ctx, "runo-tune", { processorOptions: options });
       tail.connect(this.tune);
       tail = this.tune;
+    }
+    if (isBlended(track)) {
+      const wait = this.ctx.createDelay(1);
+      wait.delayTime.value = effectsLag(track);
+      this.blend = { wet: gainNode(this.ctx), dry: gainNode(this.ctx, 0), wait };
+      this.mix(shareAt(track, "blend", this.spot), null);
+      tail.connect(wait).connect(this.blend.dry).connect(this.fader);
     }
     this.slots = effects.map((effect) => {
       const node = (effectDef(effect.type) as NonNullable<ReturnType<typeof effectDef>>).build({ ctx: this.ctx, bpm: this.bpm });
@@ -140,7 +167,8 @@ export class TrackStrip {
       tail = output;
       return { id: effect.id, type: effect.type, node, output, gate, last: "" };
     });
-    tail.connect(this.fader);
+    if (this.blend) tail.connect(this.blend.wet).connect(this.fader);
+    else tail.connect(this.fader);
     this.shape = shape;
   }
 
@@ -201,6 +229,9 @@ export class TrackStrip {
     const now = this.ctx.currentTime;
     this.fader.gain.cancelScheduledValues(now);
     this.panner.pan.cancelScheduledValues(now);
+    this.send.gain.cancelScheduledValues(now);
+    this.blend?.wet.gain.cancelScheduledValues(now);
+    this.blend?.dry.gain.cancelScheduledValues(now);
     for (const { gate } of this.slots) {
       gate?.wet.gain.cancelScheduledValues(now);
       gate?.dry.gain.cancelScheduledValues(now);
@@ -208,12 +239,16 @@ export class TrackStrip {
   }
 
   automate(track: StudioTrack, fromBeat: number, toBeat: number, timeOf: (beat: number) => number, fresh: boolean) {
-    const { volume = [], pan = [] } = track.automation;
+    const { volume = [], pan = [], reverb = [], blend = [] } = track.automation;
     this.switchEffects(track, fromBeat, toBeat, timeOf, fresh);
     const lanes = [
       { param: this.fader.gain, points: volume, at: (beat: number) => dbToGain(automationAt(volume, beat, 0, faderScale)) },
       { param: this.panner.pan, points: pan, at: (beat: number) => clamp(automationAt(pan, beat, 0, panScale), -1, 1) },
+      { param: this.send.gain, points: reverb, at: (beat: number) => sendAt(track, beat) },
     ];
+    if (this.blend) {
+      lanes.push({ param: this.blend.wet.gain, points: blend, at: (beat: number) => shareAt(track, "blend", beat) }, { param: this.blend.dry.gain, points: blend, at: (beat: number) => 1 - shareAt(track, "blend", beat) });
+    }
     for (const { param, points, at } of lanes) {
       if (points.length === 0) continue;
       if (fresh) {

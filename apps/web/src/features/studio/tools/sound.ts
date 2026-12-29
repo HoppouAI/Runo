@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { connectorTool, idField, SepPart, SplitModel, splitModelChoice, SplitTarget, type StudioDoc, type StudioExportPart, type StudioHost, type StudioMixPart } from "@runo/shared";
+import { isHeard } from "../groups";
 import { docLength, regionEnd, secondsPerBeat } from "../model";
 import { settleSplit, withStems } from "../split-doc";
 import { sourceSpan } from "./clip-math";
@@ -22,10 +23,7 @@ const stemPart = (doc: StudioDoc, id: string, title: string, from: number, to: n
   return { name: partName(`${title}${String(at + 1).padStart(2, "0")} ${doc.tracks[at]?.name ?? "Track"}`), trackIds: [id], master: false, from, to, tail: 2, trim: false };
 };
 
-const heardOn = (doc: StudioDoc) => {
-  const solo = doc.tracks.some((t) => t.solo && !t.mute);
-  return doc.tracks.filter((t) => t.regions.length > 0 && !t.mute && (!solo || t.solo));
-};
+const heardOn = (doc: StudioDoc) => doc.tracks.filter((t) => t.regions.length > 0 && isHeard(doc, t));
 
 function mixNotes(mix: StudioMixPart) {
   const notes: string[] = [];

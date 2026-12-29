@@ -72,7 +72,7 @@ export function loopTo(region: StudioRegion, to: number): StudioRegion {
 export function withSpeed(region: StudioRegion, rate: number): StudioRegion {
   const next = clamp(rate, 0.25, 4);
   const k = region.rate / next;
-  return { ...region, rate: next, offset: region.offset * k, length: region.length * k, loop: region.loop * k, fadeIn: region.fadeIn * k, fadeOut: region.fadeOut * k };
+  return { ...region, rate: next, offset: region.offset * k, length: region.length * k, loop: region.loop * k, fadeIn: region.fadeIn * k, fadeOut: region.fadeOut * k, takes: region.takes.map((t) => ({ ...t, offset: t.offset * k })) };
 }
 
 export function withPitch(region: StudioRegion, semitones: number): StudioRegion {
@@ -88,7 +88,7 @@ export function flipped(region: StudioRegion, spb: number): StudioRegion {
   const wave = regionWave(region);
   if (!wave) return region;
   const used = (region.loop || region.length) * spb;
-  return { ...region, reversed: !region.reversed, offset: Math.max(0, wave.seconds - region.offset - used) };
+  return { ...region, reversed: !region.reversed, offset: Math.max(0, wave.seconds - region.offset - used), takes: [], take: "" };
 }
 
 export function normalized(region: StudioRegion, spb: number): StudioRegion {

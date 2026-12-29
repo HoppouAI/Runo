@@ -29,6 +29,7 @@ const stepScale = (max: number): PosScale => ({ toPos: (v) => v / max, fromPos: 
 export function laneOf(track: StudioTrack, key: string): Lane {
   if (key === "volume") return { ...faderScale, base: track.volume, stepped: false, format: formatDb, unit: "dB", shown: 1, min: -60, max: 6 };
   if (key === "pan") return { ...panScale, base: track.pan, stepped: false, format: pan, unit: "%", shown: 100, min: -1, max: 1 };
+  if (key === "reverb" || key === "blend") return { ...knobScale({ min: 0, max: 1 }), base: track[key], stepped: false, format: (v) => `${Math.round(v * 100)}%`, unit: "%", shown: 100, min: 0, max: 1 };
   if (isPower(key)) return { ...stepScale(1), base: 1, stepped: true, format: (v) => powerNames[Math.round(v)] ?? "", options: powerNames, unit: "", shown: 1, min: 0, max: 1 };
   const [, id, name] = key.split(":");
   const effect = track.effects.find((e) => e.id === id);

@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderOpen, Headphones, Layers, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { pickAudio, snapBeat } from "../actions";
 import { exportTrack } from "../exports";
+import { groupTrack, setGroup } from "../groups";
 import { newRegion } from "../model";
 import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
@@ -20,6 +21,16 @@ export function addRegionAt(track: StudioTrack, beat: number) {
   set({ bottom: track.type === "drums" ? "drums" : "midi" });
 }
 
+function groupItems(track: StudioTrack): MenuItemSpec[] {
+  const { doc, edit } = useStudio.getState();
+  const others = doc.groups.filter((g) => g.id !== track.groupId);
+  const start: MenuItemSpec = { label: "New Group from Track", icon: <FolderPlus />, onClick: () => edit((d) => groupTrack(d, track.id)) };
+  return [
+    others.length > 0 ? { type: "submenu", label: "Move to Group", icon: <FolderPlus />, items: [start, { type: "separator" }, ...others.map((g) => ({ label: g.name, onClick: () => edit((d) => setGroup(d, track.id, g.id)) }))] } : start,
+    ...(track.groupId ? [{ label: "Remove from Group", icon: <FolderMinus />, onClick: () => edit((d) => setGroup(d, track.id, "")) }] : []),
+  ];
+}
+
 export function trackMenu(track: StudioTrack): MenuItemSpec[] {
   const s = useStudio.getState;
   const swatch = (color: string) => <span className="block size-3.5 rounded-full" style={{ background: color }} />;
@@ -32,6 +43,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
     { label: track.solo ? "Unsolo" : "Solo", icon: <Headphones />, onClick: () => s().editTrack(track.id, { solo: !track.solo }) },
     { label: "Move Up", icon: <ArrowUp />, onClick: () => s().moveTrack(track.id, -1) },
     { label: "Move Down", icon: <ArrowDown />, onClick: () => s().moveTrack(track.id, 1) },
+    ...groupItems(track),
     { type: "separator" },
     ...(track.type === "audio"
       ? [

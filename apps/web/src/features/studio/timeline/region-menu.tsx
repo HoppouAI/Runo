@@ -1,4 +1,4 @@
-import { AudioWaveform, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, MicVocal, Pencil, Repeat, Scissors, SlidersHorizontal, SquareSplitHorizontal, Timer, Trash2, Volume2, X } from "lucide-react";
+import { AudioWaveform, Check, Copy, CopyPlus, Download, FileMusic, FlipHorizontal2, Gauge, Layers, ListX, MicVocal, Pencil, Repeat, Scissors, SlidersHorizontal, SquareSplitHorizontal, Timer, Trash2, Volume2, X } from "lucide-react";
 import { studioPatternNames, type StudioRegion, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
@@ -14,6 +14,7 @@ import { cancelSplit, clipsWith, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { useEditorLook } from "../sung-edits";
 import { makeMidi } from "../sung-midi";
+import { onlyTake, removeTake, switchTake, takeName } from "../takes";
 
 export function readTempo(region: StudioRegion) {
   const found = guessTempo(region);
@@ -27,6 +28,16 @@ export function readTempo(region: StudioRegion) {
   }
   editRegion(region.id, (r) => withSpeed(r, (r.rate * doc.bpm) / bpm));
   toast.success(`About ${bpm} bpm, the region was fitted to ${Math.round(doc.bpm * 100) / 100} bpm`);
+}
+
+export function takeItems(region: StudioRegion): MenuItemSpec[] {
+  const change = (fn: (r: StudioRegion) => StudioRegion) => () => useStudio.getState().editRegion(region.id, fn);
+  return [
+    ...region.takes.map((t, i): MenuItemSpec => ({ label: takeName(t, i), icon: <Check className={t.id === region.take ? "text-accent-brand" : "opacity-0"} />, onClick: change((r) => switchTake(r, t.id)) })),
+    { type: "separator" },
+    { label: "Delete This Take", icon: <Trash2 />, danger: true, onClick: change((r) => removeTake(r, r.take)) },
+    { label: "Keep Only This Take", icon: <ListX />, onClick: change(onlyTake) },
+  ];
 }
 
 export function regionMenu(track: StudioTrack, region: StudioRegion, on: { rename: () => void; edit: () => void }): MenuItemSpec[] {
@@ -57,6 +68,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     { label: region.kind === "audio" ? "Open Editor" : "Edit", icon: <AudioWaveform />, onClick: on.edit },
     ...(region.kind === "audio" ? [{ label: "Edit Sung Notes", icon: <MicVocal />, onClick: () => (useEditorLook.setState({ view: "notes" }), on.edit()) }] : []),
     { label: "Rename", icon: <Pencil />, onClick: on.rename },
+    ...(region.takes.length > 1 ? [{ type: "submenu" as const, label: "Takes", icon: <Layers />, items: takeItems(region) }] : []),
     { label: "Add Effect to This Part", icon: <SlidersHorizontal />, onClick: effectHere },
     { label: "Set Cycle to Region", icon: <Repeat />, onClick: () => setCycleTo(region) },
     { label: "Export as WAV", icon: <Download />, onClick: () => void exportRegion(region.id) },

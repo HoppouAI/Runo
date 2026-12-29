@@ -1,113 +1,128 @@
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Power, Search, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ChevronLeft, ChevronRight, Plus, Power, Trash2 } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
-import { DialogClose, DialogShell } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { applyPreset } from "../actions";
-import { effectCategories, effectDefs, effectPresets, newEffect } from "../engine/effects";
+import { applyPreset, say } from "../actions";
+import { LineSlider } from "../controls";
+import { effectCategories, effectDefs, newEffect } from "../engine/effects";
+import { presetOf, removePreset, savePreset, usePresets, type PresetChoice } from "../presets";
 import { useStudio } from "../studio-store";
+import { Browser } from "./browser";
 import { EffectCard } from "./effect-card";
 import { StripControls } from "./strip-controls";
 
-type Item = { key: string; name: string; blurb: string; group: string; pick: () => void };
-
-export function Browser({ open, onClose, title, groups, items, current }: { open: boolean; onClose: () => void; title: string; groups: string[]; items: Item[]; current?: string }) {
-  const [search, setSearch] = useState("");
-  const [group, setGroup] = useState("All");
-  const words = search.trim().toLowerCase();
-  const shown = items.filter((i) => (group === "All" || i.group === group) && (!words || `${i.name} ${i.blurb} ${i.group}`.toLowerCase().includes(words)));
+function SaveDialog({ track, presets, close }: { track: StudioTrack; presets: PresetChoice[]; close: () => void }) {
+  const [name, setName] = useState(track.presetName);
+  const own = presets.filter((p) => p.id);
+  const old = own.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+  const [blurb, setBlurb] = useState(old?.note ?? "");
+  const [saving, setSaving] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || saving) return;
+    setSaving(true);
+    const preset = presetOf(name, track.effects, blurb);
+    try {
+      await savePreset(preset);
+      useStudio.getState().editTrack(track.id, { presetName: preset.name });
+      toast.success(`Saved ${preset.name} to your presets`);
+      close();
+    } catch (err) {
+      say(err);
+      setSaving(false);
+    }
+  };
   return (
-    <DialogShell open={open} onOpenChange={(o) => !o && onClose()} label={title} className="h-[34rem] max-w-3xl rounded-2xl border border-border-primary">
-      <div className="flex items-center gap-4 border-b border-border-primary p-4">
-        <h2 className="font-display text-xl font-bold">{title}</h2>
-        <label className="flex h-9 flex-1 items-center gap-2 rounded-full bg-background-glass-thin px-3">
-          <Search size={15} className="text-foreground-tertiary" />
-          <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="w-full bg-transparent text-sm outline-none" />
-        </label>
-        <DialogClose className="size-9" />
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border-primary p-2">
-          {["All", ...groups].map((g) => (
-            <button key={g} type="button" onClick={() => setGroup(g)} className={cn("rounded-lg px-3 py-2 text-left text-sm", g === group ? "bg-background-glass-thick font-medium" : "text-foreground-secondary hover:bg-background-glass-thin")}>
-              {g}
-            </button>
-          ))}
+    <Dialog open onOpenChange={(o) => !o && close()} title="Save preset" description="Keeps these effects and their settings, so you can use them on any track in any project.">
+      <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
+        <Field label="Name">
+          <Input autoFocus maxLength={80} value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} />
+        </Field>
+        <Field label="Description" hint="Optional">
+          <Input maxLength={80} value={blurb} onChange={(e) => setBlurb(e.target.value)} placeholder="What it sounds like" />
+        </Field>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-xs text-foreground-tertiary">{old ? `Replaces your ${old.name} preset.` : ""}</span>
+          <Button type="submit" variant="primary" disabled={!name.trim() || saving}>
+            {old ? "Replace" : "Save"}
+          </Button>
         </div>
-        <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-1 overflow-y-auto p-2">
-          {shown.map((i) => (
-            <button
-              key={i.key}
-              type="button"
-              onClick={() => {
-                i.pick();
-                onClose();
-              }}
-              className={cn("flex flex-col rounded-lg px-3 py-2.5 text-left hover:bg-background-glass-thick", i.key === current && "bg-accent-brand/15")}
-            >
-              <span className="text-sm font-medium">{i.name}</span>
-              <span className="text-xs text-foreground-tertiary">{i.blurb}</span>
-            </button>
-          ))}
-          {shown.length === 0 && <span className="col-span-2 py-10 text-center text-sm text-foreground-tertiary">Nothing matches that</span>}
-        </div>
-      </div>
-    </DialogShell>
+      </form>
+    </Dialog>
   );
 }
 
 export function EffectsPanel({ track }: { track: StudioTrack }) {
-  const [browse, setBrowse] = useState<"effects" | "presets" | null>(null);
+  const [open, setOpen] = useState<"effects" | "presets" | "save" | null>(null);
+  const presets = usePresets();
   const { editTrack } = useStudio.getState();
   const any = track.effects.length > 0;
-  const at = effectPresets.findIndex((p) => p.name === track.presetName);
-  const step = (by: number) => applyPreset(track.id, effectPresets[(at + by + effectPresets.length) % effectPresets.length] ?? null);
+  const at = presets.findIndex((p) => p.name === track.presetName);
+  const step = (by: number) => applyPreset(track.id, presets[((at < 0 && by < 0 ? 0 : at) + by + presets.length) % presets.length] ?? null);
   const add = (type: string) => editTrack(track.id, (t) => ({ ...t, effects: [...t.effects, newEffect(type)], effectsOn: true }));
+  const percent = (v: number) => `${Math.round(v * 100)}%`;
   return (
     <div className="flex h-full min-w-0">
-      <div className="flex w-64 shrink-0 flex-col items-center gap-3 p-3">
-        <div className="flex w-full items-center justify-between">
+      <div className="flex w-64 shrink-0 flex-col items-center gap-3 overflow-y-auto p-3">
+        <div className="flex w-full items-start justify-between">
           <button type="button" aria-pressed={track.effectsOn} aria-label="Effects on" title={track.effectsOn ? "Turn the effects off" : "Turn the effects on"} disabled={!any} onClick={() => editTrack(track.id, { effectsOn: !track.effectsOn })} className={cn("flex size-8 items-center justify-center rounded-full disabled:opacity-40", any && track.effectsOn ? "bg-foreground-primary text-ink-50" : "bg-background-glass-thick text-foreground-tertiary")}>
             <Power size={15} strokeWidth={2.25} />
+          </button>
+          <button type="button" aria-label="Browse presets" onClick={() => setOpen("presets")} className={cn("flex size-18 items-center justify-center rounded-md font-display text-xl font-bold", any ? "text-ink-50" : "bg-background-tertiary text-foreground-tertiary")} style={any ? { background: track.color } : undefined}>
+            FX
           </button>
           <button type="button" aria-label="Remove all effects" title="Remove all effects" disabled={!any} onClick={() => applyPreset(track.id, null)} className="flex size-8 items-center justify-center rounded-full text-foreground-tertiary hover:text-foreground-primary disabled:opacity-40">
             <Trash2 size={15} />
           </button>
         </div>
-        <button type="button" aria-label="Browse presets" onClick={() => setBrowse("presets")} className={cn("flex size-18 items-center justify-center rounded-md font-display text-xl font-bold", any ? "text-ink-50" : "bg-background-tertiary text-foreground-tertiary")} style={any ? { background: track.color } : undefined}>
-          FX
-        </button>
-        <div className="flex h-9 w-full items-center rounded-lg bg-background-tertiary">
+        <div className="flex h-9 w-full shrink-0 items-center rounded-lg bg-background-tertiary">
           <button type="button" aria-label="Previous preset" onClick={() => step(-1)} className="flex h-full w-9 shrink-0 items-center justify-center rounded-l-lg text-foreground-secondary hover:bg-background-glass-thick">
             <ChevronLeft size={16} />
           </button>
-          <button type="button" onClick={() => setBrowse("presets")} className="h-full min-w-0 flex-1 truncate text-[13px] font-semibold hover:bg-background-glass-thin">
+          <button type="button" title={track.presetName || undefined} onClick={() => setOpen("presets")} className="h-full min-w-0 flex-1 truncate text-[13px] font-semibold hover:bg-background-glass-thin">
             {track.presetName || (any ? "Custom" : "None")}
           </button>
           <button type="button" aria-label="Next preset" onClick={() => step(1)} className="flex h-full w-9 shrink-0 items-center justify-center rounded-r-lg text-foreground-secondary hover:bg-background-glass-thick">
             <ChevronRight size={16} />
           </button>
         </div>
-        <span className="text-center text-xs text-foreground-tertiary">{effectPresets[at]?.blurb ?? (any ? "Your own mix of effects." : "Pick a preset or add effects one by one.")}</span>
+        <div className="flex w-full items-center justify-between gap-3">
+          <span className="line-clamp-2 min-w-0 text-xs text-foreground-tertiary">{presets[at]?.blurb ?? (any ? "Your own mix of effects." : "Pick a preset or add effects one by one.")}</span>
+          <button type="button" disabled={!any} onClick={() => setOpen("save")} className="h-8 shrink-0 rounded-lg bg-background-tertiary px-3.5 text-[13px] font-semibold hover:bg-background-quaternary disabled:opacity-40">
+            Save
+          </button>
+        </div>
+        <div className={cn("flex w-full flex-col gap-1.5 border-t border-border-primary pt-3", !any && "pointer-events-none opacity-40")} title="How much of the effects you hear next to the plain sound">
+          <span className="flex justify-between text-[13px]">
+            <span>Blend</span>
+            <span className="text-foreground-secondary tabular-nums">{percent(track.blend)}</span>
+          </span>
+          <LineSlider label="Effects blend" min={0} max={1} step={0.01} reset={1} value={track.blend} onChange={(blend) => editTrack(track.id, { blend }, "blend")} format={percent} />
+        </div>
       </div>
       <div className="my-3 flex min-w-0 flex-1 gap-2 overflow-x-auto rounded-lg bg-background-glass-thin p-2.5">
         {track.effects.map((e, i) => (
           <EffectCard key={e.id} track={track} effect={e} index={i} />
         ))}
-        <button type="button" disabled={track.effects.length >= 24} onClick={() => setBrowse("effects")} className="flex h-full w-42 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-border-primary text-[13px] font-semibold hover:bg-background-glass-thin">
+        <button type="button" disabled={track.effects.length >= 24} onClick={() => setOpen("effects")} className="flex h-full w-42 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-border-primary text-[13px] font-semibold hover:bg-background-glass-thin">
           <Plus size={18} /> Add Effect
         </button>
       </div>
       <StripControls track={track} />
-      <Browser open={browse === "effects"} onClose={() => setBrowse(null)} title="Add an effect" groups={effectCategories} items={effectDefs.map((d) => ({ key: d.type, name: d.name, blurb: d.blurb, group: d.category, pick: () => add(d.type) }))} />
+      <Browser open={open === "effects"} onClose={() => setOpen(null)} title="Add an effect" groups={effectCategories} items={effectDefs.map((d) => ({ key: d.type, name: d.name, blurb: d.blurb, group: d.category, pick: () => add(d.type) }))} />
       <Browser
-        open={browse === "presets"}
-        onClose={() => setBrowse(null)}
+        open={open === "presets"}
+        onClose={() => setOpen(null)}
         title="Effect presets"
-        current={track.presetName}
-        groups={[...new Set(effectPresets.map((p) => p.category))]}
-        items={effectPresets.map((p) => ({ key: p.name, name: p.name, blurb: p.blurb, group: p.category, pick: () => applyPreset(track.id, p) }))}
+        current={presets[at]?.key}
+        groups={[...new Set(presets.map((p) => p.group))]}
+        items={presets.map(({ id, ...p }) => ({ ...p, pick: () => applyPreset(track.id, p), remove: id ? () => void removePreset(id).catch(say) : undefined }))}
       />
+      {open === "save" && <SaveDialog track={track} presets={presets} close={() => setOpen(null)} />}
     </div>
   );
 }

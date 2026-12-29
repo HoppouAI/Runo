@@ -42,6 +42,9 @@ export const StudioSungNote = z.object({
 });
 export type StudioSungNote = z.infer<typeof StudioSungNote>;
 
+export const StudioTake = z.object({ id, name: z.string().max(200).default(""), assetId: id, offset: beats.default(0), sung: z.array(StudioSungNote).max(20_000).nullable().default(null) });
+export type StudioTake = z.infer<typeof StudioTake>;
+
 export const StudioRegion = z.object({
   id,
   kind: z.enum(["audio", "midi", "pattern"]),
@@ -59,6 +62,8 @@ export const StudioRegion = z.object({
   reversed: z.boolean().default(false),
   notes: z.array(StudioNote).max(20_000).default([]),
   sung: z.array(StudioSungNote).max(20_000).nullable().default(null),
+  takes: z.array(StudioTake).max(100).default([]),
+  take: z.string().max(64).default(""),
   pattern: z.enum(studioPatternNames).default("A"),
 });
 export type StudioRegion = z.infer<typeof StudioRegion>;
@@ -71,6 +76,11 @@ export const StudioEffect = z.object({
   params: z.record(z.string().max(40), z.number()).default({}),
 });
 export type StudioEffect = z.infer<typeof StudioEffect>;
+
+const presetName = z.string().trim().min(1).max(80);
+export const StudioPresetSave = z.object({ name: presetName, blurb: z.string().trim().max(80).default(""), effects: z.array(StudioEffect.pick({ type: true, on: true, params: true })).min(1).max(24) });
+export type StudioPresetSave = z.infer<typeof StudioPresetSave>;
+export type StudioPreset = StudioPresetSave & { id: string };
 
 export const StudioPattern = z.object({
   bars: z.number().int().min(1).max(4).default(1),
@@ -118,7 +128,9 @@ export const StudioTrack = z.object({
   reverb: z.number().min(0).max(1).default(0),
   effects: z.array(StudioEffect).max(24).default([]),
   effectsOn: z.boolean().default(true),
+  blend: z.number().min(0).max(1).default(1),
   presetName: z.string().max(80).default(""),
+  groupId: z.string().max(64).default(""),
   tune: StudioTune.prefault({}),
   instrument: z.string().max(60).default("grand"),
   swing: z.number().min(0).max(1).default(0),
@@ -129,6 +141,9 @@ export const StudioTrack = z.object({
   automation: z.record(z.string().max(80), z.array(StudioPoint).max(5000)).default({}),
 });
 export type StudioTrack = z.infer<typeof StudioTrack>;
+
+export const StudioGroup = z.object({ id, name: z.string().max(200), volume: db.default(0), mute: z.boolean().default(false), solo: z.boolean().default(false), collapsed: z.boolean().default(false) });
+export type StudioGroup = z.infer<typeof StudioGroup>;
 
 export const StudioMaster = z.object({
   volume: db.default(0),
@@ -157,6 +172,7 @@ export const StudioDoc = z.object({
   key: z.number().int().min(0).max(11).nullable().default(null),
   scale: StudioScale.default("major"),
   tracks: z.array(StudioTrack).max(100).default([]),
+  groups: z.array(StudioGroup).max(100).default([]),
   master: StudioMaster.prefault({}),
   cycle: z.object({ on: z.boolean(), start: beats, end: beats }).default({ on: false, start: 0, end: 4 }),
   notes: z.string().max(50_000).default(""),
@@ -186,10 +202,13 @@ export type StudioProjectSummary = { id: string; title: string; bpm: number; tra
 export type StudioAsset = { id: string; name: string; bytes: number; createdAt: string };
 export type StudioProject = StudioProjectSummary & { doc: StudioDoc; assets: StudioAsset[] };
 
-export function studioAssetIds(doc: StudioDoc) {
+export function studioAssetIds(doc: StudioDoc, spareTakes = true) {
   const ids = new Set<string>();
   for (const track of doc.tracks) {
-    for (const region of track.regions) if (region.assetId) ids.add(region.assetId);
+    for (const region of track.regions) {
+      if (region.assetId) ids.add(region.assetId);
+      if (spareTakes) for (const take of region.takes) ids.add(take.assetId);
+    }
     for (const pad of track.pads) if (pad.assetId) ids.add(pad.assetId);
   }
   return [...ids];

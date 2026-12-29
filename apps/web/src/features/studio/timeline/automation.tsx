@@ -21,6 +21,8 @@ export function automationOptions(track: StudioTrack): SelectOption<string>[] {
   const own: SelectOption<string>[] = [
     { value: "volume", label: mark("volume", "Volume"), group: "Track" },
     { value: "pan", label: mark("pan", "Pan"), group: "Track" },
+    { value: "reverb", label: mark("reverb", "Reverb"), group: "Track" },
+    ...(track.effects.length > 0 ? [{ value: "blend", label: mark("blend", "Effects blend"), group: "Track" }] : []),
   ];
   const names = new Map<string, number>();
   for (const effect of track.effects) {

@@ -1,11 +1,12 @@
 import type { StudioPattern, StudioRegion, StudioTrackType } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
-import { presetEffects, startingEffects, type FxPreset } from "./engine/effects";
+import { startingEffects } from "./engine/effects";
 import type { BeatStarter } from "./engine/drums";
 import { player } from "./engine/player";
 import { startRecording, stopRecording } from "./engine/recorder";
 import { songAsset, uploadAsset, type LoadedAsset } from "./engine/uploads";
 import { gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
+import type { PresetChoice } from "./presets";
 import { useStudio } from "./studio-store";
 
 export const say = (err: unknown) => {
@@ -30,10 +31,10 @@ export function addTrack(kind: StudioTrackType | "guitar" | "bass", patch: Param
   return track.id;
 }
 
-export function applyPreset(trackId: string, preset: FxPreset | null) {
+export function applyPreset(trackId: string, preset: PresetChoice | null) {
   useStudio.getState().editTrack(trackId, (t) => ({
     ...t,
-    effects: presetEffects(preset ?? undefined),
+    effects: preset?.make() ?? [],
     presetName: preset?.name ?? "",
     effectsOn: true,
     automation: Object.fromEntries(Object.entries(t.automation).filter(([key]) => !key.startsWith("fx:"))),

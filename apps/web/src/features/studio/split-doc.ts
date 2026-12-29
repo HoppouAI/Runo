@@ -13,8 +13,8 @@ export function withStems(doc: StudioDoc, regionIds: string[], { jobId, stems }:
   const clips = source.regions.filter((r) => regionIds.includes(r.id));
   const tracks = [...doc.tracks];
   for (const [i, stem] of stems.slice(0, maxTracks - doc.tracks.length).entries()) {
-    const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null }));
-    tracks.splice(at + 1 + i, 0, newTrack({ ...doc, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, regions }));
+    const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null, takes: [], take: "" }));
+    tracks.splice(at + 1 + i, 0, newTrack({ ...doc, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, groupId: source.groupId, regions }));
   }
   const split: StudioSplit = { jobId, muteTrack: mute ? source.id : "", muted: false, assets: stems.map((s) => s.assetId) };
   return { ...doc, tracks, splits: [...doc.splits, split] };

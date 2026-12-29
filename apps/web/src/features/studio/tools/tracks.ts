@@ -2,6 +2,7 @@ import { z } from "zod";
 import { connectorTool, type StudioDoc, type StudioEffect, type StudioHost, type StudioPoint, type StudioTrack } from "@runo/shared";
 import { knobKey, powerKey, powerOver, remapKnobs } from "../engine/automation";
 import { effectDef } from "../engine/effects";
+import { groupTrack, setGroup } from "../groups";
 import { clamp, uid } from "../model";
 import { maxTracks } from "../split-doc";
 import { EffectSpec, effectParam, effectSettings, gatherSounds, makeEffect, makeTrack, mixFields, paramValue, soundsIn, TrackSpec, withMix, withoutEffectLanes } from "./build";
@@ -21,6 +22,12 @@ export function placeTracks(doc: StudioDoc, added: StudioTrack[], at?: number): 
   const tracks = [...doc.tracks];
   tracks.splice(at === undefined ? tracks.length : clamp(at - 1, 0, tracks.length), 0, ...added);
   return { ...doc, tracks };
+}
+
+function inGroup(doc: StudioDoc, trackId: string, name: string): StudioDoc {
+  if (!name) return setGroup(doc, trackId, "");
+  const known = doc.groups.find((g) => alike(g.name, name));
+  return known ? setGroup(doc, trackId, known.id) : groupTrack(doc, trackId, name);
 }
 
 function findEffect(track: StudioTrack, ref: string): StudioEffect {
@@ -64,7 +71,7 @@ function editEffect(track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTr
 
 const LaneSpec = z.strictObject({
   track: trackField,
-  what: z.enum(["volume", "pan", "effect"]),
+  what: z.enum(["volume", "pan", "reverb", "effects_blend", "effect"]).describe("reverb and effects_blend go from 0 to 1"),
   effect: z.string().max(60).optional().describe("The effect's id, or its type if there is only one"),
   setting: z.string().max(40).optional().describe('The effect setting to move, or "on" to switch the effect on and off'),
   points: z.array(z.strictObject({ beat: beatField("Beat"), value: z.union([z.number(), z.string(), z.boolean()]), hold: z.boolean().optional().describe("Stay on this value until the next point instead of gliding") })).max(maxPoints),
@@ -72,10 +79,10 @@ const LaneSpec = z.strictObject({
 });
 
 function lane(track: StudioTrack, spec: z.infer<typeof LaneSpec>): StudioTrack {
-  let key: string = spec.what;
+  let key: string = spec.what === "effects_blend" ? "blend" : spec.what;
   let read = (value: number | string): number => {
     const x = Number(value);
-    const [low, high] = spec.what === "pan" ? [-1, 1] : [-60, 6];
+    const [low, high] = key === "pan" ? [-1, 1] : key === "volume" ? [-60, 6] : [0, 1];
     return Number.isFinite(x) && x >= low && x <= high ? x : fail(`${spec.what} goes from ${low} to ${high}`);
   };
   if (spec.what === "effect") {
@@ -117,7 +124,7 @@ export const trackTools = [
   connectorTool({
     name: "studio_edit_tracks",
     title: "Edit tracks",
-    description: "Rename, mix, reorder, copy or delete tracks: volume, pan, reverb, mute, solo, color, instrument, swing, pitch correction and effect presets. All edits go in together, only what you set changes.",
+    description: "Rename, mix, reorder, copy or delete tracks: volume, pan, reverb, mute, solo, color, instrument, swing, pitch correction, effect presets and groups. All edits go in together, only what you set changes.",
     input: {
       project: projectField,
       edits: z
@@ -126,6 +133,7 @@ export const trackTools = [
             track: trackField,
             name: z.string().min(1).max(200).optional(),
             ...mixFields,
+            group: z.string().trim().max(200).optional().describe("Name of the group to put it in, a new name starts a new group. An empty text takes it out of its group"),
             move_to: z.number().int().min(1).max(maxTracks).optional().describe("New row, 1 is the top"),
             copy: z.boolean().optional().describe("Make a copy right below and apply the other changes to the copy"),
             delete: z.boolean().optional(),
@@ -142,8 +150,9 @@ export const trackTools = [
           if (e.delete) return { ...doc, tracks: doc.tracks.filter((t) => t !== track) };
           const at = doc.tracks.indexOf(track);
           const changed = withMix({ ...(e.copy ? copyTrack(track) : track), name: e.name ?? track.name }, e);
-          const next = e.copy ? placeTracks(doc, [changed], at + 2) : withTrack(doc, track.id, () => changed);
-          return e.move_to ? placeTracks({ ...next, tracks: next.tracks.filter((t) => t.id !== changed.id) }, [changed], e.move_to) : next;
+          const placed = e.copy ? placeTracks(doc, [changed], at + 2) : withTrack(doc, track.id, () => changed);
+          const next = e.group === undefined ? placed : inGroup(placed, changed.id, e.group);
+          return e.move_to ? placeTracks({ ...next, tracks: next.tracks.filter((t) => t.id !== changed.id) }, [findTrack(next, changed.id)], e.move_to) : next;
         }, start);
       }),
   }),
@@ -157,7 +166,7 @@ export const trackTools = [
   connectorTool({
     name: "studio_automate",
     title: "Automate a control",
-    description: "Move volume, pan or any effect setting over time with points at exact beats. Values glide from point to point unless hold is on. Good for fades, sweeps, builds and ducking.",
+    description: "Move volume, pan, reverb, the effects blend or any effect setting over time with points at exact beats. Values glide from point to point unless hold is on. Good for fades, sweeps, builds and ducking.",
     input: { project: projectField, lanes: z.array(LaneSpec).min(1).max(100) },
     run: (a, host: StudioHost) => applied(host, a.project, "Automation", (doc) => a.lanes.reduce((now, spec) => withTrack(now, findTrack(now, spec.track).id, (t) => lane(t, spec)), doc)),
   }),

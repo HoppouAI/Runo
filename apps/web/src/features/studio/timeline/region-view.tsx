@@ -1,7 +1,7 @@
 import { memo, useState, type PointerEvent } from "react";
-import { RotateCw, TriangleAlert } from "lucide-react";
+import { ChevronDown, RotateCw, TriangleAlert } from "lucide-react";
 import type { StudioRegion, StudioTrack } from "@runo/shared";
-import { ContextMenu, ContextMenuPopup } from "@/components/ui/menu";
+import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { snapBeat } from "../actions";
 import { loopTo, moveRegions, trimEnd, trimStart } from "../edits";
@@ -11,7 +11,7 @@ import { clamp, findRegion, regionEnd, secondsPerBeat, tint, uid } from "../mode
 import { useStudio } from "../studio-store";
 import { RegionCanvas } from "./region-canvas";
 import { RegionLoading, useRegionSplit } from "./region-loading";
-import { regionMenu } from "./region-menu";
+import { regionMenu, takeItems } from "./region-menu";
 import { beatAtPointer, rowHeight, useView } from "./view";
 
 const titleHeight = 16;
@@ -21,11 +21,12 @@ function rowsMoved(from: number, dy: number, clientY: number) {
   const { scroller } = useView.getState();
   if (!scroller || Math.abs(dy) < 12) return 0;
   const lanes = [...scroller.querySelectorAll<HTMLElement>("[data-lane]")];
-  const hit = lanes.findIndex((lane) => {
+  const over = lanes.find((lane) => {
     const box = lane.getBoundingClientRect();
     return clientY >= box.top && clientY < box.bottom;
   });
-  return hit < 0 || hit >= doc.tracks.length ? 0 : hit - from;
+  const hit = doc.tracks.findIndex((t) => t.id === over?.dataset.lane);
+  return hit < 0 ? 0 : hit - from;
 }
 
 type Props = { track: StudioTrack; region: StudioRegion; selected: boolean; pxPerBeat: number; dim: boolean };
@@ -150,7 +151,19 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
               className="w-full bg-transparent text-[11px] font-medium text-ink-50 outline-none"
             />
           ) : (
-            <span className="truncate text-[11px] leading-4 font-medium text-ink-50">{region.name}</span>
+            <span className="min-w-0 flex-1 truncate text-[11px] leading-4 font-medium text-ink-50">{region.name}</span>
+          )}
+          {region.takes.length > 1 && width > 90 && !renaming && (
+            <Menu
+              align="start"
+              trigger={
+                <button type="button" title="Pick a take" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} className="mr-4 flex h-3.5 shrink-0 items-center gap-0.5 rounded-[3px] bg-ink-50/20 px-1 text-[10px] font-semibold text-ink-50 hover:bg-ink-50/35">
+                  Take {region.takes.findIndex((t) => t.id === region.take) + 1} of {region.takes.length}
+                  <ChevronDown size={10} strokeWidth={2.5} />
+                </button>
+              }
+              items={takeItems(region)}
+            />
           )}
         </div>
         <RegionCanvas track={track} region={region} height={height - titleHeight} pxPerBeat={pxPerBeat} ink={tint(track.color, 0.32)} />

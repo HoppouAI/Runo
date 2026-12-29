@@ -71,6 +71,7 @@ export const mixFields = {
   sampler_mode: z.enum(["pads", "keys"]).optional().describe("pads: C2 and up play pads 1 to 16. keys: pad 1 is played across the keyboard, C4 is its own pitch"),
   pitch_correction: TuneSpec.optional().describe("Audio tracks"),
   effect_preset: z.string().max(80).optional().describe("Replaces the effects with a preset from studio_catalog"),
+  effects_blend: z.number().min(0).max(1).optional().describe("How much of the effects is heard next to the plain sound, 1 is only the effects"),
 };
 
 export const TrackSpec = z.strictObject({
@@ -161,6 +162,7 @@ export function withMix(track: StudioTrack, spec: MixSpec): StudioTrack {
     volume: spec.volume_db ?? track.volume,
     pan: spec.pan ?? track.pan,
     reverb: spec.reverb ?? track.reverb,
+    blend: spec.effects_blend ?? track.blend,
     mute: spec.mute ?? track.mute,
     solo: spec.solo ?? track.solo,
     color: spec.color ?? track.color,

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { StudioDoc, StudioNote, StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
 import { remapKnobs } from "./engine/automation";
+import { moveTrack, tidyGroups } from "./groups";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
@@ -67,7 +68,7 @@ type StudioState = {
   setTempo: (bpm: number) => void;
 };
 
-const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "major", tracks: [], master: { volume: 0, preset: "", intensity: 0.5, eqOn: false, low: 0, mid: 0, high: 0 }, cycle: { on: false, start: 0, end: 4 }, notes: "", splits: [] } satisfies StudioDoc;
+const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "major", tracks: [], groups: [], master: { volume: 0, preset: "", intensity: 0.5, eqOn: false, low: 0, mid: 0, high: 0 }, cycle: { on: false, start: 0, end: 4 }, notes: "", splits: [] } satisfies StudioDoc;
 
 const mapTrack = (doc: StudioDoc, id: string, fn: (t: StudioTrack) => StudioTrack): StudioDoc => ({ ...doc, tracks: doc.tracks.map((t) => (t.id === id ? fn(t) : t)) });
 
@@ -123,7 +124,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     set({
       projectId: project.id,
       title: project.title,
-      doc: project.doc,
+      doc: tidyGroups(project.doc),
       past: [],
       future: [],
       sungClip: null,
@@ -144,7 +145,7 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   edit: (change, mergeKey = "") =>
     set((s) => {
-      const doc = change(s.doc);
+      const doc = tidyGroups(change(s.doc));
       if (doc === s.doc) return s;
       const now = Date.now();
       const merge = mergeKey !== "" && mergeKey === s.mergeKey && (mergeKey.startsWith("!") || now - s.mergeAt < 1200);
@@ -159,8 +160,9 @@ export const useStudio = create<StudioState>((set, get) => ({
       return { doc, ...history, revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
     }),
 
-  takeIn: (doc, title, saved) =>
+  takeIn: (next, title, saved) =>
     set((s) => {
+      const doc = tidyGroups(next);
       const saveState = saved ? "saved" : "dirty";
       if (doc === s.doc) return { title, saveState };
       return { doc, title, past: [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey: "", revision: s.revision + 1, saveState, ...keepSelection(s, doc) };
@@ -208,7 +210,8 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().edit((doc) => {
       const at = doc.tracks.findIndex((t) => t.id === trackId);
       const tracks = [...doc.tracks];
-      tracks.splice(at < 0 ? tracks.length : at + 1, 0, track);
+      const inside = doc.tracks[at]?.groupId;
+      tracks.splice(at < 0 ? tracks.length : at + 1, 0, inside ? { ...track, groupId: inside } : track);
       return { ...doc, tracks };
     });
     get().selectTrack(track.id);
@@ -235,16 +238,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().addTrack({ ...track, id: uid(), effects: track.effects.map((e) => ({ ...e, id: ids.get(e.id) ?? uid() })), automation: remapKnobs(track, ids), regions: track.regions.map((r) => ({ ...r, id: uid() })) });
   },
 
-  moveTrack: (id, by) =>
-    get().edit((doc) => {
-      const from = doc.tracks.findIndex((t) => t.id === id);
-      const to = clamp(from + by, 0, doc.tracks.length - 1);
-      if (from < 0 || from === to) return doc;
-      const tracks = [...doc.tracks];
-      const [moved] = tracks.splice(from, 1);
-      if (moved) tracks.splice(to, 0, moved);
-      return { ...doc, tracks };
-    }),
+  moveTrack: (id, by) => get().edit((doc) => moveTrack(doc, id, by)),
 
   removeRegions: (ids = get().regionIds) => {
     if (ids.length === 0) return;

@@ -1,7 +1,7 @@
 import { toast } from "@/components/ui/toaster";
 import { effectCategories, effectDefs } from "./engine/effects";
 import { addEffectLane, addEffectOver, useEffectPicker } from "./keyframes";
-import { Browser } from "./panels/effects-panel";
+import { Browser } from "./panels/browser";
 
 export function EffectPicker() {
   const { trackId, spans } = useEffectPicker();

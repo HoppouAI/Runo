@@ -160,6 +160,18 @@ const migrations: ((db: Db) => void)[] = [
     `);
   },
   (db) => addColumn(db, "loras", "family", "TEXT NOT NULL DEFAULT ''"),
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS studio_presets (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT 'local',
+        name TEXT NOT NULL COLLATE NOCASE,
+        blurb TEXT NOT NULL DEFAULT '',
+        effects_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(user_id, name)
+      );
+    `),
 ];
 
 export function openDatabase(file: string): Db {

@@ -2,7 +2,9 @@ import type { StudioDoc, StudioExportPart } from "@runo/shared";
 import { secondsPerBeat } from "../model";
 import { loadDoc } from "./assets";
 import { measureLags } from "./fx-core";
-import { headSeconds, renderMaster, renderTrack, sampleRate, type Progress, type Shot } from "./render-stages";
+import { isHeard } from "../groups";
+import { sendAt } from "./graph";
+import { beatOf, headSeconds, renderMaster, renderTrack, sampleRate, type Progress, type Shot } from "./render-stages";
 import { encodeWav } from "./wav";
 
 type Save = (index: number, wav: Uint8Array<ArrayBuffer>) => void | Promise<void>;
@@ -33,9 +35,7 @@ async function inLanes<T>(items: T[], count: number, work: (item: T, index: numb
 
 function heardTracks(doc: StudioDoc, trackIds: string[] | null) {
   const filled = doc.tracks.filter((t) => t.regions.length > 0);
-  if (trackIds) return filled.filter((t) => trackIds.includes(t.id)).map((t) => ({ ...t, solo: false, mute: false }));
-  const soloed = doc.tracks.some((t) => t.solo);
-  return filled.filter((t) => !t.mute && (!soloed || t.solo));
+  return filled.filter((t) => (trackIds ? trackIds.includes(t.id) : isHeard(doc, t))).map((t) => ({ ...t, solo: false, mute: false }));
 }
 
 export async function renderParts(doc: StudioDoc, parts: StudioExportPart[], save: Save, { onProgress, stopped }: RenderOptions = {}) {
@@ -59,7 +59,8 @@ export async function renderPart(doc: StudioDoc, part: StudioExportPart, { onPro
   if (to - from < 0.01) throw new Error("There is nothing to export yet");
   const spb = secondsPerBeat(doc.bpm);
   const tracks = heardTracks(doc, part.trackIds);
-  const used: StudioDoc = { ...doc, tracks, master: part.master ? doc.master : { ...doc.master, preset: "", eqOn: false, volume: 0 } };
+  const groups = doc.groups.map((g) => ({ ...g, solo: false, mute: false }));
+  const used: StudioDoc = { ...doc, tracks, groups, master: part.master ? doc.master : { ...doc.master, preset: "", eqOn: false, volume: 0 } };
   await Promise.all([loadDoc(used), measureLags()]);
   const shot: Shot = { doc: used, from, to, spb, seconds: headSeconds() + (to - from) * spb + part.tail };
 
@@ -75,8 +76,9 @@ export async function renderPart(doc: StudioDoc, part: StudioExportPart, { onPro
     if (stopped?.()) throw new Error("Export stopped");
     const heard = await again(() => renderTrack(track, shot, (ratio) => progress(index, ratio)));
     adding = adding.then(async () => {
-      if (track.reverb > 0) send = await addTo(send, heard, track.reverb * 0.9);
-      dry = await addTo(dry, heard, 1);
+      const moves = !!track.automation.reverb?.length;
+      if (track.reverb > 0 || moves) send = await addTo(send, heard, (i) => sendAt(track, moves ? beatOf(shot, i) : 0));
+      dry = await addTo(dry, heard, () => 1);
     });
     await adding;
     progress(index, 1);
@@ -97,15 +99,21 @@ async function again<T>(work: () => Promise<T>) {
   }
 }
 
-async function addTo(sum: AudioBuffer | null, part: AudioBuffer, gain: number) {
+async function addTo(sum: AudioBuffer | null, part: AudioBuffer, gainAt: (sample: number) => number) {
   const target = sum ?? new AudioBuffer({ numberOfChannels: 2, length: part.length, sampleRate: part.sampleRate });
   const block = 1 << 20;
+  const step = 256;
   for (let from = 0; from < part.length; from += block) {
     for (let c = 0; c < 2; c++) {
       const out = target.getChannelData(c);
       const data = part.getChannelData(c);
       const to = Math.min(part.length, from + block);
-      for (let i = from; i < to; i++) out[i] = (out[i] as number) + (data[i] as number) * gain;
+      for (let at = from; at < to; at += step) {
+        const gain = gainAt(at);
+        const rise = (gainAt(at + step) - gain) / step;
+        const end = Math.min(to, at + step);
+        for (let i = at; i < end; i++) out[i] = (out[i] as number) + (data[i] as number) * (gain + rise * (i - at));
+      }
     }
     await new Promise((r) => setTimeout(r));
   }

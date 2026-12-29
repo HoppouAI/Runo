@@ -3,7 +3,7 @@ import { knobKey, ridesKnobs } from "./automation";
 import { StandIn, StandInContext, stepRunner, type Step } from "./direct";
 import { effectDef, effectValues } from "./effects";
 import { gainNode } from "./fx-core";
-import { activeEffects, buildFx, effectLag, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
+import { activeEffects, buildFx, effectLag, isBlended, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
 import { scheduleTrack } from "./schedule";
 import { tuneOptions } from "./tune-styles";
 
@@ -16,6 +16,7 @@ const lead = 0.2;
 const slice = 1;
 
 export const headSeconds = () => lead + masterLag();
+export const beatOf = ({ from, spb }: Shot, sample: number) => from + (sample / sampleRate - lead) / spb;
 const openContext = ({ seconds }: Shot) => new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
 
 function play(ctx: BaseAudioContext, audio: AudioBuffer, target: AudioNode) {
@@ -61,7 +62,7 @@ function stagesOf(track: StudioTrack, doc: StudioDoc) {
 export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Progress) {
   const run = stepRunner();
   const delay = trackDelay(track, false, sampleRate);
-  if (!run) return renderStage(track, shot, { delay, after: 0, audio: null, last: true, onProgress });
+  if (!run || isBlended(track)) return renderStage(track, shot, { delay, after: 0, audio: null, last: true, onProgress });
   const stages = stagesOf(track, shot.doc);
   let audio: AudioBuffer | null = null;
   for (const [i, stage] of stages.entries()) {

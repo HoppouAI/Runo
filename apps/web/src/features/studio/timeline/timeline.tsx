@@ -7,16 +7,18 @@ import { IconButton } from "../controls";
 import { useInput } from "../engine/recorder";
 import { player } from "../engine/player";
 import { dragPointer, useFrame } from "../frames";
+import { rowsOf } from "../groups";
 import { clamp, regionEnd, tint } from "../model";
 import { useStudio } from "../studio-store";
 import { addTrackItems } from "../add-track";
 import { AutomationLane } from "./automation";
+import { GroupRow } from "./group-row";
 import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
 import { Ruler } from "./ruler";
 import { TrackHead } from "./track-head";
 import { addRegionAt, laneMenu } from "./track-menu";
-import { beatAtPointer, fitCanvas, headWidth, readView, rowHeight, rulerHeight, timelineBeats, useView } from "./view";
+import { beatAtPointer, fitCanvas, groupHeight, headWidth, readView, rowHeight, rulerHeight, timelineBeats, useView } from "./view";
 
 export const songDrag = "application/x-runo-songs";
 
@@ -63,7 +65,7 @@ function LiveTake({ height, color, pxPerBeat }: { height: number; color: string;
   );
 }
 
-function Lane({ track, selected, pxPerBeat, width, automation }: { track: StudioTrack; selected: boolean; pxPerBeat: number; width: number; automation: boolean }) {
+function Lane({ track, selected, pxPerBeat, width, automation, quiet }: { track: StudioTrack; selected: boolean; pxPerBeat: number; width: number; automation: boolean; quiet: boolean }) {
   const left = useView((s) => s.left);
   const view = useView((s) => s.width);
   const picked = useStudio((s) => s.regionIds);
@@ -84,7 +86,7 @@ function Lane({ track, selected, pxPerBeat, width, automation }: { track: Studio
         render={<div data-lane={track.id} onDoubleClick={add} onContextMenu={openMenu} className="relative shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }} />}
       >
         {track.regions.filter((r) => inView(r, left, view, pxPerBeat)).map((r) => (
-          <RegionView key={r.id} track={track} region={r} selected={picked.includes(r.id)} pxPerBeat={pxPerBeat} dim={automation} />
+          <RegionView key={r.id} track={track} region={r} selected={picked.includes(r.id)} pxPerBeat={pxPerBeat} dim={automation || quiet} />
         ))}
         {recording && <LiveTake height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />}
         {automation && <AutomationLane track={track} pxPerBeat={pxPerBeat} width={width} />}
@@ -166,9 +168,10 @@ export function Timeline() {
         const to = from + area.w / pxPerBeat;
         let top = rulerHeight;
         const hits: string[] = [];
-        for (const t of useStudio.getState().doc.tracks) {
-          const h = rowHeight(t.collapsed);
-          if (top < area.y + area.h && top + h > area.y) hits.push(...t.regions.filter((r) => r.start < to && regionEnd(r) > from).map((r) => r.id));
+        for (const row of rowsOf(useStudio.getState().doc)) {
+          const inside = "track" in row ? [row.track] : row.group.collapsed ? row.tracks : [];
+          const h = "track" in row ? rowHeight(row.track.collapsed) : groupHeight;
+          if (top < area.y + area.h && top + h > area.y) hits.push(...inside.flatMap((t) => t.regions.filter((r) => r.start < to && regionEnd(r) > from).map((r) => r.id)));
           top += h;
         }
         s.set({ regionIds: [...new Set([...before, ...hits])] });
@@ -236,12 +239,16 @@ export function Timeline() {
             <Ruler />
           </div>
           <div className="absolute z-0" style={{ left: headWidth, right: 0, top: rulerHeight, bottom: 0, backgroundImage: lines }} data-empty="1" />
-          {doc.tracks.map((track, i) => (
-            <div key={track.id} className="relative z-1 flex">
-              <TrackHead track={track} index={i} selected={track.id === trackId} automation={automation} />
-              <Lane track={track} selected={track.id === trackId} pxPerBeat={pxPerBeat} width={width} automation={automation} />
-            </div>
-          ))}
+          {rowsOf(doc).map((row) =>
+            "track" in row ? (
+              <div key={row.track.id} className="relative z-1 flex">
+                <TrackHead track={row.track} index={row.index} selected={row.track.id === trackId} automation={automation} />
+                <Lane track={row.track} selected={row.track.id === trackId} pxPerBeat={pxPerBeat} width={width} automation={automation} quiet={!!row.group?.mute} />
+              </div>
+            ) : (
+              <GroupRow key={row.group.id} group={row.group} tracks={row.tracks} pxPerBeat={pxPerBeat} width={width} />
+            ),
+          )}
           <div className="relative z-1 flex min-h-24 flex-1">
             <div className="sticky left-0 z-10 shrink-0 border-r border-border-primary bg-background-secondary" style={{ width: headWidth }} />
             <div data-empty="1" className="flex-1" />

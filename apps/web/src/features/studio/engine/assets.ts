@@ -199,7 +199,7 @@ export function assetBuffer(id: string | null) {
 }
 
 export async function loadDoc(doc: StudioDoc) {
-  const work: Promise<unknown>[] = studioAssetIds(doc).map(loadAsset);
+  const work: Promise<unknown>[] = studioAssetIds(doc, false).map(loadAsset);
   for (const t of doc.tracks) for (const r of t.regions) if (r.kind === "audio" && r.assetId) work.push(loadRegion(r));
   await Promise.allSettled(work);
 }

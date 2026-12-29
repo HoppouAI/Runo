@@ -1,5 +1,5 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import { mergeStudioDocs, sameValue, StudioDoc, studioAssetIds, type StudioAsset, type StudioHistoryEntry, type StudioProject, type StudioProjectSummary } from "@runo/shared";
+import { mergeStudioDocs, sameValue, StudioDoc, StudioPresetSave, studioAssetIds, type StudioAsset, type StudioHistoryEntry, type StudioPreset, type StudioProject, type StudioProjectSummary } from "@runo/shared";
 import { newId, nowIso, num, str, type Db, type Row } from "../database";
 import { currentUserId } from "../../auth/scope";
 
@@ -120,6 +120,26 @@ export class StudioRepo {
 
   assetTaken(id: string) {
     return !!this.db.prepare("SELECT 1 FROM studio_assets WHERE id = $id").get({ id });
+  }
+
+  presets(): StudioPreset[] {
+    const rows = this.db.prepare("SELECT * FROM studio_presets WHERE user_id = $uid ORDER BY name").all({ uid: currentUserId() }) as Row[];
+    return rows.map((r) => ({ id: str(r.id), ...StudioPresetSave.parse({ name: str(r.name), blurb: str(r.blurb), effects: JSON.parse(str(r.effects_json)) }) }));
+  }
+
+  savePreset(preset: StudioPresetSave): StudioPreset {
+    const { name, blurb, effects } = preset;
+    this.db
+      .prepare(
+        "INSERT INTO studio_presets (id, user_id, name, blurb, effects_json, updated_at) VALUES ($id, $uid, $name, $blurb, $effects, $now) ON CONFLICT(user_id, name) DO UPDATE SET name = excluded.name, blurb = excluded.blurb, effects_json = excluded.effects_json, updated_at = excluded.updated_at",
+      )
+      .run({ id: newId(), uid: currentUserId(), name, blurb, effects: JSON.stringify(effects), now: nowIso() });
+    const row = this.db.prepare("SELECT id FROM studio_presets WHERE user_id = $uid AND name = $name").get({ uid: currentUserId(), name }) as Row;
+    return { id: str(row.id), ...preset };
+  }
+
+  removePreset(id: string) {
+    this.db.prepare("DELETE FROM studio_presets WHERE id = $id AND user_id = $uid").run({ id, uid: currentUserId() });
   }
 
   asset(id: string): StoredAsset | null {
