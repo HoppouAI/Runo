@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { applyPreset, say } from "../actions";
 import { LineSlider } from "../controls";
 import { effectCategories, effectDefs, newEffect } from "../engine/effects";
-import { presetOf, removePreset, savePreset, usePresets, type PresetChoice } from "../presets";
+import { presetGroupFor, presetOf, removePreset, savePreset, usePresets, type PresetChoice } from "../presets";
 import { useStudio } from "../studio-store";
 import { Browser } from "./browser";
 import { EffectCard } from "./effect-card";
@@ -62,7 +62,9 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
   const { editTrack } = useStudio.getState();
   const any = track.effects.length > 0;
   const at = presets.findIndex((p) => p.name === track.presetName);
-  const step = (by: number) => applyPreset(track.id, presets[((at < 0 && by < 0 ? 0 : at) + by + presets.length) % presets.length] ?? null);
+  const home = presets[at]?.group ?? presetGroupFor(track);
+  const first = presets.findIndex((p) => p.group === home);
+  const step = (by: number) => applyPreset(track.id, presets[(at < 0 ? first + Math.min(by, 0) : at + by) % presets.length] ?? presets[presets.length - 1] ?? null);
   const add = (type: string) => editTrack(track.id, (t) => ({ ...t, effects: [...t.effects, newEffect(type)], effectsOn: true }));
   const percent = (v: number) => `${Math.round(v * 100)}%`;
   return (
@@ -119,6 +121,7 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
         onClose={() => setOpen(null)}
         title="Effect presets"
         current={presets[at]?.key}
+        start={home}
         groups={[...new Set(presets.map((p) => p.group))]}
         items={presets.map(({ id, ...p }) => ({ ...p, pick: () => applyPreset(track.id, p), remove: id ? () => void removePreset(id).catch(say) : undefined }))}
       />

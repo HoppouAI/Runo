@@ -4,7 +4,7 @@ import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 
 export type BrowserItem = { key: string; name: string; blurb: string; group: string; pick: () => void; remove?: () => void };
-type Props = { open: boolean; onClose: () => void; title: string; groups: string[]; items: BrowserItem[]; current?: string };
+type Props = { open: boolean; onClose: () => void; title: string; groups: string[]; items: BrowserItem[]; current?: string; start?: string };
 
 function Entry({ item, on, onClose }: { item: BrowserItem; on: boolean; onClose: () => void }) {
   const [sure, setSure] = useState(false);
@@ -37,14 +37,20 @@ function Entry({ item, on, onClose }: { item: BrowserItem; on: boolean; onClose:
   );
 }
 
-export function Browser({ open, onClose, title, groups, items, current }: Props) {
+export function Browser({ open, onClose, title, groups, items, current, start = "" }: Props) {
   const [search, setSearch] = useState("");
-  const [group, setGroup] = useState("All");
+  const [group, setGroup] = useState<string | null>(null);
   const words = search.trim().toLowerCase();
-  const picked = groups.includes(group) ? group : "All";
+  const wanted = group ?? (words ? "All" : start);
+  const picked = groups.includes(wanted) ? wanted : "All";
   const shown = items.filter((i) => (picked === "All" || i.group === picked) && (!words || `${i.name} ${i.blurb} ${i.group}`.toLowerCase().includes(words)));
+  const shut = () => {
+    if (start) setGroup(null);
+    setSearch("");
+    onClose();
+  };
   return (
-    <DialogShell open={open} onOpenChange={(o) => !o && onClose()} label={title} className="h-[34rem] max-w-3xl rounded-2xl border border-border-primary">
+    <DialogShell open={open} onOpenChange={(o) => !o && shut()} label={title} className="h-[34rem] max-w-3xl rounded-2xl border border-border-primary">
       <div className="flex items-center gap-4 border-b border-border-primary p-4">
         <h2 className="font-display text-xl font-bold">{title}</h2>
         <label className="flex h-9 flex-1 items-center gap-2 rounded-full bg-background-glass-thin px-3">
@@ -63,7 +69,7 @@ export function Browser({ open, onClose, title, groups, items, current }: Props)
         </div>
         <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-1 overflow-y-auto p-2">
           {shown.map((i) => (
-            <Entry key={i.key} item={i} on={i.key === current} onClose={onClose} />
+            <Entry key={i.key} item={i} on={i.key === current} onClose={shut} />
           ))}
           {shown.length === 0 && <span className="col-span-2 py-10 text-center text-sm text-foreground-tertiary">Nothing matches that</span>}
         </div>

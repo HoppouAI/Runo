@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { idField, StudioPad, studioNoteNames, type StudioDoc, type StudioEffect, type StudioHost, type StudioPattern, type StudioRegion, type StudioSource, type StudioTrack, type StudioTune } from "@runo/shared";
 import { drumKits } from "../engine/drums";
-import { effectDef, effectDefs, effectPresets, newEffect, presetEffects } from "../engine/effects";
+import { effectDef, effectDefs, newEffect, presetEffects } from "../engine/effects";
 import type { FxParam } from "../engine/fx-core";
+import { effectPresets } from "../engine/fx-presets";
 import { instruments } from "../engine/instruments";
 import { tuneStyles } from "../engine/tune-styles";
 import { withPitch, withSpeed } from "../edits";

@@ -79,6 +79,7 @@ export function LibrarySection() {
       <GuideSection title="Effect presets, groups and takes in Studio" body="How to keep a sound for later, handle many tracks at once and record a part more than once.">
         <Terms
           rows={[
+            { term: "Pick a preset", body: "Click the preset name in the Effects panel. There are presets for singing, rap, backing vocals, guitar, bass, keys, drums, rooms and whole mixes, and the list opens on the ones that fit the track. Search looks through all of them." },
             { term: "Save a preset", body: "Save in the Effects panel keeps the effects on the track and their settings. Click the preset name to see them under My Presets, in every project. Saving under the same name replaces the old one." },
             { term: "Blend", body: "The slider under the preset name. At 100% you only hear the sound with effects, lower mixes the plain sound back in. In automation it is called Effects blend, and Reverb can move over time there too." },
             { term: "Groups", body: "Track menu, New Group from Track. A group has its own volume, mute and solo, and the arrow folds its tracks away. More tracks join from Move to Group in their menu." },

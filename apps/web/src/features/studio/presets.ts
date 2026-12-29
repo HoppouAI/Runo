@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { sameValue, type StudioEffect, type StudioPreset, type StudioPresetSave } from "@runo/shared";
+import { sameValue, type StudioEffect, type StudioPreset, type StudioPresetSave, type StudioTrack } from "@runo/shared";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
-import { effectDef, effectPresets, newEffect, presetEffects } from "./engine/effects";
+import { effectDef, newEffect, presetEffects } from "./engine/effects";
+import { effectPresets, type FxPreset } from "./engine/fx-presets";
+import { instruments } from "./engine/instruments";
 
 const presetKey = ["studio", "presets"] as const;
 const load = () => api.get<StudioPreset[]>("/studio/presets");
@@ -12,6 +14,21 @@ export const myPresets = "My Presets";
 export type PresetChoice = { key: string; name: string; blurb: string; group: string; id?: string; note?: string; make: () => StudioEffect[] };
 
 const stock: PresetChoice[] = effectPresets.map((p) => ({ key: p.name, name: p.name, blurb: p.blurb, group: p.category, make: () => presetEffects(p) }));
+
+const named: [RegExp, FxPreset["category"]][] = [
+  [/drum|\bkit\b|beat|percussion|snare|kick|\bhats?\b/i, "Drums"],
+  [/bass|808/i, "Bass"],
+  [/guitar/i, "Guitar"],
+  [/back(ing|ground)|ad.?libs?\b|harmon|choir|double/i, "Backing and Adlibs"],
+  [/\brap\b|verse/i, "Rap"],
+  [/keys|piano|synth|organ|pad\b|strings|brass|horn|woodwind/i, "Keys and Synths"],
+];
+
+export function presetGroupFor(track: StudioTrack): string {
+  if (track.type === "drums" || track.type === "sampler") return "Drums";
+  const sound = track.type === "instrument" ? (instruments.find((i) => i.id === track.instrument)?.category ?? "") : "";
+  return named.find(([words]) => words.test(`${track.name} ${sound}`))?.[1] ?? (track.type === "instrument" ? "Keys and Synths" : "Lead Vocals");
+}
 
 function blurbOf(effects: StudioPresetSave["effects"]) {
   const names = [...new Set(effects.map((e) => effectDef(e.type)?.name ?? e.type))];

@@ -75,6 +75,7 @@ Check what came back, then **Save**.
 
 ## Effect presets, groups and takes in Studio
 
+- Click the preset name in the **Effects** panel to pick a preset. There are presets for singing, rap, backing vocals, guitar, bass, keys, drums, rooms and whole mixes, and the list opens on the ones that fit the track.
 - **Save** in the Effects panel keeps the effects on a track and their settings. Click the preset name to find them under **My Presets**, in every project. Saving under the same name replaces the old one.
 - **Blend** sets how much of the effects you hear. At 100% it's only the sound with effects, lower mixes the plain sound back in. You can automate it, and the reverb too.
 - **New Group from Track** in the track menu starts a group with its own volume, mute and solo. The arrow folds its tracks away.
