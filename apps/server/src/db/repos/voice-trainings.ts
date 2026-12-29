@@ -8,7 +8,7 @@ export type StoredTraining = { training: VoiceTraining; request: TrainRequest; u
 
 const toStored = (row: Row): StoredTraining => ({
   training: VoiceTraining.parse({ ...(JSON.parse(str(row.state_json)) as object), id: str(row.id), voiceId: row.voice_id == null ? null : str(row.voice_id), createdAt: str(row.created_at) }),
-  request: VoiceTrainRequest.parse(JSON.parse(str(row.request_json))),
+  request: VoiceTrainRequest.parse({ kind: "hsvc", ...(JSON.parse(str(row.request_json)) as object) }),
   userId: str(row.user_id),
 });
 

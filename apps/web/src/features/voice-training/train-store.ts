@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { defaultVoiceTrainSettings, isVocalStem, type CreateMode, type Song, type VoiceKind, type VoicePreset, type VoiceTrainClip, type VoiceTrainSettings } from "@runo/shared";
+import { defaultVoiceKind, defaultVoiceTrainSettings, isVocalStem, type CreateMode, type Song, type VoiceKind, type VoicePreset, type VoiceTrainClip, type VoiceTrainSettings } from "@runo/shared";
 import { quietStorage } from "@/lib/quiet-storage";
 
 export type TrainSource = { from: "song" | "clip"; id: string; name: string; seconds: number; music: boolean };
@@ -21,14 +21,13 @@ type TrainState = Fields & {
   clear: () => void;
 };
 
-const blank = { name: "", base: null, preset: "balanced", sources: [], settings: defaultVoiceTrainSettings } satisfies Partial<Fields>;
+const blank = { kind: defaultVoiceKind, name: "", base: null, preset: "balanced", sources: [], settings: defaultVoiceTrainSettings } satisfies Partial<Fields>;
 
 const together = (list: TrainSource[], next: TrainSource) => (list.some((s) => s.id === next.id) ? list : [...list, next]);
 
 export const useTrainStore = create<TrainState>()(
   persist(
     (set) => ({
-      kind: "rvc",
       mode: "simple",
       open: true,
       ...blank,

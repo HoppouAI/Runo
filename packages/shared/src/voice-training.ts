@@ -13,6 +13,7 @@ export const voicePresetInfo: Record<VoicePreset, { label: string; steps: number
 export const voiceTrainLimits = { sources: 100, clipMinutes: 60, totalMinutes: 180, minSeconds: 30, goodSeconds: 300, steps: 20000, waiting: 3 } as const;
 
 export const rvcRates = [32000, 40000, 48000] as const;
+export const defaultVoiceKind: VoiceKind = "rvc";
 export const defaultPretrained = "original";
 export const voiceBatch: Record<VoiceKind, number> = { hsvc: 6, rvc: 8 };
 
@@ -57,13 +58,14 @@ export type VoiceTrainBase = z.infer<typeof VoiceTrainBase>;
 export const VoiceTrainRequest = z
   .object({
     name: z.string().trim().min(1).max(80),
-    kind: VoiceKind.default("hsvc"),
+    kind: VoiceKind.optional(),
     preset: VoicePreset.default("balanced"),
     base: VoiceTrainBase.nullable().default(null),
     sources: z.array(VoiceTrainSource).max(voiceTrainLimits.sources),
     settings: VoiceTrainSettings.prefault({}),
   })
-  .refine((r) => r.sources.length > 0 || !!r.base?.recordingsOf, "Add at least one recording");
+  .refine((r) => r.sources.length > 0 || !!r.base?.recordingsOf, "Add at least one recording")
+  .transform((r) => ({ ...r, kind: r.kind ?? (r.base ? "hsvc" : defaultVoiceKind) }));
 export type VoiceTrainRequest = z.input<typeof VoiceTrainRequest>;
 
 export const VoiceTrainClip = z.object({ id: z.string(), name: z.string(), seconds: z.number() });
