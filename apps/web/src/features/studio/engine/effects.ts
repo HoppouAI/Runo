@@ -1,6 +1,7 @@
 import type { StudioEffect, StudioTrackType } from "@runo/shared";
 import { uid } from "../model";
 import type { FxCategory, FxDef, FxParam } from "./fx-core";
+import { isPluginType, pluginDef, pluginText } from "./plugins";
 import { effectPresets, type FxPreset } from "./fx-presets";
 import { rackFx } from "./fx-rack";
 import { spaceFx } from "./fx-space";
@@ -12,10 +13,11 @@ export const effectDefs: FxDef[] = [...toneFx, ...spaceFx, ...rackFx, ...voiceFx
 export const effectCategories = order;
 
 const byType = new Map(effectDefs.map((d) => [d.type, d]));
-export const effectDef = (type: string) => byType.get(type);
+export const effectDef = (type: string) => byType.get(type) ?? pluginDef(type);
 
 export function newEffect(type: string, params: Record<string, number> = {}): StudioEffect {
   const def = effectDef(type);
+  if (isPluginType(type)) return { id: uid(), type, on: true, collapsed: false, params, name: def?.name.slice(0, 80) };
   return { id: uid(), type, on: true, collapsed: false, params: { ...Object.fromEntries((def?.params ?? []).map((p) => [p.key, p.value])), ...params } };
 }
 
@@ -26,6 +28,7 @@ export function effectValues(effect: StudioEffect) {
 
 export function formatParam(param: FxParam, value: number) {
   if (param.options) return param.options[Math.round(value)] ?? "";
+  if (param.texts) return pluginText(param, value);
   if (param.unit === "Hz") return value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)} kHz` : `${value < 10 ? value.toFixed(2) : Math.round(value)} Hz`;
   if (param.unit === "dB") return `${value > 0 ? "+" : ""}${value.toFixed(1)} dB`;
   if (param.unit === "ms") return `${value < 10 ? value.toFixed(1) : Math.round(value)} ms`;

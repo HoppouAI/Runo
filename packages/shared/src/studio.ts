@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { JobStage } from "./song";
 import { SeparateRequest } from "./stems";
+import type { StudioPerson, StudioRights } from "./studio-library";
+import { maxPluginState } from "./studio-plugins";
 
 export const studioColors = ["#a56bf0", "#4a9be6", "#2fb8c4", "#63b84a", "#e9a93b", "#e8703a", "#ec4b36"] as const;
 export const studioPatternNames = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
@@ -74,13 +76,10 @@ export const StudioEffect = z.object({
   on: z.boolean().default(true),
   collapsed: z.boolean().default(false),
   params: z.record(z.string().max(40), z.number()).default({}),
+  name: z.string().max(80).optional(),
+  state: z.string().max(maxPluginState).optional(),
 });
 export type StudioEffect = z.infer<typeof StudioEffect>;
-
-const presetName = z.string().trim().min(1).max(80);
-export const StudioPresetSave = z.object({ name: presetName, blurb: z.string().trim().max(80).default(""), effects: z.array(StudioEffect.pick({ type: true, on: true, params: true })).min(1).max(24) });
-export type StudioPresetSave = z.infer<typeof StudioPresetSave>;
-export type StudioPreset = StudioPresetSave & { id: string };
 
 export const StudioPattern = z.object({
   bars: z.number().int().min(1).max(4).default(1),
@@ -213,11 +212,28 @@ export const StudioExportPart = z.object({
 });
 export type StudioExportPart = z.infer<typeof StudioExportPart>;
 
-export const StudioExportRequest = z.object({ doc: StudioDoc, parts: z.array(StudioExportPart).min(1).max(100) });
+export const StudioExportFormat = z.enum(["wav", "mp3", "m4a"]);
+export type StudioExportFormat = z.infer<typeof StudioExportFormat>;
+
+export const StudioExportRequest = z.object({ doc: StudioDoc, parts: z.array(StudioExportPart).min(1).max(100), projectId: z.string().max(64).optional(), format: StudioExportFormat.default("wav") });
 export type StudioExportRequest = z.infer<typeof StudioExportRequest>;
+export const StudioConvertRequest = z.object({ chunkId: z.string().min(1).max(64), format: StudioExportFormat });
 export type StudioExportState = { id: string; stage: "waiting" | "running" | "done" | "failed"; progress: number; error: string };
 
-export type StudioProjectSummary = { id: string; title: string; bpm: number; tracks: number; rev: number; createdAt: string; updatedAt: string };
+export type StudioProjectSummary = {
+  id: string;
+  title: string;
+  bpm: number;
+  tracks: number;
+  rev: number;
+  createdAt: string;
+  updatedAt: string;
+  folderId: string;
+  rights: StudioRights;
+  owner: StudioPerson | null;
+  people: StudioPerson[];
+  deletedAt: string | null;
+};
 export type StudioAsset = { id: string; name: string; bytes: number; createdAt: string };
 export type StudioProject = StudioProjectSummary & { doc: StudioDoc; assets: StudioAsset[] };
 

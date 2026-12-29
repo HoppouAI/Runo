@@ -10,7 +10,7 @@ import { assetSaved } from "./engine/uploads";
 import { watchStems } from "./live-pump";
 import { findRegion } from "./model";
 import { maxTracks, settleSplit, uses, withStems, type Ending } from "./split-doc";
-import { useStudio } from "./studio-store";
+import { mayEdit, useStudio } from "./studio-store";
 
 const endings = new Map<string, Ending>();
 const checking = new Set<string>();
@@ -31,6 +31,7 @@ export function clipsWith(track: StudioTrack, region: StudioRegion) {
 }
 
 export async function splitRegions(ids: string[], choice: SplitChoice, mute: boolean) {
+  if (!mayEdit()) return;
   const { doc, projectId } = useStudio.getState();
   const first = ids.flatMap((id) => findRegion(doc, id) ?? [])[0];
   const assetId = first?.region.assetId;

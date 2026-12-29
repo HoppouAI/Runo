@@ -206,6 +206,44 @@ const migrations: ((db: Db) => void)[] = [
       CREATE INDEX IF NOT EXISTS voice_trainings_user_idx ON voice_trainings(user_id);
     `),
   (db) => db.exec("ALTER TABLE voice_models ADD COLUMN kind TEXT NOT NULL DEFAULT 'hsvc'"),
+  (db) => {
+    addColumn(db, "studio_projects", "deleted_at", "TEXT");
+    addColumn(db, "studio_projects", "folder_id", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "studio_projects", "link_token", "TEXT");
+    addColumn(db, "studio_projects", "link_rights", "TEXT NOT NULL DEFAULT '{}'");
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS studio_projects_link_idx ON studio_projects(link_token) WHERE link_token IS NOT NULL;
+      CREATE TABLE IF NOT EXISTS studio_folders (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'folder',
+        name TEXT NOT NULL,
+        color TEXT NOT NULL,
+        parent_id TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS studio_folders_user_idx ON studio_folders(user_id);
+      CREATE TABLE IF NOT EXISTS studio_members (
+        project_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        folder_id TEXT NOT NULL DEFAULT '',
+        rights TEXT NOT NULL DEFAULT '{}',
+        joined_at TEXT NOT NULL,
+        PRIMARY KEY (project_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS studio_members_user_idx ON studio_members(user_id);
+      CREATE TABLE IF NOT EXISTS studio_shared_assets (
+        project_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        PRIMARY KEY (project_id, asset_id)
+      );
+      CREATE INDEX IF NOT EXISTS studio_shared_assets_asset_idx ON studio_shared_assets(asset_id);
+    `);
+  },
+  (db) => {
+    addColumn(db, "studio_presets", "category", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "studio_presets", "shared", "INTEGER NOT NULL DEFAULT 0");
+  },
 ];
 
 export function openDatabase(file: string): Db {

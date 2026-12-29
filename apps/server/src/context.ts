@@ -85,6 +85,7 @@ export function createContext(): AppContext {
   const voices = new VoicesRepo(db);
   const styles = new StylesRepo(db);
   const studio = new StudioRepo(db);
+  studio.onAsset = (projectId, assetId) => events.emit({ type: "studioAsset", projectId, assetId }, studio.people.everyone(projectId));
   const notes = new NotesRepo(db);
   songs.markStaleAsFailed();
   jobs.markStaleAsFailed();

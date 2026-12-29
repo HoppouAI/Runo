@@ -5,6 +5,7 @@ import { Knob, LineSlider } from "../controls";
 import { tuneStyle } from "../engine/tune-styles";
 import { useStudio } from "../studio-store";
 import { LabeledSwitch } from "../transport";
+import { TypeIn } from "../type-in";
 import { editTune, TuneDial } from "./tune-dial";
 
 const algorithms = [
@@ -82,7 +83,9 @@ export function TuneMore({ track }: { track: StudioTrack }) {
           <Select ariaLabel="Follow the notes of a track" size="sm" className="h-8 min-w-0 flex-1 rounded-md px-2.5 text-xs" value={follow} options={[{ value: "", label: "The scale" }, ...guides.map((t) => ({ value: t.id, label: t.name }))]} onChange={(id) => edit({ follow: id })} />
         </Field>
         <div className="flex flex-col gap-0.5 text-xs" title="Relaxed keeps tuning breathy or rough singing. Choosy only tunes what is clearly a note.">
-          <span className="text-foreground-secondary">Tracking</span>
+          <span className="flex justify-between text-foreground-secondary">
+            Tracking <TypeIn label="Tracking" min={0} max={1} value={tune.picky} onChange={(picky) => edit({ picky }, "tunepicky")} format={percent} />
+          </span>
           <LineSlider label="Tracking" min={0} max={1} step={0.01} reset={0.5} value={tune.picky} onChange={(picky) => edit({ picky }, "tunepicky")} format={percent} />
           <span className="flex justify-between text-[11px] text-foreground-tertiary">
             <span>Relaxed</span>

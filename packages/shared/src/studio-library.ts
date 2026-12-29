@@ -1,0 +1,46 @@
+import { z } from "zod";
+import { studioColors } from "./studio";
+
+export const studioTrashDays = 30;
+export const maxStudioMembers = 20;
+export const maxStudioFolders = 500;
+
+const id = z.string().max(64);
+const name = z.string().trim().min(1).max(80);
+
+export const StudioFolderKind = z.enum(["folder", "group"]);
+export type StudioFolderKind = z.infer<typeof StudioFolderKind>;
+
+export const StudioFolderCreate = z.object({ name, kind: StudioFolderKind.default("folder"), parentId: id.default(""), color: z.enum(studioColors).default(studioColors[0]) });
+export type StudioFolderCreate = z.input<typeof StudioFolderCreate>;
+export const StudioFolderPatch = z.object({ name: name.optional(), parentId: id.optional(), color: z.enum(studioColors).optional() });
+export type StudioFolderPatch = z.infer<typeof StudioFolderPatch>;
+export type StudioFolder = { id: string; name: string; kind: StudioFolderKind; parentId: string; color: string; createdAt: string };
+
+export const StudioPlace = z.object({ folderId: id });
+
+export const StudioPerson = z.object({ id: z.string(), name: z.string(), avatarUrl: z.string() });
+export type StudioPerson = z.infer<typeof StudioPerson>;
+
+export const StudioRights = z.object({ edit: z.boolean().default(true), export: z.boolean().default(true), copy: z.boolean().default(true), invite: z.boolean().default(false) });
+export type StudioRights = z.infer<typeof StudioRights>;
+export type StudioRight = keyof StudioRights;
+export const allStudioRights: StudioRights = { edit: true, export: true, copy: true, invite: true };
+export const noStudioRights: StudioRights = { edit: false, export: false, copy: false, invite: false };
+export const studioRefusals: Record<StudioRight, string> = {
+  edit: "You can listen to this project, but not change it",
+  export: "The owner of this project turned off exporting for you",
+  copy: "The owner of this project turned off copies for you",
+  invite: "Only the owner of this project can invite people",
+};
+
+export type StudioMember = StudioPerson & { rights: StudioRights };
+export type StudioSharing = { owner: StudioPerson; members: StudioMember[]; mine: boolean; rights: StudioRights; token: string; linkRights: StudioRights };
+export type StudioInvite = { title: string; owner: StudioPerson; projectId: string; rights: StudioRights };
+
+export const StudioSpot = z.object({ clientId: z.string().min(1).max(64), trackId: id.default(""), beat: z.number().min(0).max(100_000).default(0), playing: z.boolean().default(false), gone: z.boolean().default(false) });
+export type StudioSpot = z.input<typeof StudioSpot>;
+export const StudioHere = StudioPerson.extend({ clientId: z.string(), trackId: z.string(), beat: z.number(), playing: z.boolean() });
+export type StudioHere = z.infer<typeof StudioHere>;
+
+export const trashDaysLeft = (deletedAt: string, now = Date.now()) => Math.max(0, Math.ceil(studioTrashDays - (now - Date.parse(deletedAt)) / 86_400_000));

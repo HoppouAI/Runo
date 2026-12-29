@@ -116,6 +116,26 @@ function runUv(uv: string, args: string[]) {
   });
 }
 
+const pluginPackages = ["pedalboard==0.9.26"];
+const pluginMarker = () => resolve(pythonPaths.venv, "runo-plugins.json");
+
+export function pluginHostReady() {
+  try {
+    return existsSync(venvPython()) && readFileSync(pluginMarker(), "utf8") === JSON.stringify(pluginPackages);
+  } catch {
+    return false;
+  }
+}
+
+export async function installPluginHost() {
+  await ensurePython();
+  const uv = findUv();
+  if (!uv) throw new Error("uv is missing, run setup again so it can download it");
+  await runUv(uv, ["pip", "install", "--quiet", "--link-mode", "copy", "--python", venvPython(), ...pluginPackages]);
+  writeFileSync(pluginMarker(), JSON.stringify(pluginPackages));
+  rmSync(pythonPaths.cache, { recursive: true, force: true });
+}
+
 let building: Promise<void> | null = null;
 
 export function ensurePython() {

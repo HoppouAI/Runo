@@ -35,7 +35,7 @@ function InputColumn({ track }: { track: StudioTrack }) {
   const ready = input.devices.length > 0;
   useEffect(() => () => void (useStudio.getState().recording || useInput.getState().monitor || closeInput()), [track.id]);
   return (
-    <div className="flex w-64 shrink-0 flex-col gap-2.5 p-3">
+    <div className="flex w-64 shrink-0 flex-col gap-2.5 p-3 max-md:order-1 max-md:w-full">
       <span className="text-[13px]">Input</span>
       {ready ? (
         <Select ariaLabel="Microphone" size="sm" className="h-9 w-full rounded-lg px-3" disabled={recording} value={input.deviceId || (input.devices[0]?.id ?? "")} options={input.devices.map((d) => ({ value: d.id, label: d.label }))} onChange={(deviceId) => input.change({ deviceId })} />
@@ -109,17 +109,17 @@ export function TunePanel({ track }: { track: StudioTrack }) {
     setFound(null);
   };
   return (
-    <div className="flex h-full min-w-0">
+    <div className="flex h-full min-w-0 max-md:flex-col max-md:overflow-y-auto">
       <InputColumn track={track} />
-      <div className="flex min-w-0 flex-1 overflow-x-auto px-2 py-3">
-        <section aria-label="Pitch Correction" className="relative m-auto flex h-full max-h-74 min-h-66 w-190 shrink-0 flex-col overflow-hidden rounded-md border border-border-secondary">
+      <div className="flex min-w-0 flex-1 overflow-x-auto px-2 py-3 max-md:flex-none max-md:overflow-visible">
+        <section aria-label="Pitch Correction" className="relative m-auto flex h-full max-h-74 min-h-66 w-190 shrink-0 flex-col max-md:h-auto max-md:max-h-none max-md:w-full overflow-hidden rounded-md border border-border-secondary">
           <header className="flex h-12 shrink-0 items-center gap-3 px-3">
-            <span className="flex flex-1">
+            <span className="flex flex-1 max-md:flex-none">
               <Switch size="sm" label="Pitch Correction" checked={tune.on} onChange={(on) => edit({ on })} />
             </span>
-            <h3 className={cn("text-[15px] font-semibold", !tune.on && "text-foreground-tertiary")}>Pitch Correction</h3>
-            <span className="flex flex-1 justify-end gap-2">
-              <button type="button" disabled={listening} onClick={() => void detect()} className="flex h-7.5 items-center gap-2 rounded-full bg-background-glass-thick px-3 text-[13px] font-semibold hover:bg-background-glass-dense">
+            <h3 className={cn("text-[15px] font-semibold max-md:flex-1", !tune.on && "text-foreground-tertiary")}>Pitch Correction</h3>
+            <span className="flex flex-1 justify-end gap-2 max-md:flex-none">
+              <button type="button" disabled={listening} onClick={() => void detect()} className="flex h-7.5 items-center gap-2 rounded-full bg-background-glass-thick px-3 whitespace-nowrap text-[13px] font-semibold hover:bg-background-glass-dense">
                 {listening && <LoaderCircle size={13} className="animate-spin" />} Detect Key
               </button>
               <button type="button" aria-label="More pitch settings" aria-pressed={more} title="More settings" onClick={() => setMore(!more)} className={cn("flex h-7.5 w-9 items-center justify-center rounded-full", more ? "bg-foreground-primary text-ink-50" : "bg-background-glass-thick hover:bg-background-glass-dense")}>
@@ -127,7 +127,7 @@ export function TunePanel({ track }: { track: StudioTrack }) {
               </button>
             </span>
           </header>
-          <div className={cn("grid min-h-0 flex-1 grid-cols-3 items-start px-3 pt-3", !tune.on && "opacity-50")}>
+          <div className={cn("grid min-h-0 flex-1 grid-cols-3 items-start px-3 pt-3 max-md:flex-none max-md:grid-cols-1 max-md:gap-5 max-md:pb-4", !tune.on && "opacity-50")}>
             <div className="flex flex-col items-center gap-3">
               <div className="flex w-42 flex-col gap-1">
                 <span className="text-[13px] text-foreground-secondary">Category</span>
@@ -139,8 +139,8 @@ export function TunePanel({ track }: { track: StudioTrack }) {
                   .map((s) => {
                     const Icon = icons[s.id] ?? AudioWaveform;
                     return (
-                      <button key={s.id} type="button" aria-pressed={tune.style === s.id} title={s.blurb} onClick={() => edit({ style: s.id, on: true })} className={cn("flex h-11.5 flex-col items-center justify-center gap-1 rounded-[5px] border text-[11px] font-semibold", tune.style === s.id ? "border-foreground-primary bg-foreground-primary text-ink-50" : "border-border-primary text-foreground-secondary hover:bg-background-glass-thin hover:text-foreground-primary")}>
-                        <Icon size={17} strokeWidth={1.75} />
+                      <button key={s.id} type="button" aria-pressed={tune.style === s.id} title={s.blurb} onClick={() => edit({ style: s.id, on: true })} className={cn("flex h-13.5 flex-col items-center justify-center gap-1.5 rounded-md border text-[11px] leading-none font-semibold", tune.style === s.id ? "border-foreground-primary bg-foreground-primary text-ink-50" : "border-border-primary text-foreground-secondary hover:bg-background-glass-thin hover:text-foreground-primary")}>
+                        <Icon size={16} strokeWidth={1.75} />
                         {s.name}
                       </button>
                     );
@@ -158,7 +158,7 @@ export function TunePanel({ track }: { track: StudioTrack }) {
             </div>
           </div>
           {found && !more && (
-            <div className="absolute inset-x-0 bottom-0 flex h-11 items-center gap-2 border-t border-border-secondary bg-background-secondary px-3 text-[13px]">
+            <div className="absolute inset-x-0 bottom-0 flex h-11 items-center gap-2 border-t border-border-secondary bg-background-secondary px-3 text-[13px] max-md:static max-md:order-first max-md:h-auto max-md:flex-wrap max-md:border-b max-md:py-2.5">
               <span className="min-w-0 flex-1 truncate text-foreground-secondary">
                 Sounds like <b className="font-semibold text-foreground-primary">{keyLabel}</b>
                 {found.bpm && (

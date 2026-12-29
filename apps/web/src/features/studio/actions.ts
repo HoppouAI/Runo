@@ -3,11 +3,12 @@ import { toast } from "@/components/ui/toaster";
 import { startingEffects } from "./engine/effects";
 import type { BeatStarter } from "./engine/drums";
 import { player } from "./engine/player";
+import { isVoiceEffect } from "./engine/plugins";
 import { startRecording, stopRecording } from "./engine/recorder";
 import { songAsset, uploadAsset, type LoadedAsset } from "./engine/uploads";
 import { gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
 import type { PresetChoice } from "./presets";
-import { useStudio } from "./studio-store";
+import { mayEdit, useStudio } from "./studio-store";
 
 export const say = (err: unknown) => {
   toast.error(err instanceof Error ? err.message : "Something went wrong");
@@ -34,10 +35,10 @@ export function addTrack(kind: StudioTrackType | "guitar" | "bass", patch: Param
 export function applyPreset(trackId: string, preset: PresetChoice | null) {
   useStudio.getState().editTrack(trackId, (t) => ({
     ...t,
-    effects: preset?.make() ?? [],
+    effects: [...t.effects.filter(isVoiceEffect), ...(preset?.make() ?? [])],
     presetName: preset?.name ?? "",
     effectsOn: true,
-    automation: Object.fromEntries(Object.entries(t.automation).filter(([key]) => !key.startsWith("fx:"))),
+    automation: Object.fromEntries(Object.entries(t.automation).filter(([key]) => !key.startsWith("fx:") || t.effects.some((e) => isVoiceEffect(e) && key.startsWith(`fx:${e.id}:`)))),
   }));
 }
 
@@ -57,24 +58,27 @@ function place(loaded: LoadedAsset, name: string, where: Placement) {
 export const audioFile = (file: File) => file.type.startsWith("audio/") || /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|mp4)$/i.test(file.name);
 export const midiFile = (file: File) => /\.midi?$/i.test(file.name);
 
-export const projectFile = (file: File) => /\.bandlab$/i.test(file.name);
+export const projectFile = (file: File) => /\.(runo|bandlab)$/i.test(file.name);
 
-export async function openProject(file: File, progress: (text: string) => void) {
+export async function openProject(file: File, progress: (text: string) => void, folderId = "") {
   try {
+    if (!projectFile(file)) throw new Error("Pick a .runo or .bandlab project file");
     const { openProjectFile } = await import("./project-file/open");
-    await openProjectFile(file, progress);
+    await openProjectFile(file, progress, folderId);
   } catch (err) {
     say(err);
   }
 }
 
-export const pickProject = (progress: (text: string) => void) => pickFiles(".bandlab", false, ([file]) => file && void openProject(file, progress));
+const byTouch = () => matchMedia("(pointer: coarse)").matches;
+export const pickProject = (progress: (text: string) => void, folderId = "") => pickFiles(byTouch() ? "" : ".runo,.bandlab", false, ([file]) => file && void openProject(file, progress, folderId));
 export const showBusy = (busy: string) => useStudio.getState().set({ busy });
 
 export async function importFiles(files: File[], where: Placement = {}) {
   const { set } = useStudio.getState();
   const project = files.find(projectFile);
   if (project) return openProject(project, showBusy);
+  if (!mayEdit()) return;
   const wanted = files.filter((f) => audioFile(f) || midiFile(f));
   if (wanted.length < files.length) toast.error(wanted.length === 0 ? "That file type is not supported here" : "Some files were skipped, only audio and MIDI work here");
   await player.prepare().catch(() => undefined);
@@ -98,6 +102,7 @@ export async function importFiles(files: File[], where: Placement = {}) {
 }
 
 export async function importSongs(songs: { id: string; title: string }[], where: Placement = {}) {
+  if (!mayEdit()) return;
   const { set } = useStudio.getState();
   const beat = where.beat ?? player.position();
   for (const [index, song] of songs.entries()) {
@@ -145,6 +150,7 @@ export function togglePlay() {
 }
 
 export function toggleRecord() {
+  if (!mayEdit()) return;
   const { recording, trackId } = useStudio.getState();
   if (recording) return void stopRecording().catch(say);
   if (!trackId) addTrack("audio");

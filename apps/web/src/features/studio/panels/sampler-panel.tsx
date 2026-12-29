@@ -75,11 +75,11 @@ export function SamplerPanel({ track }: { track: StudioTrack }) {
   };
 
   return (
-    <div className="flex h-full min-w-0 gap-5 p-4" data-audio-drop>
+    <div className="flex h-full min-w-0 gap-5 p-4 max-md:flex-col max-md:overflow-y-auto" data-audio-drop>
       {keys ? (
-        <div className="flex min-w-0 flex-1 flex-col gap-3" onDragOver={over} onDrop={(e) => void drop(e, 0)}>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 max-md:h-52 max-md:flex-none" onDragOver={over} onDrop={(e) => void drop(e, 0)}>
           <div className="flex items-end gap-2">
-            <Stepper label="Octave" className="w-32" value={String(octave)} onStep={(by) => set({ octave: clamp(octave + by, 0, 7) })} />
+            <Stepper label="Octave" className="w-32" value={octave} min={0} max={7} step={1} format={String} onChange={(v) => set({ octave: Math.round(v) })} />
             <IconButton label="Play with the computer keyboard" keys="Ctrl+K" active={typing} onClick={() => set({ typing: !typing })}>
               <Keyboard size={17} />
             </IconButton>
@@ -89,7 +89,7 @@ export function SamplerPanel({ track }: { track: StudioTrack }) {
           </div>
         </div>
       ) : (
-        <div className="grid aspect-[1.7] h-full shrink-0 grid-cols-4 gap-1.5">
+        <div className="grid aspect-[1.7] h-full shrink-0 grid-cols-4 gap-1.5 max-md:aspect-[1.4] max-md:h-auto max-md:w-full">
           {Array.from({ length: 16 }, (_, cell) => {
             const at = padAt(cell);
             const own = track.pads[at];
@@ -112,7 +112,7 @@ export function SamplerPanel({ track }: { track: StudioTrack }) {
           })}
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-3" onDragOver={over} onDrop={(e) => void drop(e, index)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 max-md:h-64 max-md:flex-none" onDragOver={over} onDrop={(e) => void drop(e, index)}>
         <div className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{pad.assetId ? pad.name : keys ? "No sound yet" : `Pad ${index + 1}`}</span>
           <IconButton label="Pick a sound from this computer" onClick={() => browse(index)}>

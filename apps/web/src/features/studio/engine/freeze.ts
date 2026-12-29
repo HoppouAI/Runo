@@ -1,3 +1,4 @@
+import { create } from "zustand";
 import type { StudioDoc, StudioRegion, StudioTrack } from "@runo/shared";
 import { isHeard } from "../groups";
 import { regionEnd, secondsPerBeat } from "../model";
@@ -7,6 +8,7 @@ import { effectValues } from "./effects";
 import { gainNode } from "./fx-core";
 import { hallTail } from "./fx-rack";
 import { activeEffects, isTuned } from "./graph";
+import { hasPlugin, pluginVoice } from "./plugins";
 import { renderWet, sampleRate, wetStart } from "./render-stages";
 import type { Handle } from "./schedule";
 import { quietSeconds } from "./sleep";
@@ -44,20 +46,40 @@ export const newChoice = (): Choice => ({ live: new Set(), cold: new Set(), unti
 const bytesOf = (seconds: number) => seconds * sampleRate * 8;
 const room = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) * 2 ** 26;
 const weigh = (track: StudioTrack) => (isTuned(track) ? 4 : 0) + activeEffects(track).reduce((sum, e) => sum + (rooms[e.type] ? 8 : 1), 0);
-const worth = (track: StudioTrack) => track.id !== watched && !(isTuned(track) && followsNotes(track)) && (isTuned(track) || activeEffects(track).some((e) => rooms[e.type])) && track.regions.length > 0 && !track.regions.some((r) => splitOf(r));
+const splitting = (track: StudioTrack) => track.regions.some((r) => splitOf(r));
+const worth = (track: StudioTrack) => (hasPlugin(track) ? track.regions.length > 0 && !splitting(track) : track.id !== watched && !(isTuned(track) && followsNotes(track)) && (isTuned(track) || activeEffects(track).some((e) => rooms[e.type])) && track.regions.length > 0 && !splitting(track));
 
 function tailOf(track: StudioTrack, doc: StudioDoc) {
   const effects = activeEffects(track).map((e) => ({ type: e.type, values: effectValues(e) }));
   const space = effects.reduce((sum, e) => sum + (rooms[e.type]?.(e.values) ?? 0), 0);
   const echo = Math.max(0, quietSeconds(track, doc) - 1.2);
   const feedback = Math.max(0, ...effects.map((e) => (e.values.feedback ?? 0) / 100));
-  return Math.min(15, 0.5 + space * 1.2 + echo * (feedback > 0 ? Math.min(20, Math.ceil(-3 / Math.log10(Math.min(0.95, feedback)))) : 1));
+  return Math.min(15, (hasPlugin(track) ? 4 : 0) + 0.5 + space * 1.2 + echo * (feedback > 0 ? Math.min(20, Math.ceil(-3 / Math.log10(Math.min(0.95, feedback)))) : 1));
+}
+
+const names = new WeakMap<object, number>();
+let named = 0;
+function nameOf(thing: object) {
+  const name = names.get(thing) ?? ++named;
+  names.set(thing, name);
+  return name;
+}
+
+const shorts = new Map<string, string>();
+function shortOf(state: string) {
+  const known = shorts.get(state);
+  if (known) return known;
+  if (shorts.size > 50) shorts.clear();
+  const name = `state${++named}`;
+  shorts.set(state, name);
+  return name;
 }
 
 function spansOf(track: StudioTrack, doc: StudioDoc) {
   const { cycle, bpm } = doc;
   const edge = cycle.on ? cycle.end : Infinity;
-  const look = `${bpm}|${doc.beatsPerBar}|${doc.key}|${doc.scale}|${edge}`;
+  const guide = isTuned(track) && followsNotes(track) ? doc.tracks.find((t) => t.id === track.tune.follow)?.regions : undefined;
+  const look = `${guide ? nameOf(guide) : ""}|${bpm}|${doc.beatsPerBar}|${doc.key}|${doc.scale}|${edge}`;
   const hit = memo.get(track);
   if (hit?.look === look) return hit.spans;
   const spb = secondsPerBeat(bpm);
@@ -67,7 +89,8 @@ function spansOf(track: StudioTrack, doc: StudioDoc) {
     doc.beatsPerBar,
     track.id,
     track.type === "audio" ? 0 : [track.type, track.instrument, track.patterns, track.pads, track.swing, track.samplerMode],
-    activeEffects(track).map((e) => [e.id, e.type, e.params]),
+    look,
+    [pluginVoice(track) ?? [], ...activeEffects(track)].flat().map((e) => [e.id, e.type, e.params, e.state ? shortOf(e.state) : ""]),
     isTuned(track) ? tuneOptions(track, doc, false) : 0,
     track.blend,
     moves,
@@ -116,9 +139,10 @@ export function outdated(track: StudioTrack, doc: StudioDoc, choice: Choice) {
 
 function wanted(doc: StudioDoc) {
   const spb = secondsPerBeat(doc.bpm);
-  const able = doc.tracks.filter(worth);
+  const all = doc.tracks.filter(worth);
+  const light = all.reduce((sum, t) => sum + (isHeard(doc, t) ? weigh(t) : 0), 0) < heavy;
+  const able = light ? all.filter(hasPlugin) : all;
   const heard = able.filter((t) => isHeard(doc, t));
-  if (heard.reduce((sum, t) => sum + weigh(t), 0) < heavy) return { known: new Set<string>(), jobs: [] };
   const jobs = heard.flatMap((track) => {
     const tail = tailOf(track, doc);
     return spansOf(track, doc).map((span) => ({ track, span, tail, weight: weigh(track), end: span.to + tail / spb, size: bytesOf((span.to - span.from) * spb + tail) }));
@@ -126,6 +150,20 @@ function wanted(doc: StudioDoc) {
   const rank = (end: number) => (end > near ? 0 : 1);
   jobs.sort((a, b) => rank(a.end) - rank(b.end) || a.span.from - b.span.from || b.weight - a.weight);
   return { known: new Set(able.flatMap((t) => spansOf(t, doc).map((s) => s.key))), jobs: jobs.filter((j) => !failed.has(j.span.key)) };
+}
+
+export const usePluginTrouble = create<{ trouble: Record<string, string> }>(() => ({ trouble: {} }));
+const arrivals = new Set<(trackId: string) => void>();
+
+export function onArrival(hear: (trackId: string) => void) {
+  arrivals.add(hear);
+  return () => void arrivals.delete(hear);
+}
+
+export function tryAgain() {
+  failed.clear();
+  usePluginTrouble.setState({ trouble: {} });
+  pump();
 }
 
 type Job = ReturnType<typeof wanted>["jobs"][number];
@@ -149,9 +187,14 @@ async function freeze({ track, span, tail }: Job, doc: StudioDoc) {
   try {
     await Promise.all(span.regions.filter((r) => r.kind === "audio" && r.assetId).map(loadRegion));
     const buffer = await renderWet({ ...track, regions: span.regions }, { doc, from: span.from, to: span.to, spb, seconds: seconds + tail });
-    if (watching) done.set(span.key, { from: span.from, buffer: trimmed(buffer, seconds) });
-  } catch {
+    if (!watching) return;
+    done.set(span.key, { from: span.from, buffer: trimmed(buffer, seconds) });
+    if (!hasPlugin(track)) return;
+    usePluginTrouble.setState(({ trouble: { [track.id]: _, ...trouble } }) => ({ trouble }));
+    for (const hear of arrivals) hear(track.id);
+  } catch (err) {
     failed.add(span.key);
+    if (hasPlugin(track)) usePluginTrouble.setState(({ trouble }) => ({ trouble: { ...trouble, [track.id]: err instanceof Error ? err.message : "The plugin did not work" } }));
   }
 }
 
@@ -184,6 +227,7 @@ export function mustWait() {
   const until = near + lookahead / spb;
   const open = wanted(doc).jobs.filter((j) => !done.has(j.span.key) && j.end > near && j.span.from < until);
   if (running.size === 0) return false;
+  if (open.some((j) => hasPlugin(j.track))) return true;
   return open.some((at) => open.reduce((sum, j) => sum + (j.span.from <= at.span.from && j.end > at.span.from ? j.weight : 0), 0) > most);
 }
 

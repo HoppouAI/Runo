@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { pickAudio, snapBeat } from "../actions";
+import { exportFormats } from "../export-format";
 import { exportTrack } from "../exports";
 import { groupTrack, setGroup } from "../groups";
 import { newRegion } from "../model";
@@ -53,7 +54,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
           { label: "Convert Voice", icon: <MicVocal />, disabled: convertible(track).length === 0, onClick: () => openVoiceDialog(track) },
         ]
       : []),
-    { label: "Export as Audio", icon: <Download />, disabled: track.regions.length === 0, onClick: () => void exportTrack(track.id) },
+    { type: "submenu", label: "Export as", icon: <Download />, disabled: track.regions.length === 0 || !s().rights.export, items: exportFormats.map(({ value, label }) => ({ label, onClick: () => void exportTrack(track.id, value) })) },
     { label: "Duplicate", icon: <Copy />, onClick: () => s().duplicateTrack(track.id) },
     { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeTrack(track.id) },
   ];

@@ -4,10 +4,12 @@ import { useStudio } from "../studio-store";
 import { almostReady, liveRegion, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
 import { Clicks } from "./clicks";
 import { sameTimed } from "./automation";
-import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, outdated, playPieces, stayLive, type Choice } from "./freeze";
+import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, onArrival, outdated, playPieces, stayLive, type Choice } from "./freeze";
 import { gainNode } from "./fx-core";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
-import { playNote, scheduleTrack, type Handle } from "./schedule";
+import { pluginNote } from "./plugin-stages";
+import { pluginVoice } from "./plugins";
+import { playNote, playSample, scheduleTrack, type Handle } from "./schedule";
 import { canSleep, quietSeconds, silent, soundsIn } from "./sleep";
 import "./worklet-files";
 
@@ -37,6 +39,7 @@ class Player {
   private starting = 0;
   private parked = 0;
   private origin = 0;
+  seeks = 0;
   private listeners = new Set<(note: PlayedNote) => void>();
   private stopWatching: (() => void)[] = [];
 
@@ -63,6 +66,13 @@ class Player {
         }),
         useAssets.subscribe((s, p) => {
           if (s.version !== p.version && this.playing) this.refreshMissing();
+        }),
+      );
+      this.stopWatching.push(
+        onArrival((id) => {
+          if (!this.playing || this.choice(id).live.size === 0) return;
+          this.stale.add(id);
+          this.restarting ??= setTimeout(() => this.refreshStale(), 5);
         }),
       );
       const settling = setInterval(() => this.settle(), 400);
@@ -212,7 +222,7 @@ class Player {
     if (track.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !liveRegion(r))) this.missing.add(track.id);
     const rendered = playPieces(ctx, strip.wet, pieces, spb, from, to, fresh, timeOf);
     choice.until = Math.max(choice.until, ...rendered.map((h) => h.end));
-    const made = [...rendered, ...scheduleTrack(ctx, strip.input, live, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay })];
+    const made = [...rendered, ...scheduleTrack(ctx, strip.input, pluginVoice(live) ? { ...live, regions: [] } : live, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay })];
     if (made.length > 0) this.handles.set(track.id, [...(this.handles.get(track.id) ?? []).filter((h) => h.end > ctx.currentTime), ...made]);
   }
 
@@ -346,6 +356,7 @@ class Player {
   }
 
   seek(beat: number) {
+    this.seeks++;
     this.parked = Math.max(0, beat);
     this.origin = this.parked;
     if (this.playing) this.jump(this.parked);
@@ -419,8 +430,11 @@ class Player {
     const strip = this.strips.get(trackId);
     if (!track || !strip) return;
     this.live.get(key)?.stop(ctx.currentTime);
+    const voice = pluginVoice(track);
+    const sound = voice && (await pluginNote(voice, pitch, velocity));
+    if (this.ctx !== ctx) return;
     const time = this.open(track, strip, doc, this.position()) + ctx.currentTime;
-    const handle = playNote(ctx, strip.input, track, pitch, velocity, time);
+    const handle = sound ? playSample(ctx, strip.input, sound, time, { gain: 1 }) : playNote(ctx, strip.input, track, pitch, velocity, time);
     if (handle && this.down.has(key)) this.live.set(key, handle);
     else handle?.stop(time + 0.15);
     for (const l of this.listeners) l({ trackId, pitch, velocity, time: ctx.currentTime, on: true });

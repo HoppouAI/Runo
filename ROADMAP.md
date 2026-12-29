@@ -165,3 +165,15 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] own SoundFonts (.sf2) on instrument tracks, checked on upload, kept per user, played in the browser and in exports
 - [ ] compressed SoundFonts (.sf3)
 - [ ] pick SoundFont sounds through the connector
+
+## Phase 16: studio together
+- [x] trash for projects, emptied after 30 days
+- [x] folders in folders and groups on the projects page, drag and Move to
+- [x] invite links, live editing with everyone's changes merged, who is there, permissions to edit, export, copy and invite for the link and each person
+- [x] VST3 effects and instruments from the server computer, run in a helper process: knobs, automation, state, own window on that computer, live, rendered ahead and in exports
+- [x] numbers can be typed, the view stays put when you scroll while playing, the keyframe diamond closes its lane on a second click
+- [x] projects page and editor laid out for 1080p and for phones
+- [x] .runo project files with the audio, SoundFonts and settings inside, export and import, own icon and double click on Windows
+- [x] effect presets can be shared with everyone on the server, new preset menu with a type, tags and the maker
+- [x] Studio exports as WAV, MP3 or M4A
+- [ ] add VST plugins through the connector

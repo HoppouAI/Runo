@@ -8,11 +8,15 @@ import { IconButton, Stepper } from "../controls";
 import { listFonts, removeFont, uploadFont } from "../engine/font-library";
 import { fontInfo, loadFont, useFonts } from "../engine/fonts";
 import { instrumentById, instruments } from "../engine/instruments";
+import { newEffect } from "../engine/effects";
 import { player } from "../engine/player";
+import { pluginCategory, pluginVoice, withVoice } from "../engine/plugins";
 import { minorish, scaleNotes } from "../model";
 import { useStudio } from "../studio-store";
-import { Browser, type BrowserItem } from "./browser";
+import { Browser } from "./browser";
+import type { BrowserItem } from "./browser-card";
 import { PianoKeys } from "./piano-keys";
+import { usePluginItems } from "./plugin-items";
 import { useBox } from "./audio-editor";
 
 const numerals = ["I", "II", "III", "IV", "V", "VI", "VII"];
@@ -30,7 +34,7 @@ function ChordPads({ track, octave }: { track: StudioTrack; octave: number }) {
     window.addEventListener("pointerup", () => pitches.forEach((p) => player.noteOff(track.id, p)), { once: true });
   };
   return (
-    <div className="flex w-48 shrink-0 flex-col gap-2">
+    <div className="flex w-48 shrink-0 flex-col gap-2 max-md:h-52 max-md:w-full">
       <span className="text-[11px] text-foreground-tertiary">
         Chords in {studioNoteNames[key]} {minor ? "minor" : "major"}
       </span>
@@ -65,13 +69,14 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
   useEffect(() => void listFonts().catch(say), []);
   const sounds = [...instruments, ...fonts.flatMap((f) => f.sounds.map((s) => ({ id: fontInstrument(f.id, s), name: s.name, category: f.name })))];
   const info = fontInfo(track.instrument, fonts);
-  const current = info ? { id: track.instrument, name: info.name, category: info.category } : instrumentById(track.instrument);
+  const voice = pluginVoice(track);
+  const current = voice ? { id: voice.type, name: voice.name ?? "VST", category: pluginCategory } : info ? { id: track.instrument, name: info.name, category: info.category } : instrumentById(track.instrument);
   const siblings = info ? sounds.filter((s) => s.id.startsWith(`sf:${info.id}:`)) : instruments;
   const at = siblings.findIndex((s) => s.id === current.id);
-  const octaves = Math.max(2, Math.min(5, Math.round(box.width / 330)));
+  const octaves = Math.max(box.width < 400 ? 1 : 2, Math.min(5, Math.round(box.width / 330)));
   const tap = () => player.tap(track.id, (octave + 1) * 12, 0.75, 0.5);
   const choose = ({ id, name }: { id: string; name: string }) => {
-    useStudio.getState().editTrack(track.id, (t) => ({ ...t, instrument: id, name: t.name === current.name || t.name === "Instrument" ? name : t.name }));
+    useStudio.getState().editTrack(track.id, (t) => ({ ...withVoice(t, null), instrument: id, name: t.name === current.name || t.name === "Instrument" ? name : t.name }));
     const font = fontInfo(id, useFonts.getState().list);
     if (!font) return void tap().catch(say);
     setLoading(font.category);
@@ -80,6 +85,11 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
       .catch(say)
       .finally(() => setLoading(""));
   };
+  const chooseVst = (type: string, name: string) => {
+    useStudio.getState().editTrack(track.id, (t) => ({ ...withVoice(t, newEffect(type)), name: t.name === current.name || t.name === "Instrument" ? name : t.name }));
+    void tap().catch(say);
+  };
+  const vsts = usePluginItems(chooseVst, true);
   const step = (by: number) => choose(siblings[(at + by + siblings.length) % siblings.length] ?? current);
   const addFont = () =>
     pickFiles(".sf2", false, ([file]) => {
@@ -96,13 +106,14 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
     });
   const drop = (font: StudioSoundFont) => void removeFont(font.id).then(() => toast.success(`${font.name} is gone`), say);
   const items: BrowserItem[] = [
+    ...vsts.items,
     ...sounds.map((i) => ({ key: i.id, name: i.name, blurb: i.category, group: i.category, pick: () => choose(i) })),
     ...fonts.map((f) => ({ key: f.id, name: f.name, blurb: `${f.sounds.length} ${f.sounds.length === 1 ? "sound" : "sounds"}, ${Math.max(1, Math.round(f.bytes / 1e6))} MB`, group: "My SoundFonts", stay: f.name, pick: () => undefined, remove: () => drop(f) })),
   ];
-  const problem = info && (failed[info.id] ?? (fonts.length > 0 && !info.font ? "That SoundFont is missing" : ""));
+  const problem = !voice && info && (failed[info.id] ?? (fonts.length > 0 && !info.font ? "That SoundFont is missing" : ""));
   return (
-    <div className="flex h-full min-w-0 gap-5 p-4">
-      <div className="flex w-52 shrink-0 flex-col gap-3">
+    <div className="flex h-full min-w-0 gap-5 p-4 max-md:flex-col max-md:overflow-y-auto">
+      <div className="flex w-52 shrink-0 flex-col gap-3 max-md:w-full">
         <span className={cn("truncate text-[11px]", problem ? "text-accent-error" : "text-foreground-tertiary")}>{loading ? `Loading ${loading}` : problem || current.category}</span>
         <div className="flex items-stretch gap-1">
           <button type="button" aria-label="Previous instrument" onClick={() => step(-1)} className="flex w-8 items-center justify-center rounded-lg bg-background-glass-thin hover:bg-background-glass-thick">
@@ -116,7 +127,7 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
           </button>
         </div>
         <div className="flex items-end gap-2">
-          <Stepper label="Octave" className="flex-1" value={String(octave)} onStep={(by) => set({ octave: Math.min(7, Math.max(0, octave + by)) })} />
+          <Stepper label="Octave" className="flex-1" value={octave} min={0} max={7} step={1} format={String} onChange={(v) => set({ octave: Math.round(v) })} />
           <IconButton label="Play with the computer keyboard" keys="Ctrl+K" active={typing} onClick={() => set({ typing: !typing })}>
             <Keyboard size={17} />
           </IconButton>
@@ -124,9 +135,9 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
         <button type="button" disabled={!!loading} onClick={addFont} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-background-glass-thin text-xs font-medium hover:bg-background-glass-thick disabled:opacity-50">
           <FileUp size={14} /> Load SoundFont
         </button>
-        <p className="text-xs leading-relaxed text-foreground-tertiary">{typing ? "The letter keys play notes. Z and X change the octave." : "Press record to capture what you play, or double click the timeline to draw notes."}</p>
+        <p className={cn("text-xs leading-relaxed text-foreground-tertiary", !voice && "max-md:hidden")}>{voice ? "This track plays a VST. Its knobs are in Effects." : typing ? "The letter keys play notes. Z and X change the octave." : "Press record to capture what you play, or double click the timeline to draw notes."}</p>
       </div>
-      <div ref={ref} className="min-w-0 flex-1">
+      <div ref={ref} className="min-w-0 flex-1 max-md:order-first max-md:h-40 max-md:flex-none">
         <PianoKeys trackId={track.id} from={(octave + 1) * 12 - (octaves > 3 ? 12 : 0)} count={octaves * 12 + 1} typing={typing ? (octave + 1) * 12 : null} scale={key === null ? null : scaleNotes(key, scale)} color={track.color} />
       </div>
       <ChordPads track={track} octave={octave} />
@@ -137,12 +148,15 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
         current={current.id}
         start={start}
         removes="SoundFont"
-        groups={[...new Set(sounds.map((i) => i.category)), ...(fonts.length > 0 ? ["My SoundFonts"] : [])]}
+        groups={[...vsts.groups, ...new Set(sounds.map((i) => i.category)), ...(fonts.length > 0 ? ["My SoundFonts"] : [])]}
         items={items}
         action={
-          <button type="button" disabled={!!loading} onClick={addFont} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-background-glass-thick px-3.5 text-sm font-medium hover:bg-background-glass-dense disabled:opacity-50">
-            <FileUp size={15} /> {loading ? "Loading" : "Load SoundFont"}
-          </button>
+          <>
+            {vsts.action}
+            <button type="button" disabled={!!loading} onClick={addFont} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-background-glass-thick px-3.5 text-sm font-medium hover:bg-background-glass-dense disabled:opacity-50">
+              <FileUp size={15} /> {loading ? "Loading" : "Load SoundFont"}
+            </button>
+          </>
         }
       />
     </div>

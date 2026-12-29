@@ -1,18 +1,25 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { copyFile, rm } from "node:fs/promises";
+import { copyFile, readFile, rm } from "node:fs/promises";
 import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { StudioDoc, StudioExportRequest, StudioPresetSave, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds } from "@runo/shared";
+import { StudioConvertRequest, StudioDoc, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioRight } from "@runo/shared";
 import type { AppContext } from "../context";
+import { toShareFile } from "../audio/ffmpeg";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
-import { assetPath, cancelStudioSplits, chooseSplit, soundsSung, startStudioSplit, studioSplitState } from "../engine/studio-split";
+import { assetPath, chooseSplit, soundsSung, startStudioSplit, studioSplitState } from "../engine/studio-split";
 import { startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
+import { copyProject, throwAway } from "../studio/keep";
 import { soundFontRoutes } from "./soundfonts";
+import { studioFileRoutes } from "./studio-files";
+import { studioPresetRoutes } from "./studio-presets";
+import { studioLibraryRoutes } from "./studio-library";
+import { studioPluginRoutes } from "./studio-plugins";
 import { chunkUploads, moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
 import { badRequest, notFound, parseBody } from "./validate";
@@ -20,7 +27,6 @@ import { badRequest, notFound, parseBody } from "./validate";
 const maxBytes = 500 * 1024 * 1024;
 const maxSplitSeconds = 20 * 60;
 const maxExportSeconds = 60 * 60;
-const maxPresets = 500;
 const types: Record<string, string> = {
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
@@ -34,7 +40,7 @@ const types: Record<string, string> = {
   ".webm": "audio/webm",
 };
 
-const NewProject = z.object({ title: z.string().trim().min(1).max(120).default("New Project"), doc: StudioDoc.optional() });
+const NewProject = z.object({ title: z.string().trim().min(1).max(120).default("New Project"), doc: StudioDoc.optional(), folderId: z.string().max(64).default("") });
 const NewAsset = z.object({ chunkId: z.string().min(1), name: z.string().trim().max(200).default(""), id: z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).optional() });
 const SongAsset = z.object({ songId: z.string().min(1) });
 
@@ -44,47 +50,43 @@ export function studioRoutes(ctx: AppContext) {
   const app = new Hono();
   const exports = studioExports();
 
+  const refuse = (assetIds: Iterable<string>, right: StudioRight) => {
+    for (const id of assetIds) if (ctx.studio.asset(id) && !ctx.studio.mayUse(id, right)) throw new HTTPException(403, { message: studioRefusals[right] });
+  };
+
+  app.route("/plugins", studioPluginRoutes());
+  app.route("/", studioLibraryRoutes(ctx));
+  app.route("/", studioFileRoutes(ctx));
+  app.route("/", studioPresetRoutes(ctx));
+
   app.get("/projects", (c) => c.json(ctx.studio.list()));
 
   app.post("/projects", async (c) => {
     const body = await parseBody(c, NewProject);
-    return c.json(ctx.studio.create(body.title, body.doc ?? StudioDoc.parse({})), 201);
+    return c.json(ctx.studio.create(body.title, body.doc ?? StudioDoc.parse({}), ctx.studio.folders.get(body.folderId) ? body.folderId : ""), 201);
   });
 
   app.get("/projects/:id", (c) => c.json(ctx.studio.get(c.req.param("id")) ?? notFound("project")));
 
   app.put("/projects/:id", async (c) => {
     const patch = await parseBody(c, StudioProjectSave);
-    const saved = ctx.studio.save(c.req.param("id"), patch);
-    if (saved === "changed") return c.json({ error: "This project was changed somewhere else", project: ctx.studio.get(c.req.param("id")) }, 409);
+    const id = c.req.param("id");
+    const saved = ctx.studio.save(id, patch);
+    if (saved === "changed") return c.json({ error: "This project was changed somewhere else", project: ctx.studio.get(id) }, 409);
+    if (saved) ctx.events.emit({ type: "studio", projectId: id, rev: saved.rev, label: "", gone: false }, ctx.studio.people.everyone(id));
     return c.json(saved ?? notFound("project"));
   });
 
-  app.post("/projects/:id/duplicate", (c) => {
+  app.post("/projects/:id/duplicate", async (c) => {
     const source = ctx.studio.get(c.req.param("id"));
     if (!source) return notFound("project");
-    return c.json(ctx.studio.create(`${source.title.slice(0, 110)} copy`, source.doc), 201);
+    ctx.studio.need(source.id, "copy");
+    return c.json(await copyProject(ctx, source), 201);
   });
 
-  app.delete("/projects/:id", async (c) => {
-    const orphans = ctx.studio.remove(c.req.param("id"));
-    cancelStudioSplits(ctx, c.req.param("id"));
-    await Promise.all(orphans.map((a) => rm(assetPath(a), { force: true })));
-    return c.json({ ok: true });
-  });
-
-  app.get("/presets", (c) => c.json(ctx.studio.presets()));
-
-  app.post("/presets", async (c) => {
-    const body = await parseBody(c, StudioPresetSave);
-    const saved = ctx.studio.presets();
-    if (saved.length >= maxPresets && !saved.some((p) => p.name.toLowerCase() === body.name.toLowerCase())) return badRequest(`You can save ${maxPresets} presets, delete one first`);
-    return c.json(ctx.studio.savePreset(body), 201);
-  });
-
-  app.delete("/presets/:id", (c) => {
-    ctx.studio.removePreset(c.req.param("id"));
-    return c.json({ ok: true });
+  app.delete("/projects/:id", (c) => {
+    if (throwAway(ctx, c.req.param("id"))) return c.json({ ok: true });
+    return ctx.studio.can(c.req.param("id")) ? badRequest("Only the owner of this project can delete it") : notFound("project");
   });
 
   app.post("/assets", async (c) => {
@@ -120,6 +122,7 @@ export function studioRoutes(ctx: AppContext) {
     const body = await parseBody(c, StudioSplitRequest);
     const asset = ctx.studio.asset(c.req.param("id"));
     if (!asset || !existsSync(assetPath(asset))) return notFound("audio");
+    refuse([asset.id], "edit");
     if (body.seconds > maxSplitSeconds) return badRequest("That clip is too long to split, the limit is 20 minutes");
     const split = chooseSplit(ctx, body, { sung: soundsSung(asset.name) });
     if ("problem" in split) return badRequest(split.problem);
@@ -129,6 +132,7 @@ export function studioRoutes(ctx: AppContext) {
   app.post("/voice", async (c) => {
     const body = await parseBody(c, StudioVoiceRequest);
     const sources = [...new Set(body.assetIds)].map((id) => ctx.studio.asset(id) ?? notFound("audio"));
+    refuse(body.assetIds, "edit");
     if (sources.some((a) => !existsSync(assetPath(a)))) return notFound("audio");
     const made = startStudioVoice(ctx, sources, body);
     if ("problem" in made) return badRequest(made.problem);
@@ -137,6 +141,8 @@ export function studioRoutes(ctx: AppContext) {
 
   app.post("/exports", async (c) => {
     const body = await parseBody(c, StudioExportRequest);
+    if (body.projectId) ctx.studio.need(body.projectId, "export");
+    refuse(studioAssetIds(body.doc), "export");
     if (!exports.works) return c.json({ error: "This server can't render audio" }, 501);
     if (exports.busy(currentUserId())) return c.json({ error: "Let your other exports finish first" }, 429);
     const total = body.parts.reduce((sum, p) => Math.max(sum, ((p.to - p.from) * 60) / body.doc.bpm), 0);
@@ -161,8 +167,21 @@ export function studioRoutes(ctx: AppContext) {
     const size = file ? statSync(file.path, { throwIfNoEntry: false })?.size : undefined;
     if (!file || size === undefined) return notFound("export");
     return new Response(Readable.toWeb(createReadStream(file.path)) as ReadableStream, {
-      headers: { "content-type": "audio/wav", "content-length": String(size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.name.replace(/[\\/:*?"<>|]+/g, " ").trim())}`, "cache-control": "private, no-store" },
+      headers: { "content-type": types[extname(file.path)] ?? "audio/wav", "content-length": String(size), "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(file.name.replace(/[\\/:*?"<>|]+/g, " ").trim())}`, "cache-control": "private, no-store" },
     });
+  });
+
+  app.post("/convert", async (c) => {
+    const { chunkId, format } = await parseBody(c, StudioConvertRequest);
+    const chunk = takeChunk(chunkId);
+    const made = `${chunk.path}.${format}`;
+    try {
+      if (format === "wav" || extname(chunk.name).toLowerCase() !== ".wav") return badRequest("Only a WAV can be turned into MP3 or M4A");
+      await toShareFile(chunk.path, made, format, baseName(chunk.name));
+      return new Response(await readFile(made), { headers: { "content-type": types[`.${format}`] ?? "application/octet-stream", "cache-control": "private, no-store" } });
+    } finally {
+      await Promise.all([chunk.path, made].map((path) => rm(path, { force: true })));
+    }
   });
 
   app.post("/exports/:id/chunk", async (c) => {
@@ -172,7 +191,7 @@ export function studioRoutes(ctx: AppContext) {
     return c.json({ chunkId: await chunkUploads().adopt(currentUserId(), file.name, file.path, size) });
   });
 
-  app.get("/splits/:jobId",(c) => c.json(studioSplitState(ctx, c.req.param("jobId"))));
+  app.get("/splits/:jobId", (c) => c.json(studioSplitState(ctx, c.req.param("jobId"))));
 
   app.get("/assets/:id/audio", (c) => {
     const asset = ctx.studio.asset(c.req.param("id"));

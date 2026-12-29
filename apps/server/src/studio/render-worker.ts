@@ -1,16 +1,17 @@
 import { readFileSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { availableParallelism, constants, freemem, setPriority } from "node:os";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { StepJob, StudioDoc, StudioExportPart } from "@runo/shared";
+import type { StepJob, StudioDoc, StudioExportPart, StudioPlugin, StudioPluginRun } from "@runo/shared";
 import { toFloatWav } from "../audio/ffmpeg";
 import { config } from "../config";
 import { parseFloatWav } from "./float-wav";
 import { stepPool } from "./step-pool";
 
-export type RenderJob = { doc: StudioDoc; parts: StudioExportPart[]; assets: Record<string, string>; files: string[] };
-export type RenderNews = { ready: true } | { progress: number } | { done: true } | { error: string };
+export type RenderJob = { doc: StudioDoc; parts: StudioExportPart[]; assets: Record<string, string>; plugins: StudioPlugin[]; dir: string; files: string[] };
+export type PluginDone = { plugin: number; error: string };
+export type RenderNews = { ready: true } | { plugin: number; run: StudioPluginRun; input: string; out: string } | { progress: number } | { done: true } | { error: string };
 
 type Sound = { numberOfChannels: number; length: number; sampleRate: number; getChannelData: (channel: number) => Float32Array; copyToChannel: (data: Float32Array, channel: number) => void };
 type Context = { suspend: (time: number) => Promise<void>; startRendering: () => Promise<Sound> };
@@ -25,6 +26,8 @@ type Engine = {
     readFont: (id: string) => Promise<ArrayBuffer>;
     room: () => { lanes: number; bytes: number };
     runSteps: (steps: StepJob["steps"], audio: Sound) => Promise<Sound>;
+    plugins: StudioPlugin[];
+    runPlugin: (run: StudioPluginRun, audio: Float32Array | null) => Promise<Float32Array>;
   }) => void;
   renderParts: (doc: StudioDoc, parts: StudioExportPart[], save: (index: number, wav: Uint8Array) => Promise<void>, options: { onProgress: (ratio: number) => void }) => Promise<void>;
 };
@@ -65,7 +68,24 @@ function soundOf({ AudioBuffer }: AudioLibrary, channels: Float32Array[], sample
   return sound;
 }
 
-async function render({ doc, parts, assets, files }: RenderJob, { library, engine }: Awaited<ReturnType<typeof load>>) {
+let calls = 0;
+const calling = new Map<number, (error: string) => void>();
+
+async function askPlugin(dir: string, run: StudioPluginRun, audio: Float32Array | null) {
+  const plugin = ++calls;
+  const [input, out] = [resolve(dir, `plugin-${plugin}.in`), resolve(dir, `plugin-${plugin}.out`)] as const;
+  if (audio) await writeFile(input, audio);
+  const error = await new Promise<string>((done) => {
+    calling.set(plugin, done);
+    say({ plugin, run, input, out });
+  });
+  if (error) throw new Error(error);
+  const { buffer } = new Uint8Array(await readFile(out));
+  await Promise.all([input, out].map((path) => rm(path, { force: true })));
+  return new Float32Array(buffer);
+}
+
+async function render({ doc, parts, assets, files, plugins, dir }: RenderJob, { library, engine }: Awaited<ReturnType<typeof load>>) {
   const pool = stepPool({ files: ["worklets.js", "worklets-rack.js", "tune-parts.js", "tune-chaser.js", "tune-worklet.js", "voice-worklet.js"].map((name) => resolve(engineDir, name)), sampleRate: 48000 }, lanes);
   engine.setUp({
     worklet: (name) => URL.createObjectURL(new Blob([readFileSync(resolve(engineDir, name))])),
@@ -86,6 +106,8 @@ async function render({ doc, parts, assets, files }: RenderJob, { library, engin
       const { left, right } = await pool({ steps, left: audio.getChannelData(0).slice(), right: audio.getChannelData(audio.numberOfChannels > 1 ? 1 : 0).slice() });
       return soundOf(library, [left, right], audio.sampleRate);
     },
+    plugins,
+    runPlugin: (run, audio) => askPlugin(dir, run, audio),
   });
   let told = 0;
   await engine.renderParts(doc, parts, (index, wav) => writeFile(files[index] as string, wav), {
@@ -100,6 +122,11 @@ async function render({ doc, parts, assets, files }: RenderJob, { library, engin
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
 process.on("disconnect", () => process.exit(0));
 const loading = load();
+process.on("message", (done: PluginDone | RenderJob) => {
+  if (!("plugin" in done)) return;
+  calling.get(done.plugin)?.(done.error);
+  calling.delete(done.plugin);
+});
 process.once("message", (job: RenderJob) => {
   loading
     .then((loaded) => render(job, loaded))

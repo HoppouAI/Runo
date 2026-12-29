@@ -12,6 +12,9 @@ import { stepsPerBeat } from "../engine/schedule";
 import { dragPointer, useFrame } from "../frames";
 import { newRegion, regionEnd, uid } from "../model";
 import { useSelectedRegion, useStudio } from "../studio-store";
+import { TypeIn } from "../type-in";
+
+const percent = (v: number) => `${Math.round(v * 100)}%`;
 
 type PatternName = (typeof studioPatternNames)[number];
 const blank: StudioPattern = { bars: 1, steps: {} };
@@ -77,7 +80,7 @@ export function DrumPanel({ track }: { track: StudioTrack }) {
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-col gap-3 p-4">
+    <div className="flex h-full min-w-0 flex-col gap-3 p-4 max-md:overflow-y-auto max-md:p-3">
       <div className="flex flex-wrap items-center gap-3">
         <Select ariaLabel="Drum kit" size="sm" className="h-8 w-36" value={track.instrument} options={drumKits.map((k) => ({ value: k.id, label: k.name }))} onChange={(instrument) => editTrack(track.id, { instrument })} />
         <div className="flex rounded-lg bg-background-glass-thin p-0.5">
@@ -92,9 +95,10 @@ export function DrumPanel({ track }: { track: StudioTrack }) {
         </button>
         <div className="flex items-center gap-1 text-xs text-foreground-tertiary">
           Swing
-          <Knob hideLabel label="Swing" size={28} min={0} max={1} reset={0} value={track.swing} color={track.color} onChange={(swing) => editTrack(track.id, { swing }, "swing")} format={(v) => `${Math.round(v * 100)}%`} />
+          <Knob hideLabel label="Swing" className="w-auto" size={28} min={0} max={1} reset={0} value={track.swing} color={track.color} onChange={(swing) => editTrack(track.id, { swing }, "swing")} format={percent} />
+          <TypeIn label="Swing" min={0} max={1} value={track.swing} onChange={(swing) => editTrack(track.id, { swing }, "swing")} format={percent} />
         </div>
-        <span className="flex-1" />
+        <span className="flex-1 max-md:hidden" />
         <div className="flex gap-1">
           {studioPatternNames.map((name) => {
             const used = Object.values(track.patterns[name]?.steps ?? {}).some((s) => s.some((v) => v > 0));
@@ -112,8 +116,8 @@ export function DrumPanel({ track }: { track: StudioTrack }) {
           <Plus size={14} /> Add {picked}
         </Button>
       </div>
-      <div className="flex min-h-0 flex-1 gap-2">
-        <div className="flex w-24 shrink-0 flex-col gap-1 pt-4">
+      <div className="flex min-h-0 flex-1 gap-2 max-md:min-h-72">
+        <div className="flex w-24 max-md:w-18 shrink-0 flex-col gap-1 pt-4">
           {drumRows.map((row, i) => (
             <button key={row.key} type="button" onPointerDown={() => void player.noteOn(track.id, 36 + drumRows.length - 1 - i, 0.9).catch(say)} className="flex min-h-0 flex-1 items-center rounded-md bg-background-tertiary px-2.5 text-xs font-medium hover:bg-background-quaternary active:bg-foreground-primary active:text-ink-50">
               {row.label}

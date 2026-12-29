@@ -35,7 +35,7 @@ export function NoteTools({ region, view, change }: { region: StudioRegion; view
     ["velocity", "Velocity", Volume2],
   ] as const;
   return (
-    <div className="flex w-56 shrink-0 flex-col gap-2.5 overflow-y-auto">
+    <div className="flex w-56 shrink-0 flex-col gap-2.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
       <div className="flex items-center gap-1">
         {tools.map(([tool, label, Icon]) => (
           <IconButton key={tool} label={label} active={view.tool === tool} onClick={() => change({ tool })}>

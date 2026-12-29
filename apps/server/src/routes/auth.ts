@@ -13,6 +13,7 @@ import { currentActor, currentUser } from "../auth/scope";
 const stateCookie = "os_oauth";
 const inviteCookie = "os_invite";
 const nextCookie = "os_next";
+const nextPages = /^\/(?:connect\?[^\s\\]{1,3000}|studio\/join\/[\w-]{10,64})$/;
 
 const remote = (c: Context) => isRemote((n) => c.req.header(n));
 
@@ -112,7 +113,7 @@ export function authRoutes(ctx: AppContext) {
     const state = randomBytes(24).toString("base64url");
     setCookie(c, stateCookie, state, { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/api/auth", maxAge: 600 });
     const next = c.req.query("next") ?? "";
-    if (/^\/connect\?[^\s\\]{1,3000}$/.test(next)) setCookie(c, nextCookie, Buffer.from(next).toString("base64url").slice(0, 3900), { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/api/auth", maxAge: 600 });
+    if (nextPages.test(next)) setCookie(c, nextCookie, Buffer.from(next).toString("base64url").slice(0, 3900), { httpOnly: true, sameSite: "Lax", secure: secure(c), path: "/api/auth", maxAge: 600 });
     else deleteCookie(c, nextCookie, { path: "/api/auth" });
     return c.redirect(discordAuthorizeUrl(discordApp(ctx, c), state));
   });
@@ -130,7 +131,7 @@ export function authRoutes(ctx: AppContext) {
       const user = ctx.auth.signIn(await discordProfile(discordApp(ctx, c), code), remote(c), pendingClaim(c));
       if (user.role === "banned") return c.redirect("/create?login_error=This+account+is+banned");
       startSession(c, user);
-      return c.redirect(next.startsWith("/connect?") ? next : "/");
+      return c.redirect(nextPages.test(next) ? next : "/");
     } catch (err) {
       return c.redirect(`/create?login_error=${encodeURIComponent(err instanceof Error ? err.message : "Login failed")}`);
     }

@@ -1,7 +1,9 @@
+import type { StudioPresetGroup } from "@runo/shared";
+
 export type FxPreset = {
   name: string;
   blurb: string;
-  category: "Lead Vocals" | "Rap" | "Backing and Adlibs" | "Voice Effects" | "Guitar" | "Bass" | "Keys and Synths" | "Drums" | "Rooms and Echoes" | "Mixing" | "Creative";
+  category: StudioPresetGroup;
   effects: [string, Record<string, number>?][];
 };
 

@@ -1,10 +1,11 @@
-import type { StudioDoc, StudioExportPart, StudioExportState } from "@runo/shared";
+import type { StudioDoc, StudioExportFormat, StudioExportPart, StudioExportState } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { uploadChunked } from "@/lib/chunked-upload";
 import { splitOf } from "./engine/assets";
 import { renderParts, saveBlob, saveUrl, wavBlob } from "./engine/render";
 import { allSaved } from "./engine/uploads";
+import { useExportFormat } from "./export-format";
 import { docLength, findRegion, regionEnd } from "./model";
 import { useStudio } from "./studio-store";
 
@@ -14,9 +15,9 @@ class Stopped extends Error {}
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const drop = (id: string) => void api.del(`/studio/exports/${id}`).catch(() => undefined);
 
-async function onServer(doc: StudioDoc, parts: StudioExportPart[], onProgress: (ratio: number) => void, stopped: () => boolean) {
+async function onServer(doc: StudioDoc, parts: StudioExportPart[], format: StudioExportFormat, onProgress: (ratio: number) => void, stopped: () => boolean) {
   await allSaved();
-  let state = await api.post<StudioExportState>("/studio/exports", { doc: { ...doc, notes: "" }, parts });
+  let state = await api.post<StudioExportState>("/studio/exports", { doc: { ...doc, notes: "" }, parts, projectId: useStudio.getState().projectId, format });
   const { id } = state;
   let misses = 0;
   while (state.stage === "waiting" || state.stage === "running") {
@@ -37,11 +38,11 @@ async function onServer(doc: StudioDoc, parts: StudioExportPart[], onProgress: (
   return id;
 }
 
-async function make(doc: StudioDoc, parts: StudioExportPart[], onProgress: (ratio: number) => void, stopped: () => boolean): Promise<Made> {
+async function make(doc: StudioDoc, parts: StudioExportPart[], format: StudioExportFormat, onProgress: (ratio: number) => void, stopped: () => boolean): Promise<Made> {
   try {
-    return { id: await onServer(doc, parts, onProgress, stopped), wavs: [] };
+    return { id: await onServer(doc, parts, format, onProgress, stopped), wavs: [] };
   } catch (err) {
-    if (err instanceof Stopped) throw err;
+    if (err instanceof Stopped || (err instanceof ApiError && err.status === 403)) throw err;
     onProgress(0);
   }
   const wavs: Blob[] = [];
@@ -50,8 +51,9 @@ async function make(doc: StudioDoc, parts: StudioExportPart[], onProgress: (rati
   return { id: null, wavs };
 }
 
-async function exporting(label: string, plan: () => { doc: StudioDoc; parts: StudioExportPart[] }, use: (made: Made, parts: StudioExportPart[]) => Promise<void>) {
-  const { set, exporting: going } = useStudio.getState();
+async function exporting(label: string, plan: () => { doc: StudioDoc; parts: StudioExportPart[] }, use: (made: Made, parts: StudioExportPart[], format: StudioExportFormat) => Promise<void>, format = useExportFormat.getState().format) {
+  const { set, exporting: going, rights } = useStudio.getState();
+  if (!rights.export) return void toast.error("The owner of this project turned off exporting for you");
   if (going) return void toast.error("Let the export that is running finish first");
   let halted = false;
   const show = (ratio: number, text = label) => !halted && set({ exporting: { label: text, ratio, stop } });
@@ -63,8 +65,8 @@ async function exporting(label: string, plan: () => { doc: StudioDoc; parts: Stu
     const { doc, parts } = plan();
     if (parts.every((p) => p.to <= p.from)) throw new Error("There is nothing to export yet");
     show(0);
-    const made = await make(doc, parts, show, () => halted);
-    await use(made, parts);
+    const made = await make(doc, parts, format, show, () => halted);
+    await use(made, parts, format);
   } catch (err) {
     if (!halted) toast.error(err instanceof Error ? err.message : "The export did not work");
   } finally {
@@ -72,11 +74,20 @@ async function exporting(label: string, plan: () => { doc: StudioDoc; parts: Stu
   }
 }
 
-async function download({ id, wavs }: Made, parts: StudioExportPart[]) {
+async function converted(wav: Blob, name: string, format: StudioExportFormat) {
+  if (format === "wav") return wav;
+  const chunkId = await uploadChunked(wav, `${name}.wav`);
+  const res = await fetch("/api/studio/convert", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chunkId, format }) });
+  if (!res.ok) throw new Error(`The ${format.toUpperCase()} could not be made, try WAV`);
+  return res.blob();
+}
+
+async function download({ id, wavs }: Made, parts: StudioExportPart[], format: StudioExportFormat) {
   for (const [i, part] of parts.entries()) {
     const wav = wavs[i];
-    if (wav) saveBlob(wav, `${part.name}.wav`);
-    else saveUrl(`/api/studio/exports/${id}/files/${i}`, `${part.name}.wav`);
+    const file = `${part.name}.${format}`;
+    if (wav) saveBlob(await converted(wav, part.name, format), file);
+    else saveUrl(`/api/studio/exports/${id}/files/${i}`, file);
     if (i < parts.length - 1) await wait(350);
   }
 }
@@ -103,7 +114,7 @@ export function exportStems() {
   );
 }
 
-export function exportTrack(trackId: string) {
+export function exportTrack(trackId: string, format?: StudioExportFormat) {
   return exporting(
     "Exporting the track",
     () => {
@@ -114,10 +125,11 @@ export function exportTrack(trackId: string) {
       return { doc, parts: [{ name: `${title} ${track.name}`, trackIds: [trackId], master: false, from: 0, to: Math.max(...track.regions.map(regionEnd)), tail: 2, trim: false }] };
     },
     download,
+    format,
   );
 }
 
-export function exportRegion(regionId: string) {
+export function exportRegion(regionId: string, format?: StudioExportFormat) {
   return exporting(
     "Exporting the region",
     () => {
@@ -129,6 +141,7 @@ export function exportRegion(regionId: string) {
       return { doc: { ...doc, tracks: [plain] }, parts: [{ name: region.name || track.name, trackIds: [track.id], master: false, from: region.start, to: regionEnd(region), tail: region.kind === "audio" ? 0 : 1, trim: false }] };
     },
     download,
+    format,
   );
 }
 
@@ -140,4 +153,4 @@ export const sendToLibrary = () =>
     await api.post("/uploads/chunked", { chunkId, title, skipAnalysis: true, normalize: false });
     if (id) drop(id);
     toast.success(`${title} is on its way to your library, look under Uploads`);
-  });
+  }, "wav");

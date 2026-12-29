@@ -38,12 +38,17 @@ if /i "%~1"=="dev" (
   set "RUN=npm run dev"
 )
 
+set "RUNO_PROJECT="
+if /i "%~x1"==".runo" set "RUNO_PROJECT=%~f1"
+call "%~dp0scripts\file-type.bat"
+
 where curl >nul 2>nul
 if errorlevel 1 set "NOWAIT=1"
 
 if not defined NOWAIT (
   curl.exe -s -o NUL --max-time 2 http://127.0.0.1:8787/api/health
   if not errorlevel 1 (
+    if defined RUNO_PROJECT goto project
     echo Runo is already running, opening the browser.
     start "" %URL%
     exit /b 0
@@ -90,7 +95,13 @@ if not defined NOWAIT (
 )
 
 :ready
+if defined RUNO_PROJECT goto project
 echo Opening %URL%
 start "" %URL%
 timeout /t 3 /nobreak >nul
+exit /b 0
+
+:project
+echo Opening the project in Studio...
+node scripts\open-project.mjs || (pause & exit /b 1)
 exit /b 0

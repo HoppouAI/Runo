@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
-import { rm } from "node:fs/promises";
 import { ZodError } from "zod";
-import { ConnectorError, type Job, type Song, type StudioAsset, type StudioExported, type StudioExportState, type StudioHeard, type StudioHeardVoice, type StudioHost, type StudioMixPart, type StudioProject, type StudioSource, type StudioSplitStart } from "@runo/shared";
+import { ConnectorError, type Job, type Song, type StudioAsset, type StudioExported, type StudioExportState, type StudioHeard, type StudioHeardVoice, type StudioHost, type StudioMixPart, studioRefusals, type StudioProject, type StudioRight, type StudioSource, type StudioSplitStart } from "@runo/shared";
 import { measureLoudness, toMonoPcm } from "../audio/ffmpeg";
-import { assetPath, cancelStudioSplits, studioSplitState } from "../engine/studio-split";
+import { assetPath, studioSplitState } from "../engine/studio-split";
 import { studioExports } from "../studio/exports";
+import { copyProject, throwAway } from "../studio/keep";
 import { listenTo } from "../studio/listen";
 import type { Host } from "./host";
 
@@ -19,8 +19,12 @@ export function studioHost(host: Host): StudioHost {
   const { ctx, user } = host;
   const page = (id: string) => `${host.base}/studio/${id}`;
   const tell = (project: StudioProject, label: string) => {
-    ctx.events.emit({ type: "studio", projectId: project.id, rev: project.rev, label, gone: false });
+    ctx.events.emit({ type: "studio", projectId: project.id, rev: project.rev, label, gone: false }, ctx.studio.people.everyone(project.id));
     return project;
+  };
+
+  const need = (id: string, right: StudioRight) => {
+    if (ctx.studio.can(id) && !ctx.studio.may(id, right)) throw new ConnectorError(studioRefusals[right]);
   };
 
   const fileOf = (id: string) => {
@@ -58,6 +62,7 @@ export function studioHost(host: Host): StudioHost {
     project: (id) => ctx.studio.get(id) ?? gone("Studio project"),
     create: (title, doc) => ctx.studio.create(title, doc),
     edit: (id, label, change) => {
+      need(id, "edit");
       try {
         return tell(ctx.studio.change(id, change, { source: "connector", label: label.slice(0, 200) }) ?? gone("Studio project"), label);
       } catch (err) {
@@ -67,23 +72,22 @@ export function studioHost(host: Host): StudioHost {
       }
     },
     rename: (id, title) => {
+      need(id, "edit");
       const saved = ctx.studio.save(id, { title });
       if (!saved || saved === "changed") return gone("Studio project");
-      ctx.events.emit({ type: "studio", projectId: id, rev: saved.rev, label: "Renamed", gone: false });
+      ctx.events.emit({ type: "studio", projectId: id, rev: saved.rev, label: "Renamed", gone: false }, ctx.studio.people.everyone(id));
     },
-    duplicate: (id) => {
-      const from = ctx.studio.get(id) ?? gone("Studio project");
-      return ctx.studio.create(`${from.title.slice(0, 110)} copy`, from.doc);
+    duplicate: async (id) => {
+      need(id, "copy");
+      return copyProject(ctx, ctx.studio.get(id) ?? gone("Studio project"));
     },
     remove: async (id) => {
       if (!ctx.studio.get(id)) return gone("Studio project");
-      const orphans = ctx.studio.remove(id);
-      cancelStudioSplits(ctx, id);
-      await Promise.all(orphans.map((a) => rm(assetPath(a), { force: true })));
-      ctx.events.emit({ type: "studio", projectId: id, rev: 0, label: "Deleted", gone: true });
+      if (!throwAway(ctx, id)) throw new ConnectorError("Someone shared that project, only its owner can delete it");
     },
     history: (id) => ctx.studio.history(id),
     undo: (id, steps) => {
+      need(id, "edit");
       const done = ctx.studio.undo(id, steps) ?? gone("Studio project");
       if (done.labels.length > 0) tell(done.project, "Undo");
       return done;

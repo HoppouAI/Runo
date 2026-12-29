@@ -34,17 +34,19 @@ export const GroupRow = memo(function GroupRow({ group, tracks, pxPerBeat, width
   const Folder = group.collapsed ? FolderClosed : FolderOpen;
   const bar = (groupHeight - 10) / Math.max(1, tracks.length);
   return (
-    <div className="relative z-1 flex has-data-held:z-21">
+    <div className="relative flex">
       <ContextMenu.Root>
-        <ContextMenu.Trigger render={<div className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r border-b border-border-primary bg-background-tertiary px-2 data-popup-open:z-11" style={{ width: headWidth, height: groupHeight }} />}>
+        <ContextMenu.Trigger render={<div className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r border-b border-border-primary bg-background-tertiary px-2 max-md:gap-0.5 max-md:px-1 data-popup-open:z-11 has-data-held:z-21" style={{ width: headWidth, height: groupHeight }} />}>
           <button type="button" aria-expanded={!group.collapsed} aria-label={group.collapsed ? "Show the tracks" : "Hide the tracks"} title={group.collapsed ? "Show the tracks" : "Hide the tracks"} onClick={() => patch({ collapsed: !group.collapsed })} className="flex size-6 shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary">
             <ChevronDown size={15} className={cn("transition-transform", group.collapsed && "-rotate-90")} />
           </button>
-          <Folder size={15} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
+          <Folder size={15} strokeWidth={2} className="shrink-0 text-foreground-tertiary max-md:hidden" />
           <NameField name={group.name} renaming={renaming} className="font-semibold" setRenaming={(on) => useRenaming.setState({ id: on ? group.id : "" })} onName={(name) => patch({ name })} />
-          <VolumeSlider label={`${group.name} volume`} value={group.volume} onChange={(volume) => patch({ volume }, "volume")} className="w-16 shrink-0" />
+          <VolumeSlider label={`${group.name} volume`} value={group.volume} onChange={(volume) => patch({ volume }, "volume")} className="w-16 shrink-0 max-md:hidden" />
           <Toggle on={group.mute} label="Mute group" letter="M" tone="bg-accent-warning text-ink-50" onClick={() => patch({ mute: !group.mute })} />
-          <Toggle on={group.solo} label="Solo group" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => patch({ solo: !group.solo })} />
+          <span className="flex max-md:hidden">
+            <Toggle on={group.solo} label="Solo group" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => patch({ solo: !group.solo })} />
+          </span>
           <Menu
             align="start"
             trigger={
@@ -57,7 +59,7 @@ export const GroupRow = memo(function GroupRow({ group, tracks, pxPerBeat, width
         </ContextMenu.Trigger>
         <ContextMenuPopup items={groupMenu(group)} />
       </ContextMenu.Root>
-      <div data-empty="1" className={cn("relative shrink-0 border-b border-border-primary bg-background-glass-thin", group.mute && "opacity-45")} style={{ width, height: groupHeight }}>
+      <div data-empty="1" className={cn("relative z-1 shrink-0 border-b border-border-primary bg-background-glass-thin", group.mute && "opacity-45")} style={{ width, height: groupHeight }}>
         {group.collapsed &&
           tracks.flatMap((t, row) =>
             t.regions

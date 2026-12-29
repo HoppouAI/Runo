@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import type { Progress, QueueLane, QueueSnapshot, ServerEvent, User } from "@runo/shared";
 import { currentUser } from "./auth/scope";
 
-type Envelope = { event: ServerEvent; owner: string | null };
+type Envelope = { event: ServerEvent; owner: string | null; to?: string[] };
 type Listener = (event: ServerEvent) => void;
 
 const maxOwners = 5000;
@@ -21,10 +21,10 @@ export class EventBus {
     if (this.jobOwners.size > maxOwners) this.jobOwners.delete(this.jobOwners.keys().next().value as string);
   }
 
-  emit(event: ServerEvent) {
+  emit(event: ServerEvent, to?: string[]) {
     const owner = currentUser()?.id ?? null;
     if (event.type === "job" && owner && !this.jobOwners.has(event.job.id)) this.own(event.job.id, owner);
-    this.emitter.emit("event", { event, owner } satisfies Envelope);
+    this.emitter.emit("event", { event, owner, to } satisfies Envelope);
   }
 
   subscribe(user: User, listener: Listener) {
@@ -61,7 +61,8 @@ export class EventBus {
     return list.filter((p) => this.jobOwners.get(p.jobId) === user.id);
   }
 
-  private viewFor(user: User, { event, owner }: Envelope): ServerEvent | null {
+  private viewFor(user: User, { event, owner, to }: Envelope): ServerEvent | null {
+    if (to) return to.includes(user.id) ? event : null;
     const staff = user.role === "staff";
     switch (event.type) {
       case "engine":

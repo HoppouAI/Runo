@@ -80,7 +80,8 @@ export function LibrarySection() {
         <Terms
           rows={[
             { term: "Pick a preset", body: "Click the preset name in the Effects panel. There are presets for singing, rap, backing vocals, guitar, bass, keys, drums, rooms and whole mixes, and the list opens on the ones that fit the track. Search looks through all of them." },
-            { term: "Save a preset", body: "Save in the Effects panel keeps the effects on the track and their settings. Click the preset name to see them under My Presets, in every project. Saving under the same name replaces the old one." },
+            { term: "Save a preset", body: "Save in the Effects panel keeps the effects on the track and their settings. Click the preset name to see them under My Presets, in every project. Saving under the same name replaces the old one. The menu on its card has Edit, Share and Delete." },
+            { term: "Share a preset", body: "Turn on Share it when you save, or pick Share in the menu on its card. Everyone on this Runo finds it under Shared with your name on it. Pick one to use it, or Add to My Presets to keep your own copy. If the maker stops sharing, your copy stays." },
             { term: "Blend", body: "The slider under the preset name. At 100% you only hear the sound with effects, lower mixes the plain sound back in. In automation it is called Effects blend, and Reverb can move over time there too." },
             { term: "Groups", body: "Track menu, New Group from Track. A group has its own volume, mute and solo, and the arrow folds its tracks away. More tracks join from Move to Group in their menu." },
             { term: "Count in", body: "Record plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets it to two bars or off. At the very start of a song there is nothing to play, so you only get the clicks." },
@@ -89,10 +90,23 @@ export function LibrarySection() {
         />
       </GuideSection>
 
+      <GuideSection title="Studio project files" body="A .runo file is a whole Studio project in one file. Keep it as a backup, or send it to someone with their own Runo.">
+        <Bullets
+          items={[
+            <>To save one, click <Ui>Export</Ui> in the project and pick <Ui>Project file</Ui>. It is also in the menu of each project on the Studio page.</>,
+            <>All the audio is in it with its takes, plus notes, drum patterns, SoundFonts, effects, tuning, automation, groups, the master, tempo, key and lyrics.</>,
+            <>To open one, click <Ui>Import project</Ui> on the Studio page or in an empty project, or drop the file there. It takes .runo and .bandlab files. An empty project is filled, otherwise you get a new one in the folder you are in.</>,
+            <>VST plugins are not in the file, only their settings. The other computer needs the same plugins.</>,
+            <>In a project someone invited you to, you need permission to both export and copy it.</>,
+            <>On the Windows computer that runs Runo, .runo files get their own icon and open in Studio with a double click. Starting Runo with run.bat sets that up.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Opening a BandLab project in Studio" body="Studio opens the .bandlab project files the BandKit browser extension saves.">
         <Bullets
           items={[
-            <>Click <Ui>Open project file</Ui> on the Studio page or drop the file on it. Inside a project it is under the main menu, <Path parts={["Project", "Open Project File"]} />, and dropping it on the timeline works too. It always becomes a new project.</>,
+            <>Click <Ui>Import project</Ui> on the Studio page or drop the file on it. Inside a project it is under the main menu, <Path parts={["Project", "Import Project File"]} />, and dropping it on the timeline works too. An empty project is filled, otherwise it becomes a new one.</>,
             <>Tracks, groups, clips, takes, fades, volumes, automation, tuning, effects and their blend, drum patterns, tempo, key and the master come along.</>,
             <>Its effect presets are added to <Ui>My Presets</Ui>, unless you already have one with that name.</>,
             <>The effects are Runo's own, set to match. EQs, compressors, gates, reverb, delays and the usual vocal effects come out very close. Amps, pedals and other special ones are swapped for the nearest thing Studio has.</>,

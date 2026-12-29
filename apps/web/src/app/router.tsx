@@ -22,6 +22,7 @@ export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
   { path: "/invite/:code", Component: InvitePage },
   { path: "/connect", Component: ConnectPage },
+  { path: "/studio/join/:token", lazy: async () => ({ Component: (await import("@/features/studio/people/join-page")).StudioJoinPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   { path: "/studio/:id", lazy: async () => ({ Component: (await import("@/features/studio/editor-page")).StudioEditorPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   {
     path: "/",

@@ -58,6 +58,14 @@ export function savePoints(trackId: string, key: string, points: StudioPoint[], 
 
 export const pointAt = (points: StudioPoint[] | undefined, beat: number) => points?.find((p) => Math.abs(p.beat - beat) < close);
 
+export function useLaneShown(trackId: string, key: string) {
+  const open = useStudio((s) => s.automation);
+  const chosen = useAutomationTargets((s) => s.targets[trackId]);
+  return open && chosen === key;
+}
+
+export const hideLanes = () => useStudio.getState().set({ automation: false });
+
 function showLane(trackId: string, key: string) {
   useAutomationTargets.getState().choose(trackId, key);
   useStudio.getState().set({ automation: true });
@@ -68,7 +76,16 @@ export function toggleKeyframe(track: StudioTrack, key: string, value: number) {
   const beat = player.position();
   const hit = pointAt(points, beat);
   savePoints(track.id, key, hit ? points.filter((p) => p !== hit) : [...points, { id: uid(), beat, value }]);
-  if (!hit) showLane(track.id, key);
+}
+
+export function toggleLane(track: StudioTrack, key: string, value: number, shown: boolean) {
+  const points = track.automation[key] ?? [];
+  if (!shown) {
+    if (points.length === 0) toggleKeyframe(track, key, value);
+    return showLane(track.id, key);
+  }
+  if (points.length === 1 && points[0]?.value === laneOf(track, key).base) savePoints(track.id, key, []);
+  hideLanes();
 }
 
 export function switchHere(track: StudioTrack, effect: StudioEffect, value: 0 | 1 | null) {

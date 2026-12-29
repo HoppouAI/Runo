@@ -19,7 +19,7 @@ export type StudioHost = {
   create: (title: string, doc: StudioDoc) => StudioProject;
   edit: (id: string, label: string, change: (doc: StudioDoc) => StudioDoc) => StudioProject;
   rename: (id: string, title: string) => void;
-  duplicate: (id: string) => StudioProject;
+  duplicate: (id: string) => Promise<StudioProject>;
   remove: (id: string) => Promise<void>;
   history: (id: string) => StudioHistoryEntry[];
   undo: (id: string, steps: number) => { project: StudioProject; labels: string[] };

@@ -7,6 +7,7 @@ import { flipped, guessTempo, normalized, transposed, withPitch, withSpeed } fro
 import { splitOf } from "../engine/assets";
 import { player } from "../engine/player";
 import { saveBlob } from "../engine/render";
+import { exportFormats } from "../export-format";
 import { exportRegion } from "../exports";
 import { useEffectPicker } from "../keyframes";
 import { gridBeats, regionEnd, secondsPerBeat, snapTo } from "../model";
@@ -72,7 +73,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     ...(region.takes.length > 1 ? [{ type: "submenu" as const, label: "Takes", icon: <Layers />, items: takeItems(region) }] : []),
     { label: "Add Effect to This Part", icon: <SlidersHorizontal />, onClick: effectHere },
     { label: "Set Cycle to Region", icon: <Repeat />, onClick: () => setCycleTo(region) },
-    { label: "Export as WAV", icon: <Download />, onClick: () => void exportRegion(region.id) },
+    { type: "submenu", label: "Export as", icon: <Download />, disabled: !s().rights.export, items: exportFormats.map(({ value, label }) => ({ label, onClick: () => void exportRegion(region.id, value) })) },
   ];
   if (region.kind === "pattern") {
     return [...basic, { type: "separator" }, { type: "submenu", label: "Pattern", items: studioPatternNames.map((p) => ({ label: `Pattern ${p}`, onClick: change((r) => ({ ...r, pattern: p, name: p })) })) }];
@@ -83,6 +84,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
       ...basic,
       {
         label: "Export as MIDI",
+        disabled: !s().rights.export,
         onClick: () =>
           void import("../midi-file").then(({ midiBlob }) =>
             saveBlob(midiBlob(region.notes.filter((n) => n.start >= region.offset).map((n) => ({ ...n, start: n.start - region.offset })), s().doc.bpm), `${region.name}.mid`),

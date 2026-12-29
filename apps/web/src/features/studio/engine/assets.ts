@@ -201,6 +201,12 @@ export function assetBuffer(id: string | null) {
   return regionBuffer({ assetId: id, rate: 1, semitones: 0, reversed: false, sung: null });
 }
 
+export function assetArrived(id: string, doc: StudioDoc) {
+  useAssets.setState((s) => ({ failed: Object.fromEntries(Object.entries(s.failed).filter(([key]) => key.split("|")[0] !== id)) }));
+  reading.delete(id);
+  void loadDoc(doc);
+}
+
 export async function loadDoc(doc: StudioDoc) {
   const work: Promise<unknown>[] = [...studioSoundIds(doc, false).map(loadAsset), ...studioFontIds(doc).map(loadFont)];
   for (const t of doc.tracks) for (const r of t.regions) if (r.kind === "audio" && r.assetId) work.push(loadRegion(r));

@@ -46,11 +46,12 @@ export function useJoinWithDiscord() {
 }
 
 export const connectPath = () => (window.location.pathname === "/connect" ? `/connect${window.location.search}` : "");
+export const nextPath = () => connectPath() || (window.location.pathname.startsWith("/studio/join/") ? window.location.pathname : "");
 
 export function useGuestKeyLogin() {
   return useMutation({
     mutationFn: (key: string) => api.post<AuthState>("/auth/guest", { key }),
-    onSuccess: () => window.location.assign(connectPath() || "/create"),
+    onSuccess: () => window.location.assign(nextPath() || "/create"),
   });
 }
 

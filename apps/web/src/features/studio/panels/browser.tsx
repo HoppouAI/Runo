@@ -1,79 +1,74 @@
 import { useState, type ReactNode } from "react";
-import { Search, Trash2 } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
+import { BrowserCard, type BrowserItem } from "./browser-card";
+import { groupIcon } from "./group-icons";
 
-export type BrowserItem = { key: string; name: string; blurb: string; group: string; words?: string; stay?: string; pick: () => void; remove?: () => void };
-type Props = { open: boolean; onClose: () => void; title: string; groups: string[]; items: BrowserItem[]; current?: string; start?: string; action?: ReactNode; removes?: string };
+type Props = { open: boolean; onClose: () => void; title: string; groups: string[]; items: BrowserItem[]; pinned?: string[]; empty?: Record<string, string>; current?: string; start?: string; action?: ReactNode; removes?: string };
 
-function Entry({ item, on, removes, onClose, onGroup }: { item: BrowserItem; on: boolean; removes: string; onClose: () => void; onGroup: (group: string) => void }) {
-  const [sure, setSure] = useState(false);
-  return (
-    <div className={cn("group/item relative flex rounded-lg hover:bg-background-glass-thick", on && "bg-accent-brand/15")} onPointerLeave={() => setSure(false)}>
-      <button
-        type="button"
-        onClick={() => {
-          if (item.stay) return onGroup(item.stay);
-          item.pick();
-          onClose();
-        }}
-        className={cn("flex min-w-0 flex-1 flex-col rounded-lg px-3 py-2.5 text-left", item.remove && "pr-10")}
-      >
-        <span className="max-w-full truncate text-sm font-medium">{item.name}</span>
-        <span className="text-xs text-foreground-tertiary">{item.blurb}</span>
-      </button>
-      {item.remove && (
-        <button
-          type="button"
-          aria-label={`Delete ${item.name}`}
-          title={sure ? "Click again to delete" : `Delete this ${removes}`}
-          onClick={() => (sure ? item.remove?.() : setSure(true))}
-          className={cn("absolute top-2 right-2 flex h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100", sure ? "bg-accent-error text-ink-50" : "text-foreground-tertiary hover:text-foreground-primary")}
-        >
-          <Trash2 size={14} />
-          {sure && "Delete"}
-        </button>
-      )}
-    </div>
-  );
-}
+const reveal = (tab: HTMLElement | null) => tab?.scrollIntoView({ block: "nearest", inline: "center" });
+const within = (item: BrowserItem, group: string) => item.group === group || item.also === group;
 
-export function Browser({ open, onClose, title, groups, items, current, start = "", action, removes = "preset" }: Props) {
+export function Browser({ open, onClose, title, groups, items, pinned = [], empty = {}, current, start = "", action, removes = "preset" }: Props) {
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState<string | null>(null);
   const words = search.trim().toLowerCase();
   const wanted = group ?? (words ? "All" : start);
-  const picked = groups.includes(wanted) ? wanted : "All";
-  const shown = items.filter((i) => (picked === "All" ? !i.stay : i.group === picked) && (!words || `${i.name} ${i.blurb} ${i.group} ${i.words ?? ""}`.toLowerCase().includes(words)));
+  const picked = [...pinned, ...groups].includes(wanted) ? wanted : "All";
+  const found = words ? items.filter((i) => `${i.name} ${i.blurb} ${i.group} ${i.also ?? ""} ${i.tags?.join(" ") ?? ""} ${i.by?.name ?? ""} ${i.words ?? ""}`.toLowerCase().includes(words)) : items;
+  const inGroup = (name: string) => (name === "All" ? found.filter((i) => !i.stay) : found.filter((i) => within(i, name)));
+  const sections = (picked === "All" ? [...pinned, ...groups].map((name) => ({ name, items: found.filter((i) => i.group === name && !i.stay) })) : [{ name: picked, items: inGroup(picked) }]).filter((s) => s.items.length > 0);
   const shut = () => {
     if (start) setGroup(null);
     setSearch("");
     onClose();
   };
+  const tab = (name: string) => {
+    const Icon = groupIcon(name);
+    const on = name === picked;
+    return (
+      <button key={name} ref={on ? reveal : undefined} type="button" aria-pressed={on} onClick={() => setGroup(name)} className={cn("flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 max-md:gap-1.5 max-md:rounded-full max-md:px-3", on ? "bg-background-glass-thick font-medium text-foreground-primary" : "text-foreground-secondary hover:bg-background-glass-thin hover:text-foreground-primary")}>
+        <Icon size={16} strokeWidth={1.75} className={cn("shrink-0", !on && "text-foreground-tertiary")} />
+        <span className="flex-1 truncate">{name}</span>
+        <span className="text-xs text-foreground-tertiary tabular-nums">{inGroup(name).length}</span>
+      </button>
+    );
+  };
   return (
-    <DialogShell open={open} onOpenChange={(o) => !o && shut()} label={title} className="h-[34rem] max-w-3xl rounded-2xl border border-border-primary">
-      <div className="flex items-center gap-4 border-b border-border-primary p-4">
-        <h2 className="font-display text-xl font-bold">{title}</h2>
-        <label className="flex h-9 flex-1 items-center gap-2 rounded-full bg-background-glass-thin px-3">
-          <Search size={15} className="text-foreground-tertiary" />
-          <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="w-full bg-transparent text-sm outline-none" />
+    <DialogShell open={open} onOpenChange={(o) => !o && shut()} label={title} className="h-[min(44rem,90dvh)] max-w-5xl rounded-2xl border border-border-primary">
+      <div className="flex shrink-0 items-center gap-3 p-4 max-md:flex-wrap max-md:gap-2.5 max-md:p-3">
+        <h2 className="w-52 shrink-0 truncate pl-1.5 font-display text-xl font-bold max-md:w-auto max-md:flex-1 max-md:text-base">{title}</h2>
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-background-glass-thin px-3.5 focus-within:bg-background-glass-thick max-md:order-last max-md:basis-full">
+          <Search size={15} className="shrink-0 text-foreground-tertiary" />
+          <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${inGroup("All").length}`} className="w-full bg-transparent text-sm outline-none" />
+          {search && (
+            <button type="button" aria-label="Clear search" onClick={() => setSearch("")} className="shrink-0 text-foreground-tertiary hover:text-foreground-primary">
+              <X size={15} />
+            </button>
+          )}
         </label>
         {action}
         <DialogClose className="size-9" />
       </div>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-44 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-border-primary p-2">
-          {["All", ...groups].map((g) => (
-            <button key={g} type="button" onClick={() => setGroup(g)} className={cn("rounded-lg px-3 py-2 text-left text-sm", g === picked ? "bg-background-glass-thick font-medium" : "text-foreground-secondary hover:bg-background-glass-thin")}>
-              {g}
-            </button>
-          ))}
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <div className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto pr-2 pb-4 pl-3 [scrollbar-width:none] max-md:w-full max-md:flex-row max-md:gap-1 max-md:overflow-x-auto max-md:px-3 max-md:pb-2.5">
+          {["All", ...pinned].map(tab)}
+          <span className="mx-2.5 my-2 h-px shrink-0 bg-border-primary max-md:hidden" />
+          {groups.map(tab)}
         </div>
-        <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-1 overflow-y-auto p-2">
-          {shown.map((i) => (
-            <Entry key={i.key} item={i} on={i.key === current} removes={removes} onClose={shut} onGroup={setGroup} />
+        <div key={picked} className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 [scrollbar-gutter:stable] [scrollbar-width:thin] max-md:px-3">
+          {sections.map((s) => (
+            <section key={s.name} className="mb-5">
+              <h3 className="sticky top-0 z-10 bg-background-secondary py-2 text-[13px] font-semibold text-foreground-secondary">{s.name}</h3>
+              <div className="grid grid-cols-3 gap-2 max-lg:grid-cols-2 max-md:grid-cols-1">
+                {s.items.map((i) => (
+                  <BrowserCard key={i.key} item={i} on={i.key === current} removes={removes} onClose={shut} onGroup={setGroup} />
+                ))}
+              </div>
+            </section>
           ))}
-          {shown.length === 0 && <span className="col-span-2 py-10 text-center text-sm text-foreground-tertiary">Nothing matches that</span>}
+          {sections.length === 0 && <p className="mx-auto max-w-sm py-20 text-center text-sm text-foreground-tertiary">{words ? "Nothing matches that" : (empty[picked] ?? "Nothing here yet")}</p>}
         </div>
       </div>
     </DialogShell>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Knob } from "../controls";
 import type { TuneGroup } from "../engine/tune-styles";
+import { TypeIn } from "../type-in";
 
 export const groupColors: Record<TuneGroup, string> = { Essentials: "#4a9be6", "Hip Hop": "#e9a93b", Hyperpop: "#e46f9a", "Sci-Fi": "#2fc4c9" };
 const dim = "var(--color-ink-250)";
@@ -33,6 +34,7 @@ function Ring({ group, pos, on }: { group: TuneGroup; pos: number; on: boolean }
   });
 }
 
+const percent = (v: number) => `${Math.round(v * 100)}%`;
 const words = (v: number) => (v < 0.01 ? "Softest" : v < 0.25 ? "Barely" : v < 0.5 ? "Light" : v < 0.75 ? "Medium" : v < 0.97 ? "Strong" : "Hardest");
 
 export function StrengthKnob({ value, group, on, onChange, corner }: { value: number; group: TuneGroup; on: boolean; onChange: (value: number) => void; corner?: ReactNode }) {
@@ -66,7 +68,9 @@ export function StrengthKnob({ value, group, on, onChange, corner }: { value: nu
           </svg>
         )}
       />
-      <span className="-mt-7 text-sm text-foreground-primary tabular-nums">{turning ? `${Math.round(value * 100)}%` : words(value)}</span>
+      <TypeIn label="Strength" value={value} min={0} max={1} onChange={onChange} format={percent} className="relative -mt-3 text-sm text-foreground-primary">
+        {turning ? percent(value) : words(value)}
+      </TypeIn>
     </div>
   );
 }

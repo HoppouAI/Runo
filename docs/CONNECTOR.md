@@ -56,6 +56,8 @@ The app can do nearly everything you can do by hand:
 
 If the project is open in your browser you see each change as it happens. You can keep editing at the same time, both sets of changes are kept, and Undo takes back what the app did.
 
+A project it deletes goes to the trash for 30 days. In a project someone else invited you to, it can only do what you are allowed to do.
+
 AI apps can't really hear your song. They get the tempo, key, loudness and notes that Runo measures, so tell them what sounds off.
 
 They can also read a [mixing and mastering guide](mixing/README.md) written for Studio, one topic at a time. It covers vocals, EQ, compression, low end, loudness, remixing and more. The settings in it are places to start, so listen before you keep them.

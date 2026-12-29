@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Layers, Library } from "lucide-react";
+import { Download, FileMusic, Layers, Library } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { SegmentedTabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import { player } from "./engine/player";
 import { closeInput, measureDelay, openInput, useInput } from "./engine/recorder";
+import { exportFormats, useExportFormat } from "./export-format";
 import { exportMixdown, exportStems, sendToLibrary } from "./exports";
 import { useFrame } from "./frames";
+import { saveProjectFile } from "./project-file/save";
 import { noteName } from "./model";
 import { shortcutList } from "./use-shortcuts";
 import { useStudio } from "./studio-store";
@@ -15,13 +18,21 @@ import type { StudioDialog } from "./title-bar";
 function ExportDialog({ close }: { close: () => void }) {
   const mastered = useStudio((s) => s.doc.master.preset !== "" || s.doc.master.eqOn);
   const empty = useStudio((s) => s.doc.tracks.every((t) => t.regions.length === 0));
+  const format = useExportFormat((s) => s.format);
+  const picked = exportFormats.find((f) => f.value === format);
+  const whole = useStudio((s) => s.rights.copy);
   const options = [
-    { icon: Download, title: "Mixdown", body: `One stereo WAV of the whole song${mastered ? ", with mastering" : ""}.`, run: exportMixdown },
-    { icon: Layers, title: "Stems", body: "A WAV for each track with its effects. They all start at the same point.", run: exportStems },
+    { icon: Download, title: "Mixdown", body: `One stereo ${picked?.label} of the whole song${mastered ? ", with mastering" : ""}.`, run: exportMixdown },
+    { icon: Layers, title: "Stems", body: `One ${picked?.label} for each track with its effects. They all start at the same point.`, run: exportStems },
     { icon: Library, title: "Runo library", body: "Puts the mix in your library so you can cover, extend or share it.", run: sendToLibrary },
+    ...(whole ? [{ icon: FileMusic, title: "Project file", body: "A .runo file with everything in it: audio, notes, effects and settings. Import it here or in any other Runo.", run: () => saveProjectFile(useStudio.getState().projectId) }] : []),
   ];
   return (
     <Dialog open onOpenChange={(o) => !o && close()} title="Export" description={empty ? "There is nothing on the timeline yet." : undefined}>
+      <div className="flex flex-col gap-2 pb-1">
+        <SegmentedTabs ariaLabel="File type" value={format} onChange={(next) => useExportFormat.setState({ format: next })} tabs={exportFormats} />
+        <span className="px-1 text-xs text-foreground-tertiary">{picked?.about}</span>
+      </div>
       {options.map((o) => (
         <button
           key={o.title}
