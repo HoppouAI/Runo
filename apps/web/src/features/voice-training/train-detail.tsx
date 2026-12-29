@@ -90,7 +90,7 @@ function Actions({ training: t }: { training: VoiceTraining }) {
           Stop
         </Button>
       )}
-      {from && further && !live && !t.canResume && (
+      {from && t.kind === "hsvc" && further && !live && !t.canResume && (
         <Button variant="standard" title="Start from this voice and see if more training makes it better" onClick={() => further(from)}>
           <Dumbbell size={15} strokeWidth={2} />
           Train Further
