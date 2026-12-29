@@ -28,6 +28,7 @@ const splitMinutes = 10;
 const keepDays = 14;
 const day = 24 * 3600 * 1000;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const planned = ({ training, request }: StoredTraining): TrainRequest => ({ ...request, settings: { ...request.settings, steps: training.steps } });
 const isActive = (t: VoiceTraining) => voiceTrainActive.includes(t.status);
 
 export class VoiceTrainings {
@@ -354,7 +355,7 @@ export class VoiceTrainings {
     live.run = run;
     const began = Date.now() - item.training.seconds * 1000;
     try {
-      return await run.start(item.request, this.folder(item.training.id), (e) => this.onEvent(live, e));
+      return await run.start(planned(item), this.folder(item.training.id), (e) => this.onEvent(live, e));
     } finally {
       item.training.seconds = Math.round((Date.now() - began) / 1000);
       live.run = null;
@@ -433,7 +434,7 @@ export class VoiceTrainings {
         const run = new TrainerRun();
         live.run = run;
         try {
-          const spec = { preset: request.preset, settings: request.settings, speaker: request.base?.speaker ?? 0 };
+          const spec = { preset: request.preset, settings: planned(live.item).settings, speaker: request.base?.speaker ?? 0 };
           const base = request.base ? resolve(this.folder(training.id), "base.gguf") : "";
           return await run.start(trainArgs(training.name, resolve(this.folder(training.id), "audio"), work, spec, this.ctx().settings.server().voiceTraining, base), work, (e) => this.onEvent(live, e));
         } catch (err) {
