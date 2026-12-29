@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { navigate } from "@/lib/navigate";
-import { latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
-import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, XCircle } from "lucide-react";
+import { canDereverb, latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
+import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, Waves, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -19,7 +19,7 @@ import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog
 import { CropDialog } from "@/features/edits/crop-dialog";
 import { MasterDialog } from "@/features/edits/master-dialog";
 import { EditDetailsDialog } from "./edit-details-dialog";
-import { loadSong, useSongAction, useWorkspaces } from "./use-songs";
+import { loadSong, useSeparate, useSongAction, useWorkspaces } from "./use-songs";
 import { guardedAttach, guardedPrefill } from "@/features/create/overwrite-guard";
 import { useEngineStatus, useFlashStatus } from "@/features/engine/use-engine";
 import { ShareDialog, copyText } from "@/features/share/share-dialog";
@@ -74,7 +74,9 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && latentReady(song);
-  const features = useEngineStatus().data?.features;
+  const engine = useEngineStatus().data;
+  const separate = useSeparate();
+  const features = engine?.features;
   const hissy = !!useFlashStatus().data?.installed.hissy;
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;
@@ -168,7 +170,9 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
             { label: "Master", icon: <SlidersHorizontal />, onClick: () => setMasterOpen(true) },
             ...(hissy ? [{ label: "Remove Hiss", icon: <Eraser />, onClick: () => setEditKind("dehiss") }] : []),
             { type: "separator" },
-            { label: "Extract Stems", icon: <Layers />, disabled: song.kind === "stem", onClick: () => setStemsOpen(true) },
+            ...(song.kind === "stem"
+              ? [{ label: "Remove Reverb", icon: <Waves />, disabled: !canDereverb(song) || !(engine?.stemsReady || engine?.fissionReady.dereverb), onClick: () => separate.mutate({ id: song.id, body: { mode: "dereverb" } }, { onSuccess: () => toast.success(`Taking the reverb off ${song.title}`), onError: (err) => toast.error(err.message) }) }]
+              : [{ label: "Extract Stems", icon: <Layers />, onClick: () => setStemsOpen(true) }]),
             { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
             { label: "Add Instrumental", icon: <Piano />, disabled: song.instrumental, onClick: () => setInstrumentalOpen(true) },
           ],

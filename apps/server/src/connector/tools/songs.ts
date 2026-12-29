@@ -117,6 +117,13 @@ export const songTools = [
     run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: a.parts.length ? "advanced" : "auto", parts: a.parts, dry: a.dry_vocals, ...splitModelChoice(a.model) })),
   }),
   connectorTool({
+    name: "remove_reverb",
+    title: "Take the reverb off a stem",
+    description: "Makes a dry copy of a stem, without the room and echo. Only works on stems, use split_song first. Made for vocals.",
+    input: { song: idField("Stem id") },
+    run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: "dereverb" })),
+  }),
+  connectorTool({
     name: "update_song",
     title: "Change a song's details",
     description: "Rename a song or change its saved styles, lyrics, tempo, key or language. This changes the information, not the audio.",

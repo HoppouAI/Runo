@@ -9,6 +9,7 @@ Quick audio edits, mastering and stems. All of them live in a song's three dot m
 - [Match a Song](#match-a-song)
 - [Remove Hiss](#remove-hiss)
 - [Extract Stems](#extract-stems)
+- [Remove Reverb](#remove-reverb)
 - [Add Stem and Add Instrumental](#add-stem-and-add-instrumental)
 
 ## The Edit menu
@@ -19,7 +20,7 @@ The menu has three groups:
 
 - **Extend, Add Intro, Join With a Song, Replace Section, Remaster** attach the song on the Create page in that mode. They are covered in [Covers, remixes and more](COVERS.md).
 - **Crop, Reverse, Adjust Speed, Fade In, Fade Out, Normalize Volume, Master, Remove Hiss** are plain audio edits. No model runs, they take a few seconds.
-- **Extract Stems, Add Stem, Add Instrumental** work with the parts of a song.
+- **Extract Stems, Add Stem, Add Instrumental** work with the parts of a song. On a stem, **Remove Reverb** takes the place of Extract Stems.
 
 Every edit makes a new copy with an **Edit** badge and leaves the original alone. The copy is a normal song, so you can cover, extend or edit it again.
 
@@ -88,6 +89,10 @@ In Studio the stems play while they are still being split. The original track mu
 The Stem Fission files go in the models folder and come in three sizes, F16, Q8_0 and Q4_0. Q8_0 is the one to get if you are short on video memory, Q4_0 if that still does not fit.
 
 Stems show up in the Library as their own rows with a **Stem** badge, and the source song gets a Stems list on its page with a **Download all** button.
+
+## Remove Reverb
+
+On a stem, the Edit menu has **Remove Reverb** where Extract Stems would be. It takes the room and echo off and gives you a dry copy next to the other stems of the same song, the one you started from stays as it is. The model is made for vocals, so expect less from it on drums and instruments. It uses the UVR dereverb model, or the Stem Fission one if that is all you have.
 
 ## Add Stem and Add Instrumental
 

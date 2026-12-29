@@ -97,7 +97,7 @@ export const splitHints: Record<SplitTarget, string> = {
   dry_vocals: "Vocals with the reverb and echo taken off",
 };
 
-export const SeparateMode = z.enum(["auto", "split", "advanced"]);
+export const SeparateMode = z.enum(["auto", "split", "advanced", "dereverb"]);
 export type SeparateMode = z.infer<typeof SeparateMode>;
 
 export const SeparateRequest = z.object({
@@ -132,17 +132,21 @@ export function stemLabel(track: string): string {
 
 const vocalTracks = new Set(["vocals", "lead_vocal", "backing_vocals", "dry_vocals", "reverb"]);
 
-export const isVocalStem = (track: string) => track.startsWith(dryPrefix) || ["vocals", "lead_vocal", "backing_vocals", "dry_vocals"].includes(track);
+const wetTrack = (track: string) => (track.startsWith(dryPrefix) ? track.slice(dryPrefix.length) : track);
 
-export function stemHasVocals(track: string) {
-  if (track.startsWith(dryPrefix)) return true;
+export const canDereverb = (song: { kind: string; track?: string | null }) => song.kind === "stem" && !song.track?.startsWith(dryPrefix) && song.track !== "dry_vocals" && song.track !== "reverb";
+
+export const isVocalStem = (track: string) => ["vocals", "lead_vocal", "backing_vocals", "dry_vocals"].includes(wetTrack(track));
+
+export function stemHasVocals(named: string) {
+  const track = wetTrack(named);
   return vocalTracks.has(track) || track.startsWith(restPrefix);
 }
 
 const stemOrder = ["lead_vocal", "vocals", "backing_vocals", "dry_vocals", "reverb", "instrumental", "drums", "bass", "guitar", "piano", "keyboard", "other"];
 
 export function stemRank(track: string) {
-  const base = track.replace(/^(rest|dry):/, "");
-  const i = stemOrder.indexOf(base);
-  return (i < 0 ? stemOrder.length : i) * 2 + (track.startsWith(restPrefix) ? 1 : 0);
+  const wet = wetTrack(track);
+  const i = stemOrder.indexOf(wet.replace(restPrefix, ""));
+  return (i < 0 ? stemOrder.length : i) * 2 + (wet.startsWith(restPrefix) ? 1 : 0);
 }

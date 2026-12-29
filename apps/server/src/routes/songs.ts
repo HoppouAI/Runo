@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canDereverb, canReencode, dryTrack, latentEncodable, CreateRequest, SeparateRequest, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -82,6 +82,8 @@ export function songRoutes(ctx: AppContext) {
     const source = ctx.songs.get(c.req.param("id"));
     if (!source) return notFound("song");
     if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
+    const dereverb = body.mode === "dereverb";
+    if (dereverb && !canDereverb(source)) return badRequest("Remove Reverb only works on stems that still have their reverb");
     const split = chooseSplit(ctx, body);
     if ("problem" in split) return badRequest(split.problem);
     const { plan, choice } = split;
@@ -90,7 +92,8 @@ export function songRoutes(ctx: AppContext) {
     const label = `${source.title} (${plan.summary})`;
     const songs: Song[] = plan.outputs.map((out) => {
       const id = newId();
-      const vocal = stemHasVocals(out.track);
+      const track = dereverb ? dryTrack(source.track) : out.track;
+      const vocal = stemHasVocals(track);
       return {
         ...source,
         id,
@@ -101,8 +104,8 @@ export function songRoutes(ctx: AppContext) {
         taskType: "extract",
         status: "queued",
         error: "",
-        parentId: source.id,
-        track: out.track,
+        parentId: (dereverb && source.parentId) || source.id,
+        track,
         modelName: separatorNames[choice.separator],
         seed: -1,
         liked: false,

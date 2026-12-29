@@ -36,7 +36,7 @@ export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
 
 export function chooseSplit(ctx: AppContext, body: SeparateRequest): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
   const picked = ctx.settings.server().stems;
-  const separator = body.separator ?? picked.separator;
+  const separator = body.separator ?? (body.mode === "dereverb" ? "uvr" : picked.separator);
   const size = body.size ?? picked.size;
   const tries: { separator: Separator; size: FissionSize }[] = [{ separator, size }];
   if (!body.size) tries.push({ separator, size: size === "small" ? "large" : "small" });
