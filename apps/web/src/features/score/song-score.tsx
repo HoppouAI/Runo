@@ -4,6 +4,8 @@ import { Expand, Sparkles, WandSparkles } from "lucide-react";
 import type { Song, Yue2ScoreOrigin } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
+import { cn } from "@/lib/cn";
+import { useSees } from "@/features/auth/use-parts";
 import { useCreateStore } from "@/features/create/create-store";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { AbcSheet } from "./abc-sheet";
@@ -19,6 +21,7 @@ export function SongScoreCard({ song }: { song: Song }) {
   const score = useSongScore(scored ? song.id : null);
   const settings = useSettings();
   const update = useUpdateSettings();
+  const canCreate = useSees()("create");
   const [open, setOpen] = useState(false);
   if (!scored || !score.data) return null;
   const { abc, origin } = score.data;
@@ -48,7 +51,7 @@ export function SongScoreCard({ song }: { song: Song }) {
           <AbcSheet abc={abc} compact />
         </button>
       )}
-      <div className={flash ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
+      <div className={cn("grid gap-2", flash ? "grid-cols-1" : "grid-cols-2", !canCreate && "hidden")}>
         {!flash && (
           <Button variant="standard" size="sm" onClick={() => void navigate(`/revise/${song.id}`)}>
             <WandSparkles size={14} strokeWidth={1.75} />

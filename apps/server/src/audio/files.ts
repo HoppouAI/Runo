@@ -3,6 +3,7 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { paths } from "../config";
 import { userDir } from "../auth/folders";
+import { removeShareVideos } from "./share-video";
 
 export const latentFrameBytes = 64 * 4;
 export const latentHz = 25;
@@ -75,4 +76,5 @@ export async function removeSongFiles(id: string) {
   await rm(resolve(paths.peaksCache, `${id}.fine.json`), { force: true });
   await Promise.all(["", ".melody", ".full", ".tokens"].map((mode) => rm(resolve(paths.abcCache, `${id}${mode}.json`), { force: true })));
   await rm(resolve(paths.lyricsCache, `${id}.json`), { force: true });
+  void removeShareVideos(id);
 }

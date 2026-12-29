@@ -74,7 +74,7 @@ export function authRoutes(ctx: AppContext) {
     const base = { code: c.req.param("code"), discordReady: ctx.auth.discordReady(), loginName: s.loginName.trim() };
     if (ctx.auth.mode(remote(c)) === "local") return c.json(InvitePreview.parse({ ...base, valid: false, reason: "This server does not need an invite, just open it", inviterName: "", songLimit: 0 }));
     if (typeof invite === "string") return c.json(InvitePreview.parse({ ...base, valid: false, reason: invite, inviterName: "", songLimit: 0 }));
-    return c.json(InvitePreview.parse({ ...base, code: invite.code, valid: true, reason: "", inviterName: invite.creatorName, songLimit: invite.songLimit }));
+    return c.json(InvitePreview.parse({ ...base, code: invite.code, valid: true, reason: "", inviterName: invite.creatorName, songLimit: invite.songLimit, parts: invite.parts }));
   });
 
   app.post("/invite/guest", async (c) => {

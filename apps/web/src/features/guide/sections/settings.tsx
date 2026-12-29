@@ -138,6 +138,7 @@ export function SettingsSection() {
             ["Waveform cache", "Waveform shapes for the audio cards, rebuilt on demand.", "Yes"],
             ["Scores", "Melodies YuE2 transcribed from cover sources, one per song and Score choice, rebuilt on demand.", "Yes"],
             ["Conversion vocals", "Vocals pulled out for voice conversions, so the next one on the same audio starts right away. Kept for two weeks after you last used them.", "Yes"],
+            ["Link players", "Shared songs as small videos, so they play inside Discord. Made again when a link is posted.", "Yes"],
             ["Logs", "Engine output for bug reports.", "Yes"],
             ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
             ["Models", "Downloaded sound models and composers, plus the YuE2 files in their own subfolder.", "No, delete files from the folder"],
@@ -154,6 +155,19 @@ export function SettingsSection() {
         <P>The site name and icon show up in browser tabs, on the sign in page and on shared song cards. The public address is used for shared links and Discord sign in. Discord sign in needs an application from the Discord developer portal: copy the redirect address shown there into its OAuth2 Redirects, then paste the client id and secret back. Link your own Discord before turning on Require sign in so you stay staff. Approve new accounts makes new people wait until staff lets them in.</P>
         <P>The queue limit caps how many creates one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite. Staff are never limited. The list below shows everyone with their role, people waiting to be let in come first, and a search box shows up once the list gets long.</P>
         <P>Make full account, next to anyone who joined with an invite, takes the invite's song limit off them. They keep their songs and sign in the same way as before, guests with the key they already have. Back to invite undoes it. Staff see the same button on the Invites page.</P>
+      </GuideSection>
+
+      <GuideSection title="Invites" body="In the menu under your name, once sign in is on. Everyone who can make invites sees their own here.">
+        <P>
+          Set how many songs each person gets, pick what they can see and press <Ui>Make invite</Ui>, then <Ui>Copy link</Ui>. The parts you can pick are Create, Library, Studio, Voice Conversion, Notes, Guide and Connector. Parts you leave out are gone from the menus and the server turns them away too. <Ui>Change</Ui> on an invite switches parts on and off later, also for people already on it. Full accounts and staff always see everything.
+        </P>
+        <P>
+          <Ui>Turn off</Ui> stops new people from joining. <Ui>Delete</Ui> removes an invite for good, and works when nobody joined with it, when everyone on it made all their songs, or when nobody on it used the site for 30 days. People who joined keep their account, songs, song limit and what they can see.
+        </P>
+      </GuideSection>
+
+      <GuideSection title="Links on Discord" body="What people see when a link to your site is posted in a chat.">
+        <P>A shared song plays right in the chat, with who shared it, length, tempo, key and model under it and buttons to listen on the site and download. The style and the lyrics are there too, unless you turned them or downloads off in Share Settings. An invite shows who sent it, how many songs it gives and what it opens. Any other page only shows its name and what it is for, never what is on it.</P>
       </GuideSection>
 
       <GuideSection title="Setup wizard" body="Staff get a Run setup again link at the top right of Settings. It is the same wizard that ran on first launch.">

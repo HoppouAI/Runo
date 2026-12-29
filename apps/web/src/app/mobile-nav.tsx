@@ -1,16 +1,18 @@
 import { NavLink, useNavigate } from "react-router";
-import { Blend, BookOpen, Library, LogOut, MicVocal, NotebookPen, Settings, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { Blend, BookOpen, Library, LogOut, MicVocal, NotebookPen, Settings, ShieldCheck, Sparkles, Users, type LucideIcon } from "lucide-react";
+import type { SitePart } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { EngineBadge } from "@/features/engine/engine-badge";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth, useIsStaff, useLogout } from "@/features/auth/use-auth";
+import { useSees } from "@/features/auth/use-parts";
 import { Sheet } from "@/features/player/mobile-player";
 
-const tabs = [
-  { to: "/create", label: "Create", icon: Sparkles },
-  { to: "/library", label: "Library", icon: Library },
-  { to: "/guide", label: "Guide", icon: BookOpen },
+const tabs: { to: string; label: string; icon: LucideIcon; part?: SitePart }[] = [
+  { to: "/create", part: "create", label: "Create", icon: Sparkles },
+  { to: "/library", part: "library", label: "Library", icon: Library },
+  { to: "/guide", part: "guide", label: "Guide", icon: BookOpen },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -18,12 +20,13 @@ const tabClass = "flex h-full flex-1 flex-col items-center justify-center gap-1 
 
 export function MobileNav() {
   const auth = useAuth().data;
+  const sees = useSees();
   const sheet = useUi((s) => s.mobileSheet);
   const setSheet = useUi((s) => s.setMobileSheet);
   const user = auth?.user;
   return (
     <nav aria-label="Main" className="flex h-15 shrink-0 items-stretch border-t border-border-secondary bg-background-primary pb-[env(safe-area-inset-bottom)] box-content">
-      {tabs.map((tab) => (
+      {tabs.filter((tab) => !tab.part || sees(tab.part)).map((tab) => (
         <NavLink key={tab.to} to={tab.to} onClick={() => setSheet(null)} className={({ isActive }) => cn(tabClass, isActive && sheet !== "more" && "text-foreground-primary")}>
           <tab.icon size={22} strokeWidth={1.75} />
           {tab.label}
@@ -44,6 +47,7 @@ export function MoreSheet() {
   const setSheet = useUi((s) => s.setMobileSheet);
   const auth = useAuth().data;
   const staff = useIsStaff();
+  const sees = useSees();
   const logout = useLogout();
   const navigate = useNavigate();
   if (sheet !== "more") return null;
@@ -67,14 +71,18 @@ export function MoreSheet() {
         <div onClick={() => setSheet(null)}>
           <EngineBadge collapsed={false} />
         </div>
-        <button type="button" className={rowClass} onClick={() => go("/voice")}>
-          <MicVocal size={20} strokeWidth={1.75} />
-          Voice Conversion
-        </button>
-        <button type="button" className={rowClass} onClick={() => go("/notes")}>
-          <NotebookPen size={20} strokeWidth={1.75} />
-          Notes
-        </button>
+        {sees("voice") && (
+          <button type="button" className={rowClass} onClick={() => go("/voice")}>
+            <MicVocal size={20} strokeWidth={1.75} />
+            Voice Conversion
+          </button>
+        )}
+        {sees("notes") && (
+          <button type="button" className={rowClass} onClick={() => go("/notes")}>
+            <NotebookPen size={20} strokeWidth={1.75} />
+            Notes
+          </button>
+        )}
         {staff && (
           <>
             <button type="button" className={rowClass} onClick={() => go("/staff")}>

@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toaster";
 import { songAudioUrl } from "@/lib/format";
 import { useIsMobile } from "@/lib/use-mobile";
 import { usePlayer } from "@/features/player/player-store";
+import { useSees } from "@/features/auth/use-parts";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
 import { CreateVoiceDialog } from "@/features/voices/create-voice-dialog";
@@ -45,6 +46,8 @@ function toStudio(song: Song) {
     });
 }
 
+const only = (when: boolean, ...items: MenuItemSpec[]) => (when ? items : []);
+
 function download(href: string, name: string) {
   const a = document.createElement("a");
   a.href = href;
@@ -72,6 +75,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
   const songEdit = useSongEdit();
   const lyricsDownload = useLyricsDownload();
   const mobile = useIsMobile();
+  const sees = useSees();
   const ready = song.status === "done";
   const trashed = !!song.deletedAt;
   const canRemix = ready && latentReady(song);
@@ -113,13 +117,14 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
       }))
     : [{ label: "No other workspaces", disabled: true, onClick: () => undefined }];
 
+  const making = sees("create") || sees("library");
   const items: MenuItemSpec[] = trashed
     ? [
         { label: "Restore", icon: <RotateCcw />, onClick: () => action.mutate({ id: song.id, action: "restore" }) },
         { label: "Delete forever", icon: <XCircle />, danger: true, onClick: () => action.mutate({ id: song.id, action: "delete" }) },
       ]
     : [
-        {
+        ...only(sees("create"), {
           type: "submenu",
           label: "Remix",
           icon: <WandSparkles />,
@@ -139,7 +144,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
                 void navigate("/create");
               }),
             },
-            ...(song.kind === "voice"
+            ...(song.kind === "voice" && sees("voice")
               ? [
                   {
                     label: "Reuse Voice Settings",
@@ -153,19 +158,22 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
               : []),
             { label: "Voice", icon: <Mic2 />, disabled: !canRemix || song.instrumental, onClick: () => setVoiceOpen(true) },
           ],
-        },
-        {
+        }),
+        ...only(making, {
           type: "submenu",
           label: "Edit",
           icon: <Pencil />,
           disabled: !canRemix,
           items: [
-            { label: "Extend", icon: <StepForward />, onClick: remix("extend") },
-            { label: "Add Intro", icon: <StepBack />, onClick: remix("prepend") },
-            { label: "Join With a Song", icon: <Combine />, onClick: remix("join") },
-            { label: "Replace Section", icon: <Scissors />, onClick: remix("replace") },
-            { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
-            { type: "separator" },
+            ...only(
+              sees("create"),
+              { label: "Extend", icon: <StepForward />, onClick: remix("extend") },
+              { label: "Add Intro", icon: <StepBack />, onClick: remix("prepend") },
+              { label: "Join With a Song", icon: <Combine />, onClick: remix("join") },
+              { label: "Replace Section", icon: <Scissors />, onClick: remix("replace") },
+              { label: "Remaster", icon: <AudioLines />, onClick: remix("remaster") },
+              { type: "separator" },
+            ),
             { label: "Crop", icon: <Crop />, onClick: () => setCropOpen(true) },
             {
               label: "Reverse",
@@ -180,7 +188,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
               icon: <Volume2 />,
               onClick: () => songEdit.mutate({ songId: song.id, kind: "normalize" }, { onSuccess: (r) => toast.success(`Making ${r.song.title}`), onError: (err) => toast.error(err.message) }),
             },
-            {
+            ...only(sees("voice"), {
               label: "Convert Voice",
               icon: <MicVocal />,
               disabled: song.instrumental && song.kind !== "upload",
@@ -188,18 +196,21 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
                 useVoiceStore.getState().attach(full);
                 void navigate("/voice");
               }),
-            },
+            }),
             { label: "Master", icon: <SlidersHorizontal />, onClick: () => setMasterOpen(true) },
             ...(hissy ? [{ label: "Remove Hiss", icon: <Eraser />, onClick: () => setEditKind("dehiss") }] : []),
             { type: "separator" },
             ...(song.kind === "stem"
               ? [{ label: "Remove Reverb", icon: <Waves />, disabled: !canDereverb(song) || !engine?.dereverbReady, onClick: () => separate.mutate({ id: song.id, body: { mode: "dereverb" } }, { onSuccess: () => toast.success(`Taking the reverb off ${song.title}`), onError: (err) => toast.error(err.message) }) }]
               : [{ label: "Extract Stems", icon: <Layers />, onClick: () => setStemsOpen(true) }]),
-            { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
-            { label: "Add Instrumental", icon: <Piano />, disabled: song.instrumental, onClick: () => setInstrumentalOpen(true) },
+            ...only(
+              sees("create"),
+              { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
+              { label: "Add Instrumental", icon: <Piano />, disabled: song.instrumental, onClick: () => setInstrumentalOpen(true) },
+            ),
           ],
-        },
-        ...(mobile ? [] : [{ label: "Open in Studio", icon: <AudioLines />, disabled: !ready, onClick: withFull(toStudio) }]),
+        }),
+        ...only(!mobile && sees("studio"), { label: "Open in Studio", icon: <AudioLines />, disabled: !ready, onClick: withFull(toStudio) }),
         { type: "separator" },
         {
           type: "submenu",
@@ -239,7 +250,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
           items: [
             { label: "Song Details", icon: <FileText />, disabled: !ready, onClick: () => setDetailsOpen(true) },
             { label: "Rename", icon: <TextCursorInput />, onClick: onRename },
-            {
+            ...only(sees("notes"), {
               label: "Save to Notes",
               icon: <NotebookPen />,
               disabled: !ready,
@@ -251,14 +262,14 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
                   (err: Error) => toast.error(err.message),
                 );
               }),
-            },
+            }),
             { type: "submenu", label: "Move to Workspace", icon: <FolderInput />, items: moveItems },
           ],
         },
         { type: "separator" },
         { label: "Play Next", icon: <ListEnd />, disabled: !ready, onClick: () => playNext(song) },
         { label: "Add to Queue", icon: <ListPlus />, disabled: !ready, onClick: () => enqueue(song) },
-        { label: "Add to Playlist", icon: <Plus />, disabled: !ready, onClick: () => setPlaylistOpen(true) },
+        ...only(sees("library"), { label: "Add to Playlist", icon: <Plus />, disabled: !ready, onClick: () => setPlaylistOpen(true) }),
         { type: "separator" },
         {
           label: "Move to Trash",

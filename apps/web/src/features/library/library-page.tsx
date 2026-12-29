@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
+import { useSees } from "@/features/auth/use-parts";
 import { useSelection } from "@/features/songs/selection-store";
 import { LibrarySongs } from "./library-songs";
 import { LibraryPlaylists } from "./library-playlists";
@@ -26,6 +27,8 @@ const tabs = [
   { value: "history", label: "History" },
 ] as const;
 
+const forCreate: readonly string[] = ["workspaces", "voices", "styles"];
+
 const KeptSongs = memo(() => <LibrarySongs />);
 
 type Tab = (typeof tabs)[number]["value"] | "trash";
@@ -34,7 +37,9 @@ export function LibraryPage() {
   const params = useParams<{ tab?: string }>();
   const navigate = useNavigate();
   const clear = useSelection((s) => s.clear);
-  const tab: Tab = tabs.some((t) => t.value === params.tab) || params.tab === "trash" ? (params.tab as Tab) : "songs";
+  const sees = useSees();
+  const shown = sees("create") ? tabs : tabs.filter((t) => !forCreate.includes(t.value));
+  const tab: Tab = shown.some((t) => t.value === params.tab) || params.tab === "trash" ? (params.tab as Tab) : "songs";
   const go = (next: Tab) => void navigate(next === "songs" ? "/library" : `/library/${next}`);
   usePageTitle(tab === "songs" ? "Library" : tab === "trash" ? "Trash" : `${tabs.find((t) => t.value === tab)?.label ?? "Library"} | Library`);
 
@@ -57,7 +62,7 @@ export function LibraryPage() {
           </Button>
         </div>
         <div className={cn("col-span-2 px-4", tab === "trash" && "hidden")}>
-          <SegmentedTabs variant="underline" ariaLabel="Library sections" value={tab === "trash" ? "songs" : tab} onChange={go} tabs={[...tabs]} />
+          <SegmentedTabs variant="underline" ariaLabel="Library sections" value={tab === "trash" ? "songs" : tab} onChange={go} tabs={[...shown]} />
         </div>
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">

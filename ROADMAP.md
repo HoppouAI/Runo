@@ -181,3 +181,9 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] track folders with icons, colors and folders inside, drag tracks and folders to sort them
 - [ ] MIDI pitch and mod wheels, knobs mapped to settings
 - [ ] add VST plugins through the connector
+
+## Phase 17: invites and link previews
+- [x] people can delete invites they made once nobody joined, everyone on it used all their songs, or nobody used it for 30 days, members keep their account and limits
+- [x] each invite picks which parts of the site it opens (Create, Library, Studio, Voice Conversion, Notes, Guide, Connector), checked on the server and in the connector, can be changed later
+- [x] Discord component embeds for shared songs, invites and site pages, Open Graph tags stay as the fallback
+- [x] shared songs play inside the Discord preview, made into a small video with the cover and kept two weeks

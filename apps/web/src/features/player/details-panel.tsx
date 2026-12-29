@@ -14,6 +14,7 @@ import { usePlayer } from "./player-store";
 import { useIsNarrow } from "@/lib/use-mobile";
 import { KnobRows, SourceCard, songKnobs } from "./details-extras";
 import { StemsCard } from "@/features/stems/stems-list";
+import { useSees } from "@/features/auth/use-parts";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { SyncedLyrics } from "@/features/song/synced-lyrics";
 import { SongScoreCard } from "@/features/score/song-score";
@@ -43,6 +44,7 @@ function ActionButton({ icon: Icon, label, active, onClick, disabled }: { icon: 
 
 export function Details({ song }: { song: SongSummary | Song }) {
   const patch = usePatchSong();
+  const sees = useSees();
   const full = useFullSong(song);
   const [stylesOpen, setStylesOpen] = useState(false);
   const ready = song.status === "done";
@@ -95,10 +97,12 @@ export function Details({ song }: { song: SongSummary | Song }) {
             <Download size={18} strokeWidth={1.75} />
           </a>
         </div>
-        <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !latentReady(song)} className="h-10 w-full gap-2 rounded-xl text-sm">
-          <Music2 size={16} strokeWidth={1.75} />
-          Remix/Edit
-        </Button>
+        {sees("create") && (
+          <Button variant="standard" shape="rounded" onClick={remix} disabled={!ready || !latentReady(song)} className="h-10 w-full gap-2 rounded-xl text-sm">
+            <Music2 size={16} strokeWidth={1.75} />
+            Remix/Edit
+          </Button>
+        )}
       </div>
       <div className="rounded-2xl bg-background-fog-thin p-4">
         <div className="mb-1 text-xs leading-4 text-foreground-tertiary">Styles</div>

@@ -17,6 +17,7 @@ import { mediaRoutes } from "./routes/media";
 import { authMiddleware, isRemote, sessionCookie, staffGuard } from "./auth/middleware";
 import { embedRoutes } from "./routes/embed";
 import { withInviteMeta, withShareMeta } from "./embed/meta";
+import { withSiteMeta } from "./embed/pages";
 import { startServerMode } from "./offload/serve";
 import { siteIconFile } from "./site-icon";
 import { immutableAssets, jsonEtag, noStoreErrors } from "./http-cache";
@@ -83,12 +84,12 @@ if (existsSync(config.webDist)) {
     const titled = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(name)}</title>`);
     return s.siteIcon ? titled : withIcon(titled, letterIcon(name));
   };
-  const page = (c: Context) => c.html(pageHtml(c));
+  const page = (c: Context) => c.html(withSiteMeta(ctx, c, pageHtml(c)));
   app.get("/", page);
   app.get("/index.html", page);
   app.use("/assets/*", immutableAssets);
   app.use("/*", serveStatic({ root: config.webDist }));
-  app.get("/s/:token", (c) => c.html(withShareMeta(ctx, c, siteHtml())));
+  app.get("/s/:token", async (c) => c.html(await withShareMeta(ctx, c, siteHtml())));
   app.get("/invite/:code", (c) => c.html(withInviteMeta(ctx, c, pageHtml(c))));
   app.get("/*", page);
 }

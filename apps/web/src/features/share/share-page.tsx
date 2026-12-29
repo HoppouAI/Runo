@@ -10,6 +10,7 @@ import { formatDuration, songArtUrl, styleChips } from "@/lib/format";
 import { RunoLogo } from "@/app/logo";
 import { UserAvatar } from "@/features/auth/user-avatar";
 import { useAuth } from "@/features/auth/use-auth";
+import { useSees } from "@/features/auth/use-parts";
 import { formatDate, tierLabel } from "@/features/song/song-meta";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { useRemixShared, useSharedSong } from "./use-share";
@@ -55,6 +56,7 @@ function SharedView({ song }: { song: SharedSong }) {
   const audio = useShareAudio(song, Math.max(0, Number(params.get("t")) || 0));
   const [expanded, setExpanded] = useState(false);
   const signedIn = !!auth.data?.user;
+  const sees = useSees();
 
   const onRemix = () => {
     if (!signedIn) {
@@ -155,7 +157,7 @@ function SharedView({ song }: { song: SharedSong }) {
                 {audio.playing ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
                 {audio.playing ? "Pause" : "Play"}
               </Button>
-              {song.allowRemix && (
+              {song.allowRemix && sees("create") && (
                 <Button variant="standard" size="lg" onClick={onRemix} disabled={remix.isPending}>
                   <Wand2 size={16} strokeWidth={1.75} />
                   Remix

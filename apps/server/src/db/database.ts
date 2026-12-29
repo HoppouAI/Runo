@@ -251,6 +251,10 @@ const migrations: ((db: Db) => void)[] = [
       ALTER TABLE studio_presets DROP COLUMN shared;
     `);
   },
+  (db) => {
+    addColumn(db, "invites", "parts", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "invites", "deleted_at", "TEXT");
+  },
 ];
 
 export function openDatabase(file: string): Db {

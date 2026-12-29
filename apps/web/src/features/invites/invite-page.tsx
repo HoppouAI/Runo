@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { Check, Copy } from "lucide-react";
-import { inviteLimits } from "@runo/shared";
+import { inviteLimits, listSiteParts, seesEverything } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toaster, toast } from "@/components/ui/toaster";
@@ -62,7 +62,7 @@ export function InvitePage() {
       <form onSubmit={joinGuest} className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-lg font-medium">{info.inviterName} invited you</h1>
-          <p className="text-sm text-foreground-tertiary">You can make up to {info.songLimit} {info.songLimit === 1 ? "song" : "songs"}. Pick a nickname so the people running this know who you are.</p>
+          <p className="text-sm text-foreground-tertiary">You can make up to {info.songLimit} {info.songLimit === 1 ? "song" : "songs"}{seesEverything(info.parts) ? "" : ` and use ${listSiteParts(info.parts)}`}. Pick a nickname so the people running this know who you are.</p>
         </div>
         <Input aria-label="Nickname" placeholder="Nickname" autoFocus maxLength={inviteLimits.nickname} value={nickname} onChange={(e) => setNickname(e.target.value)} />
         {info.discordReady && (

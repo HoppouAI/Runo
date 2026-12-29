@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { Check, ChevronDown } from "lucide-react";
 import { chevronFlip, MenuArrow } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
+import { useSees } from "@/features/auth/use-parts";
 import { settingsTabs, tabPath, type SettingsTabId } from "./settings-tabs";
 
 type Props = { active: SettingsTabId; staff: boolean };
@@ -63,7 +64,8 @@ function Group({ name, tabs, active }: { name: string; tabs: Tab[]; active: Sett
 }
 
 export function SettingsNav({ active, staff }: Props) {
-  const tabs: Tab[] = settingsTabs.filter((t) => staff || t.scope === "you");
+  const sees = useSees();
+  const tabs: Tab[] = settingsTabs.filter((t) => (staff || t.scope === "you") && (t.id !== "connector" || sees("connector")));
   const groups = [...new Set(tabs.map((t) => t.group))];
   return (
     <nav aria-label="Settings" className="-mx-4 flex items-center gap-1 overflow-x-auto px-4 scrollbar-hide sm:-mx-6 sm:px-6">

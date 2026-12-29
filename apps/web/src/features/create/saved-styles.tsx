@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
+import { useSees } from "@/features/auth/use-parts";
 import { NoteStylesList } from "@/features/notes/note-styles";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
@@ -58,20 +59,24 @@ export function SavedStylesButton({ current, onPick }: Props) {
 }
 
 function StylePicker({ current, onPick, onLeave, className }: Props & { onLeave: () => void; className?: string }) {
-  const source = useUi((s) => s.stylesSource);
+  const notes = useSees()("notes");
+  const chosen = useUi((s) => s.stylesSource);
+  const source = notes ? chosen : "saved";
   const setSource = useUi((s) => s.setStylesSource);
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
-      <SegmentedTabs
-        ariaLabel="Where the styles come from"
-        value={source}
-        onChange={setSource}
-        tabs={[
-          { value: "saved", label: "Saved" },
-          { value: "notes", label: "Notes" },
-        ]}
-        className="shrink-0"
-      />
+      {notes && (
+        <SegmentedTabs
+          ariaLabel="Where the styles come from"
+          value={source}
+          onChange={setSource}
+          tabs={[
+            { value: "saved", label: "Saved" },
+            { value: "notes", label: "Notes" },
+          ]}
+          className="shrink-0"
+        />
+      )}
       {source === "notes" ? <NoteStylesList current={current} onPick={onPick} onLeave={onLeave} className="flex-1" /> : <SavedStylesList current={current} onPick={onPick} className="flex-1" />}
     </div>
   );

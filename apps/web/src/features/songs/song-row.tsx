@@ -16,6 +16,7 @@ import { VoiceChip } from "@/features/voices/voice-chip";
 import { loadSong, useCancelSong, usePatchSong } from "./use-songs";
 import { SongMenu } from "./song-menu";
 import { useSelection } from "./selection-store";
+import { useSees } from "@/features/auth/use-parts";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { useJobEta } from "@/features/engine/progress-store";
 import { ProgressRing, statusLine } from "./song-progress";
@@ -97,6 +98,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
     else toggleSelected(song.id);
   };
 
+  const canCreate = useSees()("create");
   const onPlay = () => {
     if (!playable) return;
     if (current) toggle();
@@ -214,10 +216,12 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Button variant="standard" size="md" onClick={remix} disabled={!ready || !latentReady(song)} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40 @max-3xl:hidden">
-          <Wand2 size={16} strokeWidth={1.75} />
-          Remix
-        </Button>
+        {canCreate && (
+          <Button variant="standard" size="md" onClick={remix} disabled={!ready || !latentReady(song)} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover:disabled:opacity-40 @max-3xl:hidden">
+            <Wand2 size={16} strokeWidth={1.75} />
+            Remix
+          </Button>
+        )}
         {menu ? (
           <SongMenu song={song} onRename={() => setEditing(true)} contextMenu defaultOpen={menu === "open"} />
         ) : (

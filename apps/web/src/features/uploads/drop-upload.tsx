@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { transferText, useUploadAudio } from "@/features/create/use-audio-source";
 import { useAskAnalysis } from "./upload-choice";
+import { useSees } from "@/features/auth/use-parts";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { isVoiceFile, useAddVoices } from "@/features/voice-models/voice-browser";
 import { useVoiceStore } from "@/features/voice-models/voice-store";
@@ -30,12 +31,14 @@ export function DropUpload() {
   const onCreate = location.pathname === "/" || location.pathname.startsWith("/create");
   const onVoice = location.pathname === "/voice";
   const addVoices = useAddVoices();
+  const sees = useSees();
+  const taking = sees("create") || sees("library") || (onVoice && sees("voice"));
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const timer = useRef<number | null>(null);
   const busy = useRef(false);
-  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate, onVoice, addVoices, askAnalysis });
-  latest.current = { send: upload.mutateAsync, workspaceId, onCreate, onVoice, addVoices, askAnalysis };
+  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate, onVoice, addVoices, askAnalysis, taking });
+  latest.current = { send: upload.mutateAsync, workspaceId, onCreate, onVoice, addVoices, askAnalysis, taking };
 
   useEffect(() => {
     const stop = () => {
@@ -44,7 +47,7 @@ export function DropUpload() {
       setDragging(false);
     };
     const over = (e: DragEvent) => {
-      if (!hasFiles(e) || document.querySelector('[role="dialog"]')) return;
+      if (!latest.current.taking || !hasFiles(e) || document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
       if (e.target instanceof Element && e.target.closest("[data-audio-drop]")) return stop();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
@@ -53,7 +56,7 @@ export function DropUpload() {
       timer.current = window.setTimeout(stop, 250);
     };
     const drop = async (e: DragEvent) => {
-      if (!hasFiles(e) || e.defaultPrevented || document.querySelector('[role="dialog"]')) return;
+      if (!latest.current.taking || !hasFiles(e) || e.defaultPrevented || document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
       stop();
       if (busy.current) return;
