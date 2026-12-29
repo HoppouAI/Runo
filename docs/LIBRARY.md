@@ -82,6 +82,15 @@ Check what came back, then **Save**.
 - **Record** plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets the count in to two bars or off.
 - Recording over an audio clip keeps the old one as a **take**. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
 
+## Tuning, loops and SoundFonts in Studio
+
+- Pausing takes the playhead back to where you pressed play.
+- Drag on the strip above the bar numbers to draw a **loop**. Drag the middle to move it, the ends to resize it, and click it to turn it on or off. Right click for the selected regions or the whole song.
+- **Pitch Correction** lights up the note you are pulled to while the song plays. **Detect Key** can set the key and tempo of the project too.
+- The button in the corner of Pitch Correction has the finer settings: voice type, tracking, humanize, flex, vibrato, transpose, detune, throat, and tuning to the notes of an instrument track.
+- Press **A** to automate them. The **Voice Shaper** effect adds drift, vibrato, formant and gain you can automate.
+- **Load SoundFont** in the Instrument panel adds the sounds of an `.sf2` file, up to 500 MB. They stay in the list for every project. Compressed `.sf3` files do not work.
+
 ## Opening a BandLab project in Studio
 
 Studio opens the `.bandlab` project files the BandKit browser extension saves. Click **Open project file** on the Studio page, or drop the file on it. It always becomes a new project.

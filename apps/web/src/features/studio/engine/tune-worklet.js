@@ -1,245 +1,26 @@
-const hop = 256;
-const slim = 4;
-const span = 400;
-const block = 16;
-const slots = 512;
-const lowest = 70;
-const highest = 1050;
+const { Tape, Tracker, Splice, Grains, block, slots } = globalThis.RunoParts;
 const keep = (seconds) => (seconds < 0.0005 ? 0 : Math.exp(-block / (seconds * sampleRate)));
-const hann = Float32Array.from({ length: 1026 }, (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * Math.min(i, 1024)) / 1024));
-const bell = (x) => {
-  const at = x * 1024;
-  const i = at | 0;
-  return hann[i] + (hann[i + 1] - hann[i]) * (at - i);
-};
 const climbs = [0, 2, 4, 5, 7, 9, 11, 12];
 const falls = [0, -1, -3, -5, -7, -8, -10, -12];
 const wrap = (n) => ((n % 12) + 12) % 12;
-
-class Tape {
-  constructor(size) {
-    this.data = new Float32Array(size);
-    this.mask = size - 1;
-    this.now = 0;
-  }
-  push(x) {
-    this.data[this.now & this.mask] = x;
-    this.now++;
-  }
-  at(i) {
-    return this.data[i & this.mask];
-  }
-  read(pos) {
-    const i = Math.floor(pos);
-    const f = pos - i;
-    const { data, mask } = this;
-    const a = data[(i - 1) & mask];
-    const b = data[i & mask];
-    const c = data[(i + 1) & mask];
-    const d = data[(i + 2) & mask];
-    const k = 0.5 * (c - a);
-    const m = a - 2.5 * b + 2 * c - 0.5 * d;
-    const n = 0.5 * (d - a) + 1.5 * (b - c);
-    return ((n * f + m) * f + k) * f + b;
-  }
-}
-
-class Tracker {
-  constructor(tape, depth) {
-    this.tape = tape;
-    this.depth = depth;
-    this.small = new Tape(2048);
-    this.rate = sampleRate / slim;
-    this.longest = Math.floor(this.rate / lowest);
-    this.shortest = Math.floor(this.rate / highest);
-    this.middle = (span + this.longest) / 2;
-    this.base = slim * (hop / slim - 1 - this.middle) - 0.5;
-    this.dips = new Float32Array(this.longest + 2);
-    this.view = new Float32Array(span + this.longest + 8);
-    this.path = [];
-    this.frames = new Array(128).fill(null);
-    this.count = 0;
-    this.sums = [0, 0];
-  }
-  push(x) {
-    this.sums[0] += x;
-    if (this.tape.now % slim !== 0) return;
-    this.small.push((this.sums[0] + this.sums[1]) / (slim * 2));
-    this.sums[1] = this.sums[0];
-    this.sums[0] = 0;
-    if (this.small.now % (hop / slim) === 0) this.listen();
-  }
-  listen() {
-    const { small, dips, shortest, longest } = this;
-    const { data, mask } = small;
-    const center = small.now - 1 - this.middle;
-    let energy = 0;
-    for (let k = 0, a = Math.floor(center - span / 2); k < span; k++) energy += data[(a + k) & mask] ** 2;
-    const states = [{ lag: 0, cost: 0.32 }];
-    if (energy / span > 1e-7) {
-      let running = 0;
-      const { view } = this;
-      const start = small.now - view.length;
-      for (let k = 0; k < view.length; k++) view[k] = data[(start + k) & mask];
-      for (let lag = 1; lag <= longest + 1; lag++) {
-        const a = Math.max(0, Math.floor(center - (lag + span) / 2) - start);
-        let sum = 0;
-        for (let k = a, e = a + span, j = a + lag; k < e; k++, j++) {
-          const d = view[k] - view[j];
-          sum += d * d;
-        }
-        running += sum;
-        dips[lag] = (sum * lag) / Math.max(1e-12, running);
-      }
-      for (let lag = shortest; lag <= longest; lag++) {
-        const b = dips[lag];
-        const a = dips[lag - 1];
-        const c = dips[lag + 1];
-        if (b > 0.55 || b > a || b >= c) continue;
-        const bend = a + c - 2 * b;
-        const fine = bend > 0 ? lag + (a - c) / (2 * bend) : lag;
-        states.push({ lag: fine, cost: b + 0.035 * Math.log2(lag / shortest) });
-      }
-      if (states.length > 6) states.splice(0, states.length, states[0], ...states.slice(1).sort((x, y) => x.cost - y.cost).slice(0, 5));
-    }
-    const before = this.path[this.path.length - 1];
-    let least = Infinity;
-    for (const s of states) {
-      s.total = s.cost;
-      s.back = 0;
-      if (before) {
-        let best = Infinity;
-        before.forEach((p, i) => {
-          const move = p.lag && s.lag ? Math.abs(Math.log2(p.lag / s.lag)) * 1.1 : p.lag || s.lag ? 0.14 : 0;
-          if (p.total + move < best) {
-            best = p.total + move;
-            s.back = i;
-          }
-        });
-        s.total += best;
-      }
-      least = Math.min(least, s.total);
-    }
-    for (const s of states) s.total -= least;
-    this.path.push(states);
-    if (this.path.length <= this.depth) return;
-    let pick = states.findIndex((s) => s.total === 0);
-    for (let i = this.path.length - 1; i > 0; i--) pick = this.path[i][pick].back;
-    const { lag } = this.path.shift()[pick];
-    const time = this.count * hop + this.base;
-    const period = lag ? this.refine(lag * slim, time) : 0;
-    this.frames[this.count & 127] = period ? { period, note: 69 + 12 * Math.log2(sampleRate / period / 440) } : null;
-    this.count++;
-  }
-  refine(guess, time) {
-    const times = Math.max(1, Math.min(4, Math.floor(700 / guess)));
-    const middle = Math.round(guess * times);
-    const reach = 2 + times;
-    const values = [];
-    let best = 0;
-    for (let i = 0; i <= reach * 2; i++) {
-      const lag = middle - reach + i;
-      const a = Math.floor(time - (lag + 1024) / 2);
-      let sum = 0;
-      for (let k = a; k < a + 1024; k += 2) {
-        const d = this.tape.at(k) - this.tape.at(k + lag);
-        sum += d * d;
-      }
-      values.push(sum);
-      if (sum < values[best]) best = i;
-    }
-    const lag = middle - reach + best;
-    if (best === 0 || best === reach * 2) return guess;
-    const [a, b, c] = [values[best - 1], values[best], values[best + 1]];
-    const bend = a + c - 2 * b;
-    return (bend > 0 ? lag + (a - c) / (2 * bend) : lag) / times;
-  }
-  note(time) {
-    const x = Math.max(this.count - 126, Math.min(this.count - 1, (time - this.base) / hop));
-    if (x < 0) return null;
-    const i = Math.floor(x);
-    const a = this.frames[i & 127];
-    const b = i + 1 < this.count ? this.frames[(i + 1) & 127] : a;
-    if (a && b && Math.abs(a.note - b.note) < 3) return a.note + (b.note - a.note) * (x - i);
-    return (x - i < 0.5 ? a : b)?.note ?? null;
-  }
-}
-
-class Splice {
-  constructor(delay) {
-    this.home = delay;
-    this.d = delay;
-    this.old = 0;
-    this.fade = 0;
-    this.length = 1;
-  }
-  step(ratio, period) {
-    this.d += 1 - ratio;
-    this.old += 1 - ratio;
-    if (this.fade > 0) {
-      this.fade--;
-      return;
-    }
-    const drift = Math.max(0.02, Math.abs(1 - ratio));
-    const low = this.home > 0 ? this.home - period / 2 : ratio > 1 ? 4 + period * 0.3 : 3;
-    const move = this.d < low ? period : this.d > low + period + 1 ? -period : 0;
-    if (!move) return;
-    this.old = this.d;
-    this.d += move;
-    if (this.d < 3) this.d += Math.ceil((3 - this.d) / period) * period;
-    this.length = Math.max(12, Math.min(period, ((this.home > 0 ? 0.7 : 0.3) * period) / drift, sampleRate * 0.012));
-    this.fade = Math.floor(this.length);
-  }
-  read(tape) {
-    const now = tape.now - 1;
-    const fresh = tape.read(now - Math.max(2, this.d));
-    if (this.fade <= 0) return fresh;
-    const w = bell(Math.min(1, this.fade / this.length));
-    return fresh * (1 - w) + tape.read(now - Math.max(2, this.old)) * w;
-  }
-}
-
-class Grains {
-  constructor() {
-    this.next = 0;
-    this.live = [];
-  }
-  step(tune, out, v) {
-    const { formant } = tune.voices[v];
-    const period = tune.periods[Math.floor(out / block) & (slots - 1)] || 240;
-    if (this.next < out - 1) this.next = out + 1;
-    while (out + Math.min(tune.ahead - block, period / formant) >= this.next) {
-      const mark = tune.nearest(this.next);
-      if (!mark) return;
-      const ratio = tune.ratios[v][Math.floor(this.next / block) & (slots - 1)] || 1;
-      this.live.push({ from: mark.at, to: this.next, left: mark.left, right: mark.right, gain: Math.sqrt(formant / ratio) });
-      this.next += mark.right / ratio;
-    }
-  }
-  read(tape, out, formant) {
-    let y = 0;
-    for (const g of this.live) {
-      const u = (out - g.to) * formant;
-      if (u <= -g.left || u >= g.right) continue;
-      y += g.gain * bell(u < 0 ? 1 + u / g.left : 1 - u / g.right) * tape.read(g.from + u);
-    }
-    return y;
-  }
-  sweep(out, formant) {
-    const first = this.live[0];
-    if (first && (out - first.to) * formant >= first.right) this.live.shift();
-  }
-}
+const reach = 0.09;
+const looks = 9;
+const waves = {
+  sine: (p) => Math.sin(2 * Math.PI * p),
+  triangle: (p) => 1 - 4 * Math.abs(((p + 0.25) % 1) - 0.5),
+  saw: (p) => 1 - 2 * p,
+  square: (p) => (p < 0.5 ? 1 : -1),
+};
 
 class Tune extends AudioWorkletProcessor {
   constructor({ processorOptions }) {
     super();
     this.quick = processorOptions.algorithm === "live";
-    this.delay = this.quick ? 0 : Math.ceil((0.081 * sampleRate) / block) * block;
+    this.delay = this.quick ? 0 : Math.ceil(((0.081 + (processorOptions.extra ?? 0)) * sampleRate) / block) * block;
     this.ahead = this.quick ? 0 : Math.floor((0.0208 * sampleRate) / block) * block;
     this.tapes = [new Tape(16384), new Tape(16384)];
     this.mono = new Tape(16384);
-    this.tracker = new Tracker(this.mono, this.quick ? 1 : 4);
+    this.tracker = new Tracker(this.mono, this.quick ? 1 : 4, processorOptions.range);
     this.chaser = this.quick ? new globalThis.RunoChaser(this.mono) : null;
     this.fine = 0;
     this.slope = 0;
@@ -250,28 +31,65 @@ class Tune extends AudioWorkletProcessor {
     this.target = null;
     this.error = 0;
     this.still = 0;
+    this.grip = 1;
+    this.since = 0;
+    this.phase = 0;
+    this.luck = 0;
+    this.seed = 4711;
+    this.levels = new Float32Array(slots).fill(1);
+    this.loudness = 1;
+    this.knobs = {};
     this.filters = [new Float32Array(6), new Float32Array(6)];
     this.apply(processorOptions);
-    this.port.onmessage = (e) => (e.data === "stop" ? (this.gone = true) : this.apply(e.data));
+    this.curve = processorOptions.curve;
+    this.port.onmessage = ({ data }) => {
+      if (data === "stop") this.gone = true;
+      else if (data === "watch") this.watched = true;
+      else if (data.turn) this.turn(data.turn);
+      else this.apply(data);
+    };
   }
-  apply({ notes, root, amount, voices, harmony, algorithm, tone }) {
+  turn(values) {
+    const { amount, harmony } = Object.assign(this.knobs, values);
+    this.pace = 0.003 + 0.108 * (1 - amount);
+    this.hold = keep(this.pace);
+    this.lead = this.quick ? 0 : 0.0085 * sampleRate * Math.min(1, (1 - amount) * 4);
+    this.harmony = harmony;
+  }
+  follow(time) {
+    const { step, turns } = this.curve;
+    const i = Math.floor(time / sampleRate / step);
+    if (i === this.place) return;
+    this.place = i;
+    this.turn(Object.fromEntries(Object.entries(turns).map(([key, list]) => [key, list[Math.min(list.length - 1, i)]])));
+  }
+  tell(time, note) {
+    const target = note === null ? null : this.target;
+    if (!this.watched || (target === this.told && (target === null || time - this.toldAt < 1024))) return;
+    this.told = target;
+    this.toldAt = time;
+    this.port.postMessage({ at: currentTime + this.ahead / sampleRate, note, target });
+  }
+  apply({ notes, root, voices, algorithm, tone, knobs, bypass, steady, grains, picky, vibrato }) {
     this.allowed = notes;
     this.open = notes.every((on) => on === notes[0]);
     this.root = root;
-    this.hold = keep(0.003 + 0.108 * (1 - amount));
-    this.lead = this.quick ? 0 : 0.0085 * sampleRate * Math.min(1, (1 - amount) * 4);
-    this.harmony = harmony;
+    this.turn(knobs);
+    this.bypass = bypass;
+    this.steady = steady;
+    this.vibrato = vibrato;
+    this.tracker.doubt = 0.32 + (0.5 - (picky ?? 0.5)) * 0.36;
     this.tone = tone ?? {};
     this.colored = !!tone;
     const old = this.voices ?? [];
     this.ratios = voices.map((_, v) => this.ratios?.[v] ?? new Float32Array(slots).fill(1));
     this.voices = voices.map((spec, v) => {
-      const natural = !this.quick && (algorithm === "natural" || !!spec.natural || spec.formant !== undefined);
+      const natural = !this.quick && (algorithm === "natural" || !!grains || !!spec.natural || spec.formant !== undefined);
       const same = old[v]?.natural === natural ? old[v] : null;
       return {
         spec,
         natural,
-        formant: Math.pow(2, Math.max(-6, Math.min(7, spec.formant ?? 0)) / 12),
+        formant: same?.formant ?? this.sized(spec, 0),
         engine: same?.engine ?? (natural ? new Grains() : new Splice(this.delay)),
         interval: same?.interval ?? 0,
         level: same?.level ?? 0,
@@ -280,14 +98,58 @@ class Tune extends AudioWorkletProcessor {
       };
     });
   }
+  sized(spec, wide) {
+    return Math.pow(2, Math.max(-12, Math.min(12, (spec.formant ?? 0) + (this.knobs.throat ?? 0) + wide)) / 12);
+  }
+  shape(wide) {
+    for (const voice of this.voices) if (voice.natural) voice.formant += (this.sized(voice.spec, wide) - voice.formant) * 0.15;
+  }
+  allows(n) {
+    const { aim } = this.knobs;
+    return aim ? ((aim >> wrap(n)) & 1) === 1 : this.allowed[wrap(n)];
+  }
+  slow(time, note) {
+    let sum = 0;
+    let count = 0;
+    for (let i = -looks; i <= looks; i++) {
+      const near = i === 0 ? note : this.tracker.note(time + (i / looks) * reach * sampleRate);
+      if (near === null || Math.abs(near - note) > 2.5) continue;
+      sum += near;
+      count++;
+    }
+    return sum / count;
+  }
+  grasp(off) {
+    const { flex } = this.knobs;
+    if (this.bypass?.[wrap(this.target)] && !this.knobs.aim) return 0;
+    if (!flex) return 1;
+    const edge = 1.2 - 1.05 * flex;
+    const x = Math.max(0, Math.min(1, (Math.abs(off) * 2) / edge - 1));
+    return 1 - x * x * (3 - 2 * x);
+  }
+  quiver(held) {
+    const { vibrato } = this;
+    const wave = vibrato && waves[vibrato.wave];
+    if (!wave) return 0;
+    if (held === 0) this.phase = 0;
+    this.phase += (this.knobs.rate * (1 + vibrato.vary * 0.35 * this.luck) * block) / sampleRate;
+    if (this.phase >= 1) {
+      this.phase %= 1;
+      this.seed = (this.seed * 16807) % 2147483647;
+      this.luck = (this.seed / 2147483647) * 2 - 1;
+    }
+    const late = held - vibrato.onset;
+    const rise = late <= 0 ? 0 : vibrato.rise ? Math.min(1, late / vibrato.rise) : 1;
+    return rise * wave(this.phase) * (1 - vibrato.vary * 0.4 * Math.abs(this.luck));
+  }
   choose(note) {
     let best = null;
     for (let n = Math.floor(note) - 6; n <= Math.floor(note) + 7; n++) {
-      if (this.allowed[wrap(n)] && (best === null || Math.abs(n - note) < Math.abs(best - note))) best = n;
+      if (this.allows(n) && (best === null || Math.abs(n - note) < Math.abs(best - note))) best = n;
     }
     if (best === null) return Math.round(note);
     const { target } = this;
-    if (target !== null && this.allowed[wrap(target)] && Math.abs(target - note) < Math.abs(best - note) + 0.44) return target;
+    if (target !== null && this.allows(target) && Math.abs(target - note) < Math.abs(best - note) + 0.44) return target;
     return best;
   }
   climb(from, steps) {
@@ -308,12 +170,16 @@ class Tune extends AudioWorkletProcessor {
   }
   steer(time) {
     const at = Math.floor(time / block) & (slots - 1);
+    if (this.curve) this.follow(time);
     const note = this.hear(time);
     this.voiced[at] = note === null ? 0 : 1;
     if (note === null) {
       this.target = null;
       this.periods[at] = 0;
       for (const ratios of this.ratios) ratios[at] = 1;
+      this.levels[at] = 1;
+      this.shape(0);
+      this.tell(time, null);
       return;
     }
     this.periods[at] = sampleRate / (440 * Math.pow(2, (note - 69) / 12));
@@ -322,10 +188,25 @@ class Tune extends AudioWorkletProcessor {
     this.before = note;
     const soon = this.quick ? note + this.slope * 10 : (this.lead && this.tracker.note(time + this.lead)) || note;
     const heard = Math.abs(soon - note) < 1.5 ? soon : note;
-    this.target = this.choose(heard);
-    const off = heard - this.target;
-    this.error = onset ? off * (1 - this.hold) : off + (this.error - off) * this.hold;
-    const shift = -this.error;
+    const { humanize, natural, detune, depth, transpose } = this.knobs;
+    const lean = detune / 100;
+    const calm = natural || this.steady ? this.slow(time, note) : heard;
+    const last = this.target;
+    this.target = this.choose((this.steady ? calm : heard) - lean);
+    this.tell(time, heard);
+    if (this.target !== last) this.since = time;
+    const held = (time - this.since) / sampleRate;
+    const off = heard - this.target - lean;
+    const grip = this.grasp(off);
+    this.grip = onset ? grip : this.grip + (grip - this.grip) * 0.08;
+    const hold = humanize ? keep(this.pace + humanize * 0.3 * Math.max(0, Math.min(1, (held - 0.1) * 4))) : this.hold;
+    const miss = off * this.grip;
+    this.error = onset ? miss * (1 - hold) : miss + (this.error - miss) * hold;
+    const quiver = this.quiver(held);
+    const alive = natural > 0 ? (heard - calm) * natural : natural < 0 ? (off - this.error) * natural : 0;
+    const shift = alive - this.error + (quiver * depth) / 100;
+    this.levels[at] = 1 + quiver * (this.vibrato?.swell ?? 0) * 0.6;
+    this.shape(quiver * (this.vibrato?.open ?? 0) * 3);
     const clock = time / sampleRate;
     this.voices.forEach((voice, v) => {
       const { spec } = voice;
@@ -333,10 +214,10 @@ class Tune extends AudioWorkletProcessor {
       if (spec.steps) want += this.climb(this.target, spec.steps) - this.target;
       if (spec.fixed !== undefined) {
         const home = this.root + 12 * Math.round((this.target - this.root) / 12);
-        want += this.climb(home, spec.fixed) - note - shift;
+        want += this.climb(home, spec.fixed) + lean - note - shift + (quiver * depth) / 100;
       }
       voice.interval = onset || spec.fixed !== undefined ? want : want + (voice.interval - want) * 0.96;
-      let semitones = shift + voice.interval;
+      let semitones = shift + voice.interval + transpose;
       if (spec.detune) semitones += (spec.detune / 100) * (1 + 0.5 * Math.sin(clock * 3.1 + v * 2) * Math.sin(clock * 1.3 + v));
       if (spec.wobble) semitones += spec.wobble[1] * Math.sin(2 * Math.PI * spec.wobble[0] * clock);
       this.ratios[v][at] = Math.pow(2, semitones / 12);
@@ -473,6 +354,9 @@ class Tune extends AudioWorkletProcessor {
         a = this.color(a, 0);
         b = this.color(b, 1);
       }
+      this.loudness += (this.levels[slot] - this.loudness) * 0.02;
+      a *= this.loudness;
+      b *= this.loudness;
       if (output.length === 1) output[0][i] = (a + b) / 2;
       else {
         output[0][i] = a;
@@ -483,4 +367,5 @@ class Tune extends AudioWorkletProcessor {
   }
 }
 
+globalThis.RunoTune = Tune;
 registerProcessor("runo-tune", Tune);

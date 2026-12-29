@@ -115,7 +115,7 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
         </button>
       </div>
       <StripControls track={track} />
-      <Browser open={open === "effects"} onClose={() => setOpen(null)} title="Add an effect" groups={effectCategories} items={effectDefs.map((d) => ({ key: d.type, name: d.name, blurb: d.blurb, group: d.category, pick: () => add(d.type) }))} />
+      <Browser open={open === "effects"} onClose={() => setOpen(null)} title="Add an effect" groups={effectCategories} items={effectDefs.map((d) => ({ key: d.type, name: d.name, blurb: d.blurb, group: d.category, words: d.words, pick: () => add(d.type) }))} />
       <Browser
         open={open === "presets"}
         onClose={() => setOpen(null)}

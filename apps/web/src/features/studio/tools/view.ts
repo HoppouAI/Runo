@@ -1,4 +1,5 @@
 import { sameValue, type StudioDoc, type StudioHost, type StudioProject, type StudioRegion, type StudioTrack } from "@runo/shared";
+import { tuneKnobOf } from "../engine/tune-knobs";
 import { drumRows } from "../engine/drums";
 import { effectDef, effectValues } from "../engine/effects";
 import { groupOf, tidyGroups } from "../groups";
@@ -35,6 +36,8 @@ export function clipView(r: StudioRegion, detail: Detail, waiting = false) {
 }
 
 function laneName(track: StudioTrack, key: string) {
+  const tuned = tuneKnobOf(key);
+  if (tuned) return `pitch_correction ${tuned.key}`;
   if (!key.startsWith("fx:")) return key;
   const [, id, name] = key.split(":");
   const effect = track.effects.find((e) => e.id === id);

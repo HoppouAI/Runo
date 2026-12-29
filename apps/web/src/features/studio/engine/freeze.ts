@@ -11,7 +11,7 @@ import { renderWet, sampleRate, wetStart } from "./render-stages";
 import type { Handle } from "./schedule";
 import { quietSeconds } from "./sleep";
 import { stepLanes } from "./step-jobs";
-import { tuneOptions } from "./tune-styles";
+import { followsNotes, isTuneLane, tuneOptions } from "./tune-knobs";
 
 type Span = { key: string; from: number; to: number; regions: StudioRegion[] };
 export type Piece = { from: number; buffer: AudioBuffer };
@@ -38,12 +38,13 @@ const waiting = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 let watching = false;
 let near = 0;
+let watched = "";
 
 export const newChoice = (): Choice => ({ live: new Set(), cold: new Set(), until: 0 });
 const bytesOf = (seconds: number) => seconds * sampleRate * 8;
 const room = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) * 2 ** 26;
 const weigh = (track: StudioTrack) => (isTuned(track) ? 4 : 0) + activeEffects(track).reduce((sum, e) => sum + (rooms[e.type] ? 8 : 1), 0);
-const worth = (track: StudioTrack) => (isTuned(track) || activeEffects(track).some((e) => rooms[e.type])) && track.regions.length > 0 && !track.regions.some((r) => splitOf(r));
+const worth = (track: StudioTrack) => track.id !== watched && !(isTuned(track) && followsNotes(track)) && (isTuned(track) || activeEffects(track).some((e) => rooms[e.type])) && track.regions.length > 0 && !track.regions.some((r) => splitOf(r));
 
 function tailOf(track: StudioTrack, doc: StudioDoc) {
   const effects = activeEffects(track).map((e) => ({ type: e.type, values: effectValues(e) }));
@@ -60,7 +61,7 @@ function spansOf(track: StudioTrack, doc: StudioDoc) {
   const hit = memo.get(track);
   if (hit?.look === look) return hit.spans;
   const spb = secondsPerBeat(bpm);
-  const moves = Object.entries(track.automation).filter(([key, points]) => (key.startsWith("fx:") || key === "blend") && points.length > 0);
+  const moves = Object.entries(track.automation).filter(([key, points]) => (key.startsWith("fx:") || isTuneLane(key) || key === "blend") && points.length > 0);
   const sound = JSON.stringify([
     bpm,
     doc.beatsPerBar,
@@ -184,6 +185,10 @@ export function mustWait() {
   const open = wanted(doc).jobs.filter((j) => !done.has(j.span.key) && j.end > near && j.span.from < until);
   if (running.size === 0) return false;
   return open.some((at) => open.reduce((sum, j) => sum + (j.span.from <= at.span.from && j.end > at.span.from ? j.weight : 0), 0) > most);
+}
+
+export function stayLive(id: string) {
+  watched = id;
 }
 
 export function focusOn(beat: number) {

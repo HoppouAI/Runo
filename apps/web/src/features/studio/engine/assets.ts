@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { studioAssetIds, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
+import { studioFontIds, studioSoundIds, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
 import { audioJob, Outdated } from "./audio-jobs";
+import { forgetFonts, loadFont } from "./fonts";
 import { dropLive, liveStem, wholeStem } from "./live-stems";
 import { measurePeaks, peakStep, type Peaks } from "./peaks";
 import type { VoiceReading } from "./voice-read";
@@ -199,7 +200,7 @@ export function assetBuffer(id: string | null) {
 }
 
 export async function loadDoc(doc: StudioDoc) {
-  const work: Promise<unknown>[] = studioAssetIds(doc, false).map(loadAsset);
+  const work: Promise<unknown>[] = [...studioSoundIds(doc, false).map(loadAsset), ...studioFontIds(doc).map(loadFont)];
   for (const t of doc.tracks) for (const r of t.regions) if (r.kind === "audio" && r.assetId) work.push(loadRegion(r));
   await Promise.allSettled(work);
 }
@@ -225,5 +226,6 @@ export function forgetAssets() {
   reading.clear();
   current.clear();
   dropLive();
+  forgetFonts();
   useAssets.setState({ version: 0, failed: {}, splitting: {} });
 }

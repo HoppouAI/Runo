@@ -15,6 +15,7 @@ import { AutomationLane } from "./automation";
 import { GroupRow } from "./group-row";
 import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
+import { LoopShade } from "./loop-bar";
 import { Ruler } from "./ruler";
 import { TrackHead } from "./track-head";
 import { addRegionAt, laneMenu } from "./track-menu";
@@ -25,22 +26,21 @@ export const songDrag = "application/x-runo-songs";
 function Playhead({ scroller }: { scroller: React.RefObject<HTMLDivElement | null> }) {
   const line = useRef<HTMLDivElement>(null);
   const last = useRef(-1);
+  const rolling = useRef(false);
   useFrame(() => {
     const { pxPerBeat, follow, playing } = useStudio.getState();
     const x = player.position() * pxPerBeat;
+    const moving = playing || rolling.current;
+    rolling.current = playing;
     if (Math.abs(x - last.current) < 0.05 || !line.current) return;
     last.current = x;
     line.current.style.transform = `translateX(${headWidth + x}px)`;
     const el = scroller.current;
-    if (!el || !follow || !playing) return;
+    if (!el || !follow || !moving) return;
     const room = el.clientWidth - headWidth;
     if (x > el.scrollLeft + room * 0.94 || x < el.scrollLeft) el.scrollLeft = Math.max(0, x - room * 0.08);
   });
-  return (
-    <div ref={line} className="pointer-events-none absolute top-0 bottom-0 left-0 z-5 w-px bg-foreground-primary">
-      <span className="absolute top-4.5 -left-1.5 size-3 rotate-45 rounded-[3px] bg-foreground-primary" />
-    </div>
-  );
+  return <div ref={line} className="pointer-events-none absolute top-0 bottom-0 left-0 z-5 w-px bg-foreground-primary" />;
 }
 
 function LiveTake({ height, color, pxPerBeat }: { height: number; color: string; pxPerBeat: number }) {
@@ -253,6 +253,7 @@ export function Timeline() {
             <div className="sticky left-0 z-10 shrink-0 border-r border-border-primary bg-background-secondary" style={{ width: headWidth }} />
             <div data-empty="1" className="flex-1" />
           </div>
+          <LoopShade pxPerBeat={pxPerBeat} style={{ top: rulerHeight, bottom: 0 }} />
           <Playhead scroller={scroller} />
           {marquee && <div className="pointer-events-none absolute z-6 rounded-sm border border-accent-brand bg-accent-brand/15" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
         </div>

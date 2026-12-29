@@ -13,7 +13,7 @@ const db = z.number().min(-80).max(24);
 export const StudioTrackType = z.enum(["audio", "instrument", "drums", "sampler"]);
 export type StudioTrackType = z.infer<typeof StudioTrackType>;
 
-export const StudioScale = z.enum(["chromatic", "major", "minor", "majorPentatonic", "minorPentatonic"]);
+export const StudioScale = z.enum(["chromatic", "major", "minor", "majorPentatonic", "minorPentatonic", "harmonicMinor", "melodicMinor", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "blues", "wholeTone", "diminished"]);
 export type StudioScale = z.infer<typeof StudioScale>;
 
 export const StudioNote = z.object({
@@ -109,6 +109,25 @@ export const StudioTune = z.object({
   custom: z.array(z.boolean()).length(12).nullable().default(null),
   algorithm: z.enum(["clean", "natural", "live"]).default("clean"),
   harmony: z.number().min(0).max(1).default(1),
+  bypass: z.array(z.boolean()).length(12).nullable().default(null),
+  follow: z.string().max(64).default(""),
+  range: z.enum(["any", "soprano", "alto", "low", "instrument", "bass"]).default("any"),
+  picky: z.number().min(0).max(1).default(0.5),
+  steady: z.boolean().default(false),
+  humanize: z.number().min(0).max(1).default(0),
+  flex: z.number().min(0).max(1).default(0),
+  natural: z.number().min(-1).max(1).default(0),
+  throat: z.number().min(-12).max(12).default(0),
+  transpose: z.number().min(-24).max(24).default(0),
+  detune: z.number().min(-100).max(100).default(0),
+  wave: z.enum(["none", "sine", "triangle", "saw", "square"]).default("none"),
+  rate: z.number().min(0.1).max(12).default(5.5),
+  depth: z.number().min(0).max(200).default(30),
+  onset: z.number().min(0).max(2).default(0.4),
+  rise: z.number().min(0).max(2).default(0.4),
+  vary: z.number().min(0).max(1).default(0.2),
+  swell: z.number().min(0).max(1).default(0),
+  open: z.number().min(0).max(1).default(0),
 });
 export type StudioTune = z.infer<typeof StudioTune>;
 
@@ -202,7 +221,20 @@ export type StudioProjectSummary = { id: string; title: string; bpm: number; tra
 export type StudioAsset = { id: string; name: string; bytes: number; createdAt: string };
 export type StudioProject = StudioProjectSummary & { doc: StudioDoc; assets: StudioAsset[] };
 
-export function studioAssetIds(doc: StudioDoc, spareTakes = true) {
+export type StudioFontSound = { bank: number; program: number; name: string };
+export type StudioSoundFont = StudioAsset & { sounds: StudioFontSound[] };
+
+export const fontInstrument = (id: string, { bank, program }: { bank: number; program: number }) => `sf:${id}:${bank}:${program}`;
+
+export function fontSound(instrument: string) {
+  const m = /^sf:([^:]+):(\d+):(\d+)$/.exec(instrument);
+  return m ? { id: m[1] as string, bank: Number(m[2]), program: Number(m[3]) } : null;
+}
+
+export const studioFontIds = (doc: StudioDoc) => [...new Set(doc.tracks.flatMap((t) => (t.type === "instrument" ? (fontSound(t.instrument)?.id ?? []) : [])))];
+export const studioAssetIds = (doc: StudioDoc) => [...studioSoundIds(doc), ...studioFontIds(doc)];
+
+export function studioSoundIds(doc: StudioDoc, spareTakes = true) {
   const ids = new Set<string>();
   for (const track of doc.tracks) {
     for (const region of track.regions) {

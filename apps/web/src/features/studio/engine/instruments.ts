@@ -1,3 +1,6 @@
+import { fontSound } from "@runo/shared";
+import { startFontVoice } from "./font-voice";
+import { readyFont } from "./fonts";
 import { filterNode, gainNode } from "./fx-core";
 
 type Osc = { wave: OscillatorType; semis?: number; cents?: number; gain?: number; pan?: number };
@@ -171,6 +174,11 @@ function stringBuffer(ctx: BaseAudioContext, frequency: number, spec: { bright: 
 }
 
 export function startVoice(ctx: BaseAudioContext, out: AudioNode, id: string, pitch: number, velocity: number, time: number): Voice {
+  const wanted = fontSound(id);
+  if (wanted) {
+    const font = readyFont(wanted.id);
+    return font ? startFontVoice(ctx, out, font, wanted.bank, wanted.program, pitch, velocity, time) : { stop: () => undefined, kill: () => undefined };
+  }
   const { patch } = instrumentById(id);
   const frequency = 440 * Math.pow(2, (pitch + (patch.transpose ?? 0) - 69) / 12);
   const sources: AudioScheduledSourceNode[] = [];

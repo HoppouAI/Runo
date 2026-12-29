@@ -8,6 +8,7 @@ type Change = { source: string; label: string };
 
 const summaryColumns = "id, title, bpm, track_count, rev, created_at, updated_at";
 const historyKept = 40;
+export const fontExt = ".sf2";
 
 const pack = (doc: StudioDoc) => gzipSync(JSON.stringify(doc), { level: 4 });
 const unpack = (blob: unknown) => StudioDoc.parse(JSON.parse(gunzipSync(blob as Uint8Array).toString("utf8")));
@@ -101,7 +102,7 @@ export class StudioRepo {
     const uid = currentUserId();
     this.db.prepare("DELETE FROM studio_projects WHERE id = $id AND user_id = $uid").run({ id, uid });
     this.db.prepare("DELETE FROM studio_history WHERE project_id = $id AND user_id = $uid").run({ id, uid });
-    const orphans = project.assets.flatMap((a) => (this.inUse(a.id) ? [] : [this.asset(a.id)])).filter((a) => a !== null);
+    const orphans = project.assets.flatMap((a) => (this.inUse(a.id) ? [] : [this.asset(a.id)])).filter((a) => a !== null && a.ext !== fontExt) as StoredAsset[];
     for (const asset of orphans) this.db.prepare("DELETE FROM studio_assets WHERE id = $id AND user_id = $uid").run({ id: asset.id, uid });
     return orphans;
   }
@@ -116,6 +117,15 @@ export class StudioRepo {
 
   inUse(assetId: string) {
     return !!this.db.prepare("SELECT 1 FROM studio_projects WHERE user_id = $uid AND instr(doc_json, $assetId) > 0 LIMIT 1").get({ uid: currentUserId(), assetId });
+  }
+
+  fonts(): StoredAsset[] {
+    const rows = this.db.prepare("SELECT * FROM studio_assets WHERE user_id = $uid AND ext = $ext ORDER BY name COLLATE NOCASE").all({ uid: currentUserId(), ext: fontExt }) as Row[];
+    return rows.map(toAsset);
+  }
+
+  removeAsset(id: string) {
+    this.db.prepare("DELETE FROM studio_assets WHERE id = $id AND user_id = $uid").run({ id, uid: currentUserId() });
   }
 
   assetTaken(id: string) {
@@ -144,9 +154,11 @@ export class StudioRepo {
 
   asset(id: string): StoredAsset | null {
     const row = this.db.prepare("SELECT * FROM studio_assets WHERE id = $id AND user_id = $uid").get({ id, uid: currentUserId() }) as Row | undefined;
-    return row ? { id: str(row.id), name: str(row.name), ext: str(row.ext), bytes: num(row.bytes), createdAt: str(row.created_at) } : null;
+    return row ? toAsset(row) : null;
   }
 }
+
+const toAsset = (row: Row): StoredAsset => ({ id: str(row.id), name: str(row.name), ext: str(row.ext), bytes: num(row.bytes), createdAt: str(row.created_at) });
 
 function toSummary(row: Row): StudioProjectSummary {
   return { id: str(row.id), title: str(row.title), bpm: num(row.bpm), tracks: num(row.track_count), rev: num(row.rev), createdAt: str(row.created_at), updatedAt: str(row.updated_at) };

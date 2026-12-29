@@ -3,7 +3,8 @@ import type { StudioDoc } from "@runo/shared";
 import { docLength } from "../model";
 
 export const headWidth = 284;
-export const rulerHeight = 36;
+export const loopHeight = 20;
+export const rulerHeight = loopHeight + 26;
 export const groupHeight = 38;
 export const rowHeight = (collapsed: boolean) => (collapsed ? 38 : 86);
 const chunk = 256;

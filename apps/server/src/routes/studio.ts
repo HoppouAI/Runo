@@ -11,6 +11,7 @@ import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { assetPath, cancelStudioSplits, chooseSplit, startStudioSplit, studioSplitState } from "../engine/studio-split";
 import { studioExports } from "../studio/exports";
+import { soundFontRoutes } from "./soundfonts";
 import { chunkUploads, moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
 import { badRequest, notFound, parseBody } from "./validate";
@@ -101,6 +102,8 @@ export function studioRoutes(ctx: AppContext) {
     await moveFile(chunk.path, assetPath({ id, ext }));
     return c.json(ctx.studio.addAsset({ id, ext, name: baseName(body.name || chunk.name), bytes: chunk.size }), 201);
   });
+
+  app.route("/soundfonts", soundFontRoutes(ctx));
 
   app.post("/assets/from-song", async (c) => {
     const { songId } = await parseBody(c, SongAsset);

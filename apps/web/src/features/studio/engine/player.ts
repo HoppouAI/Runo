@@ -2,8 +2,9 @@ import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { almostReady, liveRegion, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
+import { Clicks } from "./clicks";
 import { sameTimed } from "./automation";
-import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, outdated, playPieces, type Choice } from "./freeze";
+import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, outdated, playPieces, stayLive, type Choice } from "./freeze";
 import { gainNode } from "./fx-core";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
 import { playNote, scheduleTrack, type Handle } from "./schedule";
@@ -23,8 +24,7 @@ class Player {
   private choices = new Map<string, Choice>();
   private live = new Map<string, Handle>();
   private down = new Set<string>();
-  private clicks: AudioScheduledSourceNode[] = [];
-  private clickGain: GainNode | null = null;
+  private clicks: Clicks | null = null;
   private anchors: Anchor[] = [];
   private cursor: Anchor = { time: 0, beat: 0 };
   private fresh = true;
@@ -36,6 +36,7 @@ class Player {
   private sample: AudioBufferSourceNode | null = null;
   private starting = 0;
   private parked = 0;
+  private origin = 0;
   private listeners = new Set<(note: PlayedNote) => void>();
   private stopWatching: (() => void)[] = [];
 
@@ -50,10 +51,10 @@ class Player {
     if (this.ctx !== ctx) throw new Error("Studio was closed");
     if (!this.master) {
       this.master = new MasterStrip(ctx, ctx.destination);
-      this.clickGain = gainNode(ctx, 0.6);
       const wait = ctx.createDelay(0.1);
       wait.delayTime.value = masterLag();
-      this.clickGain.connect(wait).connect(ctx.destination);
+      wait.connect(ctx.destination);
+      this.clicks = new Clicks(ctx, wait);
       this.applied = null;
       this.apply(useStudio.getState().doc);
       this.stopWatching.push(
@@ -224,25 +225,6 @@ class Player {
     this.handles.delete(id);
   }
 
-  private click(time: number, strong: boolean) {
-    const { ctx, clickGain } = this;
-    if (!ctx || !clickGain) return;
-    const osc = ctx.createOscillator();
-    const g = gainNode(ctx, 0);
-    osc.type = "triangle";
-    osc.frequency.value = strong ? 1760 : 1175;
-    g.gain.setValueAtTime(strong ? 0.8 : 0.5, time);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
-    osc.connect(g).connect(clickGain);
-    osc.start(time);
-    osc.stop(time + 0.06);
-    this.clicks.push(osc);
-    osc.onended = () => {
-      this.clicks = this.clicks.filter((c) => c !== osc);
-      g.disconnect();
-    };
-  }
-
   private tick() {
     const { ctx } = this;
     if (!ctx) return;
@@ -250,7 +232,7 @@ class Player {
     const { doc } = state;
     const spb = this.spb();
     const ahead = document.hidden ? 2.2 : 0.22;
-    if (this.clickGain) this.clickGain.gain.value = 0.6 * dbToGain(state.metronomeDb);
+    this.clicks?.level(dbToGain(state.metronomeDb));
     while (this.cursor.time < ctx.currentTime + ahead) {
       const { cycle } = doc;
       const looping = cycle.on && cycle.end - cycle.start > 0.05 && this.cursor.beat < cycle.end;
@@ -261,7 +243,7 @@ class Player {
         const strip = this.strips.get(track.id);
         if (strip) this.play1(track, strip, doc, from, to, anchor, this.fresh);
       }
-      if (state.metronome) for (let beat = Math.ceil(from - 1e-6); beat < to; beat++) this.click(anchor.time + (beat - anchor.beat) * spb, beat % doc.beatsPerBar === 0);
+      if (state.metronome) for (let beat = Math.ceil(from - 1e-6); beat < to; beat++) this.clicks?.add(anchor.time + (beat - anchor.beat) * spb, beat % doc.beatsPerBar === 0);
       this.fresh = false;
       const time = anchor.time + (to - anchor.beat) * spb;
       if (looping && to >= cycle.end - 1e-9) {
@@ -298,6 +280,7 @@ class Player {
       useStudio.getState().set({ busy: "" });
     }
     if (token !== this.starting) return null;
+    this.origin = this.parked;
     return this.begin(this.parked, countInBars);
   }
 
@@ -317,7 +300,7 @@ class Player {
       this.rouse(track, strip, doc, from, from);
     }
     const time = ctx.currentTime + 0.06 + Math.max(0, ...[...this.strips.values()].map((s) => s.delay)) + lead * spb;
-    for (let b = Math.ceil(beat - lead - 1e-6); b < beat - 1e-6; b++) if (b < from || !metronome) this.click(time + (b - beat) * spb, b % beatsPerBar === 0);
+    for (let b = Math.ceil(beat - lead - 1e-6); b < beat - 1e-6; b++) if (b < from || !metronome) this.clicks?.add(time + (b - beat) * spb, b % beatsPerBar === 0);
     const begins = { time: time - (beat - from) * spb, beat: from };
     this.anchors = [begins];
     this.cursor = begins;
@@ -336,8 +319,7 @@ class Player {
     this.restarting = null;
     this.stale.clear();
     for (const id of [...this.handles.keys()]) this.killTrack(id);
-    for (const click of this.clicks) click.stop();
-    this.clicks = [];
+    this.clicks?.clear();
     for (const strip of this.strips.values()) strip.unsync();
   }
 
@@ -347,6 +329,12 @@ class Player {
     this.silence();
     this.parkAll();
     useStudio.getState().set({ playing: false });
+  }
+
+  pause() {
+    if (!this.playing) return;
+    this.stop();
+    this.seek(this.origin);
   }
 
   private parkAll() {
@@ -359,6 +347,7 @@ class Player {
 
   seek(beat: number) {
     this.parked = Math.max(0, beat);
+    this.origin = this.parked;
     if (this.playing) this.jump(this.parked);
     else this.parkAll();
   }
@@ -394,6 +383,20 @@ class Player {
       if (this.playing && delay !== strip.delay) this.stale.add(key);
     }
     if (this.stale.size > 0 && this.playing) this.restarting ??= setTimeout(() => this.refreshStale(), 60);
+  }
+
+  watch(id: string) {
+    stayLive(id);
+    if (!this.playing || !this.choices.get(id)?.cold.size) return;
+    this.stale.add(id);
+    this.restarting ??= setTimeout(() => this.refreshStale(), 60);
+  }
+
+  sung(id: string) {
+    const { ctx } = this;
+    const strip = this.strips.get(id);
+    if (!ctx || !strip || (!this.playing && !strip.monitored)) return null;
+    return strip.sung(ctx.currentTime - masterLag() - (ctx.outputLatency || ctx.baseLatency || 0));
   }
 
   levels(): [number, number] {

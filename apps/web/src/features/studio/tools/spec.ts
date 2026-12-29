@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ConnectorError, idField, studioNoteNames, studioPatternNames, type StudioDoc, type StudioNote, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
 import { drumRows, type DrumKey } from "../engine/drums";
 import { stepsPerBeat } from "../engine/schedule";
-import { newNote, noteName } from "../model";
+import { newNote, noteName, scaleLabels } from "../model";
 
 export const fail = (message: string): never => {
   throw new ConnectorError(message);
@@ -44,13 +44,12 @@ export function keyOfText(text: string): Pick<StudioDoc, "key" | "scale"> {
   if (/^\s*(none|no key|off)\s*$/i.test(text)) return { key: null, scale: "major" };
   const m = /^\s*([a-g][#♯b♭]?)\s*(.*?)\s*$/i.exec(text);
   const key = m && pitchClass(m[1] as string);
-  const names: Record<string, StudioScale> = { "": "major", major: "major", maj: "major", minor: "minor", min: "minor", m: "minor", chromatic: "chromatic", majorpentatonic: "majorPentatonic", minorpentatonic: "minorPentatonic", pentatonic: "majorPentatonic" };
+  const names: Record<string, StudioScale> = { "": "major", major: "major", maj: "major", minor: "minor", min: "minor", m: "minor", chromatic: "chromatic", majorpentatonic: "majorPentatonic", minorpentatonic: "minorPentatonic", pentatonic: "majorPentatonic", ...Object.fromEntries((Object.keys(scaleLabels) as StudioScale[]).map((s) => [s.toLowerCase(), s])) };
   const scale = names[plain(m?.[2] ?? "")];
   return typeof key === "number" && scale ? { key, scale } : fail(`"${text}" is not a key, write it like "A minor"`);
 }
 
-const scaleWords: Record<StudioScale, string> = { chromatic: "chromatic", major: "major", minor: "minor", majorPentatonic: "major pentatonic", minorPentatonic: "minor pentatonic" };
-export const keyText = ({ key, scale }: { key: number | null; scale: StudioScale }) => (key === null ? "none" : `${studioNoteNames[key]} ${scaleWords[scale]}`);
+export const keyText = ({ key, scale }: { key: number | null; scale: StudioScale }) => (key === null ? "none" : `${studioNoteNames[key]} ${scaleLabels[scale].toLowerCase()}`);
 
 export function parseNotes(text: string, offset = 0): StudioNote[] {
   const parts = text.split(/[;\n]+/).map((p) => p.trim()).filter(Boolean);

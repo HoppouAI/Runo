@@ -3,9 +3,13 @@ import { setStepRunner } from "./direct";
 import { setWorklets } from "./graph";
 import { stepWorkers } from "./step-jobs";
 import chaser from "./tune-chaser.js?url&no-inline";
-import tune from "./tune-worklet.js?url";
+import parts from "./tune-parts.js?url&no-inline";
+import tune from "./tune-worklet.js?url&no-inline";
+import shaper from "./voice-worklet.js?url&no-inline";
 import rack from "./worklets-rack.js?url";
 import effects from "./worklets.js?url";
 
-setWorklets({ effects, rack, chaser, tune });
-setStepRunner(stepWorkers([effects, rack, chaser, tune], studioRate));
+const voice = [parts, chaser, tune, shaper];
+
+setWorklets({ effects, rack, voice });
+setStepRunner(stepWorkers([effects, rack, ...voice], studioRate));

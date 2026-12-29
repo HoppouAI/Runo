@@ -5,9 +5,9 @@ import { effectDef, effectValues } from "./effects";
 import { gainNode, measureLags } from "./fx-core";
 import { activeEffects, buildFx, effectLag, isBlended, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
 import { scheduleTrack } from "./schedule";
-import { tuneOptions } from "./tune-styles";
+import { isTuneLane, tuneCurve, tuneOptions } from "./tune-knobs";
 
-export type Shot = { doc: StudioDoc; from: number; to: number; spb: number; seconds: number };
+export type Shot = { doc: StudioDoc; whole?: StudioDoc; from: number; to: number; spb: number; seconds: number };
 export type Progress = (ratio: number) => void;
 type Stage = { effects: StudioEffect[]; lag: number } | { steps: Step[]; lag: number };
 
@@ -40,7 +40,10 @@ function stepsOf(effect: StudioEffect, bpm: number) {
   }
 }
 
-function stagesOf(track: StudioTrack, doc: StudioDoc) {
+const curveOf = (track: StudioTrack, { doc, whole = doc, from, spb, seconds }: Shot, delay: number) => tuneCurve(track, whole, (time) => from + (time + delay - lead) / spb, seconds);
+
+function stagesOf(track: StudioTrack, shot: Shot, delay: number) {
+  const { doc } = shot;
   const stages: Stage[] = [{ effects: [], lag: 0 }];
   const add = (steps: Step[] | null, effect: StudioEffect | null) => {
     const last = stages[stages.length - 1] as Stage;
@@ -53,7 +56,7 @@ function stagesOf(track: StudioTrack, doc: StudioDoc) {
     }
     if (effect) (stages[stages.length - 1] as Stage).lag += effectLag(effect);
   };
-  if (isTuned(track)) add([{ name: "runo-tune", options: tuneOptions(track, doc, false), values: {} }], null);
+  if (isTuned(track)) add([{ name: "runo-tune", options: { ...tuneOptions(track, doc, false), curve: curveOf(track, shot, delay) }, values: {} }], null);
   for (const effect of activeEffects(track)) add(automated(track, effect) ? null : stepsOf(effect, doc.bpm), effect);
   if ("steps" in (stages[stages.length - 1] as Stage)) stages.push({ effects: [], lag: 0 });
   return stages;
@@ -63,7 +66,7 @@ export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Pr
   const run = stepRunner();
   const delay = trackDelay(track, false, sampleRate);
   if (!run || isBlended(track)) return renderStage(track, shot, { delay, after: 0, audio: null, last: !wet, onProgress });
-  const stages = stagesOf(track, shot.doc);
+  const stages = stagesOf(track, shot, delay);
   let audio: AudioBuffer | null = null;
   for (const [i, stage] of stages.entries()) {
     const last = !wet && i === stages.length - 1;
@@ -80,7 +83,7 @@ export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Pr
 export const wetStart = lead;
 
 export function renderWet(track: StudioTrack, shot: Shot) {
-  const automation = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:") || key === "blend"));
+  const automation = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:") || isTuneLane(key) || key === "blend"));
   return renderTrack({ ...track, volume: 0, pan: 0, automation }, shot, () => undefined, true);
 }
 
@@ -110,6 +113,7 @@ async function renderStage(track: StudioTrack, shot: Shot, { delay, after, audio
   const strip = new TrackStrip(ctx, () => doc.bpm, ctx.destination, gainNode(ctx, 0));
   if (!last) strip.skipPanner(ctx.destination);
   strip.after = after;
+  strip.curve = isTuned(track) ? curveOf(track, shot, delay) : undefined;
   strip.ride(track, from, null);
   strip.update(track, doc, false);
   strip.sync(lead, from);
