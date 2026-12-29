@@ -3,6 +3,7 @@ import { Song, Job } from "./song";
 import { EngineStatus, DownloadItem } from "./engine";
 import { Yue2Status } from "./yue2";
 import { FlashStatus } from "./flash";
+import { VoiceTraining } from "./voice-training";
 
 export const ProgressPhase = z.enum(["queued", "compose", "encode", "analyze", "render", "decode", "save"]);
 export type ProgressPhase = z.infer<typeof ProgressPhase>;
@@ -70,6 +71,7 @@ export const ServerEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("queue"), queue: QueueSnapshot }),
   z.object({ type: z.literal("toast"), level: z.enum(["info", "warning", "error"]), message: z.string(), title: z.string().optional() }),
   z.object({ type: z.literal("maintenance"), on: z.boolean(), message: z.string() }),
+  z.object({ type: z.literal("voiceTraining"), training: VoiceTraining }),
   z.object({ type: z.literal("studio"), projectId: z.string(), rev: z.number(), label: z.string(), gone: z.boolean().default(false) }),
 ]);
 export type ServerEvent = z.infer<typeof ServerEvent>;

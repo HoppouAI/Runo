@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMatch, useNavigate } from "react-router";
 import { SplitPane } from "@/components/ui/split-pane";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { useUi } from "@/app/ui-store";
@@ -10,6 +11,9 @@ import { useMaintenance } from "@/features/maintenance/use-maintenance";
 import { BulkBar } from "@/features/songs/bulk-bar";
 import { SongList } from "@/features/songs/song-list";
 import { SongToolbar, useSongListState } from "@/features/songs/song-toolbar";
+import { TrainForm } from "@/features/voice-training/train-form";
+import { TrainList } from "@/features/voice-training/train-list";
+import { useCanTrain, useVoiceTrainings } from "@/features/voice-training/use-voice-training";
 import { VoiceBrowser } from "./voice-browser";
 import { VoiceForm } from "./voice-form";
 import { useVoiceStore } from "./voice-store";
@@ -18,7 +22,13 @@ const panels = [
   { value: "songs" as const, label: "Conversions" },
   { value: "voices" as const, label: "My Voices" },
 ];
-const views = [{ value: "form" as const, label: "Convert" }, ...panels];
+const trainingPanel = { value: "training" as const, label: "Training" };
+type PanelName = (typeof panels)[number]["value"] | "training";
+
+function usePanels(train: boolean) {
+  const trained = (useVoiceTrainings().data?.trainings.length ?? 0) > 0;
+  return train || trained ? [...panels, trainingPanel] : panels;
+}
 
 const minForm = 368;
 const minSongs = 400;
@@ -40,38 +50,54 @@ function Conversions() {
 function Voices({ onPicked }: { onPicked?: () => void }) {
   const voiceId = useVoiceStore((s) => s.voiceId);
   const set = useVoiceStore((s) => s.set);
+  const canTrain = useCanTrain();
+  const navigate = useNavigate();
   const pick = (id: string) => {
     set({ voiceId: id });
     onPicked?.();
   };
-  return <VoiceBrowser selectedId={voiceId} onSelect={(v) => pick(v.id)} columns="grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]" className="flex-1 pt-4" />;
+  return <VoiceBrowser onTrain={canTrain ? () => void navigate("/voice/train") : undefined} selectedId={voiceId} onSelect={(v) => pick(v.id)} columns="grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]" className="flex-1 pt-4" />;
 }
 
-function Panel() {
-  const panel = useVoiceStore((s) => s.panel);
+function PanelBody({ panel, onPicked }: { panel: PanelName; onPicked?: () => void }) {
+  if (panel === "songs") return <Conversions />;
+  return panel === "voices" ? <Voices onPicked={onPicked} /> : <TrainList />;
+}
+
+function Panel({ train }: { train: boolean }) {
+  const tabs = usePanels(train);
+  const wanted = useVoiceStore((s) => s.panel);
   const set = useVoiceStore((s) => s.set);
+  const panel = tabs.some((t) => t.value === wanted) ? wanted : "songs";
   return (
     <div className="relative flex h-full min-w-0 flex-col">
-      <SegmentedTabs variant="underline" ariaLabel="Conversions or voices" value={panel} onChange={(v) => set({ panel: v })} tabs={panels} className="shrink-0 px-2 pt-3" />
-      {panel === "songs" ? <Conversions /> : <Voices />}
+      <SegmentedTabs variant="underline" ariaLabel="Conversions or voices" value={panel} onChange={(v) => set({ panel: v })} tabs={tabs} className="shrink-0 px-2 pt-3" />
+      <PanelBody panel={panel} />
     </div>
   );
 }
 
-function Form({ onSent }: { onSent: () => void }) {
+function Form({ train, onSent }: { train: boolean; onSent: () => void }) {
   const { blocked } = useMaintenance();
   return (
     <div inert={blocked} aria-disabled={blocked || undefined} className={cn("flex h-full min-h-0 flex-col transition-opacity", blocked && "pointer-events-none opacity-40 grayscale select-none")}>
-      <VoiceForm onSent={onSent} />
+      {train ? <TrainForm onSent={onSent} /> : <VoiceForm onSent={onSent} />}
     </div>
   );
 }
 
 export function VoicePage() {
-  usePageTitle("Voice Conversion");
+  const train = !!useMatch("/voice/train");
+  usePageTitle(train ? "Train a Voice" : "Voice Conversion");
+  const views = [{ value: "form" as const, label: train ? "Train" : "Convert" }, ...usePanels(train)];
+  const setPanel = useVoiceStore((s) => s.set);
   const width = useUi((s) => s.createFormWidth);
   const setWidth = useUi((s) => s.setCreateFormWidth);
-  const [view, setView] = useState<(typeof views)[number]["value"]>("form");
+  const [view, setView] = useState<"form" | PanelName>("form");
+  useEffect(() => {
+    setView("form");
+    if (train) setPanel({ panel: "training" });
+  }, [train, setPanel]);
   const mobile = useIsMobile();
   const box = useRef<HTMLDivElement>(null);
   const room = useElementWidth(box);
@@ -83,10 +109,10 @@ export function VoicePage() {
       {tabbed ? (
         <>
           <SegmentedTabs ariaLabel="Voice conversion sections" value={view} onChange={setView} tabs={views} variant="underline" className="shrink-0 [&>div]:justify-center [&>div>button]:flex-1" />
-          <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <Form onSent={() => setView("songs")} /> : view === "songs" ? <Conversions /> : <Voices onPicked={() => setView("form")} />}</div>
+          <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <Form train={train} onSent={() => setView(train ? "training" : "songs")} /> : <PanelBody panel={view} onPicked={() => setView("form")} />}</div>
         </>
       ) : (
-        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<Form onSent={() => undefined} />} right={<Panel />} />
+        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<Form train={train} onSent={() => setPanel({ panel: train ? "training" : "songs" })} />} right={<Panel train={train} />} />
       )}
     </div>
   );

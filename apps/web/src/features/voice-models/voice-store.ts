@@ -16,7 +16,7 @@ type Fields = {
   settings: VoiceSettings;
   title: string;
   open: boolean;
-  panel: "songs" | "voices";
+  panel: "songs" | "voices" | "training";
 };
 
 type VoiceState = Fields & {

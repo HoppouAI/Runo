@@ -33,6 +33,7 @@ export const router = createBrowserRouter([
       { path: "library/lyrics", element: <Navigate to="/notes" replace /> },
       { path: "library/:tab", Component: LibraryPage },
       { path: "voice", Component: VoicePage },
+      { path: "voice/train", Component: VoicePage },
       { path: "notes", Component: NotesPage },
       { path: "notes/:id", Component: NotesPage },
       { path: "studio", lazy: async () => ({ Component: (await import("@/features/studio/studio-page")).StudioPage }) },

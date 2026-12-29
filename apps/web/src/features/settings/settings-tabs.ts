@@ -14,7 +14,7 @@ export const settingsTabs = [
   { id: "ace", group: "Models", label: "ACE-Step", icon: AudioWaveform, scope: "server", blurb: "ACE-Step's sound models and composers, the values every song uses, and how it uses the graphics card." },
   { id: "yue2", group: "Models", label: "YuE2", icon: Music4, scope: "server", blurb: "The model that writes a lead sheet before it sings: its parts, defaults and memory." },
   { id: "stems", group: "Models", label: "Stem splitting", icon: Split, scope: "server", blurb: "The model that pulls songs apart into vocals, drums, bass and the rest, for Extract Stems and Studio." },
-  { id: "voice", group: "Models", label: "Voice conversion", icon: MicVocal, scope: "server", blurb: "The file Voice Conversion and Convert Voice in Studio run on." },
+  { id: "voice", group: "Models", label: "Voice conversion", icon: MicVocal, scope: "server", blurb: "What Voice Conversion runs on, and training new voices." },
   { id: "picker", group: "Models", label: "Model picker", icon: ListChecks, scope: "server", blurb: "The default model, and which models people can pick on Create." },
   { id: "system", group: "Server", label: "Engine", icon: Monitor, scope: "server", blurb: "The Runo engine every model runs in, the graphics card it uses, its memory and the log." },
   { id: "servers", group: "Server", label: "Servers", icon: Server, scope: "server", blurb: "Other computers that make songs for this one, and how the queue is shared between them." },

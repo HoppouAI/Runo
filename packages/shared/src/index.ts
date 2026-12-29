@@ -36,3 +36,4 @@ export * from "./studio-host";
 export * from "./studio-steps";
 export * from "./connector";
 export * from "./voice-models";
+export * from "./voice-training";

@@ -64,9 +64,10 @@ export class VoiceModels {
     return resolve(userDir("voiceModels"), `${id}.gguf`);
   }
 
-  async add(path: string, name: string): Promise<VoiceModel> {
-    if (this.repo.list().length >= maxVoices) throw new VoiceFileError(`You can keep ${maxVoices} voices, delete one first`);
-    const id = newId();
+  async add(path: string, name: string, replace: string | null = null): Promise<VoiceModel> {
+    const old = replace ? this.repo.get(replace) : null;
+    if (!old && this.repo.list().length >= maxVoices) throw new VoiceFileError(`You can keep ${maxVoices} voices, delete one first`);
+    const id = old?.id ?? newId();
     const dest = this.file(id);
     const tmp = `${dest}.part`;
     const turn = this.line.then(() => readVoice({ path, dest: tmp }));
@@ -74,6 +75,7 @@ export class VoiceModels {
     try {
       const facts = await turn;
       await rename(tmp, dest);
+      if (old) return this.repo.renew(id, { ...facts, bytes: statSync(dest).size });
       return this.repo.add({ ...facts, id, name: facts.name || basename(name, extname(name)).trim().slice(0, 80) || "New voice", bytes: statSync(dest).size });
     } finally {
       await rm(tmp, { force: true });

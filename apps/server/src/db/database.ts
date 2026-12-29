@@ -191,6 +191,20 @@ const migrations: ((db: Db) => void)[] = [
       );
       CREATE INDEX IF NOT EXISTS voice_models_user_idx ON voice_models(user_id);
     `),
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS voice_trainings (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT 'local',
+        status TEXT NOT NULL,
+        request_json TEXT NOT NULL,
+        state_json TEXT NOT NULL,
+        voice_id TEXT,
+        created_at TEXT NOT NULL,
+        queued_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS voice_trainings_user_idx ON voice_trainings(user_id);
+    `),
 ];
 
 export function openDatabase(file: string): Db {

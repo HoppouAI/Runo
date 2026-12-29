@@ -64,6 +64,38 @@ export function VoiceConversionSection() {
         />
       </GuideSection>
 
+      <GuideSection title="Training a voice" body="Make a new voice from recordings of one person, without leaving Runo.">
+        <P>
+          This is an extra that staff can install in <Path parts={["Settings", "Voice conversion"]} />. When you do not see <Ui>Train a Voice</Ui>, the server does not have it. You can still upload voices trained somewhere else.
+        </P>
+        <Steps
+          items={[
+            <>
+              Press <Ui>Train a Voice</Ui> at the top of the page and name the voice.
+            </>,
+            <>
+              Add recordings from your <Ui>Library</Ui>, <Ui>Upload</Ui> files or <Ui>Record</Ui> yourself. 5 to 10 minutes of one person works well. Echo and other people in there end up in the voice.
+            </>,
+            <>
+              Songs with music work too. Leave those on <Ui>Has Music</Ui> and Runo pulls the vocals out first.
+            </>,
+            <>
+              Pick how long to train and press <Ui>Start Training</Ui>. You can close Runo in the meantime.
+            </>,
+          ]}
+        />
+        <Bullets
+          items={[
+            <>Training keeps a little of your audio back and checks the voice on it. When that stops getting better, it ends by itself and keeps the best version. The line on the card shows those checks.</>,
+            <>
+              <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.
+            </>,
+            <>Songs go first. Training waits for the queue to empty, and pauses when a new song comes in.</>,
+          ]}
+        />
+        <Note>Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use.</Note>
+      </GuideSection>
+
       <GuideSection title="Your voices">
         <Bullets
           items={[

@@ -91,6 +91,8 @@ What pulls songs apart for [Extract Stems](EDITING.md#extract-stems) and Studio.
 
 Has one download, the **voice converter**. [Voice conversion](VOICES.md) needs it, and every voice shares it. The voices themselves are uploaded by each person on the Voice Conversion page.
 
+**Voice training** is an optional install that lets people [train their own voices](VOICES.md#train-a-voice). When it is in, you can pick the card it uses, let it run while songs are made and let cards under 6 GB try.
+
 ## More than one computer
 
 <p align="center"><img src="images/settings-servers.webp" width="900" alt="The Servers page with Add a server and This computer makes songs too"></p>

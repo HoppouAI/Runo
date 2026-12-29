@@ -16,7 +16,7 @@ import { SearchBox, sortOptions, toggleFlag, useSongListState } from "@/features
 import { loadSong, usePatchSong, useSongFeed } from "@/features/songs/use-songs";
 import { useCreateStore } from "./create-store";
 
-type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string; audioOnly?: boolean; excludeId?: string };
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; onPick: (song: Song) => void; title?: string; description?: string; audioOnly?: boolean; excludeId?: string; added?: string[] };
 
 type Scope = "workspace" | "everything";
 
@@ -25,7 +25,7 @@ const scopeTabs: { value: Scope; label: string }[] = [
   { value: "everything", label: "Everything" },
 ];
 
-function PickRow({ song, onPick, audioOnly }: { song: SongSummary; onPick: () => void; audioOnly?: boolean }) {
+function PickRow({ song, onPick, audioOnly, added }: { song: SongSummary; onPick: () => void; audioOnly?: boolean; added?: boolean }) {
   const current = usePlayer((s) => s.queue[s.index]?.id === song.id);
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
@@ -52,14 +52,14 @@ function PickRow({ song, onPick, audioOnly }: { song: SongSummary; onPick: () =>
       <Button variant="standard" size="icon-xs" aria-label={song.liked ? "Unlike" : "Like"} onClick={() => patch.mutate({ id: song.id, patch: { liked: !song.liked } })} className={cn(song.liked && "text-accent-brand")}>
         <ThumbsUp size={14} strokeWidth={1.75} fill={song.liked ? "currentColor" : "none"} />
       </Button>
-      <Button variant="standard" size="sm" disabled={!ready} onClick={onPick} title={ready ? undefined : "This song has no saved audio to reuse yet"}>
-        Select
+      <Button variant="standard" size="sm" disabled={!ready || added} onClick={onPick} title={ready ? undefined : "This song has no saved audio to reuse yet"}>
+        {added === undefined ? "Select" : added ? "Added" : "Add"}
       </Button>
     </div>
   );
 }
 
-export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description, audioOnly, excludeId }: Props) {
+export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song from your library", description, audioOnly, excludeId, added }: Props) {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const [scope, setScope] = useState<Scope>("workspace");
   const { state, update } = useSongListState();
@@ -104,9 +104,10 @@ export function LibraryPicker({ open, onOpenChange, onPick, title = "Use a song 
             key={song.id}
             song={song}
             audioOnly={audioOnly}
+            added={added?.includes(song.id)}
             onPick={() => {
               void loadSong(song).then(onPick, (err: Error) => toast.error(err.message));
-              onOpenChange(false);
+              if (!added) onOpenChange(false);
             }}
           />
         ))}

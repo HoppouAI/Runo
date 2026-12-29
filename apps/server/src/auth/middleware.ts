@@ -56,7 +56,7 @@ const staffRules: [RegExp, RegExp][] = [
   [/^GET$/, /^\/api\/setup\/hardware$/],
   [/^POST$/, /^\/api\/assist\/(models|whisper)$/],
   [/^GET$/, /^\/api\/assist\/remote-models$/],
-  [/./, /^\/api\/(storage|research|users)(\/|$)/],
+  [/./, /^\/api\/(storage|research|users|voice-trainer)(\/|$)/],
 ];
 
 export const staffGuard: MiddlewareHandler = async (c, next) => {

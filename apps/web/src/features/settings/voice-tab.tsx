@@ -3,9 +3,11 @@ import { useVoiceModels } from "@/features/voice-models/use-voice-models";
 import { converterFile } from "@/features/voice-models/voice-field";
 import { CardGrid, ModelCard } from "./model-card";
 import { SettingsNote, SettingsSection } from "./settings-section";
+import type { TabProps } from "./settings-tabs";
 import { fileGb, useFileDownload } from "./use-file-download";
+import { VoiceTrainerSection } from "./voice-trainer-section";
 
-export function VoiceTab() {
+export function VoiceTab({ settings, update }: TabProps) {
   const setup = useVoiceModels().data?.setup;
   const { card } = useFileDownload();
   return (
@@ -17,6 +19,7 @@ export function VoiceTab() {
         {setup && setup !== "ready" && setup !== "model" && <SettingsNote tone="warning">{voiceSetupProblem[setup]}.</SettingsNote>}
         <SettingsNote>The pitch model in it is by IAHispano and is for non commercial use.</SettingsNote>
       </SettingsSection>
+      <VoiceTrainerSection settings={settings} update={update} />
     </div>
   );
 }

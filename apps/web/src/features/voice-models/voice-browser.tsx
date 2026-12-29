@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from "react";
 import { create } from "zustand";
-import { Loader2, Search, Upload } from "lucide-react";
+import { Dumbbell, Loader2, Search, Upload } from "lucide-react";
 import type { VoiceModel } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -52,7 +52,7 @@ function Sending() {
   );
 }
 
-export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-1", className }: { selectedId: string | null; onSelect: (voice: VoiceModel) => void; columns?: string; className?: string }) {
+export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-1", className, onTrain }: { selectedId: string | null; onSelect: (voice: VoiceModel) => void; columns?: string; className?: string; onTrain?: () => void }) {
   const list = useVoiceModels();
   const add = useAddVoices();
   const input = useRef<HTMLInputElement>(null);
@@ -89,6 +89,12 @@ export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-1", cl
           <Search size={16} strokeWidth={1.75} className="shrink-0 text-foreground-tertiary" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search voices" aria-label="Search voices" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-foreground-tertiary" />
         </label>
+        {onTrain && (
+          <Button variant="standard" onClick={onTrain}>
+            <Dumbbell size={16} strokeWidth={2} />
+            Train
+          </Button>
+        )}
         <Button variant="primary" onClick={pick}>
           <Upload size={16} strokeWidth={2} />
           Upload

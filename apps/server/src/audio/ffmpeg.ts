@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readFile, rm } from "node:fs/promises";
+import { open, readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import ffmpegPath from "ffmpeg-static";
 import { paths } from "../config";
@@ -160,6 +160,23 @@ export function filterF32(pcm: Buffer, filter: string) {
 
 export function f32ToFlacFile(pcm: Buffer, dest: string, filter?: string) {
   return run(["-y", ...f32In, ...af(filter), "-ar", "48000", "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24", dest], pcm);
+}
+
+export function toFlacFile(input: string, dest: string, maxSeconds?: number) {
+  return run(["-y", "-i", input, "-vn", ...(maxSeconds ? ["-t", String(maxSeconds)] : []), "-ac", "2", "-ar", "48000", "-c:a", "flac", dest]);
+}
+
+export async function flacSeconds(path: string) {
+  const file = await open(path, "r");
+  try {
+    const head = Buffer.alloc(26);
+    await file.read(head, 0, 26, 0);
+    if (head.toString("latin1", 0, 4) !== "fLaC") return 0;
+    const rate = head.readUIntBE(18, 3) >> 4;
+    return rate ? ((head[21] as number) % 16 * 2 ** 32 + head.readUInt32BE(22)) / rate : 0;
+  } finally {
+    await file.close();
+  }
 }
 
 export function toFlac(wav: Buffer) {

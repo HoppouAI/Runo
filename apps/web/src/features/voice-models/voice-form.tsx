@@ -1,6 +1,7 @@
-import { ChevronDown, Folder, RotateCcw, Tag, Trash2, WandSparkles } from "lucide-react";
+import { ChevronDown, Dumbbell, Folder, RotateCcw, Tag, Trash2, WandSparkles } from "lucide-react";
+import { Link } from "react-router";
 import { defaultVoiceSettings, voiceClipMinutes, type CreateMode } from "@runo/shared";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { useStemModels } from "@/features/stems/split-picker";
+import { useCanTrain } from "@/features/voice-training/use-voice-training";
 import { useConvertVoice, useVoiceModel, useVoiceModels } from "./use-voice-models";
 import { VoiceField, VoiceSetupNotice } from "./voice-field";
 import { PitchCard, SwitchKnob, VoiceKnobs } from "./voice-knobs";
@@ -60,6 +62,7 @@ export function VoiceForm({ onSent }: { onSent: () => void }) {
   const voice = useVoiceModel(s.voiceId);
   const source = useSong(s.audio?.songId ?? null);
   const convert = useConvertVoice();
+  const canTrain = useCanTrain();
   const { ready: uvr, dereverb } = useStemModels();
   const song = source.data?.song;
   const setup = list.data?.setup ?? "ready";
@@ -100,7 +103,14 @@ export function VoiceForm({ onSent }: { onSent: () => void }) {
     <div className="flex h-full min-w-0 flex-col">
       <div className="flex h-17 shrink-0 items-center justify-between gap-2 border-b border-border-primary px-4">
         <SegmentedTabs className="shrink-0" ariaLabel="Voice conversion mode" value={s.mode} onChange={(mode) => s.set({ mode })} tabs={modeTabs} />
-        <span className="truncate text-sm text-foreground-tertiary">Voice Conversion</span>
+        {canTrain ? (
+          <Link to="/voice/train" className={buttonClass("tertiary", "sm")}>
+            <Dumbbell size={15} strokeWidth={2} />
+            Train a Voice
+          </Link>
+        ) : (
+          <span className="truncate text-sm text-foreground-tertiary">Voice Conversion</span>
+        )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">

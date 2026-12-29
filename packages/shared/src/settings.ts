@@ -7,6 +7,7 @@ import { CaptionProvider } from "./research";
 import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Transcriber, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { maxServers, ServerLink } from "./servers";
 import { FissionSize, Separator, StemSettings } from "./stems";
+import { VoiceTrainingServer } from "./voice-training";
 import { FlashDehiss, FlashLmModel, FlashLmPrecision, FlashLoopDepth, FlashReferenceHide, FlashReferencePart, FlashReferenceSeconds, FlashSampler, FlashSettings } from "./flash";
 
 export const Yue2Settings = z.object({
@@ -146,6 +147,7 @@ export const Settings = z.object({
   yue2: Yue2Settings.prefault({}),
   flash: FlashSettings.prefault({}),
   stems: StemSettings.prefault({}),
+  voiceTraining: VoiceTrainingServer.prefault({}),
 });
 export type Settings = z.infer<typeof Settings>;
 export type SettingsInput = z.input<typeof Settings>;
@@ -258,6 +260,7 @@ export const SettingsPatch = z.object({
     .partial(),
   flash: z.object({ bits: FlashLmPrecision, model: FlashLmModel, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), voicePick: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart, referenceHide: FlashReferenceHide, referenceLora: z.boolean(), audiotok: z.boolean(), yue2Render: z.boolean(), renderReference: z.boolean(), dehiss: FlashDehiss }).partial(),
   stems: z.object({ separator: Separator, size: FissionSize, fast: z.boolean(), stream: z.boolean() }).partial(),
+  voiceTraining: z.object({ card: z.number().int().min(-1).max(63), ignoreMinMemory: z.boolean(), besideSongs: z.boolean() }).partial(),
 }).partial();
 export type SettingsPatch = z.infer<typeof SettingsPatch>;
 

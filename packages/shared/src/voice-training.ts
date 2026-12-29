@@ -1,0 +1,97 @@
+import { z } from "zod";
+
+export const VoicePreset = z.enum(["quick", "balanced", "best"]);
+export type VoicePreset = z.infer<typeof VoicePreset>;
+
+export const voicePresetInfo: Record<VoicePreset, { label: string; steps: number; body: string }> = {
+  quick: { label: "Quick", steps: 500, body: "To check if your recordings work" },
+  balanced: { label: "Balanced", steps: 1500, body: "Good for most voices" },
+  best: { label: "Best", steps: 3000, body: "Keeps going the longest" },
+};
+
+export const voiceTrainLimits = { sources: 100, clipMinutes: 60, totalMinutes: 180, minSeconds: 30, goodSeconds: 300, steps: 20000, waiting: 3 } as const;
+
+export const VoiceTrainSource = z.object({
+  from: z.enum(["song", "clip"]),
+  id: z.string().regex(/^[\w-]{1,64}$/),
+  music: z.boolean().default(false),
+});
+export type VoiceTrainSource = z.infer<typeof VoiceTrainSource>;
+
+export const VoiceTrainSettings = z.object({
+  steps: z.number().int().min(0).max(voiceTrainLimits.steps).default(0),
+  autoStop: z.boolean().default(true),
+  batch: z.number().int().min(1).max(16).default(6),
+  speed: z.number().min(0.25).max(3).default(1),
+  seed: z.number().int().min(-1).max(2 ** 31 - 1).default(-1),
+  leadOnly: z.boolean().default(false),
+  dry: z.boolean().default(false),
+});
+export type VoiceTrainSettings = z.infer<typeof VoiceTrainSettings>;
+export const defaultVoiceTrainSettings: VoiceTrainSettings = VoiceTrainSettings.parse({});
+
+export const VoiceTrainRequest = z.object({
+  name: z.string().trim().min(1).max(80),
+  preset: VoicePreset.default("balanced"),
+  sources: z.array(VoiceTrainSource).min(1).max(voiceTrainLimits.sources),
+  settings: VoiceTrainSettings.prefault({}),
+});
+export type VoiceTrainRequest = z.input<typeof VoiceTrainRequest>;
+
+export const VoiceTrainClip = z.object({ id: z.string(), name: z.string(), seconds: z.number() });
+export type VoiceTrainClip = z.infer<typeof VoiceTrainClip>;
+
+export const VoiceTrainStatus = z.enum(["waiting", "vocals", "preparing", "training", "saving", "done", "stopped", "failed"]);
+export type VoiceTrainStatus = z.infer<typeof VoiceTrainStatus>;
+export const voiceTrainActive: readonly VoiceTrainStatus[] = ["waiting", "vocals", "preparing", "training", "saving"];
+
+export const VoiceTrainPoint = z.object({ step: z.number(), raw: z.number(), score: z.number() });
+export type VoiceTrainPoint = z.infer<typeof VoiceTrainPoint>;
+
+export const VoiceTraining = z.object({
+  id: z.string(),
+  name: z.string(),
+  preset: VoicePreset,
+  status: VoiceTrainStatus,
+  message: z.string().default(""),
+  percent: z.number().default(0),
+  secondsLeft: z.number().nullable().default(null),
+  step: z.number().default(0),
+  steps: z.number().default(0),
+  sources: z.number().default(0),
+  audioSeconds: z.number().default(0),
+  warnings: z.array(z.string()).default([]),
+  points: z.array(VoiceTrainPoint).default([]),
+  keptStep: z.number().default(0),
+  early: z.boolean().default(false),
+  card: z.string().default(""),
+  seconds: z.number().default(0),
+  stopping: z.boolean().default(false),
+  canResume: z.boolean().default(false),
+  voiceId: z.string().nullable().default(null),
+  createdAt: z.string(),
+});
+export type VoiceTraining = z.infer<typeof VoiceTraining>;
+
+export const VoiceTrainerState = z.enum(["ready", "missing", "installing", "unavailable"]);
+export type VoiceTrainerState = z.infer<typeof VoiceTrainerState>;
+
+export type VoiceTrainerCard = { index: number; name: string; totalMb: number; supported: boolean; enough: boolean };
+
+export type VoiceTrainerStatus = {
+  state: VoiceTrainerState;
+  problem: string;
+  step: string;
+  percent: number;
+  cards: VoiceTrainerCard[];
+  gigabytes: number;
+};
+
+export type VoiceTrainingList = { trainings: VoiceTraining[]; trainer: VoiceTrainerState };
+
+export const VoiceTrainingServer = z.object({
+  card: z.number().int().min(-1).max(63).default(-1),
+  ignoreMinMemory: z.boolean().default(false),
+  besideSongs: z.boolean().default(false),
+});
+export type VoiceTrainingServer = z.infer<typeof VoiceTrainingServer>;

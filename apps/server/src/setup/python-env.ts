@@ -55,11 +55,16 @@ export function uvAsset() {
   return null;
 }
 
+export function uvDownload(): DownloadItem | null {
+  const asset = uvAsset();
+  if (existsSync(bundledUv()) || !asset) return null;
+  return { id: `tool:uv`, label: "uv, for the Python helpers", url: `${uvRelease}${asset}`, dest: resolve(pythonPaths.uvDir, asset), bytes: 0, received: 0, state: "pending", error: "" };
+}
+
 export function pythonItems(): DownloadItem[] {
   if (pythonReady()) return [];
-  const items: DownloadItem[] = [];
-  const asset = uvAsset();
-  if (!existsSync(bundledUv()) && asset) items.push({ id: `tool:uv`, label: "uv, for the Python helpers", url: `${uvRelease}${asset}`, dest: resolve(pythonPaths.uvDir, asset), bytes: 0, received: 0, state: "pending", error: "" });
+  const uv = uvDownload();
+  const items: DownloadItem[] = uv ? [uv] : [];
   items.push({ id: "tool:python", label: "Python helpers for Match a Song and LoRA merging", url: "", dest: pythonPaths.venv, bytes: 0, received: 0, state: "pending", error: "" });
   return items;
 }

@@ -21,7 +21,7 @@ const withSeed = (s: VoiceSettings): VoiceSettings => ({ ...s, seed: s.seed < 0 
 
 const jobPlan = (ctx: AppContext, title: string): Plan => ({ tier: ctx.settings.get().modelTier, engine: "ace", kind: "voice", taskType: "text2music", needsLm: false, clips: 1, base: {}, yue2: null, needsLyrics: false, title, caption: "", lyrics: "", instrumental: false });
 
-function vocalSplit(ctx: AppContext, body: Pick<SongBody, "source" | "leadOnly" | "dry">): { plan: SeparationPlan | null } | Problem {
+export function vocalSplit(ctx: AppContext, body: Pick<SongBody, "source" | "leadOnly" | "dry">): { plan: SeparationPlan | null } | Problem {
   const plain: SeparateRequest = { mode: "split", target: "vocals", parts: [], dry: false };
   let want: SeparateRequest | null = null;
   if (body.leadOnly) want = body.dry ? { ...plain, mode: "advanced", parts: ["lead_vocal"], dry: true } : { ...plain, target: "lead_vocal" };

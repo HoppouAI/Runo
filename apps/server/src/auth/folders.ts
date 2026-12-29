@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { config, paths } from "../config";
 import { currentUserId, localUserId } from "./scope";
 
-export type UserFolder = "songs" | "voices" | "uploads" | "studio" | "voiceModels";
+export type UserFolder = "songs" | "voices" | "uploads" | "studio" | "voiceModels" | "voiceTraining";
 
 const made = new Set<string>();
 

@@ -52,6 +52,13 @@ export class VoiceModelsRepo {
     return this.get(id);
   }
 
+  renew(id: string, facts: Pick<NewVoiceModel, "speakers" | "indexed" | "epoch" | "step" | "trainedOn" | "bytes">) {
+    this.db
+      .prepare("UPDATE voice_models SET speakers_json = $speakers, indexed = $indexed, epoch = $epoch, step = $step, trained_on = $trainedOn, bytes = $bytes WHERE id = $id AND user_id = $uid")
+      .run({ id, uid: currentUserId(), speakers: JSON.stringify(facts.speakers), indexed: facts.indexed ? 1 : 0, epoch: facts.epoch, step: facts.step, trainedOn: facts.trainedOn, bytes: facts.bytes });
+    return this.get(id) as VoiceModel;
+  }
+
   used(id: string) {
     this.db.prepare("UPDATE voice_models SET uses = uses + 1 WHERE id = $id AND user_id = $uid").run({ id, uid: currentUserId() });
   }

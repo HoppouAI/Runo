@@ -7,11 +7,12 @@ Takes singing you already have and sings it again as someone else. The melody, t
 - [Pitch](#pitch)
 - [Advanced settings](#advanced-settings)
 - [In Studio](#in-studio)
+- [Train a voice](#train-a-voice)
 - [Your voices](#your-voices)
 
 ## What you need
 
-- A voice trained with [HSVC](https://github.com/IAHispano/HSVC). Runo takes the `.pth` it saves when training finishes. RVC voices do not work.
+- A voice trained with [HSVC](https://github.com/IAHispano/HSVC). Runo takes the `.pth` it saves when training finishes, or you can [train one in Runo](#train-a-voice). RVC voices do not work.
 - The **voice converter**, one 211 MB file every voice uses. Staff can download it on the Voice Conversion page, or in `Settings`, `Voice conversion`.
 - A stem model if you want to convert full songs. See [Editing and mastering](EDITING.md).
 - About 1.2 GB of free video memory.
@@ -61,6 +62,44 @@ Right click a vocal track and pick **Convert Voice**. Pick a voice and a pitch, 
 - On a track it converts every clip. On a clip it converts that one, or all the ones you selected.
 - It converts the plain recording, before the effects, so you can keep changing them after.
 - The original gets muted when the new one is in. Turn off **Mute the original track** to stack both.
+
+## Train a voice
+
+You can make a new voice in Runo from recordings of one person. This part is optional and has its own install, nothing else in Runo needs it.
+
+### Install the trainer
+
+Staff can do this in `Settings`, `Voice conversion`, under **Voice training**. It needs:
+
+- Windows or Linux with an NVIDIA card that has 6 GB of memory or more. **Ignore minimum memory** lets smaller cards try.
+- About 4 GB of disk space on Windows and 6 GB on Linux.
+
+Runo downloads its own Python, PyTorch and the base voice into a separate folder. **Remove** deletes all of that again, voices people trained keep working.
+
+### Make a voice
+
+1. Press **Train a Voice** at the top of the Voice Conversion page and name it.
+2. Add recordings from your **Library**, **Upload** files or **Record** yourself. 5 to 10 minutes works well, 30 seconds is the least. Use one person and as little echo as you can.
+3. Songs with music in them work too. Leave them on **Has Music** and Runo pulls the vocals out first.
+4. Pick **Quick**, **Balanced** or **Best** and press **Start Training**.
+
+You can close the page, it keeps going. The finished voice shows up under **My Voices** and only you can use it.
+
+| Option | What it does |
+|---|---|
+| **Stop by Itself** | Keeps a little of your audio back and checks the voice on it. When that stops getting better, training ends and the best version is kept |
+| **Most Steps** | How far it may go, instead of what the preset says |
+| **Lead Vocal Only** | Drops the backing vocals before training |
+| **Remove Reverb** | Takes echo off your recordings before training |
+| **Clips per Step** | How many pieces of audio it learns from at once. More needs more video memory |
+| **Learning Speed** | How much each step changes the voice. 100% is what HSVC uses, too high can ruin it |
+| **Seed** | Changes the order it goes through your audio |
+
+**Stop** keeps the best version so far. **Go On Training** continues from there, the progress is kept for two weeks. A restart of Runo does not lose it either.
+
+Songs go first. Training waits until the queue is empty and pauses when a new song comes in. When your server has a second card, pick it for training and turn on **Train while songs are made**.
+
+Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use, because of the base voice they start from.
 
 ## Your voices
 

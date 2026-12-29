@@ -31,6 +31,7 @@ import { studioRoutes } from "./studio";
 import { noteRoutes } from "./notes";
 import { connectorRoutes } from "./connector";
 import { voiceModelRoutes } from "./voice-models";
+import { voiceTrainerRoutes, voiceTrainingRoutes } from "./voice-training";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -67,5 +68,7 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/notes", noteRoutes(ctx));
   api.route("/connector", connectorRoutes(ctx));
   api.route("/voice-models", voiceModelRoutes(ctx));
+  api.route("/voice-training", voiceTrainingRoutes(ctx));
+  api.route("/voice-trainer", voiceTrainerRoutes(ctx));
   return api;
 }

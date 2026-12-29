@@ -231,16 +231,21 @@ export class Pipeline {
         }
       };
       const result = this.yue2Tasks.then(run);
-      this.yue2Tasks = result.then(
-        () => undefined,
-        () => undefined,
-      );
+      this.yue2Tasks = result.then(() => undefined, () => undefined);
       return result;
     }
+    return this.hold(() => fn(this.deps));
+  }
+
+  hold<T>(fn: () => Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      this.tasks.push(() => fn(this.deps).then(resolve, reject));
+      this.tasks.push(() => fn().then(resolve, reject));
       this.pump();
     });
+  }
+
+  wanted() {
+    return this.queue.length + this.tasks.length > 0;
   }
 
   private as<T>(item: QueuedJob, fn: () => T): T {
@@ -352,12 +357,7 @@ export class Pipeline {
     const jobId = item.job.id;
     const away = !!server;
     this.progress.begin(item.job, plan.needsLm ? ["compose", "render", "decode", "save"] : ["encode", "render", "decode", "save"], clipPlace(songIds, "").clips, server ? `Sending it to ${server.name()}` : this.engine.isReady() ? "" : "Starting the engine", true);
-    if (!away) {
-      if (!this.engine.isReady()) {
-        await this.engine.start();
-        if (!this.engine.isReady()) throw new Error(this.engine.status().message || "The engine is not running");
-      }
-    }
+    if (!away) await this.ensureEngine();
     const client = server ? server.client : this.engine.client;
     let requests: AceRequestInput[] = [];
     let lmBase = plan.base;

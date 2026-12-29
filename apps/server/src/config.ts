@@ -62,6 +62,7 @@ export const paths = {
   voices: resolve(config.dataDir, "voices"),
   studio: resolve(config.dataDir, "studio"),
   voiceModels: resolve(config.dataDir, "voice-models"),
+  voiceTraining: resolve(config.dataDir, "voice-training"),
   wavCache: resolve(config.dataDir, "cache", "wav"),
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   abcCache: resolve(config.dataDir, "cache", "abc"),

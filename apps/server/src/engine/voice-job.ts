@@ -1,15 +1,15 @@
 import { existsSync } from "node:fs";
 import { voiceClipMinutes, type ProgressPhase, type VoiceSettings } from "@runo/shared";
-import { f32ToFlacFile, f32ToWav, filterF32, toF32Pcm48k, toMp3, wavToF32 } from "../audio/ffmpeg";
+import { f32ToFlacFile, filterF32, toF32Pcm48k, toMp3 } from "../audio/ffmpeg";
 import { songMasterPath, writeSongFiles } from "../audio/files";
 import { bestSongAudio } from "../audio/wav";
 import { voiceSharedPath } from "../setup/runo-manifest";
-import type { AceClient } from "./client";
 import { isDropped } from "./clips";
 import { mainDevice } from "./devices";
 import type { QueuedJob } from "./pipeline";
 import type { RunoHost } from "./runo-host";
-import { needsModelList, sepEngineRequest, type SeparationPlan } from "./separate";
+import { bytes, floats, pullStem } from "./pull-stem";
+import type { SeparationPlan } from "./separate";
 import type { SeparationHelpers } from "./separation-job";
 import { transformFilter } from "./transform";
 import { convertVoice } from "./voice-client";
@@ -33,8 +33,6 @@ export type Conversion = {
 const rate = 48000;
 const limiter = "alimiter=limit=0.97:level=false";
 
-const floats = (b: Buffer) => (b.byteOffset % 4 ? new Float32Array(new Uint8Array(b).buffer, 0, b.length >> 2) : new Float32Array(b.buffer, b.byteOffset, b.length >> 2));
-const bytes = (f: Float32Array) => Buffer.from(f.buffer, f.byteOffset, f.byteLength);
 
 export function backingShift(pitch: number) {
   return ((((pitch % 12) + 18) % 12) - 6) || 0;
@@ -127,7 +125,7 @@ export class VoiceJob {
     if (full.length / 2 / rate > voiceClipMinutes * 60 + 1) throw new Error(`That is longer than ${voiceClipMinutes} minutes, cut it shorter first`);
     if (full.length / 2 / rate < 0.1) throw new Error("That clip is too short to convert");
     const at = (done: number) => Math.round(((index + done) / count) * 100);
-    const stem = job.split ? await this.pull(job.split, full, signal, (done) => this.h.progress.stepTo(jobId, "encode", job.split?.summary === "Remove Reverb" ? "Taking the reverb off" : "Pulling out the vocals", at(done), 100)) : full;
+    const stem = job.split ? await pullStem(this.h, job.split, full, signal, (done) => this.h.progress.stepTo(jobId, "encode", job.split?.summary === "Remove Reverb" ? "Taking the reverb off" : "Pulling out the vocals", at(done), 100)) : full;
     const under = job.split && job.rest ? without(full, stem) : null;
     const dry = toMono(stem);
     const label = count > 1 ? `Singing it as ${job.voice.name}, ${index + 1} of ${count}` : `Singing it as ${job.voice.name}`;
@@ -143,29 +141,5 @@ export class VoiceJob {
     const moved = under && shift ? floats(await filterF32(bytes(under), transformFilter({ pitch: shift, tempo: 1 }))) : under;
     const { out, peak } = layer(voice, gain, moved);
     return { pcm: out, peak };
-  }
-
-  private async pull(plan: SeparationPlan, full: Float32Array, signal: AbortSignal, onProgress: (done: number) => void) {
-    const wav = await f32ToWav(bytes(full));
-    const passes = plan.steps.length;
-    const on = async (client: AceClient) => {
-      const have = needsModelList(plan) ? (await client.props(signal)).models.sep : [];
-      const id = await client.submitSeparate(wav, sepEngineRequest(plan, have, { fast: this.h.settings.server().stems.fast }));
-      const status = await client.wait(id, {
-        signal,
-        onProgress: (s) => {
-          const pass = Number(/^(\d+)\//.exec(s.detail ?? "")?.[1] ?? 1);
-          if (s.phase === "separate") onProgress((pass - 1 + (s.total ? (s.step ?? 0) / s.total : 0)) / passes);
-        },
-      });
-      if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The vocals could not be pulled out, check the engine logs");
-      const part = (await client.resultParts(id)).find((p) => p.name === plan.outputs[0]?.track);
-      if (!part) throw new Error("The engine did not return the vocals");
-      return floats(await wavToF32(Buffer.from(part.body)));
-    };
-    return this.h.engine.servers.use("stems", { sep: plan.models }, on, async () => {
-      await this.h.ensureEngine();
-      return on(this.h.engine.client);
-    });
   }
 }
