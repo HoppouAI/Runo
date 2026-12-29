@@ -83,6 +83,7 @@ export function LibrarySection() {
             { term: "Save a preset", body: "Save in the Effects panel keeps the effects on the track and their settings. Click the preset name to see them under My Presets, in every project. Saving under the same name replaces the old one." },
             { term: "Blend", body: "The slider under the preset name. At 100% you only hear the sound with effects, lower mixes the plain sound back in. In automation it is called Effects blend, and Reverb can move over time there too." },
             { term: "Groups", body: "Track menu, New Group from Track. A group has its own volume, mute and solo, and the arrow folds its tracks away. More tracks join from Move to Group in their menu." },
+            { term: "Count in", body: "Record plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets it to two bars or off. At the very start of a song there is nothing to play, so you only get the clicks." },
             { term: "Takes", body: "Recording over an audio clip keeps the old one as a take. With the loop on, every pass is a take. Pick one from the Take button on the clip or from Takes in its menu. Looped, reversed, sped up or pitched clips are replaced instead." },
           ]}
         />

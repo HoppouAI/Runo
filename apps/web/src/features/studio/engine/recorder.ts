@@ -180,6 +180,7 @@ function finishNote(pitch: number, beat: number) {
   const held = take?.held.get(pitch);
   if (!take || !held) return;
   take.held.delete(pitch);
+  if (beat <= held.beat) return;
   take.notes.push(newNote(pitch, held.beat - take.beat, Math.max(0.05, beat - held.beat), held.velocity));
 }
 
@@ -192,6 +193,7 @@ export async function stopRecording() {
   const endBeat = player.position();
   if (done?.midi) for (const pitch of [...done.held.keys()]) finishNote(pitch, endBeat);
   player.stop();
+  if (done && endBeat < done.beat && !state.doc.cycle.on) player.seek(done.beat);
   stopNotes?.();
   stopNotes = null;
   take = null;
