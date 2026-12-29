@@ -93,6 +93,9 @@ export function VoiceConversionSection() {
             <>
               <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.
             </>,
+            <>
+              <Ui>Train Further</Ui> in the menu of a voice, or next to a finished training, starts from the voice you have. You only get a new one when it comes out better, and the old one stays either way. New recordings of the same person help the most.
+            </>,
             <>Songs go first. Training waits for the queue to empty, and pauses when a new song comes in.</>,
           ]}
         />

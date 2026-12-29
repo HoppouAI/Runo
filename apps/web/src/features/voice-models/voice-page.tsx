@@ -13,6 +13,7 @@ import { SongList } from "@/features/songs/song-list";
 import { SongToolbar, useSongListState } from "@/features/songs/song-toolbar";
 import { TrainForm } from "@/features/voice-training/train-form";
 import { TrainList } from "@/features/voice-training/train-list";
+import { useTrainStore } from "@/features/voice-training/train-store";
 import { useCanTrain, useVoiceTrainings } from "@/features/voice-training/use-voice-training";
 import { VoiceBrowser } from "./voice-browser";
 import { VoiceForm } from "./voice-form";
@@ -52,12 +53,17 @@ function Voices({ onPicked }: { onPicked?: () => void }) {
   const voiceId = useVoiceStore((s) => s.voiceId);
   const set = useVoiceStore((s) => s.set);
   const canTrain = useCanTrain();
+  const fresh = useTrainStore((s) => s.fresh);
   const navigate = useNavigate();
+  const train = () => {
+    fresh();
+    void navigate("/voice/train");
+  };
   const pick = (id: string) => {
     set({ voiceId: id });
     onPicked?.();
   };
-  return <VoiceBrowser onTrain={canTrain ? () => void navigate("/voice/train") : undefined} selectedId={voiceId} onSelect={(v) => pick(v.id)} columns="grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]" className="flex-1 pt-4" />;
+  return <VoiceBrowser onTrain={canTrain ? train : undefined} selectedId={voiceId} onSelect={(v) => pick(v.id)} columns="grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]" className="flex-1 pt-4" />;
 }
 
 function PanelBody({ panel, onPicked }: { panel: PanelName; onPicked?: () => void }) {

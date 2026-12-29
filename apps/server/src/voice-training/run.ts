@@ -14,7 +14,7 @@ export type TrainEvent =
   | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number; verdict?: string; steps_without_gain?: number }
   | { event: "warning"; code: string; message: string }
   | { event: "error"; code: string; message: string }
-  | { event: "result"; status: "finished" | "stopped_early" | "stopped"; reason: string; voice_pth: string | null; voice_step: number; steps_done: number; can_resume: boolean };
+  | { event: "result"; status: "finished" | "stopped_early" | "stopped"; reason: string; voice_pth: string | null; voice_step: number; steps_done: number; can_resume: boolean; improved?: boolean; start_score?: number | null };
 
 export type TrainResult = Extract<TrainEvent, { event: "result" }>;
 
@@ -29,9 +29,10 @@ export class TrainerFailure extends Error {
 
 const graceMs = 90_000;
 
-export function trainArgs(name: string, audio: string, work: string, request: TrainRequest, server: VoiceTrainingServer) {
+export function trainArgs(name: string, audio: string, work: string, request: TrainRequest, server: VoiceTrainingServer, base: string) {
   const s = request.settings;
   const args = ["-m", "hsvc_trainer", "train", audio, `--name=${name}`, "--work", work, "--models", trainerModels, "--cache", resolve(work, "cache"), "--preset", request.preset, "--batch-size", String(s.batch), "--lr-scale", String(s.speed), "--no-gguf", "--stdin-control"];
+  if (request.base) args.push("--from-voice", base, "--from-speaker", String(request.base.speaker));
   if (s.steps) args.push("--steps", String(s.steps));
   if (s.seed >= 0) args.push("--seed", String(s.seed));
   if (!s.autoStop) args.push("--no-early-stop");

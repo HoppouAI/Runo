@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import { useElementWidth } from "@/lib/use-mobile";
 import { TrainDetail, TrainFace } from "./train-detail";
+import { useTrainStore } from "./train-store";
 import { statusLabel, statusTone } from "./train-text";
 import { isTraining, useCanTrain, useVoiceTrainings } from "./use-voice-training";
 
@@ -35,10 +36,11 @@ function Row({ training: t, selected, onSelect }: { training: VoiceTraining; sel
 }
 
 function NewVoice({ className }: { className?: string }) {
-  const training = !!useMatch("/voice/train");
+  const fresh = useTrainStore((s) => s.fresh);
+  const training = useTrainStore((s) => !s.base) && !!useMatch("/voice/train");
   if (!useCanTrain() || training) return null;
   return (
-    <Link to="/voice/train" className={buttonClass("standard", "sm", "pill", className)}>
+    <Link to="/voice/train" onClick={fresh} className={buttonClass("standard", "sm", "pill", className)}>
       <Plus size={14} strokeWidth={2} />
       New Voice
     </Link>

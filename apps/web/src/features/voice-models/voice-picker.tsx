@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import type { VoiceModel } from "@runo/shared";
 import { chevronFlip, MenuArrow, menuItemClass } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
+import { useTrainStore } from "@/features/voice-training/train-store";
 import { useCanTrain } from "@/features/voice-training/use-voice-training";
 import { useVoiceModels } from "./use-voice-models";
 import { useAddVoices, useSending } from "./voice-browser";
@@ -32,6 +33,11 @@ export function VoicePicker({ voiceId, onChange, onManage }: Props) {
   const list = useVoiceModels();
   const canTrain = useCanTrain();
   const navigate = useNavigate();
+  const fresh = useTrainStore((s) => s.fresh);
+  const train = () => {
+    fresh();
+    void navigate("/voice/train");
+  };
   const add = useAddVoices();
   const sending = useSending();
   const input = useRef<HTMLInputElement>(null);
@@ -44,7 +50,7 @@ export function VoicePicker({ voiceId, onChange, onManage }: Props) {
     if (made) onChange(made.id);
   };
   const actions = [
-    ...(canTrain ? [{ label: "Train a New Voice", icon: Dumbbell, onClick: () => void navigate("/voice/train") }] : []),
+    ...(canTrain ? [{ label: "Train a New Voice", icon: Dumbbell, onClick: train }] : []),
     { label: "Upload a Voice", icon: Upload, onClick: () => input.current?.click() },
     ...(voices.length ? [{ label: "Manage My Voices", icon: LayoutGrid, onClick: onManage }] : []),
   ];

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AlertTriangle, Check, MicVocal, Play, Square, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Dumbbell, MicVocal, Play, Square, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { voiceOutlook, voicePresetInfo, type VoiceTraining, type VoiceTrainStatus } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { VoiceFace } from "@/features/voice-models/voice-card";
 import { useVoiceStore } from "@/features/voice-models/voice-store";
 import { TrainChart } from "./train-chart";
 import { count, finishText, statusLabel, statusTone, story } from "./train-text";
+import { useTrainFurther } from "./use-train-further";
 import { isTraining, useTrainingMutations } from "./use-voice-training";
 
 const stages: { status: VoiceTrainStatus; label: string }[] = [
@@ -23,7 +24,8 @@ const stages: { status: VoiceTrainStatus; label: string }[] = [
 
 export function TrainFace({ training, className }: { training: VoiceTraining; className: string }) {
   const voices = useVoiceModels().data?.voices ?? [];
-  if (voices.some((v) => v.id === training.voiceId)) return <VoiceFace id={training.voiceId ?? ""} className={className} />;
+  const voice = voices.find((v) => v.id === training.voiceId) ?? voices.find((v) => v.id === training.baseId);
+  if (voice) return <VoiceFace id={voice.id} className={className} />;
   return (
     <span className={cn("grid shrink-0 place-items-center rounded-full bg-background-glass-thick text-foreground-tertiary", className)}>
       <MicVocal className="size-2/5" strokeWidth={1.75} />
@@ -39,7 +41,7 @@ function RemoveDialog({ training, onClose }: { training: VoiceTraining; onClose:
       open
       onOpenChange={(o) => !o && onClose()}
       title={live ? `Cancel ${training.name}?` : `Remove ${training.name} from this list?`}
-      description={live ? "This throws away what it learned so far. Use Stop instead to keep the best version." : training.canResume ? "Its saved progress goes too, so it cannot go on anymore. A finished voice stays in My Voices." : "The voice stays in My Voices."}
+      description={live ? "This throws away what it learned so far. Use Stop instead to keep the best version." : training.canResume ? "Its saved progress goes too, so it cannot go on anymore. A finished voice stays in My Voices." : training.recordings ? "The voice stays in My Voices. The recordings Runo kept to train it further are deleted." : "The voice stays in My Voices."}
       footer={
         <>
           <Button variant="tertiary" onClick={onClose}>
@@ -58,7 +60,10 @@ function RemoveDialog({ training, onClose }: { training: VoiceTraining; onClose:
 
 function Actions({ training: t }: { training: VoiceTraining }) {
   const { stop, resume } = useTrainingMutations();
-  const voice = (useVoiceModels().data?.voices ?? []).find((v) => v.id === t.voiceId);
+  const voices = useVoiceModels().data?.voices ?? [];
+  const voice = voices.find((v) => v.id === t.voiceId);
+  const from = voice ?? voices.find((v) => v.id === t.baseId);
+  const further = useTrainFurther();
   const picked = useVoiceStore((s) => s.voiceId === t.voiceId);
   const setVoice = useVoiceStore((s) => s.set);
   const navigate = useNavigate();
@@ -72,7 +77,7 @@ function Actions({ training: t }: { training: VoiceTraining }) {
     toast.success(`${voice.name} is picked`);
   };
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       {t.canResume && (
         <Button variant="standard" disabled={resume.isPending} onClick={() => resume.mutate(t.id, { onError })}>
           <Play size={13} fill="currentColor" strokeWidth={0} />
@@ -83,6 +88,12 @@ function Actions({ training: t }: { training: VoiceTraining }) {
         <Button variant="standard" disabled={t.stopping || t.status === "saving" || stop.isPending} onClick={() => stop.mutate(t.id, { onError })}>
           <Square size={13} fill="currentColor" strokeWidth={0} />
           Stop
+        </Button>
+      )}
+      {from && further && !live && !t.canResume && (
+        <Button variant="standard" title="Start from this voice and see if more training makes it better" onClick={() => further(from)}>
+          <Dumbbell size={15} strokeWidth={2} />
+          Train Further
         </Button>
       )}
       {voice && !live && (
@@ -132,6 +143,7 @@ function Facts({ training: t }: { training: VoiceTraining }) {
   const running = t.status === "training";
   const level = o.levelFrom !== null && t.step - o.gainStep >= 100;
   const lowest = t.points.length ? t.points.reduce((a, b) => (b.score < a.score ? b : a)) : null;
+  const best = lowest?.score ?? 0;
   return (
     <dl className="grid shrink-0 grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-x-5 gap-y-5">
       {running && (
@@ -149,7 +161,12 @@ function Facts({ training: t }: { training: VoiceTraining }) {
           Step {count(t.keptStep)}
         </Fact>
       )}
-      {t.points.length > 1 && (
+      {t.baseId && t.startScore !== null && lowest && (
+        <Fact label="Next to the old voice" note={`${t.startScore.toFixed(3)} before, ${best.toFixed(3)} now`}>
+          {best < t.startScore ? `${(((t.startScore - best) / t.startScore) * 100).toFixed(1)}% closer` : running ? "Not better yet" : "Not better"}
+        </Fact>
+      )}
+      {t.points.length > 1 && o.gainStep > 0 && (
         <Fact label="Last real improvement" note={level ? "Leveled off after that" : "Still getting better"}>
           Step {count(o.gainStep)}
         </Fact>
@@ -187,6 +204,7 @@ export function TrainDetail({ training: t }: { training: VoiceTraining }) {
           <h2 className="truncate text-xl font-medium text-foreground-primary">{t.name}</h2>
           <p className="text-sm text-foreground-tertiary">
             <span className={cn("font-medium", statusTone(t))}>{statusLabel(t)}</span>, {voicePresetInfo[t.preset].label}
+            {t.baseName && `, started from ${t.baseName}`}
           </p>
         </div>
         <Actions training={t} />
@@ -202,8 +220,14 @@ export function TrainDetail({ training: t }: { training: VoiceTraining }) {
           <h3 className="text-sm font-medium" title="Runo keeps a little of your audio back and compares the voice with it every 50 steps">
             How far off the voice is
           </h3>
-          <p className="flex items-center gap-4 text-xs text-foreground-tertiary">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-tertiary">
             <span>Lower is better</span>
+            {t.baseId && t.startScore !== null && (
+              <span className="flex items-center gap-1.5">
+                <span className="w-4 border-t-2 border-dashed border-foreground-secondary" />
+                Old voice
+              </span>
+            )}
             <span className="flex items-center gap-1.5">
               <span className="h-0.5 w-4 rounded-full bg-accent-brand" />
               Average

@@ -30,12 +30,22 @@ export const VoiceTrainSettings = z.object({
 export type VoiceTrainSettings = z.infer<typeof VoiceTrainSettings>;
 export const defaultVoiceTrainSettings: VoiceTrainSettings = VoiceTrainSettings.parse({});
 
-export const VoiceTrainRequest = z.object({
-  name: z.string().trim().min(1).max(80),
-  preset: VoicePreset.default("balanced"),
-  sources: z.array(VoiceTrainSource).min(1).max(voiceTrainLimits.sources),
-  settings: VoiceTrainSettings.prefault({}),
+export const VoiceTrainBase = z.object({
+  voiceId: z.string().regex(/^[\w-]{1,64}$/),
+  speaker: z.number().int().min(0).max(1000).default(0),
+  recordingsOf: z.string().regex(/^[\w-]{1,64}$/).nullable().default(null),
 });
+export type VoiceTrainBase = z.infer<typeof VoiceTrainBase>;
+
+export const VoiceTrainRequest = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    preset: VoicePreset.default("balanced"),
+    base: VoiceTrainBase.nullable().default(null),
+    sources: z.array(VoiceTrainSource).max(voiceTrainLimits.sources),
+    settings: VoiceTrainSettings.prefault({}),
+  })
+  .refine((r) => r.sources.length > 0 || !!r.base?.recordingsOf, "Add at least one recording");
 export type VoiceTrainRequest = z.input<typeof VoiceTrainRequest>;
 
 export const VoiceTrainClip = z.object({ id: z.string(), name: z.string(), seconds: z.number() });
@@ -76,6 +86,10 @@ export const VoiceTraining = z.object({
   stopping: z.boolean().default(false),
   canResume: z.boolean().default(false),
   voiceId: z.string().nullable().default(null),
+  baseId: z.string().nullable().default(null),
+  baseName: z.string().default(""),
+  startScore: z.number().nullable().default(null),
+  recordings: z.boolean().default(false),
   createdAt: z.string(),
 });
 export type VoiceTraining = z.infer<typeof VoiceTraining>;
@@ -95,7 +109,7 @@ export type VoiceTrainerStatus = {
   outdated: boolean;
 };
 
-export type VoiceTrainingList = { trainings: VoiceTraining[]; trainer: VoiceTrainerState };
+export type VoiceTrainingList = { trainings: VoiceTraining[]; trainer: VoiceTrainerState; further: boolean };
 
 export const VoiceTrainingServer = z.object({
   card: z.number().int().min(-1).max(63).default(-1),

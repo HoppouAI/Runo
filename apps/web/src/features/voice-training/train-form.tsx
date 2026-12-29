@@ -1,12 +1,16 @@
-import { ArrowLeft, ChevronDown, Dumbbell, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Dumbbell, RotateCcw, Trash2, X } from "lucide-react";
 import { Link } from "react-router";
-import { defaultVoiceTrainSettings, voicePresetInfo, VoicePreset, voiceTrainLimits, type CreateMode, type VoiceTrainSettings } from "@runo/shared";
+import { defaultVoiceTrainSettings, voicePresetInfo, VoicePreset, voiceTrainLimits, type CreateMode, type VoiceModel, type VoiceTrainSettings } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "@/features/create/option-rows";
+import { useIsStaff } from "@/features/auth/use-auth";
 import { useStemModels } from "@/features/stems/split-picker";
+import { Select } from "@/components/ui/select";
+import { useVoiceModels } from "@/features/voice-models/use-voice-models";
+import { VoiceFace, voiceFacts } from "@/features/voice-models/voice-card";
 import { SwitchKnob } from "@/features/voice-models/voice-knobs";
 import { TrainSources } from "./train-sources";
 import { useTrainStore } from "./train-store";
@@ -115,18 +119,62 @@ function TrainerNotice() {
   );
 }
 
+function OldTrainer() {
+  const staff = useIsStaff();
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-4 text-sm">
+      <p>{staff ? "The trainer on this server is too old to train a voice further. Update it first." : "The trainer on this server is too old to train a voice further. Staff can update it."}</p>
+      {staff && (
+        <Link to="/settings/voice" className={buttonClass("primary", "sm", "pill", "self-start")}>
+          Update It
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function BaseVoice({ voice }: { voice: VoiceModel }) {
+  const { base, set, fresh } = useTrainStore();
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-4 text-sm">
+      <div className="flex items-center gap-3">
+        <VoiceFace id={voice.id} className="size-11" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate font-medium text-foreground-primary">Training {voice.name} further</span>
+          <span className="truncate text-xs text-foreground-tertiary tabular-nums">{voiceFacts(voice)}</span>
+        </div>
+        <Button variant="tertiary" size="icon-xs" aria-label="Train a new voice instead" title="Train a new voice instead" onClick={fresh}>
+          <X size={15} strokeWidth={2} />
+        </Button>
+      </div>
+      {voice.speakers.length > 1 && (
+        <Row label="Singer" hint="This voice was trained with more than one singer in it, pick the one you want to train">
+          <div className="flex flex-1 justify-end">
+            <Select ariaLabel="Singer" size="sm" variant="standard" value={String(Math.min(base?.speaker ?? 0, voice.speakers.length - 1))} onChange={(v) => set({ base: base && { ...base, speaker: Number(v) } })} options={voice.speakers.map((label, i) => ({ value: String(i), label }))} />
+          </div>
+        </Row>
+      )}
+      <p className="text-xs text-foreground-tertiary">You get a new voice next to the old one, but only when it comes out better. New recordings of the same person help the most.</p>
+    </section>
+  );
+}
+
 export function TrainForm({ onSent }: { onSent: () => void }) {
   const s = useTrainStore();
   const list = useVoiceTrainings();
   const { start } = useTrainingMutations();
   const { ready: uvr, dereverb } = useStemModels();
-  const total = s.sources.reduce((n, x) => n + x.seconds, 0);
+  const voices = useVoiceModels();
+  const from = voices.data?.voices.find((v) => v.id === s.base?.voiceId);
+  const lost = !!s.base && !!voices.data && !from;
+  const total = s.sources.reduce((n, x) => n + x.seconds, s.base?.recordings?.seconds ?? 0);
   const ready = list.data?.trainer === "ready";
+  const old = !!s.base && ready && !list.data?.further;
   const advanced = s.mode === "advanced";
   const long = total > voiceTrainLimits.totalMinutes * 60;
-  const able = ready && !!s.name.trim() && total >= voiceTrainLimits.minSeconds && !long && !start.isPending;
-  const label = start.isPending ? "Sending..." : !s.name.trim() ? "Name the voice" : s.sources.length === 0 ? "Add recordings" : total < voiceTrainLimits.minSeconds ? "Add more audio" : long ? `Over ${voiceTrainLimits.totalMinutes / 60} hours of audio` : "Start Training";
-  const dirty = !!s.name || s.sources.length > 0;
+  const able = ready && !old && !lost && !!s.name.trim() && total >= voiceTrainLimits.minSeconds && !long && !start.isPending;
+  const label = start.isPending ? "Sending..." : lost ? "That voice is gone" : old ? "The trainer needs an update" : !s.name.trim() ? "Name the voice" : total === 0 ? "Add recordings" : total < voiceTrainLimits.minSeconds ? "Add more audio" : long ? `Over ${voiceTrainLimits.totalMinutes / 60} hours of audio` : s.base ? "Train Further" : "Start Training";
+  const dirty = !!s.name || !!s.base || s.sources.length > 0;
 
   const clear = () => {
     for (const x of s.sources) if (x.from === "clip") dropClip(x.id);
@@ -136,7 +184,7 @@ export function TrainForm({ onSent }: { onSent: () => void }) {
     if (!able) return;
     const settings = advanced ? { ...s.settings, leadOnly: s.settings.leadOnly && uvr, dry: s.settings.dry && dereverb } : defaultVoiceTrainSettings;
     start.mutate(
-      { name: s.name.trim(), preset: s.preset, sources: s.sources.map(({ from, id, music }) => ({ from, id, music })), settings },
+      { name: s.name.trim(), preset: s.preset, base: s.base && { voiceId: s.base.voiceId, speaker: Math.min(s.base.speaker, Math.max(0, (from?.speakers.length ?? 1) - 1)), recordingsOf: s.base.recordings?.id ?? null }, sources: s.sources.map(({ from, id, music }) => ({ from, id, music })), settings },
       {
         onSuccess: () => {
           s.clear();
@@ -159,8 +207,10 @@ export function TrainForm({ onSent }: { onSent: () => void }) {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
           <TrainerNotice />
+          {old && <OldTrainer />}
+          {from && <BaseVoice voice={from} />}
           <label className="flex flex-col gap-1 rounded-2xl bg-background-fog-thin px-4 py-3 text-sm">
-            <span className="text-xs text-foreground-tertiary">Voice</span>
+            <span className="text-xs text-foreground-tertiary">{s.base ? "Name of the new one" : "Voice"}</span>
             <input value={s.name} maxLength={80} onChange={(e) => s.set({ name: e.target.value })} placeholder="Name the new voice" className="bg-transparent text-base font-medium text-foreground-primary outline-none placeholder:text-background-fog-dense" />
           </label>
           <TrainSources />

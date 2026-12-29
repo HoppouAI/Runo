@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
+import { Check, Dumbbell, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
 import type { VoiceModel } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -8,6 +8,7 @@ import { ContextMenu, ContextMenuPopup, Menu, type MenuItemSpec } from "@/compon
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatDuration, songArtUrl } from "@/lib/format";
+import { useTrainFurther } from "@/features/voice-training/use-train-further";
 import { useVoiceMutations } from "./use-voice-models";
 
 export function VoiceFace({ id, className }: { id: string; className?: string }) {
@@ -86,12 +87,14 @@ function DeleteVoice({ voice, onClose }: { voice: VoiceModel; onClose: () => voi
 
 export function VoiceCard({ voice, selected, onSelect }: { voice: VoiceModel; selected: boolean; onSelect: (voice: VoiceModel) => void }) {
   const { patch } = useVoiceMutations();
+  const further = useTrainFurther();
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const star = () => patch.mutate({ id: voice.id, favorite: !voice.favorite }, { onError: (err) => toast.error(err.message) });
   const items: MenuItemSpec[] = [
     { label: selected ? "Already picked" : "Use This Voice", icon: <Check />, disabled: selected, onClick: () => onSelect(voice) },
     { label: voice.favorite ? "Remove from Favorites" : "Add to Favorites", icon: <Star />, onClick: star },
     { label: "Edit Name and Notes", icon: <Pencil />, onClick: () => setDialog("edit") },
+    ...(further ? [{ label: "Train Further", icon: <Dumbbell />, onClick: () => further(voice) }] : []),
     { type: "separator" },
     { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => setDialog("delete") },
   ];

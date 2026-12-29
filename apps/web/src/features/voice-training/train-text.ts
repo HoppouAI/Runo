@@ -5,9 +5,11 @@ export const count = (n: number) => Math.round(n).toLocaleString("en-US");
 
 const labels: Record<VoiceTrainStatus, string> = { waiting: "Waiting", vocals: "Getting the vocals", preparing: "Preparing", training: "Training", saving: "Saving", done: "Ready", stopped: "Stopped", failed: "Did not finish" };
 
-export const statusLabel = (t: VoiceTraining) => (t.stopping ? "Stopping" : labels[t.status]);
+const noGain = (t: VoiceTraining) => t.status === "done" && !!t.baseId && !t.voiceId;
 
-export const statusTone = (t: VoiceTraining) => (t.status === "failed" ? "text-accent-error" : t.status === "done" ? "text-accent-success" : isTraining(t) ? "text-accent-brand" : "text-foreground-secondary");
+export const statusLabel = (t: VoiceTraining) => (t.stopping ? "Stopping" : noGain(t) ? "Not better" : labels[t.status]);
+
+export const statusTone = (t: VoiceTraining) => (t.status === "failed" ? "text-accent-error" : t.status === "done" && !noGain(t) ? "text-accent-success" : isTraining(t) ? "text-accent-brand" : "text-foreground-secondary");
 
 export function span(seconds: number) {
   if (seconds < 50) return "under a minute";
@@ -30,6 +32,7 @@ export function story(t: VoiceTraining): string {
     if (!t.autoStop) return `Runs all ${count(t.steps)} steps, stopping by itself is off.`;
     if (t.points.length < 2) return "The first checks come in soon. They tell how close the voice is.";
     const since = t.points.filter((p) => p.step > o.gainStep).length;
+    if (t.baseId && o.gainStep === 0) return `Not better than ${t.baseName} yet. It stops at step ${count(o.stopAt)} unless that changes, and your voice stays as it is.`;
     if (since >= 2) return `No real improvement since step ${count(o.gainStep)}. It stops at step ${count(o.stopAt)} unless the voice gets better again.`;
     return `Still getting better. It goes on until step ${count(t.steps)}, or stops earlier once it levels off.`;
   }
@@ -38,6 +41,7 @@ export function story(t: VoiceTraining): string {
   if (t.status === "saving") return "Packing the best version into a voice.";
   if (t.status === "stopped") return `You stopped it at step ${count(t.step)}. The voice is from step ${count(t.keptStep)}.`;
   if (t.status !== "done") return "";
+  if (t.baseId && !t.voiceId) return `${count(t.step)} more steps did not make it better than ${t.baseName}, so there is no new voice. Your old one is still in My Voices. New recordings of the same person can help more than more steps.`;
   if (!t.early) return `Went all the way to step ${count(t.step)}. The voice is from step ${count(t.keptStep)}.`;
   if (t.reason === "overtraining" || o.worseFrom !== null) return `Stopped by itself at step ${count(t.step)} because it started to overtrain. The voice is from step ${count(t.keptStep)}, before that.`;
   return `Stopped by itself at step ${count(t.step)}. It leveled off at step ${count(o.gainStep)}, and ${count(t.step - o.gainStep)} more steps did not make it better.`;

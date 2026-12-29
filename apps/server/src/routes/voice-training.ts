@@ -19,7 +19,7 @@ export function voiceTrainingRoutes(ctx: AppContext) {
   const app = new Hono();
   const { voiceTrainings } = ctx;
 
-  app.get("/", (c) => c.json({ trainings: voiceTrainings.list(), trainer: voiceTrainings.toolkit.state() } satisfies VoiceTrainingList));
+  app.get("/", (c) => c.json({ trainings: voiceTrainings.list(), trainer: voiceTrainings.toolkit.state(), further: voiceTrainings.toolkit.further() } satisfies VoiceTrainingList));
 
   app.post("/", async (c) => {
     const body = await parseBody(c, VoiceTrainRequest);

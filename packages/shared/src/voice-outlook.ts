@@ -36,7 +36,7 @@ export function voiceOutlook(t: VoiceTraining): VoiceOutlook {
   const read = readPoints(t.points);
   const last = t.points.at(-1)?.step ?? 0;
   const verdicts = t.points.map((p, i) => p.verdict || read.verdicts[i]);
-  const gainStep = t.gainStep || read.gainStep;
+  const gainStep = t.gainStep || (t.baseId ? 0 : read.gainStep);
   let worseChecks = 0;
   while (worseChecks < verdicts.length && verdicts[verdicts.length - 1 - worseChecks] === "worse") worseChecks++;
   const getsWorse = worseChecks >= worseToShow || (t.reason === "overtraining" && worseChecks > 0);

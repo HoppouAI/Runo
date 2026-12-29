@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from "react";
-import { Loader2, Mic, MicVocal, Music, Search, Upload, X } from "lucide-react";
+import { History, Loader2, Mic, MicVocal, Music, Search, Upload, X } from "lucide-react";
 import { voiceTrainLimits } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
@@ -89,15 +89,30 @@ function SourceRow({ source, splits }: { source: TrainSource; splits: boolean })
   );
 }
 
+function KeptRow({ seconds }: { seconds: number }) {
+  const { base, set } = useTrainStore();
+  return (
+    <div className="flex items-center gap-2 rounded-xl bg-background-primary py-1.5 pr-1.5 pl-3 text-xs">
+      <History size={14} strokeWidth={2} className="shrink-0 text-accent-brand" />
+      <span className="min-w-0 flex-1 truncate text-foreground-primary">Recordings from last time</span>
+      <span className="shrink-0 tabular-nums text-foreground-tertiary">{formatDuration(seconds)}</span>
+      <Button variant="tertiary" size="icon-xs" aria-label="Leave out the recordings from last time" onClick={() => set({ base: base && { ...base, recordings: null } })}>
+        <X size={14} strokeWidth={2} />
+      </Button>
+    </div>
+  );
+}
+
 export function TrainSources() {
   const sources = useTrainStore((s) => s.sources);
+  const kept = useTrainStore((s) => s.base?.recordings ?? null);
   const addSong = useTrainStore((s) => s.addSong);
   const { sending, send } = useClips();
   const { ready, fission } = useStemModels();
   const file = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<"browse" | "record" | null>(null);
   const [over, setOver] = useState(false);
-  const total = sources.reduce((n, s) => n + s.seconds, 0);
+  const total = sources.reduce((n, s) => n + s.seconds, kept?.seconds ?? 0);
   const splits = ready || !!fission?.small || !!fission?.large;
   const take = (files: File[]) => {
     const audio = files.filter(isAudio);
@@ -149,6 +164,7 @@ export function TrainSources() {
           </span>
         </div>
       )}
+      {kept && <KeptRow seconds={kept.seconds} />}
       {sources.length > 0 && (
         <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
           {sources.map((s) => (

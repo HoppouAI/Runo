@@ -45,7 +45,8 @@ export function TrainChart({ training: t }: { training: VoiceTraining }) {
   const body = () => {
     if (!last || width < 120 || height < 120) return null;
     const end = live ? Math.max(t.steps, last.step) : last.step;
-    const all = points.flatMap((p) => [p.score, p.raw]);
+    const before = t.baseId ? t.startScore : null;
+    const all = [...points.flatMap((p) => [p.score, p.raw]), ...(before === null ? [] : [before])];
     const low = Math.min(...all);
     const high = Math.max(...all);
     const room = Math.max(high - low, 0.004) * 0.1;
@@ -117,6 +118,7 @@ export function TrainChart({ training: t }: { training: VoiceTraining }) {
               </text>
             </g>
           )}
+          {before !== null && <line x1={pad.left} x2={right} y1={y(before)} y2={y(before)} strokeDasharray="6 4" strokeWidth={1.5} className="stroke-foreground-secondary" />}
           {hover && <line x1={x(hover.step)} x2={x(hover.step)} y1={pad.top} y2={floor} className="stroke-foreground-inactive" />}
           {points.map((p) => (
             <circle key={p.step} cx={x(p.step)} cy={y(p.raw)} r={2} className="fill-foreground-inactive" />

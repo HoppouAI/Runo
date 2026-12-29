@@ -78,6 +78,12 @@ export class TrainerToolkit {
     return (sourceFolder() || release) && ["win32", "linux"].includes(process.platform) && process.arch === "x64" ? "missing" : "unavailable";
   }
 
+  further() {
+    const found = readMarker();
+    const [, major, minor] = /\/v(\d+)\.(\d+)/.exec(found?.source ?? "") ?? [];
+    return !!found && (found.source === "folder" || Number(major) > 0 || Number(minor) >= 3);
+  }
+
   status(): VoiceTrainerStatus {
     const found = readMarker();
     return { state: this.state(), problem: this.error, step: this.phase, percent: Math.round(this.percent), cards: found?.cards ?? [], gigabytes: Math.round((unpackedGb[found?.build ?? "cu130"] + baseGb) * 10) / 10, outdated: !!found && !sourceFolder() && found.source !== "folder" && found.source !== release };

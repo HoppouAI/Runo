@@ -99,7 +99,21 @@ The **Training** tab shows how it is going. The graph is how far off the voice s
 
 **Stop** keeps the best version so far. **Go On Training** continues from there, the progress is kept for two weeks. A restart of Runo does not lose it either.
 
-Songs go first. Training waits until the queue is empty and pauses when a new song comes in. When your server has a second card, pick it for training and turn on **Train while songs are made**.
+### Train a voice further
+
+A finished voice can go on learning. Pick **Train Further** in its menu under **My Voices**, or next to a finished training in the **Training** tab. It works with voices you uploaded too.
+
+- It needs recordings again. Runo keeps the ones from your last training for two weeks and fills them in for you, after that you add them again. New recordings of the same person help more than the same ones.
+- The old voice is checked first and the graph shows it as a line. You only get a new voice when it comes out better than that line, and it is saved next to the old one, so you can compare them.
+- When it does not get better, nothing changes.
+
+The check is a measurement and not a pair of ears, so listen to both before you delete the old one.
+
+To delete the recordings earlier, remove the training from the **Training** tab. The voice stays.
+
+### Songs go first
+
+Training waits until the queue is empty and pauses when a new song comes in. When your server has a second card, pick it for training and turn on **Train while songs are made**.
 
 Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use, because of the base voice they start from.
 
