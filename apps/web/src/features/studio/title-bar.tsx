@@ -152,7 +152,7 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
   const rights = useStudio((s) => s.rights);
   const mobile = useIsMobile();
   return (
-    <div className="grid h-11 shrink-0 grid-cols-[1fr_minmax(0,24rem)_1fr] items-center gap-3 border-b border-border-primary bg-background-primary px-3 max-md:flex max-md:h-12 max-md:gap-1.5 max-md:px-2">
+    <div data-spot={mobile ? undefined : "title"} className="grid h-11 shrink-0 grid-cols-[1fr_minmax(0,24rem)_1fr] items-center gap-3 border-b border-border-primary bg-background-primary px-3 max-md:flex max-md:h-12 max-md:gap-1.5 max-md:px-2">
       <div className="flex min-w-0 items-center gap-3 max-md:shrink-0">
         <Menu
           align="start"

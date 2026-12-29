@@ -292,8 +292,8 @@ function Roll({ track, region }: { track: StudioTrack; region: StudioRegion }) {
           <div ref={head} className="absolute top-0 bottom-0 left-0 w-px bg-foreground-primary" />
           {marquee && <div className="absolute rounded-sm border border-accent-brand bg-accent-brand/15" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
         </div>
-        <div ref={ref} aria-label="Note editor" onPointerDown={down} onDoubleClick={double} className={view.tool === "draw" ? "size-full cursor-crosshair overflow-auto" : "size-full overflow-auto"}>
-          <div style={{ width: keysWidth + innerWidth, height: topHeight + innerHeight }} />
+        <div ref={ref} data-mouse-view aria-label="Note editor" onPointerDown={down} onDoubleClick={double} className={view.tool === "draw" ? "size-full cursor-crosshair overflow-auto" : "size-full overflow-auto"}>
+          <div data-spot={`notes ${region.id}`} data-lead={keysWidth} style={{ width: keysWidth + innerWidth, height: topHeight + innerHeight }} />
         </div>
         <div className="absolute top-0 right-0 flex rounded-bl-lg bg-background-tertiary">
           <IconButton label="Zoom out" className="h-6" onClick={() => setZoom(clamp(px / 1.4, 8, 500))}>

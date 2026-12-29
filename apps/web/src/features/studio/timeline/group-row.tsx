@@ -46,7 +46,7 @@ export const GroupRow = memo(function GroupRow({ group, tracks, depth, pxPerBeat
   return (
     <div className="relative flex">
       <ContextMenu.Root>
-        <ContextMenu.Trigger render={<div ref={head} data-grip="1" onPointerDown={(e) => dragRow(e, group.id)} className={cn("sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-b border-border-primary bg-background-tertiary pr-2 max-md:gap-0.5 max-md:pr-1 data-popup-open:z-11 has-data-held:z-21", dragged && "opacity-50", into && "bg-background-quaternary ring-2 ring-accent-brand ring-inset")} style={{ width: headWidth, height: groupHeight, paddingLeft: indentOf(depth) + (mobile ? 2 : 8) }} />}>
+        <ContextMenu.Trigger render={<div ref={head} data-grip="1" data-spot={`head ${group.id}`} onPointerDown={(e) => dragRow(e, group.id)} className={cn("sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-b border-border-primary bg-background-tertiary pr-2 max-md:gap-0.5 max-md:pr-1 data-popup-open:z-11 has-data-held:z-21", dragged && "opacity-50", into && "bg-background-quaternary ring-2 ring-accent-brand ring-inset")} style={{ width: headWidth, height: groupHeight, paddingLeft: indentOf(depth) + (mobile ? 2 : 8) }} />}>
           <button type="button" aria-expanded={!group.collapsed} aria-label={group.collapsed ? "Show the tracks" : "Hide the tracks"} title={group.collapsed ? "Show the tracks" : "Hide the tracks"} onClick={() => patch({ collapsed: !group.collapsed })} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary max-md:w-7.5 max-md:gap-0.5">
             <ChevronDown size={mobile ? 11 : 15} className={cn("shrink-0 transition-transform", group.collapsed && "-rotate-90")} />
             {mobile && <FolderIcon group={group} />}
@@ -77,7 +77,7 @@ export const GroupRow = memo(function GroupRow({ group, tracks, depth, pxPerBeat
         <ContextMenuPopup items={() => groupMenu(group)} />
       </ContextMenu.Root>
       <FolderLook group={group} anchor={head} onChange={patch} />
-      <div data-empty="1" className={cn("relative z-1 shrink-0 border-b border-border-primary bg-background-glass-thin", group.mute && "opacity-45")} style={{ width, height: groupHeight }}>
+      <div data-empty="1" data-spot={`lane ${group.id}`} data-beats="1" className={cn("relative z-1 shrink-0 border-b border-border-primary bg-background-glass-thin", group.mute && "opacity-45")} style={{ width, height: groupHeight }}>
         {group.collapsed &&
           tracks.flatMap((t, row) =>
             t.regions

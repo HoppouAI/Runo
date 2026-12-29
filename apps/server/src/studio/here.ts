@@ -24,6 +24,12 @@ export class StudioPresence {
     if (gone ? old : !old || old.trackId !== trackId || old.beat !== beat || old.playing !== playing) this.changed(projectId, this.here(projectId));
   }
 
+  others(projectId: string, personId: string, clientId: string): string[] | null {
+    const room = this.rooms.get(projectId);
+    if (room?.get(clientId)?.id !== personId) return null;
+    return [...new Set([...room.values()].filter((seen) => seen.clientId !== clientId).map((seen) => seen.id))];
+  }
+
   drop(projectId: string, personId: string) {
     const room = this.rooms.get(projectId);
     if (!room) return;

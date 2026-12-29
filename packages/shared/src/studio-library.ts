@@ -43,4 +43,19 @@ export type StudioSpot = z.input<typeof StudioSpot>;
 export const StudioHere = StudioPerson.extend({ clientId: z.string(), trackId: z.string(), beat: z.number(), playing: z.boolean() });
 export type StudioHere = z.infer<typeof StudioHere>;
 
+export const StudioMouse = z.object({ spot: z.string().min(1).max(160), x: z.number().min(-1).max(100_000), y: z.number().min(-1).max(2) });
+export type StudioMouse = z.infer<typeof StudioMouse>;
+export const StudioTakePart = z.object({
+  id: id.min(1),
+  trackId: id.min(1),
+  start: z.number().min(0).max(100_000),
+  step: z.number().min(0.005).max(1),
+  from: z.number().int().min(0).max(100_000),
+  peaks: z.array(z.number().int().min(0).max(100)).max(400),
+  done: z.boolean(),
+});
+export type StudioTakePart = z.infer<typeof StudioTakePart>;
+export const StudioLive = z.object({ clientId: z.string().min(1).max(64), mouse: StudioMouse.nullable().optional(), take: StudioTakePart.optional() });
+export type StudioLive = z.infer<typeof StudioLive>;
+
 export const trashDaysLeft = (deletedAt: string, now = Date.now()) => Math.max(0, Math.ceil(studioTrashDays - (now - Date.parse(deletedAt)) / 86_400_000));

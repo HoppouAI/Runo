@@ -72,7 +72,7 @@ export function Ruler() {
   };
 
   return (
-    <div className="relative min-w-0 flex-1 bg-background-secondary" style={{ height: rulerHeight }}>
+    <div data-spot="ruler" data-beats="1" className="relative min-w-0 flex-1 bg-background-secondary" style={{ height: rulerHeight }}>
       <div className="absolute inset-x-0 bottom-0 cursor-pointer touch-none" style={{ top: loopHeight }} onPointerDown={down} title="Click to move the playhead">
         <canvas ref={canvas} className="pointer-events-none absolute top-0" style={{ left }} />
         <PlayheadGrip />
