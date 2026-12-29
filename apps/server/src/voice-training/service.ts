@@ -325,7 +325,7 @@ export class VoiceTrainings {
           await engine.start();
           if (!engine.isReady()) throw new Error(engine.status().message || "The engine is not running");
         };
-        const stem = await pullStem({ engine, settings, ensureEngine }, plan, floats(await toF32Pcm48k(from)), live.abort.signal, show);
+        const { stem } = await pullStem({ engine, settings, ensureEngine }, plan, floats(await toF32Pcm48k(from)), live.abort.signal, show);
         await f32ToFlacFile(bytes(stem), part);
       } else await toFlacFile(from, part);
       await rename(part, dest);

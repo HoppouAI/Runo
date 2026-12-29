@@ -9,7 +9,7 @@ import { newId } from "../db/database";
 import type { StoredAsset } from "../db/repos/studio";
 import { importSong } from "../routes/import-song";
 import type { Plan } from "./mapping";
-import type { SeparationPlan } from "./separate";
+import { planToSing, type SeparationPlan } from "./separate";
 import { assetPath, chooseSplit } from "./studio-split";
 import type { VoiceSink } from "./voice-job";
 
@@ -28,8 +28,8 @@ export function vocalSplit(ctx: AppContext, body: Pick<SongBody, "source" | "lea
   else if (body.source === "song") want = { ...plain, target: body.dry ? "dry_vocals" : "vocals" };
   else if (body.dry) want = { ...plain, mode: "dereverb" };
   if (!want) return { plan: null };
-  const split = chooseSplit(ctx, want, { sung: body.source !== "song" });
-  return "problem" in split ? split : { plan: { ...split.plan, dropSilent: false } };
+  const split = chooseSplit(ctx, want, { sung: body.source !== "song", careful: true });
+  return "problem" in split ? split : { plan: planToSing(split.plan) };
 }
 
 function pickVoice(ctx: AppContext, id: string, speaker: number) {

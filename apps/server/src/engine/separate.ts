@@ -91,9 +91,9 @@ export function needsOnlyVocals(req: SeparateChoice) {
   return req.mode === "advanced" && req.parts.every((p) => p === "lead_vocal" || p === "backing_vocals" || (p === "vocals" && req.dry));
 }
 
-export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true, sung = false): SeparationPlan {
+export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true, sung = false, careful = false): SeparationPlan {
   const fission = req.separator === "fission" ? fissionSizeInfo[req.size].model : null;
-  const c = new Chain(fission, fission && has("fissionDereverb") ? "fissionDereverb" : "dereverb", sung && needsOnlyVocals(req));
+  const c = new Chain(fission, (fission || careful) && has("fissionDereverb") ? "fissionDereverb" : "dereverb", sung && needsOnlyVocals(req));
   if (req.mode === "dereverb") {
     c.outputs.push({ track: "dry", label: "Dry", from: [c.dry("mix")] }, { track: "reverb", label: "Reverb", from: [c.reverb("mix")] });
     return { steps: c.steps, outputs: c.outputs, dropSilent: false, models: [...c.models], summary: "Remove Reverb" };
@@ -129,6 +129,14 @@ export function planSeparation(req: SeparateChoice, has: (model: SepModel) => bo
   }
   const summary = req.mode === "auto" ? "Auto split" : `${c.outputs.length} stems`;
   return { steps: c.steps, outputs: c.outputs, dropSilent: req.mode === "auto", models: [...c.models], summary };
+}
+
+const removers: SepModel[] = ["dereverb", "fissionDereverb"];
+
+export function planToSing(plan: SeparationPlan): SeparationPlan {
+  const sung = plan.outputs[0] as SepOutput;
+  const wet = plan.steps.find((s) => removers.includes(s.model))?.input ?? (sung.from[0] as string);
+  return { ...plan, dropSilent: false, outputs: wet === sung.from[0] ? [sung] : [sung, { track: "wet", label: "Wet", from: [wet] }] };
 }
 
 export const needsModelList = (plan: SeparationPlan) => plan.models.some(isFission);

@@ -84,7 +84,7 @@ What pulls songs apart for [Extract Stems](EDITING.md#extract-stems) and Studio.
 | Row | What it does |
 |---|---|
 | Stem model | **Stem Fission Small** is the default and quick. **Stem Fission Large** is cleaner and takes about 10 times longer. The **UVR models** know more parts, like backing vocals, guitar and piano. If the picked one is missing, Runo uses one you have. The download button on a card gets that model, plus the **UVR reverb remover** |
-| Remove Reverb | What [Remove Reverb](EDITING.md#remove-reverb) in the Edit menu of a stem uses. The **UVR reverb remover** is the default and quick. The **Stem Fission reverb remover** is a lot slower. If the picked one is missing, Runo uses the other. Splits made with Stem Fission always use its own for **Remove reverb** once it is installed |
+| Remove Reverb | What [Remove Reverb](EDITING.md#remove-reverb) in the Edit menu of a stem uses. The **UVR reverb remover** is the default and quick. The **Stem Fission reverb remover** is a lot slower. If the picked one is missing, Runo uses the other. The UVR one goes by stereo width, so wide layered vocals can lose parts. Splits made with Stem Fission, voice conversions and voice training always use Stem Fission's own for **Remove reverb** once it is installed |
 | Fast splitting | Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse. Off by default |
 | Stream stems on Create | Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this |
 

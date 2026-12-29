@@ -46,7 +46,7 @@ function finishedVocals(ctx: AppContext, songId: string, choice: SeparateChoice)
   return ctx.songs.children(songId).find((s) => s.kind === "stem" && s.track === "vocals" && s.status === "done" && s.modelName === separatorNames[choice.separator] && hasSongAudio(s.id) && same(s.requestJson))?.id;
 }
 
-export type SplitSource = { sung?: boolean; songId?: string };
+export type SplitSource = { sung?: boolean; songId?: string; careful?: boolean };
 
 export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: SplitSource = {}): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
   const picked = ctx.settings.server().stems;
@@ -61,7 +61,7 @@ export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: Spli
     const choice = { ...body, ...t };
     const wrong = separateProblem(choice);
     const reused = !wrong && !source.sung && source.songId && needsOnlyVocals(choice) ? finishedVocals(ctx, source.songId, choice) : undefined;
-    const plan = wrong ? null : { ...planSeparation(choice, (m) => ctx.engine.hasSep(m), !!source.sung || !!reused), vocalsFrom: reused };
+    const plan = wrong ? null : { ...planSeparation(choice, (m) => ctx.engine.hasSep(m) && (!isFission(m) || ctx.engine.features().stemFission), !!source.sung || !!reused, source.careful), vocalsFrom: reused };
     const problem = plan ? splitBlocked(ctx, plan) : wrong;
     if (plan && !problem) return { choice, plan };
     first ||= problem;
