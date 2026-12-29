@@ -44,6 +44,12 @@ export function Nub() {
 
 export type MenuList = MenuItemSpec[] | (() => MenuItemSpec[]);
 
+const stayOnScreen = { collisionPadding: 8, collisionAvoidance: { side: "flip", align: "shift", fallbackAxisSide: "end" } } as const;
+
+function MenuScroll({ children }: { children: ReactNode }) {
+  return <div className="-m-2 max-h-[calc(var(--available-height)-2px)] overflow-y-auto overscroll-contain p-2">{children}</div>;
+}
+
 export function MenuItems({ items, itemClassName }: { items: MenuList; itemClassName?: string }) {
   return (
     <>
@@ -56,10 +62,12 @@ export function MenuItems({ items, itemClassName }: { items: MenuList; itemClass
                 <ItemBody icon={item.icon} label={item.label} badge={<ChevronRight size={16} strokeWidth={1.75} className="-mr-2 text-foreground-primary" />} />
               </BaseMenu.SubmenuTrigger>
               <BaseMenu.Portal>
-                <BaseMenu.Positioner side="right" align="start" sideOffset={12} alignOffset={-8} className="z-60 outline-none">
+                <BaseMenu.Positioner side="right" align="start" sideOffset={12} alignOffset={-8} {...stayOnScreen} className="z-60 outline-none">
                   <BaseMenu.Popup className="popup min-w-40 p-2">
                     <MenuArrow />
-                    <MenuItems items={item.items} itemClassName={itemClassName} />
+                    <MenuScroll>
+                      <MenuItems items={item.items} itemClassName={itemClassName} />
+                    </MenuScroll>
                   </BaseMenu.Popup>
                 </BaseMenu.Positioner>
               </BaseMenu.Portal>
@@ -92,10 +100,12 @@ export function Menu({ trigger, items, align = "end", side = "bottom", popupClas
     <BaseMenu.Root defaultOpen={defaultOpen}>
       <BaseMenu.Trigger render={trigger} />
       <BaseMenu.Portal>
-        <BaseMenu.Positioner align={align} side={side} sideOffset={arrow ? 10 : 6} className="z-50 outline-none">
+        <BaseMenu.Positioner align={align} side={side} sideOffset={arrow ? 10 : 6} {...stayOnScreen} className="z-50 outline-none">
           <BaseMenu.Popup className={cn("popup min-w-40 p-2", popupClassName)}>
             {arrow && <MenuArrow />}
-            <MenuItems items={items} itemClassName={itemClassName} />
+            <MenuScroll>
+              <MenuItems items={items} itemClassName={itemClassName} />
+            </MenuScroll>
           </BaseMenu.Popup>
         </BaseMenu.Positioner>
       </BaseMenu.Portal>
@@ -108,9 +118,11 @@ export { ContextMenu };
 export function ContextMenuPopup({ items }: { items: MenuList }) {
   return (
     <ContextMenu.Portal>
-      <ContextMenu.Positioner className="z-50 outline-none">
+      <ContextMenu.Positioner collisionPadding={8} className="z-50 outline-none">
         <ContextMenu.Popup className="popup min-w-40 p-2">
-          <MenuItems items={items} />
+          <MenuScroll>
+            <MenuItems items={items} />
+          </MenuScroll>
         </ContextMenu.Popup>
       </ContextMenu.Positioner>
     </ContextMenu.Portal>
