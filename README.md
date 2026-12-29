@@ -39,7 +39,7 @@ You pick which ones to install during setup and switch between them on the Creat
 | **Import** | Any song from a file or a YouTube link, with its lyrics, style description, tempo and key written for you |
 | **Edit** | Crop, remove a section, reverse, speed, fades, Remove Hiss, and mastering with presets or by matching another song |
 | **Stems** | Split a song into stems or add an instrumental part |
-| **Voice Conversion** | Sing a song or a vocal again with a voice you trained in [HSVC](https://github.com/IAHispano/HSVC), on its own page or right in Studio. You can train new voices in Runo too |
+| **Voice Conversion** | Sing a song or a vocal again with a voice you trained in [HSVC](https://github.com/IAHispano/HSVC), on its own page or right in Studio. You can train new voices in Runo too, with our [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer) |
 | **Lyrics** | Synced lyrics that follow along while a song plays |
 | **LoRA Lab** | Add LoRAs for ACE-Step and for Flash's composer, browse them and merge a few into one |
 | **Library** | Workspaces, playlists, likes, search and trash, plus a player bar with a queue |

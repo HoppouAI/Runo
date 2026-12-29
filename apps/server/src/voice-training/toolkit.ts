@@ -15,7 +15,7 @@ const root = resolve(config.binDir, "voice-trainer");
 const venv = resolve(root, "venv");
 const cache = resolve(root, "cache");
 const marker = resolve(root, "installed.json");
-const release = "";
+const release = "https://github.com/HoppouAI/hsvc-trainer/archive/refs/tags/v0.1.0.tar.gz";
 const layout = 1;
 
 export const trainerModels = resolve(config.modelsDir, "hsvc-trainer");
@@ -152,7 +152,7 @@ export class TrainerToolkit {
     const target = resolve(root, "source");
     await rm(target, { recursive: true, force: true });
     mkdirSync(target, { recursive: true });
-    const archive = resolve(target, "trainer.zip");
+    const archive = resolve(target, "trainer.tar.gz");
     writeFileSync(archive, Buffer.from(await res.arrayBuffer()));
     const tar = onWindows ? resolve(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
     await run(tar, ["-xf", archive, "-C", target], { windowsHide: true });
