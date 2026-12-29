@@ -33,12 +33,12 @@ function problem(status: number, body: Buffer) {
   return "The voice could not be converted, check the engine logs";
 }
 
-export async function convertVoice(base: string, pcm: Buffer, call: VoiceCall, signal: AbortSignal, onProgress: (done: number) => void) {
+export function convertProgress(ask: () => Promise<Response>, onProgress: (done: number) => void) {
   let asking = false;
   const poll = setInterval(() => {
     if (asking) return;
     asking = true;
-    fetch(`${base}/voice/status`, { signal: AbortSignal.timeout(3000) })
+    ask()
       .then((res) => res.json() as Promise<{ job?: { stage: string; progress: number } }>)
       .then(({ job }) => {
         const span = job && stages[job.stage];
@@ -47,6 +47,11 @@ export async function convertVoice(base: string, pcm: Buffer, call: VoiceCall, s
       .catch(() => undefined)
       .finally(() => (asking = false));
   }, 400);
+  return () => clearInterval(poll);
+}
+
+export async function convertVoice(base: string, pcm: Buffer, call: VoiceCall, signal: AbortSignal, onProgress: (done: number) => void) {
+  const stop = convertProgress(() => fetch(`${base}/voice/status`, { signal: AbortSignal.timeout(3000) }), onProgress);
   try {
     const { status, body } = await send(`${base}/voice/convert`, pcm, call, signal);
     if (status !== 200) throw new Error(problem(status, body));
@@ -56,6 +61,6 @@ export async function convertVoice(base: string, pcm: Buffer, call: VoiceCall, s
     if ((err as { code?: string }).code) throw new Error("The engine stopped while it was converting, check the engine logs");
     throw err;
   } finally {
-    clearInterval(poll);
+    stop();
   }
 }

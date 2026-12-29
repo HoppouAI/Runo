@@ -3,20 +3,23 @@ import { mkdirSync } from "node:fs";
 import { constants, setPriority } from "node:os";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
-import type { VoiceTrainingServer } from "@runo/shared";
-import type { TrainRequest } from "../db/repos/voice-trainings";
+import type { VoicePreset, VoiceTrainingServer, VoiceTrainSettings } from "@runo/shared";
 import { trainerModels, trainerPython } from "./toolkit";
 
 export type TrainEvent =
   | { event: "start"; steps: number; card: { name: string } }
-  | { event: "progress"; stage: "download" | "prepare" | "setup" | "train" | "finish"; step: number; total: number; percent: number; seconds_left?: number | null; epoch?: number; ms_per_step?: number | null; memory?: { used_mb?: number; card_total_mb?: number } }
+  | { event: "progress"; stage: "send" | "download" | "prepare" | "setup" | "train" | "finish"; step: number; total: number; percent: number; seconds_left?: number | null; epoch?: number; ms_per_step?: number | null; memory?: { used_mb?: number; card_total_mb?: number } }
   | { event: "dataset"; seconds: number }
   | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number; verdict?: string; steps_without_gain?: number }
   | { event: "warning"; code: string; message: string }
+  | { event: "waiting"; message: string }
   | { event: "error"; code: string; message: string }
   | { event: "result"; status: "finished" | "stopped_early" | "stopped"; reason: string; voice_pth: string | null; voice_step: number; steps_done: number; can_resume: boolean; improved?: boolean | null };
 
 export type TrainResult = Extract<TrainEvent, { event: "result" }>;
+
+export type Trainer = { stop: () => void; kill: () => void };
+export type TrainSpec = { preset: VoicePreset; settings: VoiceTrainSettings; speaker: number };
 
 export class TrainerFailure extends Error {
   constructor(
@@ -29,10 +32,10 @@ export class TrainerFailure extends Error {
 
 const graceMs = 90_000;
 
-export function trainArgs(name: string, audio: string, work: string, request: TrainRequest, server: VoiceTrainingServer, base: string) {
+export function trainArgs(name: string, audio: string, work: string, request: TrainSpec, server: VoiceTrainingServer, base: string) {
   const s = request.settings;
   const args = ["-m", "hsvc_trainer", "train", audio, `--name=${name}`, "--work", work, "--models", trainerModels, "--cache", resolve(work, "cache"), "--preset", request.preset, "--batch-size", String(s.batch), "--lr-scale", String(s.speed), "--no-gguf", "--stdin-control"];
-  if (request.base) args.push("--from-voice", base, "--from-speaker", String(request.base.speaker));
+  if (base) args.push("--from-voice", base, "--from-speaker", String(request.speaker));
   if (s.steps) args.push("--steps", String(s.steps));
   if (s.seed >= 0) args.push("--seed", String(s.seed));
   if (!s.autoStop) args.push("--no-early-stop");
@@ -41,7 +44,15 @@ export function trainArgs(name: string, audio: string, work: string, request: Tr
   return args;
 }
 
-export class TrainerRun {
+const nearSeconds = 30;
+
+export function nearlyDone(e: TrainEvent, before: boolean) {
+  if (e.event !== "progress") return before;
+  return e.stage === "finish" || (e.stage === "train" && typeof e.seconds_left === "number" && e.seconds_left < nearSeconds);
+}
+
+export class TrainerRun implements Trainer {
+  static running = 0;
   private child: ReturnType<typeof spawn> | null = null;
   private timer: NodeJS.Timeout | undefined;
 
@@ -50,6 +61,7 @@ export class TrainerRun {
     return new Promise((done, fail) => {
       const child = spawn(trainerPython, args, { cwd: work, env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONUTF8: "1" }, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
       this.child = child;
+      TrainerRun.running++;
       if (child.pid) {
         try {
           setPriority(child.pid, constants.priority.PRIORITY_BELOW_NORMAL);
@@ -89,6 +101,7 @@ export class TrainerRun {
 
   private done() {
     clearTimeout(this.timer);
+    if (this.child) TrainerRun.running--;
     this.child = null;
   }
 

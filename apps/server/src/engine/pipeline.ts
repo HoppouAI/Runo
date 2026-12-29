@@ -316,7 +316,7 @@ export class Pipeline {
         const job = this.jobs.setStage(jobId, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
-      else if (item.conversion) await new VoiceJob(this.helpers(), this.deps.runo).run(item, item.conversion, abort.signal);
+      else if (item.conversion) await new VoiceJob(this.helpers(), this.deps.runo, server).run(item, item.conversion, abort.signal);
       else tail = (await this.run(item, abort.signal, server)).tail;
       const work = this.dispatch.workloadOn(item, server);
       const record = () => {

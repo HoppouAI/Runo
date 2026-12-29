@@ -3,9 +3,10 @@ import type { SettingsRepo } from "../db/repos/settings";
 import { AceClient, EngineError } from "./client";
 import { FlashClient } from "./flash/client";
 import { cleanEngineUrl, missingRemoteSep } from "./remote";
+import type { ServerAccess } from "./server-access";
 import type { EngineSupervisor } from "./supervisor";
 
-export type Need = { dit?: string; sep?: SepModel[]; vae?: string; lm?: string; adapter?: string; flash?: boolean };
+export type Need = { dit?: string; sep?: SepModel[]; vae?: string; lm?: string; adapter?: string; flash?: boolean; further?: boolean };
 
 const emptyModels = () => ({ dit: [] as string[], lm: [] as string[], vae: [] as string[], embedding: [] as string[], sep: [] as string[] });
 
@@ -55,6 +56,10 @@ export class RemoteServer {
     return c ? serverName(c) : "the server";
   }
 
+  access(): ServerAccess {
+    return { name: this.name(), url: this.url(), key: this.key() };
+  }
+
   both() {
     return this.config()?.both ?? true;
   }
@@ -82,14 +87,16 @@ export class RemoteServer {
     } else {
       if (url !== this.seenUrl) this.state = "connecting";
       try {
+        this.engines = await this.readEngines(url);
+        const others = this.engines.flash || this.engines.voice || this.engines.train;
         const props = await this.client.props(AbortSignal.timeout(6000)).catch(async (err: unknown) => {
+          if (others && err instanceof EngineError && err.status === 503) return null;
           if (this.state !== "online") throw err;
           await new Promise((r) => setTimeout(r, 2500));
           return this.client.props(AbortSignal.timeout(8000));
         });
-        this.models = { ...emptyModels(), ...props.models };
-        this.adapters = props.adapters;
-        this.engines = await this.readEngines(url);
+        this.models = { ...emptyModels(), ...props?.models };
+        this.adapters = props?.adapters ?? [];
         this.state = "online";
         this.message = "";
       } catch (err) {
@@ -114,6 +121,8 @@ export class RemoteServer {
     const c = this.config();
     if (this.state !== "online" || !c?.enabled || !c.tasks[task]) return false;
     const m = this.models;
+    if (task === "voice") return this.engines.voice;
+    if (task === "train") return this.engines.train && (!need.further || this.engines.further);
     if (task === "generate") {
       if (need.flash) return this.engines.flash;
       const ace = m.embedding.length > 0 && m.vae.includes(need.vae || this.engine.vaeModel());
@@ -136,7 +145,7 @@ export class RemoteServer {
   }
 
   status(making: number): ServerStatus {
-    const ready = { generate: this.usable("generate"), decode: this.usable("decode"), encode: this.usable("encode"), analyze: this.usable("analyze"), lyrics: this.usable("lyrics"), stems: this.usable("stems") };
+    const ready = { generate: this.usable("generate"), decode: this.usable("decode"), encode: this.usable("encode"), analyze: this.usable("analyze"), lyrics: this.usable("lyrics"), stems: this.usable("stems"), voice: this.usable("voice"), train: this.usable("train") };
     return { id: this.id, name: this.name(), state: this.state, message: this.message, ready, vae: this.models.vae, dit: this.models.dit.length, lm: this.models.lm.length, sep: this.models.sep.length, flash: this.engines.flash, making };
   }
 }

@@ -205,6 +205,7 @@ export function TrainDetail({ training: t }: { training: VoiceTraining }) {
           <h2 className="truncate text-xl font-medium text-foreground-primary">{t.name}</h2>
           <p className="text-sm text-foreground-tertiary">
             <span className={cn("font-medium", statusTone(t))}>{statusLabel(t)}</span>, {voicePresetInfo[t.preset].label}
+            {t.where && `, on ${t.where}`}
             {t.baseName && `, started from ${t.baseName}`}
           </p>
         </div>

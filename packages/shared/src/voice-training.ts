@@ -90,6 +90,8 @@ export const VoiceTraining = z.object({
   baseName: z.string().default(""),
   startScore: z.number().nullable().default(null),
   recordings: z.boolean().default(false),
+  serverId: z.string().default(""),
+  where: z.string().default(""),
   createdAt: z.string(),
 });
 export type VoiceTraining = z.infer<typeof VoiceTraining>;

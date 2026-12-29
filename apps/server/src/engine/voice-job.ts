@@ -13,6 +13,8 @@ import { level, pullStem } from "./pull-stem";
 import type { SeparationPlan } from "./separate";
 import type { SeparationHelpers } from "./separation-job";
 import { transformFilter } from "./transform";
+import type { RemoteServer } from "./servers";
+import { convertAway, type AwayCall } from "./voice-away";
 import { convertVoice } from "./voice-client";
 
 export type VoiceSink = {
@@ -71,6 +73,7 @@ export class VoiceJob {
   constructor(
     private h: SeparationHelpers,
     private runo: RunoHost,
+    private server: RemoteServer | null = null,
   ) {}
 
   async run(item: QueuedJob, job: Conversion, signal: AbortSignal) {
@@ -115,6 +118,12 @@ export class VoiceJob {
     if (song) this.h.events.emit({ type: "song", song });
   }
 
+  private async here(pcm: Buffer, call: AwayCall, signal: AbortSignal, onProgress: (done: number) => void) {
+    await this.runo.ensure();
+    const device = mainDevice(this.h.settings.get());
+    return convertVoice(this.runo.base(), pcm, { ...call, shared: voiceSharedPath(), ...(device ? { device } : {}) }, signal, onProgress);
+  }
+
   private async sing(jobId: string, job: Conversion, path: string, signal: AbortSignal, index: number, count: number) {
     const full = floats(await toF32Pcm48k(path));
     if (full.length / 2 / rate > voiceClipMinutes * 60 + 1) throw new Error(`That is longer than ${voiceClipMinutes} minutes, cut it shorter first`);
@@ -125,11 +134,10 @@ export class VoiceJob {
     const dry = toMono(stem);
     const label = count > 1 ? `Singing it as ${job.voice.name}, ${index + 1} of ${count}` : `Singing it as ${job.voice.name}`;
     this.h.progress.stepTo(jobId, "render", label, at(0), 100);
-    await this.runo.ensure();
     const { pitch, index: match, breath, speaker, seed } = job.settings;
-    const device = mainDevice(this.h.settings.get());
-    const call = { file: job.voice.file, shared: voiceSharedPath(), ...(device ? { device } : {}), pitch, index: match / 100, breath: breath / 100, speaker, seed };
-    const voice = floats(await convertVoice(this.runo.base(), bytes(dry), call, signal, (done) => this.h.progress.stepTo(jobId, "render", label, at(done), 100)));
+    const call = { file: job.voice.file, pitch, index: match / 100, breath: breath / 100, speaker, seed };
+    const show = (done: number) => this.h.progress.stepTo(jobId, "render", label, at(done), 100);
+    const voice = floats(this.server ? await convertAway(this.server.access(), bytes(dry), call, signal, show) : await this.here(bytes(dry), call, signal, show));
     const made = level(voice);
     const gain = made > 1e-6 ? Math.min(4, Math.max(0.25, level(dry) / made)) : 1;
     const shift = backingShift(pitch);

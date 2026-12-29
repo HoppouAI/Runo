@@ -7,7 +7,8 @@ import { userDir } from "../auth/folders";
 import { newId, type Db } from "../db/database";
 import { VoiceModelsRepo } from "../db/repos/voice-models";
 import type { EngineSupervisor } from "../engine/supervisor";
-import { missingVoiceFiles, runoInstalled, voiceSharedPath } from "../setup/runo-manifest";
+import { voiceSetupHere } from "../engine/voice-ready";
+import { missingVoiceFiles } from "../setup/runo-manifest";
 import type { VoiceFacts } from "./convert";
 import { VoiceFileError } from "./pickle";
 import type { ImportJob, ImportNews } from "./worker";
@@ -46,9 +47,7 @@ export class VoiceModels {
   }
 
   setup(): VoiceSetup {
-    if (!runoInstalled()) return "engine";
-    if (!this.engine.features().voice) return "update";
-    return existsSync(voiceSharedPath()) ? "ready" : "model";
+    return this.engine.servers.usable("voice") ? "ready" : voiceSetupHere(this.engine);
   }
 
   missing() {

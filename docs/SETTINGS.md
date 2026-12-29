@@ -102,9 +102,13 @@ Other computers running Runo can make songs for this one, so several songs gener
 
 1. On the other computer, install Runo with its models as usual and start it with `run.bat server`. It prints an address like `http://192.168.1.20:8788` and a key.
 2. On your main Runo, open Settings, **Server**, **Servers**, press **Add a server** and paste both.
-3. Pick what that computer takes: song generation, encoding and decoding, song analysis, lyric sync or stem separation.
+3. Pick what that computer takes: song generation, encoding and decoding, song analysis, lyric sync, stem separation, voice conversion or voice training.
 
-The queue hands every waiting song to whichever computer is free and has the models it needs. If one drops out, its songs get made somewhere else. **This computer makes songs too** decides whether your main computer keeps making songs or only takes the ones no server can, like YuE2 songs.
+The queue hands every waiting song to whichever computer is free and has the models it needs. If one drops out, its songs get made somewhere else. Voice conversion works the same way. For voice training, every server trains one voice at a time and your main computer can train another one meanwhile. Install the voice trainer on the server itself, in its own Settings under **Voice conversion**.
+
+A voice stays on the server that has its progress. If the connection drops, the server keeps training and your main Runo picks it up again. Songs still go first there, the training pauses and goes on after. Your recordings and the voice you train further are sent to the server and deleted from it when the voice is done. If it never hears that the training was canceled, it cleans up after two weeks.
+
+**This computer makes songs too** decides whether your main computer keeps making songs or only takes the ones no server can, like YuE2 songs.
 
 Windows may ask to let Node through the firewall the first time. Allow it on private networks.
 

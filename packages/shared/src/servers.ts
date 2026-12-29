@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const serverTasks = ["generate", "decode", "encode", "analyze", "lyrics", "stems"] as const;
+export const serverTasks = ["generate", "decode", "encode", "analyze", "lyrics", "stems", "voice", "train"] as const;
 export const ServerTask = z.enum(serverTasks);
 export type ServerTask = z.infer<typeof ServerTask>;
 
@@ -11,6 +11,8 @@ export const ServerTasks = z.object({
   analyze: z.boolean().default(true),
   lyrics: z.boolean().default(true),
   stems: z.boolean().default(true),
+  voice: z.boolean().default(true),
+  train: z.boolean().default(true),
 });
 export type ServerTasks = z.infer<typeof ServerTasks>;
 
@@ -21,6 +23,8 @@ export const serverTaskInfo: Record<ServerTask, { label: string; body: string; n
   analyze: { label: "Song analysis", body: "Listening to uploads for the lyrics, tempo, key and a description.", needs: "a composer and a sound model" },
   lyrics: { label: "Lyric sync", body: "Timing the lyrics against the audio for the karaoke view.", needs: "the sound model the song was made with" },
   stems: { label: "Stem separation", body: "Splitting songs with the separation models. These run in their own lane so songs keep generating meanwhile.", needs: "the separation models" },
+  voice: { label: "Voice conversion", body: "Singing vocals again in another voice. The voice is sent along with the vocals, and the server keeps a copy for a week so the next one starts right away.", needs: "the voice converter" },
+  train: { label: "Voice training", body: "Training new voices and training them further. Every server trains one voice at a time and this computer can train another one meanwhile. Your recordings are sent there and deleted when the voice is done.", needs: "the voice trainer, installed in its own settings under Voice conversion" },
 };
 
 export const maxServers = 8;
@@ -57,6 +61,9 @@ export const ServerEngines = z.object({
   flash: z.boolean().default(false),
   flashLm: z.array(z.string()).default([]),
   yue2Render: z.boolean().default(false),
+  voice: z.boolean().default(false),
+  train: z.boolean().default(false),
+  further: z.boolean().default(false),
 });
 export type ServerEngines = z.infer<typeof ServerEngines>;
 

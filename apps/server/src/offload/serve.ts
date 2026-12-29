@@ -6,8 +6,11 @@ import { FlashSettings, flashLmModels, serverBothHeader, serverFlashHeader, type
 import { config } from "../config";
 import type { AppContext } from "../context";
 import { yue2Parallel } from "../engine/yue2/run";
+import { voiceSetupHere } from "../engine/voice-ready";
 import { flashInstalledLm, flashReady } from "../setup/flash-manifest";
 import { yue2Ready } from "../setup/yue2-manifest";
+import { ServedTrainings, serveTrainings } from "./trainings";
+import { serveVoices } from "./voices";
 
 type Target = "ace" | "flash";
 
@@ -24,6 +27,7 @@ const allowed: Record<Target, [string, RegExp][]> = {
 
 const FlashLaunch = FlashSettings.pick({ bits: true, model: true, drafter: true }).partial();
 const quietMs = 15000;
+const heavy = /^\/(lm|synth|separate|understand|describe)$/;
 
 function addresses(port: number) {
   const out: string[] = [];
@@ -98,7 +102,17 @@ export function startServerMode(ctx: AppContext) {
     await next();
   });
 
-  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0), yue2Render: flashReady() && yue2Ready() } satisfies ServerEngines));
+  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0), yue2Render: flashReady() && yue2Ready(), voice: voiceSetupHere(ctx.engine) === "ready", train: ctx.voiceTrainings.toolkit.state() === "ready", further: ctx.voiceTrainings.toolkit.further() } satisfies ServerEngines));
+
+  let songAt = 0;
+  const songs = () => Date.now() - songAt < quietMs;
+  const trainings = new ServedTrainings(ctx, () => !songs());
+  const room = async () => {
+    songAt = Date.now();
+    await trainings.room();
+  };
+  serveTrainings(app, trainings);
+  serveVoices(app, ctx, { room, touch: () => (songAt = used.ace = Date.now()) });
 
   const readyYue2 = async () => {
     if (ctx.yue2.isReady()) return true;
@@ -131,6 +145,8 @@ export function startServerMode(ctx: AppContext) {
     const asks = target === "flash" && path === "/props";
     if (target === "flash" && !work && !asks && !ctx.flash.isReady()) return c.json({ error: "ACE Music Flash on that server is not running" }, 503);
     if (work || path === "/job") used[target] = Date.now();
+    if (method === "POST" && heavy.test(path)) await room();
+    else if (path === "/job" && songs()) songAt = Date.now();
     const problem = target === "flash" ? (work || asks ? await readyFlash(c.req.header(serverFlashHeader), swap) : "") : await readyAce(swap);
     if (problem) return c.json({ error: problem }, 503);
     if (work || path === "/job") used[target] = Date.now();
@@ -153,6 +169,7 @@ export function startServerMode(ctx: AppContext) {
     return new Response(res.body, { status: res.status, headers: { "content-type": res.headers.get("content-type") ?? "application/octet-stream" } });
   });
 
+  process.once("exit", () => trainings.close());
   serve({ fetch: app.fetch, port: config.offloadPort, hostname: "0.0.0.0" }, (info) => {
     const where = addresses(info.port);
     console.log(`server mode on port ${info.port}${where.length ? `, other computers can reach it at ${where.join(" or ")}` : ""}`);

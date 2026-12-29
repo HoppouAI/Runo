@@ -2,7 +2,7 @@ import { rm } from "node:fs/promises";
 import { Hono } from "hono";
 import { VoiceModelUpload, VoiceTrainRequest, type VoiceTrainingList } from "@runo/shared";
 import type { AppContext } from "../context";
-import { TrainingProblem } from "../voice-training/service";
+import { addClip, removeClip, TrainingProblem } from "../voice-training/clips";
 import { takeChunk } from "./chunks";
 import { badRequest, notFound, parseBody } from "./validate";
 
@@ -19,7 +19,7 @@ export function voiceTrainingRoutes(ctx: AppContext) {
   const app = new Hono();
   const { voiceTrainings } = ctx;
 
-  app.get("/", (c) => c.json({ trainings: voiceTrainings.list(), trainer: voiceTrainings.toolkit.state(), further: voiceTrainings.toolkit.further() } satisfies VoiceTrainingList));
+  app.get("/", (c) => c.json({ trainings: voiceTrainings.list(), ...voiceTrainings.trainer() } satisfies VoiceTrainingList));
 
   app.post("/", async (c) => {
     const body = await parseBody(c, VoiceTrainRequest);
@@ -29,14 +29,14 @@ export function voiceTrainingRoutes(ctx: AppContext) {
   app.post("/clips", async (c) => {
     const chunk = takeChunk((await parseBody(c, VoiceModelUpload)).chunkId);
     try {
-      return c.json(await told(() => voiceTrainings.addClip(chunk.path, chunk.name)), 201);
+      return c.json(await told(() => addClip(chunk.path, chunk.name)), 201);
     } finally {
       await rm(chunk.path, { force: true });
     }
   });
 
   app.delete("/clips/:id{[\\w-]{36}}", async (c) => {
-    await voiceTrainings.removeClip(c.req.param("id"));
+    await removeClip(c.req.param("id"));
     return c.json({ ok: true });
   });
 

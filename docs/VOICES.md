@@ -116,6 +116,10 @@ To delete the recordings earlier, remove the training from the **Training** tab.
 
 Training waits until the queue is empty and pauses when a new song comes in. When your server has a second card, pick it for training and turn on **Train while songs are made**.
 
+### On another computer
+
+Conversions and trainings can run on [other computers](SETTINGS.md) too, and your main one then does not need the converter or the trainer. Both are switches under Settings, **Server**, **Servers**.
+
 Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use, because of the base voice they start from.
 
 ## Your voices

@@ -5,6 +5,7 @@ import type { QueuedJob } from "./pipeline";
 import type { QueueEta, Workload } from "./queue-eta";
 import type { Need, RemoteServer } from "./servers";
 import type { EngineSupervisor } from "./supervisor";
+import { voiceSetupHere } from "./voice-ready";
 import { yue2Parallel } from "./yue2/run";
 
 export type Run = { id: string; abort: AbortController; item: QueuedJob; startedAt: number; server: RemoteServer | null; local: boolean };
@@ -66,18 +67,22 @@ export class Dispatch {
 
   private remote(item: QueuedJob) {
     const { plan } = item;
-    if (item.separation || item.conversion || plan.engine === "yue2") return [];
+    if (item.separation || plan.engine === "yue2") return [];
+    if (item.conversion) return this.deps.engine.servers.all().filter((s) => s.usable("voice") && !item.avoid?.has(s.id));
     if (plan.engine === "ace" && !plan.base.synth_model) return [];
     return this.deps.engine.servers.able(this.need(item)).filter((s) => !item.avoid?.has(s.id));
   }
 
   private prepsHere(item: QueuedJob) {
     const { plan } = item;
+    const split = item.conversion?.split;
+    if (split) return !this.deps.engine.servers.usable("stems", { sep: split.models });
     if (yue2Parallel(this.deps)) return false;
     return plan.engine === "flash" && (plan.kind === "cover" || !!plan.flashKeep || (plan.extras?.mashup_song_ids?.length ?? 0) > 0);
   }
 
   private localCan(item: QueuedJob) {
+    if (item.conversion) return voiceSetupHere(this.deps.engine) === "ready";
     if (item.plan.engine === "flash") return this.deps.flash.status().state !== "missing";
     if (item.plan.engine === "yue2") return true;
     return this.deps.engine.canGenerate();

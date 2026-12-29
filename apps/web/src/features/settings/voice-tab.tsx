@@ -15,7 +15,7 @@ export function VoiceTab({ settings, update }: TabProps) {
     <div className="flex flex-col gap-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
       <SettingsSection plain title="Voice converter" body="What Voice Conversion and Convert Voice in Studio run on. People bring their own voices, trained with HSVC, and only see the ones they uploaded.">
         <CardGrid>
-          <ModelCard title="Voice converter" blurb="Reads the melody and the words out of a vocal. Every voice uses it, so it only downloads once. Takes about 1.2 GB of video memory while it works." meta={fileGb(files.map((f) => f.path))} installed={setup === "ready" && !missing.length} otherInstalled={setup === "ready" ? ["the old pitch model"] : []} selected={false} {...card("the voice converter", files)} />
+          <ModelCard title="Voice converter" blurb="Reads the melody and the words out of a vocal. Every voice uses it, so it only downloads once. Takes about 1.2 GB of video memory while it works." meta={fileGb(files.map((f) => f.path))} installed={setup === "ready" && !missing.length} otherInstalled={setup === "ready" && missing.length < voiceFiles.length ? ["the old pitch model"] : []} selected={false} {...card("the voice converter", files)} />
         </CardGrid>
         {setup && setup !== "ready" && setup !== "model" && <SettingsNote tone="warning">{voiceSetupProblem[setup]}.</SettingsNote>}
         <SettingsNote>It finds the melody with RMVPE. The smaller HSPE pitch model by IAHispano is in there too, for when RMVPE is missing, and that one is for non commercial use.</SettingsNote>

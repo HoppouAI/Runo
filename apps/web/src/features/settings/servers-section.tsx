@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { Copy, KeyRound, ListOrdered, Loader2, Plus, RefreshCw, Server, Share2, Trash2 } from "lucide-react";
-import { maxServers, serverName, serverTaskInfo, serverTasks, type ServerLink, type ServerServing, type ServerStatus, type Settings } from "@runo/shared";
+import { maxServers, serverName, serverTaskInfo, serverTasks, ServerTasks, type ServerLink, type ServerServing, type ServerStatus, type Settings } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
@@ -63,7 +63,7 @@ export function ServersTab({ settings, update }: TabProps) {
   const [, setParams] = useSearchParams();
   const add = () => {
     const id = `s-${crypto.randomUUID().slice(0, 8)}`;
-    save([...settings.servers, { id, name: "", url: "", key: "", enabled: true, both: true, tasks: { generate: true, decode: true, encode: true, analyze: true, lyrics: true, stems: true } }]);
+    save([...settings.servers, { id, name: "", url: "", key: "", enabled: true, both: true, tasks: ServerTasks.parse({}) }]);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);

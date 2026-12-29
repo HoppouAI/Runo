@@ -95,7 +95,10 @@ export function createContext(): AppContext {
   const yue2 = new Yue2Supervisor(events, ring, runo, settings);
   const flash = new FlashSupervisor(events, ring, runo, settings);
   for (const sup of [engine, yue2, flash]) runo.attach(sup);
-  engine.servers = new Servers(settings, engine, () => pipeline.serversChanged());
+  engine.servers = new Servers(settings, engine, () => {
+    pipeline.serversChanged();
+    voiceTrainings.pump();
+  });
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local, flash);
   const eta = new QueueEta(db);
@@ -118,7 +121,7 @@ export function createContext(): AppContext {
   );
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
   const voiceModels = new VoiceModels(db, engine);
-  const voiceTrainings = new VoiceTrainings(db, () => made);
+  const voiceTrainings: VoiceTrainings = new VoiceTrainings(db, () => made);
   const auth = new AuthService(db, settings);
   const incidents = new IncidentsRepo(db);
   const revisions = new RevisionsRepo(db);

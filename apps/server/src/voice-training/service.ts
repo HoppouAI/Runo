@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { copyFile, rename, rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { voicePresetInfo, voiceTrainActive, VoiceTrainPoint, voiceTrainLimits, type User, type VoiceTrainClip, type VoiceTraining, type VoiceTrainSource } from "@runo/shared";
+import { voicePresetInfo, voiceTrainActive, voiceTrainLimits, type VoiceTrainerState, type User, type VoiceTraining, type VoiceTrainSource } from "@runo/shared";
 import { f32ToFlacFile, flacSeconds, toFlacFile, toF32Pcm48k } from "../audio/ffmpeg";
 import { hasSongAudio } from "../audio/files";
 import { bestSongAudio } from "../audio/wav";
@@ -14,16 +14,17 @@ import { bytes, floats } from "../engine/floats";
 import { pullStem } from "../engine/pull-stem";
 import { vocalSplit } from "../engine/voice-start";
 import { moveFile } from "../uploads/chunks";
+import type { RemoteServer } from "../engine/servers";
+import { applyEvent } from "./apply-event";
+import { AwayRun, dropAway } from "./away";
+import { clipPath, TrainingProblem } from "./clips";
 import { hasRecordings, takeRecordings } from "./recordings";
-import { trainArgs, TrainerFailure, TrainerRun, type TrainEvent, type TrainResult } from "./run";
+import { nearlyDone, trainArgs, TrainerFailure, TrainerRun, type Trainer, type TrainEvent, type TrainResult } from "./run";
 import { TrainerToolkit } from "./toolkit";
 
-export class TrainingProblem extends Error {}
-
-type Live = { item: StoredTraining; run: TrainerRun | null; abort: AbortController; wants: "stop" | "delete" | null; yielding: boolean };
+type Live = { item: StoredTraining; server: RemoteServer | null; run: Trainer | null; abort: AbortController; wants: "stop" | "delete" | null; yielding: boolean; near: boolean };
 
 const splitMinutes = 10;
-const yieldWhenLeft = 30;
 const keepDays = 14;
 const day = 24 * 3600 * 1000;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -32,9 +33,9 @@ const isActive = (t: VoiceTraining) => voiceTrainActive.includes(t.status);
 export class VoiceTrainings {
   readonly toolkit = new TrainerToolkit();
   private repo: VoiceTrainingsRepo;
-  private live: Live | null = null;
-  private pumping = false;
+  private lives = new Map<string, Live>();
   private closing = false;
+  private begun = false;
 
   constructor(
     db: Db,
@@ -44,12 +45,23 @@ export class VoiceTrainings {
   }
 
   active() {
-    return this.live !== null;
+    return TrainerRun.running > 0 || [...this.lives.values()].some((l) => !l.server);
+  }
+
+  trainer(): { trainer: VoiceTrainerState; further: boolean } {
+    const { servers } = this.ctx().engine;
+    return { trainer: servers.usable("train") ? "ready" : this.toolkit.state(), further: this.toolkit.further() || servers.usable("train", { further: true }) };
   }
 
   list() {
-    const live = this.live?.item.training;
-    return this.repo.list().map((t) => (live?.id === t.id ? live : t.status === "waiting" && live && !t.message ? { ...t, message: "Waiting for another voice to finish training" } : t));
+    return this.repo.list().map((t) => {
+      const live = this.lives.get(t.id)?.item.training;
+      if (live) return live;
+      if (t.status !== "waiting") return t;
+      const home = t.serverId ? this.ctx().engine.servers.find(t.serverId) : null;
+      if (home && !home.usable("train")) return { ...t, message: `Waiting for ${home.name()}, it has the progress and is not reachable or turned off` };
+      return this.lives.size && !t.message ? { ...t, message: "Waiting for another voice to finish training" } : t;
+    });
   }
 
   begin() {
@@ -59,49 +71,26 @@ export class VoiceTrainings {
       this.repo.save({ ...training, status: "waiting", message: training.step ? "Runo was restarted, it goes on from its last save" : "", secondsLeft: null, stopping: false });
     }
     void this.sweep();
-    void this.pump();
+    void this.ctx().engine.servers.check().finally(() => {
+      this.begun = true;
+      this.pump();
+      setInterval(() => this.pump(), 15_000).unref();
+    });
   }
 
   close() {
     this.closing = true;
-    this.live?.run?.kill();
+    for (const live of this.lives.values()) live.run?.kill();
   }
 
   private folder(id: string, userId?: string) {
     return resolve(userDir("voiceTraining", userId), id);
   }
 
-  private clipPath(id: string) {
-    return resolve(userDir("voiceTraining"), "clips", `${id}.flac`);
-  }
-
-  async addClip(path: string, name: string): Promise<VoiceTrainClip> {
-    const id = newId();
-    const dest = this.clipPath(id);
-    mkdirSync(resolve(dest, ".."), { recursive: true });
-    const limit = voiceTrainLimits.clipMinutes * 60;
-    try {
-      await toFlacFile(path, dest, limit + 5);
-    } catch {
-      await rm(dest, { force: true });
-      throw new TrainingProblem("That file has no audio Runo can read");
-    }
-    const length = await flacSeconds(dest);
-    if (length < 0.5 || length > limit + 1) {
-      await rm(dest, { force: true });
-      throw new TrainingProblem(length < 0.5 ? "That file is too short to train on" : `That file is longer than ${voiceTrainLimits.clipMinutes} minutes, cut it into parts first`);
-    }
-    return { id, name: name.replace(/\.[^.]+$/, "").slice(0, 160) || "Recording", seconds: Math.round(length * 10) / 10 };
-  }
-
-  async removeClip(id: string) {
-    await rm(this.clipPath(id), { force: true });
-  }
-
   private base(request: TrainRequest) {
     if (!request.base) return null;
     const { voiceId, recordingsOf } = request.base;
-    if (!this.toolkit.further()) throw new TrainingProblem("The voice trainer on this server is too old to train a voice further. Staff can update it in Settings, Voice conversion");
+    if (!this.trainer().further) throw new TrainingProblem("The voice trainer on this server is too old to train a voice further. Staff can update it in Settings, Voice conversion");
     const voice = this.ctx().voiceModels.get(voiceId);
     if (!voice) throw new TrainingProblem("The voice you want to train further is gone");
     const before = recordingsOf ? this.repo.get(recordingsOf)?.training : null;
@@ -118,8 +107,8 @@ export class VoiceTrainings {
 
   private async sourceSeconds(source: VoiceTrainSource) {
     if (source.from === "clip") {
-      if (!existsSync(this.clipPath(source.id))) throw new TrainingProblem("One of the uploaded files is gone, add it again");
-      return flacSeconds(this.clipPath(source.id));
+      if (!existsSync(clipPath(source.id))) throw new TrainingProblem("One of the uploaded files is gone, add it again");
+      return flacSeconds(clipPath(source.id));
     }
     const song = this.ctx().songs.get(source.id);
     if (!song || song.status !== "done" || !hasSongAudio(song.id)) throw new TrainingProblem("One of the songs is gone or still being made, take it off the list");
@@ -127,7 +116,7 @@ export class VoiceTrainings {
   }
 
   async start(request: TrainRequest): Promise<VoiceTraining> {
-    if (this.toolkit.state() !== "ready") throw new TrainingProblem("Voice training is not set up on this server");
+    if (this.trainer().trainer !== "ready") throw new TrainingProblem("Voice training is not set up on this server");
     if (this.repo.waiting() >= voiceTrainLimits.waiting) throw new TrainingProblem(`You already have ${voiceTrainLimits.waiting} voices training or waiting, let one finish first`);
     const base = this.base(request);
     const lengths: number[] = [base?.before?.audioSeconds ?? 0];
@@ -171,6 +160,8 @@ export class VoiceTrainings {
       baseName: base?.voice.name ?? "",
       startScore: null,
       recordings: false,
+      serverId: "",
+      where: "",
       createdAt: nowIso(),
     };
     const folder = this.folder(training.id);
@@ -178,49 +169,57 @@ export class VoiceTrainings {
     mkdirSync(audio, { recursive: true });
     if (base) await copyFile(this.ctx().voiceModels.file(base.voice.id), resolve(folder, "base.gguf"));
     if (base?.before) await takeRecordings(this.folder(base.before.id), folder);
-    for (const source of request.sources) if (source.from === "clip") await moveFile(this.clipPath(source.id), resolve(audio, `${source.id}.flac`));
+    for (const source of request.sources) if (source.from === "clip") await moveFile(clipPath(source.id), resolve(audio, `${source.id}.flac`));
     this.repo.add(training, request);
-    void this.pump();
+    this.pump();
     return training;
   }
 
   stop(id: string) {
     const stored = this.repo.get(id);
     if (!stored || !isActive(stored.training)) return null;
-    if (this.live?.item.training.id === id) {
-      this.live.wants = "stop";
-      this.live.abort.abort();
-      this.live.run?.stop();
-      return this.show(this.live.item, { stopping: true });
+    const live = this.lives.get(id);
+    if (live) {
+      live.wants = "stop";
+      live.abort.abort();
+      live.run?.stop();
+      return this.show(live.item, { stopping: true });
     }
-    return this.show(stored, { status: "stopped", message: "Stopped before it started", canResume: true, stopping: false });
+    return this.show(stored, { status: "stopped", message: stored.training.step ? "" : "Stopped before it started", canResume: true, stopping: false });
   }
 
   resume(id: string) {
     const stored = this.repo.get(id);
     if (!stored) return null;
     if (isActive(stored.training) || !stored.training.canResume) throw new TrainingProblem("There is nothing left to go on with");
-    if (this.toolkit.state() !== "ready") throw new TrainingProblem("Voice training is not set up on this server");
+    if (this.trainer().trainer !== "ready") throw new TrainingProblem("Voice training is not set up on this server");
     if (this.repo.waiting() >= voiceTrainLimits.waiting) throw new TrainingProblem("Let one of your other voices finish first");
     this.repo.requeue(id, nowIso());
     const training = this.show(stored, { status: "waiting", message: "", percent: 0, secondsLeft: null, canResume: false, stopping: false, reason: "", early: false });
-    void this.pump();
+    this.pump();
     return training;
   }
 
   async remove(id: string) {
     const stored = this.repo.get(id);
     if (!stored) return false;
-    if (this.live?.item.training.id === id) {
-      this.live.wants = "delete";
-      this.live.abort.abort();
-      this.live.run?.kill();
+    const live = this.lives.get(id);
+    if (live) {
+      live.wants = "delete";
+      live.abort.abort();
+      live.run?.kill();
       for (let i = 0; i < 60 && this.repo.get(id); i++) await pause(250);
       return true;
     }
     this.repo.remove(id);
+    this.forget(stored.training);
     await this.wipe(this.folder(id));
     return true;
+  }
+
+  private forget({ id, serverId }: VoiceTraining) {
+    const server = serverId ? this.ctx().engine.servers.find(serverId) : null;
+    if (server) void dropAway(server.access(), id);
   }
 
   private wipe(dir: string) {
@@ -242,24 +241,41 @@ export class VoiceTrainings {
     return currentUser()?.id === item.userId ? fn() : runAs(this.owner(item), fn);
   }
 
-  private async pump() {
-    if (this.pumping) return;
-    this.pumping = true;
-    try {
-      while (!this.closing) {
-        const item = this.repo.unfinished()[0];
-        if (!item || this.toolkit.state() !== "ready") break;
-        await runAs(this.owner(item), () => this.make(item));
-      }
-    } finally {
-      this.pumping = false;
+  pump() {
+    if (this.closing || !this.begun) return;
+    for (const item of this.repo.unfinished()) {
+      if (this.lives.has(item.training.id)) continue;
+      const server = this.place(item);
+      if (server === undefined) continue;
+      const live: Live = { item, server, run: null, abort: new AbortController(), wants: null, yielding: false, near: false };
+      this.lives.set(item.training.id, live);
+      void runAs(this.owner(item), () => this.make(live)).finally(() => {
+        this.lives.delete(item.training.id);
+        this.pump();
+      });
     }
   }
 
-  private async make(item: StoredTraining) {
-    const live: Live = { item, run: null, abort: new AbortController(), wants: null, yielding: false };
-    this.live = live;
+  private place({ training: t, request }: StoredTraining): RemoteServer | null | undefined {
+    const { servers } = this.ctx().engine;
+    const taken = new Set([...this.lives.values()].map((l) => l.server?.id ?? ""));
+    const need = { further: !!request.base };
+    const here = this.toolkit.state() === "ready" && (!need.further || this.toolkit.further());
+    const home = t.serverId ? servers.find(t.serverId) : null;
+    if (home) return home.usable("train", need) && !taken.has(home.id) ? home : undefined;
+    if (here && !t.serverId && t.step > 0) return taken.has("") ? undefined : null;
+    const away = servers.all().find((s) => s.usable("train", need) && !taken.has(s.id));
+    if (away) return away;
+    if (!here || taken.has("")) return undefined;
+    return this.ctx().settings.server().localSongs || !servers.usable("train", need) ? null : undefined;
+  }
+
+  private async make(live: Live) {
+    const { item } = live;
     const { training } = item;
+    const serverId = live.server?.id ?? "";
+    const moved = training.step > 0 && training.serverId !== serverId;
+    this.show(item, { serverId, where: live.server?.name() ?? "", ...(moved ? { step: 0, points: [], keptStep: 0, gainStep: 0, startScore: null } : {}) });
     try {
       const result = await this.work(live);
       this.show(item, { status: "saving", message: "Saving the voice", percent: 100, secondsLeft: null });
@@ -269,6 +285,7 @@ export class VoiceTrainings {
       const voiceId = result.voice_pth && better ? (await this.ctx().voiceModels.add(result.voice_pth, training.name, training.voiceId)).id : training.voiceId;
       this.show(item, { status: stopped ? "stopped" : "done", message: stopped && !voiceId ? (better ? "Stopped before there was a voice to keep" : same) : "", early: result.status === "stopped_early", reason: result.reason ?? "", keptStep: result.voice_step ?? training.keptStep, step: result.steps_done, voiceId, canResume: stopped, stopping: false, recordings: this.audioReady(item) && hasRecordings(this.folder(training.id)) });
       if (stopped) return;
+      this.forget(training);
       const folder = this.folder(training.id);
       await Promise.all(["work", "clips", "base.gguf"].map((name) => this.wipe(resolve(folder, name))));
       if (voiceId) this.ctx().events.toast("info", "Pick it on the Voice Conversion page", `${training.name} is done training`);
@@ -284,15 +301,16 @@ export class VoiceTrainings {
       this.ctx().incidents.record("server", "voice training failed", message, "");
     } finally {
       if (live.wants === "delete") {
+        this.forget(training);
         await this.wipe(this.folder(training.id));
         this.repo.remove(training.id);
       }
-      this.live = null;
     }
   }
 
   private async work(live: Live): Promise<TrainResult> {
     const { training } = live.item;
+    if (live.server) return this.workAway(live, live.server);
     for (;;) {
       if (live.wants) throw new Error("Stopped");
       const beside = this.ctx().settings.server().voiceTraining.besideSongs;
@@ -307,12 +325,39 @@ export class VoiceTrainings {
           training.seconds = Math.round((Date.now() - began) / 1000);
         }
       };
+      while (beside && TrainerRun.running > 0 && !live.wants) await pause(1000);
       const result = await (beside && ready ? attempt() : this.ctx().pipeline.hold(attempt));
       if (!result) continue;
       if (!live.yielding || live.wants) return result;
       live.yielding = false;
       this.show(live.item, { status: "waiting", message: `Letting a song go first, it goes on from step ${training.step.toLocaleString("en-US")}`, secondsLeft: null });
       await pause(1500);
+    }
+  }
+
+  private async workAway(live: Live, server: RemoteServer) {
+    const { item } = live;
+    const { servers } = this.ctx().engine;
+    if (!this.audioReady(item)) {
+      const here = item.request.sources.some((s) => {
+        const plan = this.split(s, item.request);
+        return !!plan && !servers.usable("stems", { sep: plan.models });
+      });
+      if (here) {
+        await this.quiet(live);
+        await this.ctx().pipeline.hold(() => this.gather(live));
+      } else await this.gather(live);
+    }
+    if (live.wants || this.closing) throw new Error("Stopped");
+    this.show(item, { status: "preparing", message: `Connecting to ${server.name()}`, percent: 0, secondsLeft: null });
+    const run = new AwayRun(() => server.access(), item.training.id);
+    live.run = run;
+    const began = Date.now() - item.training.seconds * 1000;
+    try {
+      return await run.start(item.request, this.folder(item.training.id), (e) => this.onEvent(live, e));
+    } finally {
+      item.training.seconds = Math.round((Date.now() - began) / 1000);
+      live.run = null;
     }
   }
 
@@ -388,7 +433,9 @@ export class VoiceTrainings {
         const run = new TrainerRun();
         live.run = run;
         try {
-          return await run.start(trainArgs(training.name, resolve(this.folder(training.id), "audio"), work, request, this.ctx().settings.server().voiceTraining, resolve(this.folder(training.id), "base.gguf")), work, (e) => this.onEvent(live, e));
+          const spec = { preset: request.preset, settings: request.settings, speaker: request.base?.speaker ?? 0 };
+          const base = request.base ? resolve(this.folder(training.id), "base.gguf") : "";
+          return await run.start(trainArgs(training.name, resolve(this.folder(training.id), "audio"), work, spec, this.ctx().settings.server().voiceTraining, base), work, (e) => this.onEvent(live, e));
         } catch (err) {
           if (!(err instanceof TrainerFailure) || err.code !== "work_folder_busy" || tries > 30) throw err;
           writeFileSync(resolve(work, "STOP"), "");
@@ -402,34 +449,17 @@ export class VoiceTrainings {
   }
 
   private giveWay(live: Live) {
-    const { training } = live.item;
-    if (live.yielding || live.wants || !live.run || !this.ctx().pipeline.wanted()) return;
-    if (training.status === "saving" || (training.status === "training" && training.secondsLeft !== null && training.secondsLeft < yieldWhenLeft)) return;
+    if (live.yielding || live.wants || live.near || !live.run || !this.ctx().pipeline.wanted()) return;
     live.yielding = true;
     live.run.stop();
     this.show(live.item, { message: "Pausing for a song" }, false);
   }
 
   private onEvent(live: Live, e: TrainEvent) {
-    const { item } = live;
-    const { training: t, request } = item;
-    if (e.event === "start") this.show(item, { card: e.card.name, steps: e.steps });
-    else if (e.event === "dataset") this.show(item, { audioSeconds: Math.round(e.seconds) });
-    else if (e.event === "warning") {
-      if (e.message && !["settings_changed", "bad_checkpoint", "gpu_busy"].includes(e.code) && !t.warnings.includes(e.message)) this.show(item, { warnings: [...t.warnings, e.message].slice(-6) });
-    } else if (e.event === "eval") {
-      if (e.raw_score === null) return;
-      if (e.step === 0) return void (request.base && this.show(item, { startScore: e.raw_score }));
-      const verdict = VoiceTrainPoint.shape.verdict.parse(e.verdict);
-      const point = { step: e.step, raw: e.raw_score, score: e.score ?? e.raw_score, verdict };
-      const gainStep = e.steps_without_gain === undefined ? t.gainStep : e.step - e.steps_without_gain;
-      this.show(item, { points: [...t.points.filter((p) => p.step < e.step), point].slice(-400), keptStep: e.kept_step ?? t.keptStep, gainStep });
-    } else if (e.event === "progress") {
-      if (e.stage === "train") this.show(item, { status: "training", message: live.yielding ? t.message : "", step: e.step, steps: e.total, percent: e.percent, secondsLeft: e.seconds_left ?? null, epoch: e.epoch ?? t.epoch, stepMs: Math.round(e.ms_per_step ?? t.stepMs), memoryMb: Math.round(e.memory?.used_mb ?? t.memoryMb), cardMb: Math.round(e.memory?.card_total_mb ?? t.cardMb) }, false);
-      else if (e.stage === "finish") this.show(item, { status: "saving", message: live.yielding ? t.message : "Saving the voice", percent: 100, secondsLeft: null }, false);
-      else if (e.stage === "setup") this.show(item, { status: "preparing", message: "Getting the model ready", percent: 100, secondsLeft: null }, false);
-      else this.show(item, { status: "preparing", message: e.stage === "download" ? "Downloading the base voice" : "Listening to your recordings", percent: e.percent, secondsLeft: null }, false);
-    }
+    const { training, request } = live.item;
+    live.near = nearlyDone(e, live.near);
+    const change = applyEvent(training, e, { yielding: live.yielding, further: !!request.base, server: training.where });
+    if (change) this.show(live.item, change.patch, change.save);
   }
 
   private async sweep() {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Download, Loader2, MicVocal } from "lucide-react";
-import { voiceSetupProblem } from "@runo/shared";
+import { voiceSetupProblem, voiceSharedFile } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Link } from "react-router";
@@ -17,7 +17,7 @@ export function VoiceSetupNotice() {
   const { download, onDownload } = useFileDownload().card("the voice converter", files);
   const setup = list.data?.setup ?? "ready";
   const better = setup === "ready";
-  if (better && (!staff || !files.length)) return null;
+  if (better && (!staff || !files.length || files.some((f) => f.path === voiceSharedFile))) return null;
   const size = fileGb(files.map((f) => f.path));
   const get = better || setup === "model";
   const percent = download?.bytes ? Math.round((download.received / download.bytes) * 100) : 0;
