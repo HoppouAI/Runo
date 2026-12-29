@@ -95,7 +95,8 @@ export function LibrarySection() {
             <>Click <Ui>Open project file</Ui> on the Studio page or drop the file on it. Inside a project it is under the main menu, <Path parts={["Project", "Open Project File"]} />, and dropping it on the timeline works too. It always becomes a new project.</>,
             <>Tracks, groups, clips, takes, fades, volumes, automation, tuning, effects and their blend, drum patterns, tempo, key and the master come along.</>,
             <>Its effect presets are added to <Ui>My Presets</Ui>, unless you already have one with that name.</>,
-            <>The effects are Runo's own, set to match, so it sounds close but not exactly the same.</>,
+            <>The effects are Runo's own, set to match. EQs, compressors, gates, reverb, delays and the usual vocal effects come out very close. Amps, pedals and other special ones are swapped for the nearest thing Studio has.</>,
+            <>A project you opened before keeps the effects it got back then. Open the file again to get the newer matching.</>,
             <>Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.</>,
             <>Anything that needs a look is listed under <Ui>Lyrics and Notes</Ui> in the project.</>,
           ]}

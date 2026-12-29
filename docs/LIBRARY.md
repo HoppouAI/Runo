@@ -88,7 +88,8 @@ Studio opens the `.bandlab` project files the BandKit browser extension saves. C
 
 - You get the tracks, groups, clips, takes, fades, volumes, automation, tuning, effects and their blend, drum patterns, tempo, key and master.
 - Its effect presets are added to **My Presets**, unless you already have one with that name.
-- The effects are Runo's own, set to match, so it sounds close but not exactly the same.
+- The effects are Runo's own, set to match. EQs, compressors, gates, reverb, delays and the usual vocal effects come out very close. Amps, pedals and other special ones are swapped for the nearest thing Studio has.
+- A project you opened before keeps the effects it got back then. Open the file again to get the newer matching.
 - Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.
 - Anything that needs a look is listed under **Lyrics and Notes** in the project.
 
