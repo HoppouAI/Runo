@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import type { AppContext } from "../context";
-import { inviteEmbed, inviteImage, oembed, songEmbed, songImage, songVideo } from "../embed/meta";
+import { inviteEmbed, inviteImage, oembed, songEmbed, songImage, songSheetImage, songVideo } from "../embed/meta";
 import { shareVideo } from "../audio/share-video";
 import { streamFile } from "./media";
 import { notFound } from "./validate";
@@ -21,6 +21,12 @@ export function embedRoutes(ctx: AppContext) {
     const embed = songEmbed(ctx, c.req.param("file").replace(/\.png$/, ""));
     if (!embed) return notFound("shared song");
     return png(c, await songImage(embed));
+  });
+
+  app.get("/song/:token/:file", async (c) => {
+    const embed = songEmbed(ctx, c.req.param("token"));
+    const image = embed && (await songSheetImage(embed, c.req.param("file").replace(/\.png$/, "")));
+    return image ? png(c, image) : notFound("picture");
   });
 
   app.get("/invite/:file", async (c) => {

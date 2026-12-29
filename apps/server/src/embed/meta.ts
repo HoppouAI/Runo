@@ -11,6 +11,7 @@ import { findShare, sharedView } from "../routes/share";
 import { siteIconUri } from "../site-icon";
 import { avatarUri, cached, renderPng } from "./render";
 import { buttons, embed as layout, embedScript, folded, line, picture, plain, plainLines, section, text } from "./components";
+import { sheetOf, sheetPage, type Sheet } from "./sheets";
 import { inviteCard, songCard, square, wide, type Brand, type InviteCard, type SongCard } from "./cards";
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -43,6 +44,19 @@ export function songImage(embed: NonNullable<ReturnType<typeof songEmbed>>) {
 }
 
 type SongEmbed = NonNullable<ReturnType<typeof songEmbed>>;
+
+const sheetPages = { style: 2, lyrics: 7 };
+type SheetKind = keyof typeof sheetPages;
+const sheetText = ({ view }: SongEmbed, kind: SheetKind) => (kind === "style" ? view.caption : view.instrumental ? "" : view.lyrics);
+const sheetVersion = (embed: SongEmbed, kind: SheetKind) => version(["sheet1", sheetText(embed, kind)]);
+const sheetKey = (embed: SongEmbed, kind: SheetKind) => `${kind}:${embed.found.share.token}:${sheetVersion(embed, kind)}`;
+
+const songSheet = (embed: SongEmbed, kind: SheetKind, waitMs: number) => sheetOf(sheetKey(embed, kind), sheetText(embed, kind), sheetPages[kind], waitMs);
+
+export function songSheetImage(embed: SongEmbed, name: string) {
+  const [, kind, page] = /^(style|lyrics)-(\d)$/.exec(name) ?? [];
+  return kind ? sheetPage(sheetKey(embed, kind as SheetKind), sheetText(embed, kind as SheetKind), sheetPages[kind as SheetKind], Number(page)) : null;
+}
 
 export function songVideo(embed: SongEmbed): ShareVideoWish | null {
   const { song, owner } = embed.found;
@@ -103,7 +117,14 @@ const oembedUrl = (base: string, page: string) => `${base}/embed/oembed?url=${en
 
 const countOf = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-function songScript({ view, color, stats }: SongEmbed, base: string, url: string, media: string, alt: string) {
+type Sheets = Record<SheetKind, Sheet | null>;
+
+function songScript(embed: SongEmbed, sheets: Sheets, base: string, url: string, media: string, alt: string) {
+  const { view, stats } = embed;
+  const pictures = (kind: SheetKind, label: string) =>
+    Array.from({ length: sheets[kind]?.pages ?? 0 }, (_, i) => picture(`${base}/embed/song/${encodeURIComponent(view.token)}/${kind}-${i + 1}.png?v=${sheetVersion(embed, kind)}`, i ? `${label} ${i + 1}` : label));
+  const style = pictures("style", "Style");
+  const lyrics = pictures("lyrics", "Lyrics");
   const file = `${base}/media/share/${encodeURIComponent(view.token)}.mp3?download`;
   const model = tierInfo[view.modelTier as ModelTier]?.label ?? "";
   const from = view.origin ? `${view.origin.label} ${plain(view.origin.title, 80)}\n` : "";
@@ -111,11 +132,11 @@ function songScript({ view, color, stats }: SongEmbed, base: string, url: string
   const made = Math.floor(Date.parse(view.createdAt) / 1000);
   const when = made > 0 ? `\n-# Made <t:${made}:D>` : "";
   return embedScript((room) =>
-    layout(color, [
+    layout([
       picture(media, alt.slice(0, 200)),
       text(`## [${plain(view.title, 80)}](${url})\n${from}Shared by **${plain(view.owner.displayName, 40)}**\n${facts.join(" · ")}${when}`),
-      room && view.caption ? text(`**Style**\n${plain(view.caption, 300 * room)}`) : null,
-      room && view.lyrics.trim() && !view.instrumental ? folded("Lyrics", plainLines(view.lyrics, 900 * room)) : null,
+      ...(room && view.caption.trim() ? (style.length ? [text("**Style**"), ...style] : [text(`**Style**\n${plain(view.caption, 300 * room)}`)]) : []),
+      room && view.lyrics.trim() && !view.instrumental ? folded("Lyrics", ...(lyrics.length && room > 0.5 ? lyrics : [text(plainLines(view.lyrics, 900 * room))])) : null,
       line(),
       view.allowDownload ? buttons(["Listen", url], ["Download MP3", file]) : buttons(["Listen", url]),
     ]),
@@ -124,6 +145,7 @@ function songScript({ view, color, stats }: SongEmbed, base: string, url: string
 
 const crawler = /discordbot/i;
 const videoWaitMs = 5000;
+const sheetWaitMs = 4000;
 
 export async function withShareMeta(ctx: AppContext, c: Context, html: string) {
   const token = c.req.param("token") ?? "";
@@ -131,7 +153,9 @@ export async function withShareMeta(ctx: AppContext, c: Context, html: string) {
   const embed = songEmbed(ctx, token);
   if (!embed) return html;
   songImage(embed).catch(() => undefined);
-  const plays = await playable(embed, crawler.test(c.req.header("user-agent") ?? "") ? videoWaitMs : 0);
+  const patient = crawler.test(c.req.header("user-agent") ?? "");
+  const wait = patient ? sheetWaitMs : 0;
+  const [plays, style, lyrics] = await Promise.all([playable(embed, patient ? videoWaitMs : 0), songSheet(embed, "style", wait), songSheet(embed, "lyrics", wait)]);
   const { view, brand } = embed;
   const url = `${base}/s/${encodeURIComponent(token)}`;
   const origin = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
@@ -142,7 +166,7 @@ export async function withShareMeta(ctx: AppContext, c: Context, html: string) {
   return inject(html, {
     pageTitle: `${view.title} | ${brand.name}`,
     oembed: oembedUrl(base, url),
-    script: songScript(embed, base, url, plays ? video : image, alt),
+    script: songScript(embed, { style, lyrics }, base, url, plays ? video : image, alt),
     title: view.title,
     description,
     url,
@@ -154,7 +178,9 @@ export async function withShareMeta(ctx: AppContext, c: Context, html: string) {
 
 export function prepareShareVideo(ctx: AppContext, token: string) {
   const embed = songEmbed(ctx, token);
-  if (embed) void playable(embed, 0).catch(() => undefined);
+  if (!embed) return;
+  void playable(embed, 0).catch(() => undefined);
+  for (const kind of ["style", "lyrics"] as const) void songSheet(embed, kind, 0);
 }
 
 export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
@@ -166,7 +192,7 @@ export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
   const extra: [string, string][] = [["og:type", "website"], ["og:site_name", brand.name]];
   if (!embed.card) {
     const title = "This invite doesn't work anymore";
-    return inject(html, { pageTitle: `Invite | ${brand.name}`, oembed: oembedUrl(base, url), title, description: embed.reason, url, color: "#26262a", extra, script: embedScript(() => layout("#26262a", [text(`## ${title}\n${plain(embed.reason, 200)}`)])) });
+    return inject(html, { pageTitle: `Invite | ${brand.name}`, oembed: oembedUrl(base, url), title, description: embed.reason, url, color: "#26262a", extra, script: embedScript(() => layout([text(`## ${title}\n${plain(embed.reason, 200)}`)])) });
   }
   const { card } = embed;
   inviteImage(embed)?.catch(() => undefined);
@@ -176,7 +202,7 @@ export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
   const { parts } = embed.invite;
   const join = ctx.auth.discordReady() ? "Join with Discord or with just a nickname." : "Pick a nickname to join, no account needed.";
   const script = embedScript(() =>
-    layout("#e9a93b", [
+    layout([
       section(`## [You're invited to ${plain(brand.name, 60)}](${url})\n**${plain(card.inviter, 40)}** sent you an invite.`, image, alt.slice(0, 200)),
       text(`**What you get**\n- Up to ${songs} of your own\n- ${seesEverything(parts) ? "Every part of the site" : listSiteParts(parts)}\n-# ${join}`),
       buttons(["Accept invite", url]),

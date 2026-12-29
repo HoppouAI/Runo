@@ -167,7 +167,7 @@ export function SettingsSection() {
       </GuideSection>
 
       <GuideSection title="Links on Discord" body="What people see when a link to your site is posted in a chat.">
-        <P>A shared song plays right in the chat, with who shared it, length, tempo, key and model under it and buttons to listen on the site and download. The style and the lyrics are there too, unless you turned them or downloads off in Share Settings. An invite shows who sent it, how many songs it gives and what it opens. Any other page only shows its name and what it is for, never what is on it.</P>
+        <P>A shared song plays right in the chat, with who shared it, length, tempo, key and model under it and buttons to listen on the site and download. The full style and lyrics are there too, as pictures so nothing gets cut off, unless you turned them or downloads off in Share Settings. An invite shows who sent it, how many songs it gives and what it opens. Any other page only shows its name and what it is for, never what is on it.</P>
       </GuideSection>
 
       <GuideSection title="Setup wizard" body="Staff get a Run setup again link at the top right of Settings. It is the same wizard that ran on first launch.">

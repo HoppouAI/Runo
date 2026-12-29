@@ -53,6 +53,6 @@ export function withSiteMeta(ctx: AppContext, c: Context, html: string) {
     url,
     color: "#e9a93b",
     extra: [["og:type", "website"], ["og:site_name", brand.name]],
-    script: embedScript(() => embed("#e9a93b", [icon ? section(words, icon, brand.name) : text(words), buttons([`Open ${[...brand.name].slice(0, 60).join("")}`, url])])),
+    script: embedScript(() => embed([icon ? section(words, icon, brand.name) : text(words), buttons([`Open ${[...brand.name].slice(0, 60).join("")}`, url])])),
   });
 }
