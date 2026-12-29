@@ -1,4 +1,4 @@
-import { stemPackInfo, stemPacks, type StemPack } from "@runo/shared";
+import { stemPackInfo, stemPacks, type Separator, type StemPack } from "@runo/shared";
 import { useStemModels } from "@/features/stems/split-picker";
 import { CardGrid, ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
@@ -6,7 +6,12 @@ import { SettingsNote, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { fileGb, useFileDownload, type RunoFile } from "./use-file-download";
 
-const reverb: RunoFile = { path: "bs-roformer-dereverb-anvuew-F16.gguf", label: "Reverb remover" };
+const reverb: RunoFile = { path: "bs-roformer-dereverb-anvuew-F16.gguf", label: "UVR reverb remover" };
+
+const removers: { value: Separator; file: RunoFile; blurb: string }[] = [
+  { value: "uvr", file: reverb, blurb: "The UVR one. Quick, and it comes along when you download a stem model." },
+  { value: "fission", file: { path: "stem-fission-dereverb-F16.gguf", label: "Stem Fission reverb remover" }, blurb: "Stem Fission's own, a lot slower. Splits made with Stem Fission always use it for Remove reverb once it is installed." },
+];
 
 const files: Record<StemPack, RunoFile[]> = {
   small: [{ path: "stem-fission-small-F16.gguf", label: "Stem Fission Small" }],
@@ -20,9 +25,10 @@ const files: Record<StemPack, RunoFile[]> = {
 
 export function StemsTab({ settings, update, pending }: TabProps) {
   const { stems } = settings;
-  const { ready, fission, dereverb, supported, loading } = useStemModels();
+  const { ready, fission, uvrReverb, supported, loading } = useStemModels();
   const { card } = useFileDownload();
   const set = (patch: Partial<typeof stems>) => update({ stems: { ...stems, ...patch } });
+  const hasRemover: Record<Separator, boolean> = { uvr: uvrReverb, fission: !!fission?.dereverb };
   const byFission = stems.separator === "fission";
   const current: StemPack = byFission ? stems.size : "uvr";
   const installed: Record<StemPack, boolean> = { small: !!fission?.small, large: !!fission?.large, uvr: ready };
@@ -39,9 +45,16 @@ export function StemsTab({ settings, update, pending }: TabProps) {
           {stemPacks.map((p) => (
             <ModelCard key={p} title={stemPackInfo[p].label} blurb={stemPackInfo[p].body} meta={fileGb(files[p].map((f) => f.path))} installed={installed[p]} selected={current === p} onClick={() => pick(p)} {...cardFor(p)} />
           ))}
-          <ModelCard title={reverb.label} blurb="What Remove Reverb on stems uses. It comes along when you download any of the others." meta={fileGb([reverb.path])} installed={dereverb} selected={false} {...card("the reverb remover", [reverb])} />
         </CardGrid>
         {!loading && !supported && <SettingsNote tone="warning">Your engine is too old for Stem Fission. Run Setup again to update it, until then stems use the UVR models.</SettingsNote>}
+      </SettingsSection>
+
+      <SettingsSection plain title="Remove Reverb" body="What Remove Reverb in the Edit menu of a stem uses. When the picked one is missing, Runo uses the other.">
+        <CardGrid>
+          {removers.map((r) => (
+            <ModelCard key={r.value} title={r.file.label} blurb={r.blurb} meta={fileGb([r.file.path])} installed={hasRemover[r.value]} selected={stems.reverb === r.value} onClick={() => set({ reverb: r.value })} {...card(`the ${r.file.label}`, [r.file])} />
+          ))}
+        </CardGrid>
       </SettingsSection>
 
       <SettingsSection title="Speed and streaming" body="In Studio the stems always play while they are still being split.">
@@ -56,7 +69,7 @@ export function StemsTab({ settings, update, pending }: TabProps) {
         <ToggleRow title="Stream stems on Create" body="Lets you play stems from Extract Stems on Create and in the Library before the split is done, like songs that are still rendering." label="Stream stems on Create" checked={stems.stream} onChange={(stream) => set({ stream })} />
       </SettingsSection>
 
-      <ResetButton inline title="Reset stem splitting?" description="This goes back to Stem Fission Small with Fast splitting and streaming on Create off." onReset={() => set({ separator: "fission", size: "small", fast: false, stream: false })} disabled={pending} />
+      <ResetButton inline title="Reset stem splitting?" description="This goes back to Stem Fission Small with Fast splitting and streaming on Create off, and the UVR reverb remover." onReset={() => set({ separator: "fission", size: "small", fast: false, stream: false, reverb: "uvr" })} disabled={pending} />
     </div>
   );
 }

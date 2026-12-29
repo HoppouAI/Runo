@@ -97,6 +97,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       installedLm: installedLmSizes(),
       stemsReady: this.missingSep(allSep).length === 0 || !!this.servers?.usable("stems", { sep: allSep }),
       fissionReady: { small: this.hasSep("fissionSmall"), large: this.hasSep("fissionLarge"), dereverb: this.hasSep("fissionDereverb") },
+      uvrReverbReady: this.hasSep("dereverb"),
       dereverbReady: this.hasSep("dereverb") || this.hasSep("fissionDereverb"),
       features: this.features(),
     };

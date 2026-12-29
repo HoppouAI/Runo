@@ -298,6 +298,7 @@ export const EngineStatus = z.object({
   stemsReady: z.boolean().default(false),
   fissionReady: z.object({ small: z.boolean(), large: z.boolean(), dereverb: z.boolean() }).default({ small: false, large: false, dereverb: false }),
   dereverbReady: z.boolean().default(false),
+  uvrReverbReady: z.boolean().default(false),
   features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false }),
 });
 export type EngineStatus = z.infer<typeof EngineStatus>;

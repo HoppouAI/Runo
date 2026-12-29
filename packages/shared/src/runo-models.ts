@@ -38,6 +38,7 @@ export const runoModelBytes: Record<string, number> = {
   "yue2/yue2-vae-legacy-f16.gguf": 265381536,
   "stem-fission-small-F16.gguf": 889184576,
   "stem-fission-large-F16.gguf": 2073724288,
+  "stem-fission-dereverb-F16.gguf": 1820221856,
   "bs-roformer-vocals-viperx1297-F16.gguf": 320243680,
   "bs-roformer-karaoke-becruily-F16.gguf": 102482912,
   "bs-roformer-sw6-jarredou-F16.gguf": 350421376,

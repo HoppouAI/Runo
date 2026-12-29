@@ -51,6 +51,7 @@ export const StemSettings = z.object({
   size: FissionSize.default("small"),
   fast: z.boolean().default(false),
   stream: z.boolean().default(false),
+  reverb: Separator.default("uvr"),
 });
 export type StemSettings = z.infer<typeof StemSettings>;
 

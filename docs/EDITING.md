@@ -96,7 +96,7 @@ Stems show up in the Library as their own rows with a **Stem** badge, and the so
 
 ## Remove Reverb
 
-On a stem, the Edit menu has **Remove Reverb** where Extract Stems would be. It takes the room and echo off and gives you a dry copy, plus the reverb by itself as a second stem. Both show up next to the other stems of the same song, the one you started from stays as it is. The model is made for vocals, so expect less from it on drums and instruments. It uses the UVR dereverb model, or the Stem Fission one if that is all you have.
+On a stem, the Edit menu has **Remove Reverb** where Extract Stems would be. It takes the room and echo off and gives you a dry copy, plus the reverb by itself as a second stem. Both show up next to the other stems of the same song, the one you started from stays as it is. The model is made for vocals, so expect less from it on drums and instruments. Staff pick what it uses, the UVR reverb remover or the Stem Fission one, under Settings, **Models**, **Stem splitting**.
 
 ## Add Stem and Add Instrumental
 

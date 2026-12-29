@@ -25,7 +25,7 @@ export const separators: { value: Separator; label: string; description: string 
 
 export function useStemModels() {
   const status = useEngineStatus();
-  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, dereverb: status.data?.dereverbReady ?? false, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
+  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, dereverb: status.data?.dereverbReady ?? false, uvrReverb: status.data?.uvrReverbReady ?? false, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
 }
 
 export function useSeparator(): Separator {

@@ -50,7 +50,8 @@ export type SplitSource = { sung?: boolean; songId?: string };
 
 export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: SplitSource = {}): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
   const picked = ctx.settings.server().stems;
-  const separator = body.separator ?? (body.mode === "dereverb" ? "uvr" : picked.separator);
+  const reverb = picked.reverb === "fission" && ctx.engine.hasSep("fissionDereverb") ? "fission" : "uvr";
+  const separator = body.separator ?? (body.mode === "dereverb" ? reverb : picked.separator);
   const size = body.size ?? picked.size;
   const tries: { separator: Separator; size: FissionSize }[] = [{ separator, size }];
   if (!body.size) tries.push({ separator, size: size === "small" ? "large" : "small" });
