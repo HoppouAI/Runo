@@ -31,7 +31,8 @@ export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
   if (missing.length === 0) return "";
   const file = missing.map((m) => (isFission(m) ? fissionModels[m] : "")).find(Boolean);
   if (file && !ctx.engine.features().stemFission) return "Your engine is too old for Stem Fission, run Setup again to update it";
-  return file ? `${file} is not installed, put its file in the models folder first` : "The stem separation models are not installed, put them in the models folder first";
+  if (missing.includes("fissionDereverb")) return `${file} is not installed, put its file in the models folder first`;
+  return `${file || "A stem model this needs"} is not installed, download it in Settings under Stem splitting`;
 }
 
 export function chooseSplit(ctx: AppContext, body: SeparateRequest): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {

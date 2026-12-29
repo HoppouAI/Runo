@@ -88,7 +88,7 @@ export function planSeparation(req: SeparateChoice, has: (model: SepModel) => bo
   const fission = req.separator === "fission" ? fissionSizeInfo[req.size].model : null;
   const c = new Chain(fission, fission && has("fissionDereverb") ? "fissionDereverb" : "dereverb");
   if (req.mode === "dereverb") {
-    c.outputs.push({ track: "dry", label: "Dry", from: [c.dry("mix")] });
+    c.outputs.push({ track: "dry", label: "Dry", from: [c.dry("mix")] }, { track: "reverb", label: "Reverb", from: [c.reverb("mix")] });
     return { steps: c.steps, outputs: c.outputs, dropSilent: false, models: [...c.models], summary: "Remove Reverb" };
   }
   if (req.mode === "split") {

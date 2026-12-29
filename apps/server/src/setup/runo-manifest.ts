@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { runoFileBytes, type DownloadItem } from "@runo/shared";
-import { paths } from "../config";
+import { config, paths } from "../config";
 
 const onWindows = process.platform === "win32";
 export const runoModelsBase = "https://huggingface.co/HoppouAI/Runo-Models/resolve/main/";
@@ -13,6 +13,7 @@ export function runoModelDir(path: string) {
   if (path.startsWith("flash/")) return paths.flashModels;
   if (path.startsWith("yue2/")) return paths.yue2Models;
   if (path.startsWith("common/")) return paths.commonModels;
+  if (/^(stem-fission|bs-roformer)-/.test(path)) return config.modelsDir;
   return null;
 }
 

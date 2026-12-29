@@ -38,6 +38,7 @@ export async function engineLyrics(
 }
 
 async function runLm(req: AceRequestInput, engine: EngineSupervisor, signal?: AbortSignal) {
+  if (!engine.canGenerate()) throw new AssistError("The built in composer needs ACE-Step, add it from Setup");
   if (!engine.isReady()) {
     await engine.start();
     if (!engine.isReady()) throw new AssistError(engine.status().message || "The engine is not running");

@@ -119,7 +119,7 @@ export const songTools = [
   connectorTool({
     name: "remove_reverb",
     title: "Take the reverb off a stem",
-    description: "Makes a dry copy of a stem, without the room and echo. Only works on stems, use split_song first. Made for vocals.",
+    description: "Splits a stem into a dry copy, without the room and echo, and the reverb by itself. Only works on stems, use split_song first. Made for vocals.",
     input: { song: idField("Stem id") },
     run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: "dereverb" })),
   }),

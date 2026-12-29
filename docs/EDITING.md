@@ -78,7 +78,7 @@ Splits a song into parts like vocals, drums and bass.
 
 **Separate with** picks what does the splitting:
 
-- **Stem Fission** is Meta's model for vocals, drums, bass and other, and the default. If you have its dereverb model, **Remove reverb** uses that one.
+- **Stem Fission** is Meta's model for vocals, drums, bass and other, and the default. If you have its dereverb model, the **Remove reverb** switch in Advanced split uses that one.
 - **UVR models** know the most parts, with lead and backing vocals, guitar and piano.
 - **Studio model** plays each part again instead of pulling it out of the audio, and needs an ACE-Step Studio model.
 
@@ -86,13 +86,15 @@ Which one it starts on, Stem Fission **Small** or **Large**, and **Fast splittin
 
 In Studio the stems play while they are still being split. The original track mutes itself once the stems are ahead of the playhead, so the song keeps going. Staff can turn on the same thing for Create and the Library.
 
-Setup does not download the stem models yet. Get them from [HoppouAI/Runo-Models](https://huggingface.co/HoppouAI/Runo-Models/tree/main), put them in the models folder and restart Runo. `stem-fission-small-F16.gguf` is the default one. The Stem Fission files come in three sizes, F16, Q8_0 and Q4_0. Q8_0 is the one to get if you are short on video memory, Q4_0 if that still does not fit. They need engine v0.3.0 or newer, run setup again to update it.
+Setup downloads Stem Fission Small unless you untick it. You can get the others any time with the download buttons under Settings, **Models**, **Stem splitting**. Stem Fission needs engine v0.3.0 or newer, run setup again to update it.
+
+Short on video memory? [HoppouAI/Runo-Models](https://huggingface.co/HoppouAI/Runo-Models/tree/main) has smaller Stem Fission files too. Get Q8_0, or Q4_0 if that still does not fit, put it in the models folder in place of the F16 one and restart Runo.
 
 Stems show up in the Library as their own rows with a **Stem** badge, and the source song gets a Stems list on its page with a **Download all** button.
 
 ## Remove Reverb
 
-On a stem, the Edit menu has **Remove Reverb** where Extract Stems would be. It takes the room and echo off and gives you a dry copy next to the other stems of the same song, the one you started from stays as it is. The model is made for vocals, so expect less from it on drums and instruments. It uses the UVR dereverb model, or the Stem Fission one if that is all you have.
+On a stem, the Edit menu has **Remove Reverb** where Extract Stems would be. It takes the room and echo off and gives you a dry copy, plus the reverb by itself as a second stem. Both show up next to the other stems of the same song, the one you started from stays as it is. The model is made for vocals, so expect less from it on drums and instruments. It uses the UVR dereverb model, or the Stem Fission one if that is all you have.
 
 ## Add Stem and Add Instrumental
 

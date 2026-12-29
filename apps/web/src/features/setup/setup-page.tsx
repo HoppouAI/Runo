@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { aceTiers, ditQualities, lmQualities, modelQualities, resolveQuality, tierInfo, type FlashLmPrecision, type GpuBackend, type LmSize, type ModelEngine, type ModelQuality, type ModelTier, type SetupState, type Yue2SetupModel } from "@runo/shared";
-import { AlertTriangle, ArrowLeft, ArrowRight, Cpu, HardDrive, Loader2, MemoryStick, MonitorSmartphone, Sparkles } from "lucide-react";
-import { CardAdvice, FlashRenderChoice, Glossary, SetupSummary } from "./explain";
+import { useNavigate } from "react-router";
+import { aceTiers, ditQualities, lmQualities, modelQualities, resolveQuality, tierInfo, type FlashLmPrecision, type GpuBackend, type LmSize, type ModelEngine, type ModelQuality, type ModelTier, type SetupState, type StemPack, type Yue2SetupModel } from "@runo/shared";
+import { AlertTriangle, ArrowLeft, ArrowRight, Cpu, HardDrive, Loader2, MemoryStick, MonitorSmartphone } from "lucide-react";
+import { CardAdvice, FlashRenderChoice, Glossary, SetupSummary, StemChoice } from "./explain";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { toast } from "@/components/ui/toaster";
 import { usePageTitle } from "@/lib/use-page-title";
-import { RunoLogoAnimated } from "@/app/logo";
 import { PreloadPicker } from "@/features/settings/memory-section";
 import { CardGrid, ModelCard } from "@/features/settings/model-card";
 import { Chip, Segmented, SettingsNote, SettingsSection } from "@/features/settings/settings-section";
@@ -16,6 +15,7 @@ import { useSaveLocations } from "@/features/settings/use-storage";
 import { DownloadList } from "./download-list";
 import { driveOf, StorageStep, useStorageDraft } from "./storage-step";
 import { ReadyStep } from "./ready-step";
+import { WelcomeStep } from "./welcome-step";
 import { Choice, EngineChoice, Fact, gb, Recommended, Stepper, type Step } from "./setup-parts";
 import {
   bestVram,
@@ -62,6 +62,7 @@ export function SetupPage() {
   const [yue2Pick, setYue2] = useState<Yue2SetupModel | null>(null);
   const [flashPick, setFlash] = useState<FlashLmPrecision | null>(null);
   const [yue2RenderPick, setYue2Render] = useState<boolean | null>(null);
+  const [stems, setStems] = useState<StemPack[]>(["small"]);
   const [preloadPick, setPreload] = useState<ModelEngine[] | null>(null);
   const [nothingNew, setNothingNew] = useState(false);
   const storage = useStorageDraft();
@@ -130,7 +131,8 @@ export function SetupPage() {
     flash: s?.packGb.flash[flashBits] ?? 0,
   };
   const engineGb = s?.packGb.engine ?? 0;
-  const totalGb = engineGb + engines.reduce((n, e) => n + packGb[e], 0) + (yue2Render && !engines.includes("yue2") ? packGb.yue2 : 0);
+  const stemsGb = s ? stems.reduce((n, p) => n + s.packGb.stems[p], 0) - s.packGb.stemsShared * Math.max(0, stems.length - 1) : 0;
+  const totalGb = engineGb + stemsGb +engines.reduce((n, e) => n + packGb[e], 0) + (yue2Render && !engines.includes("yue2") ? packGb.yue2 : 0);
   const freeGb = driveOf(storage.path("models"), storage.drives?.drives ?? [])?.freeGb ?? hw?.freeDiskGb ?? 0;
   const tooBig = freeGb > 0 && totalGb + 1 > freeGb;
   const noEngine = !!hw && !hw.canDownloadEngine && !s?.engineInstalled;
@@ -160,7 +162,7 @@ export function SetupPage() {
       }
     }
     startPlan.mutate(
-      { backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, flashYue2Render: engines.includes("flash") ? yue2Render : undefined, preload },
+      { backend, engines, primary, tiers, lm, modelQuality: quality, lmQuality, yue2Model, flashBits, flashYue2Render: engines.includes("flash") ? yue2Render : undefined, stems, preload },
       {
         onSuccess: (res) => {
           setNothingNew(res.items.length === 0);
@@ -197,42 +199,7 @@ export function SetupPage() {
       </div>
 
       <div key={step} className="mx-auto flex w-full max-w-4xl flex-1 animate-fade-in flex-col gap-8 px-4 pt-8 pb-12 sm:px-6">
-        {step === "welcome" && (
-          <>
-            <div className="flex flex-col items-center gap-4 text-center">
-              <RunoLogoAnimated className="block h-20 w-auto" />
-              <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-foreground-primary sm:text-5xl">{already ? "Add models or change hardware" : "Make music on your own machine"}</h1>
-              <p className="max-w-2xl text-sm leading-6 text-foreground-secondary">
-                {already
-                  ? "Pick what to add. Anything already installed is skipped, and your songs and settings stay as they are."
-                  : "Runo writes lyrics, plans a song and renders it, all on your own computer. Setup checks your graphics card, downloads the Runo engine and the models you pick, then starts everything for you."}
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {[
-                { icon: <MonitorSmartphone />, title: "Check your hardware", body: "Runo looks at your graphics card and picks the fastest way to run." },
-                { icon: <Sparkles />, title: "Pick your models", body: "ACE-Step, YuE2 or ACE Music Flash. Take one or all three." },
-                { icon: <HardDrive />, title: "Download once", body: "The engine and models download once and resume if they get interrupted." },
-              ].map((c, i) => (
-                <div key={c.title} className="flex flex-col items-center gap-2 rounded-2xl border border-border-primary bg-background-glass-thin p-4 text-center">
-                  <span className="flex items-center justify-center gap-2 text-foreground-tertiary [&>svg]:size-4">
-                    {c.icon}
-                    <span className="text-[11px] font-medium tabular-nums">Step {i + 1}</span>
-                  </span>
-                  <span className="text-sm font-semibold text-foreground-primary">{c.title}</span>
-                  <span className="text-xs leading-5 text-foreground-tertiary">{c.body}</span>
-                </div>
-              ))}
-            </div>
-            <p className="text-center text-xs text-foreground-tertiary">
-              Songs render on another computer running Runo?{" "}
-              <Link to="/settings/servers" onClick={() => sessionStorage.setItem(skipSetupKey, "1")} className="text-foreground-secondary underline-offset-2 hover:text-foreground-primary hover:underline">
-                Add it in Settings
-              </Link>{" "}
-              instead.
-            </p>
-          </>
-        )}
+        {step === "welcome" && <WelcomeStep already={already} />}
 
         {step === "hardware" && (
           <>
@@ -378,11 +345,13 @@ export function SetupPage() {
               </SettingsSection>
             )}
 
+            <StemChoice picked={stems} sizes={s?.packGb.stems} onChange={setStems} />
+
             <SettingsSection plain title="Load at startup" body="Picked ones load as soon as Runo starts, so the first song does not wait. The rest load the first time you use them. Pick none to keep the graphics card free until you make something. You can change this later on the System page in Settings.">
               <PreloadPicker value={preload} onChange={setPreload} only={loadable} />
             </SettingsSection>
 
-            <SetupSummary engines={engines} primary={primary} yue2Render={yue2Render} preload={preload} totalGb={totalGb} labels={engineLabel} />
+            <SetupSummary engines={engines} primary={primary} stems={stems}yue2Render={yue2Render} preload={preload} totalGb={totalGb} labels={engineLabel} />
 
             {engines.some(tight) && (
               <SettingsNote tone="warning">

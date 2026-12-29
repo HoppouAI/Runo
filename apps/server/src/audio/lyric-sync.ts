@@ -76,6 +76,7 @@ async function runAlign(deps: LatentDeps, song: Song, fresh: boolean): Promise<L
   const model = (request as Record<string, unknown>).synth_model;
   const dit = typeof model === "string" && model ? model : undefined;
   const res = await engine.servers.use("lyrics", { dit }, align, async () => {
+    if (!engine.canGenerate()) throw new LyricSyncError("Lyric sync needs the lyrics aligner, download it in Settings");
     if (!engine.isReady()) {
       await engine.start();
       if (!engine.isReady()) throw new LyricSyncError(engine.status().message || "The engine is not running");

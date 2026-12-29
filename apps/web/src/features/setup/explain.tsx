@@ -1,8 +1,8 @@
-import type { ModelEngine } from "@runo/shared";
+import { stemPackInfo, stemPacks, type ModelEngine, type StemPack } from "@runo/shared";
 import { Check, HelpCircle } from "lucide-react";
 import { SettingsSection } from "@/features/settings/settings-section";
 import { glossary } from "./plans";
-import { Choice, Recommended } from "./setup-parts";
+import { Choice, gb, Recommended } from "./setup-parts";
 
 export function CardAdvice({ title, lines }: { title: string; lines: string[] }) {
   return (
@@ -63,13 +63,28 @@ export function FlashRenderChoice({ on, advised, haveYue2, onChange }: { on: boo
   );
 }
 
-type SummaryProps = { engines: ModelEngine[]; primary: ModelEngine; yue2Render: boolean; preload: ModelEngine[]; totalGb: number; labels: Record<ModelEngine, string> };
+export function StemChoice({ picked, sizes, onChange }: { picked: StemPack[]; sizes?: Record<StemPack, number>; onChange: (picked: StemPack[]) => void }) {
+  return (
+    <SettingsSection plain title="Stem splitting" body="Pulls songs apart into vocals, drums, bass and the rest, for Extract Stems and Studio. It works with whichever models you picked above. Take one or more, or untick them all to skip it. Each one comes with the small model behind Remove Reverb.">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {stemPacks.map((p) => (
+          <Choice key={p} selected={picked.includes(p)} onClick={() => onChange(stemPacks.filter((x) => (x === p ? !picked.includes(p) : picked.includes(x))))} title={stemPackInfo[p].label} body={stemPackInfo[p].body} tag={p === "small" ? <Recommended /> : undefined}>
+            <span className="mt-auto text-[11px] tabular-nums text-foreground-tertiary">{gb(sizes?.[p] ?? 0)}</span>
+          </Choice>
+        ))}
+      </div>
+    </SettingsSection>
+  );
+}
 
-export function SetupSummary({ engines, primary, yue2Render, preload, totalGb, labels }: SummaryProps) {
+type SummaryProps = { engines: ModelEngine[]; primary: ModelEngine; stems: StemPack[]; yue2Render: boolean; preload: ModelEngine[]; totalGb: number; labels: Record<ModelEngine, string> };
+
+export function SetupSummary({ engines, primary, stems, yue2Render, preload, totalGb, labels }: SummaryProps) {
   const rows: [string, string][] = [
     ["Models", [...engines.map((e) => labels[e]), ...(yue2Render && !engines.includes("yue2") ? ["YuE2, for rendering Flash songs"] : [])].join(", ")],
     ["Opens on Create", labels[primary]],
     ...(engines.includes("flash") ? ([["Flash songs render with", yue2Render ? "YuE2, they stream while Flash writes" : "Flash's own renderer"]] as [string, string][]) : []),
+    ["Stem splitting", stems.length ? stems.map((p) => stemPackInfo[p].label).join(", ") : "Skipped"],
     ["Loads at startup", preload.length ? preload.map((e) => labels[e]).join(", ") : "Nothing, each model loads the first time you use it"],
     ["Download", totalGb < 0.1 ? "Everything is already installed" : `About ${totalGb.toFixed(1)} GB, only once`],
   ];

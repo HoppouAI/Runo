@@ -64,7 +64,7 @@ export function createRoutes(ctx: AppContext) {
     const scored = yue2 || engineName === "flash";
     if (yue2 && ctx.yue2.status().state === "missing") return badRequest("YuE2 is not installed, add it from Setup or pick another model");
     if (engineName === "flash" && ctx.flash.status().state === "missing") return badRequest("ACE Music Flash is not installed, add it from Setup or pick another model");
-    if (!scored && ctx.engine.status().state === "missing") return badRequest("ACE-Step is not installed, add it from Setup or pick another model");
+    if (!scored && !ctx.engine.canGenerate()) return badRequest("ACE-Step is not installed, add it from Setup or pick another model");
     if (!scored && req.audio?.mode === "cover-v2" && !ctx.engine.features().flowEdit) return badRequest("Cover V2 needs a newer engine build than the one installed, use Cover for now");
     if (!scored && req.audio?.mode === "cover-v3" && !ctx.engine.features().remake) return badRequest("Cover V3 needs a newer engine build than the one installed, use Cover for now");
     if (!scored && req.audio?.mode === "cover-v3" && req.audio.order === "before" && !ctx.engine.features().remakeOrder) return badRequest("Putting the new song before the original needs a newer engine build, switch New Song Goes back to After");

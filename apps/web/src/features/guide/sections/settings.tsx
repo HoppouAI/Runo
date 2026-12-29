@@ -78,7 +78,7 @@ export function SettingsSection() {
       <GuideSection title="Stem splitting" body="Staff only. What pulls songs apart for Extract Stems and Studio.">
         <Terms
           rows={[
-            { term: "Stem model", body: "Stem Fission Small is the default and quick. Large is cleaner and takes about 10 times longer. The UVR models know more parts, like backing vocals, guitar and piano. If the picked one is missing, Runo uses one you have." },
+            { term: "Stem model", body: "Stem Fission Small is the default and quick. Large is cleaner and takes about 10 times longer. The UVR models know more parts, like backing vocals, guitar and piano. If the picked one is missing, Runo uses one you have. The download button on a card gets that model, plus the Reverb remover that Remove Reverb uses." },
             { term: "Fast splitting", body: "Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse." },
             { term: "Stream stems on Create", body: "Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this." },
           ]}
@@ -157,7 +157,7 @@ export function SettingsSection() {
       <GuideSection title="Setup wizard" body="Staff get a Run setup again link at the top right of Settings. It is the same wizard that ran on first launch.">
         <Bullets
           items={[
-            <>On a fresh install staff land on it automatically. It checks your graphics card, video memory and free disk space, picks the matching engine backend, then offers Starter, Balanced and Studio model sets (the one that fits your card is marked Recommended) or a Custom pick, with a quality suggested for your card. Downloads show speed and time left, can be paused, retried or left running in the background, and the last step starts the engine.</>,
+            <>On a fresh install staff land on it automatically. It checks your graphics card, video memory and free disk space, picks the matching engine backend, then offers Starter, Balanced and Studio model sets (the one that fits your card is marked Recommended) or a Custom pick, with a quality suggested for your card. Stem Fission Small is ticked for stem splitting, add others or untick it to skip stems. Downloads show speed and time left, can be paused, retried or left running in the background, and the last step starts the engine.</>,
             <>Running it again is safe. Installed items are skipped, so it is the quickest way to add several models at once.</>,
             <>
               If the sidebar badge says <Ui>Setup needed</Ui>, something core is missing. The wizard tells you what.

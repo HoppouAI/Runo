@@ -1,31 +1,45 @@
-import type { FissionSize, Separator } from "@runo/shared";
+import { stemPackInfo, stemPacks, type StemPack } from "@runo/shared";
 import { useStemModels } from "@/features/stems/split-picker";
 import { CardGrid, ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
 import { SettingsNote, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
+import { fileGb, useFileDownload, type RunoFile } from "./use-file-download";
 
-type Pick = { separator: Separator; size: FissionSize };
+const reverb: RunoFile = { path: "bs-roformer-dereverb-anvuew-F16.gguf", label: "Reverb remover" };
+
+const files: Record<StemPack, RunoFile[]> = {
+  small: [{ path: "stem-fission-small-F16.gguf", label: "Stem Fission Small" }],
+  large: [{ path: "stem-fission-large-F16.gguf", label: "Stem Fission Large" }],
+  uvr: [
+    { path: "bs-roformer-sw6-jarredou-F16.gguf", label: "UVR six stem model" },
+    { path: "bs-roformer-vocals-viperx1297-F16.gguf", label: "UVR vocal model" },
+    { path: "bs-roformer-karaoke-becruily-F16.gguf", label: "UVR karaoke model" },
+  ],
+};
 
 export function StemsTab({ settings, update, pending }: TabProps) {
   const { stems } = settings;
-  const { ready, fission, supported, loading } = useStemModels();
+  const { ready, fission, dereverb, supported, loading } = useStemModels();
+  const { card } = useFileDownload();
   const set = (patch: Partial<typeof stems>) => update({ stems: { ...stems, ...patch } });
   const byFission = stems.separator === "fission";
-
-  const cards: { title: string; blurb: string; meta: string; installed: boolean; pick: Pick }[] = [
-    { title: "Stem Fission Small", blurb: "Meta's model for vocals, drums, bass and other. Quick enough to listen while it splits.", meta: "0.9 GB", installed: !!fission?.small, pick: { separator: "fission", size: "small" } },
-    { title: "Stem Fission Large", blurb: "The same four stems, cleaner. Takes about 10 times longer than Small.", meta: "2.1 GB", installed: !!fission?.large, pick: { separator: "fission", size: "large" } },
-    { title: "UVR models", blurb: "Knows the most parts: lead and backing vocals, guitar and piano on top of the usual four.", meta: "0.9 GB", installed: ready, pick: { separator: "uvr", size: stems.size } },
-  ];
+  const current: StemPack = byFission ? stems.size : "uvr";
+  const installed: Record<StemPack, boolean> = { small: !!fission?.small, large: !!fission?.large, uvr: ready };
+  const pick = (p: StemPack) => set(p === "uvr" ? { separator: "uvr" } : { separator: "fission", size: p });
+  const cardFor = (p: StemPack) => {
+    const own = card(stemPackInfo[p].label, files[p]);
+    return { download: own.download, onDownload: card(stemPackInfo[p].label, [...files[p], reverb]).onDownload };
+  };
 
   return (
     <div className="flex flex-col gap-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
       <SettingsSection plain title="Stem model" body="What Extract Stems and Studio start with. You can still switch between Stem Fission and the UVR models in the dialog. When the picked one is missing, Runo uses one you have.">
         <CardGrid>
-          {cards.map((c) => (
-            <ModelCard key={c.title} title={c.title} blurb={c.blurb} meta={c.meta} installed={c.installed} selected={stems.separator === c.pick.separator && (c.pick.separator === "uvr" || stems.size === c.pick.size)} onClick={() => set(c.pick)} />
+          {stemPacks.map((p) => (
+            <ModelCard key={p} title={stemPackInfo[p].label} blurb={stemPackInfo[p].body} meta={fileGb(files[p].map((f) => f.path))} installed={installed[p]} selected={current === p} onClick={() => pick(p)} {...cardFor(p)} />
           ))}
+          <ModelCard title={reverb.label} blurb="What Remove Reverb on stems uses. It comes along when you download any of the others." meta={fileGb([reverb.path])} installed={dereverb} selected={false} {...card("the reverb remover", [reverb])} />
         </CardGrid>
         {!loading && !supported && <SettingsNote tone="warning">Your engine is too old for Stem Fission. Run Setup again to update it, until then stems use the UVR models.</SettingsNote>}
       </SettingsSection>

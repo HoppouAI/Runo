@@ -36,6 +36,16 @@ export const fissionSizeInfo: Record<FissionSize, { model: FissionModel; label: 
   large: { model: "fissionLarge", label: "Large", description: "Cleaner stems, about 10 times slower" },
 };
 
+export const stemPacks = ["small", "large", "uvr"] as const;
+export const StemPack = z.enum(stemPacks);
+export type StemPack = z.infer<typeof StemPack>;
+
+export const stemPackInfo: Record<StemPack, { label: string; body: string }> = {
+  small: { label: "Stem Fission Small", body: "Vocals, drums, bass and other. Quick enough to listen while it splits." },
+  large: { label: "Stem Fission Large", body: "The same four stems, cleaner. Takes about 10 times longer than Small." },
+  uvr: { label: "UVR models", body: "The most parts: lead and backing vocals, guitar and piano on top of the usual four." },
+};
+
 export const StemSettings = z.object({
   separator: Separator.default("fission"),
   size: FissionSize.default("small"),
@@ -120,33 +130,37 @@ export function separateProblem(req: SeparateRequest) {
 
 const restPrefix = "rest:";
 const dryPrefix = "dry:";
+const reverbPrefix = "reverb:";
 
 export const restTrack = (target: string) => `${restPrefix}${target}`;
 export const dryTrack = (part: string) => `${dryPrefix}${part}`;
+export const reverbTrack = (part: string) => `${reverbPrefix}${part}`;
 
 export function stemLabel(track: string): string {
   if (track.startsWith(restPrefix)) return `Everything but ${stemLabel(track.slice(restPrefix.length))}`;
   if (track.startsWith(dryPrefix)) return `${stemLabel(track.slice(dryPrefix.length))} (Dry)`;
+  if (track.startsWith(reverbPrefix)) return `${stemLabel(track.slice(reverbPrefix.length))} (Reverb)`;
   return sepLabels[track as SepPart] ?? stemLabels[track as StemTrack] ?? (track || "Stem");
 }
 
 const vocalTracks = new Set(["vocals", "lead_vocal", "backing_vocals", "dry_vocals", "reverb"]);
 
 const wetTrack = (track: string) => (track.startsWith(dryPrefix) ? track.slice(dryPrefix.length) : track);
+const partOf = (track: string) => (track.startsWith(reverbPrefix) ? track.slice(reverbPrefix.length) : wetTrack(track));
 
-export const canDereverb = (song: { kind: string; track?: string | null }) => song.kind === "stem" && !song.track?.startsWith(dryPrefix) && song.track !== "dry_vocals" && song.track !== "reverb";
+export const canDereverb = (song: { kind: string; track?: string | null }) => song.kind === "stem" && partOf(song.track ?? "") === (song.track ?? "") && song.track !== "dry_vocals" && song.track !== "reverb";
 
 export const isVocalStem = (track: string) => ["vocals", "lead_vocal", "backing_vocals", "dry_vocals"].includes(wetTrack(track));
 
 export function stemHasVocals(named: string) {
-  const track = wetTrack(named);
+  const track = partOf(named);
   return vocalTracks.has(track) || track.startsWith(restPrefix);
 }
 
 const stemOrder = ["lead_vocal", "vocals", "backing_vocals", "dry_vocals", "reverb", "instrumental", "drums", "bass", "guitar", "piano", "keyboard", "other"];
 
 export function stemRank(track: string) {
-  const wet = wetTrack(track);
+  const wet = partOf(track);
   const i = stemOrder.indexOf(wet.replace(restPrefix, ""));
   return (i < 0 ? stemOrder.length : i) * 2 + (wet.startsWith(restPrefix) ? 1 : 0);
 }

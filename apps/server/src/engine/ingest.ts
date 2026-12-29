@@ -134,6 +134,7 @@ export class Ingest {
   }
 
   private async onMain<T>(work: (client: AceClient) => Promise<T>): Promise<T | null> {
+    if (!this.engine.canEncode()) return null;
     if (!this.engine.isReady()) await this.engine.start();
     if (!this.engine.isReady()) return null;
     this.engine.setBusy(true);

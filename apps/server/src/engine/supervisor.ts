@@ -23,6 +23,7 @@ const backendDevice: Record<GpuBackend, string | undefined> = {
 };
 
 const allSep: SepModel[] = ["vocals", "karaoke", "multi", "dereverb"];
+const allFission: SepModel[] = ["fissionSmall", "fissionLarge", "fissionDereverb"];
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
@@ -80,6 +81,10 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
     return this.missingSep([model]).length === 0 || !!this.servers?.usable("stems", { sep: [model] });
   }
 
+  canEncode() {
+    return this.state !== "missing" && existsSync(resolve(config.modelsDir, this.vaeModel()));
+  }
+
   status(): EngineStatus {
     return {
       state: this.state,
@@ -92,6 +97,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       installedLm: installedLmSizes(),
       stemsReady: this.missingSep(allSep).length === 0 || !!this.servers?.usable("stems", { sep: allSep }),
       fissionReady: { small: this.hasSep("fissionSmall"), large: this.hasSep("fissionLarge"), dereverb: this.hasSep("fissionDereverb") },
+      dereverbReady: this.hasSep("dereverb") || this.hasSep("fissionDereverb"),
       features: this.features(),
     };
   }
@@ -145,6 +151,11 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
   }
 
   protected installed() {
+    const splitters = this.features().stemFission ? [...allSep, ...allFission] : allSep;
+    return this.canGenerate() || (runoInstalled() && splitters.some((m) => missingSepModels([m]).length === 0));
+  }
+
+  canGenerate() {
     return runoInstalled() && ((coreModelsInstalled() && installedTiers().some((tier) => tier !== "yue2" && tier !== "flash")) || aceListenReady());
   }
 

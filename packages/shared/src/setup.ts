@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DownloadItem, EngineState, GpuBackend, LmSize, ModelEngine, ModelQuality, ModelTier, QualityOption } from "./engine";
 import { FlashLmPrecision } from "./flash";
+import { StemPack, stemPacks } from "./stems";
 
 export const yue2SetupModels = ["3b", "ftw"] as const;
 export const Yue2SetupModel = z.enum(yue2SetupModels);
@@ -17,6 +18,7 @@ export const SetupPlan = z.object({
   yue2Model: Yue2SetupModel.default("3b"),
   flashBits: FlashLmPrecision.default("8"),
   flashYue2Render: z.boolean().optional(),
+  stems: z.array(StemPack).max(stemPacks.length).default([]),
   preload: z.array(ModelEngine).max(3).optional(),
 });
 export type SetupPlan = z.infer<typeof SetupPlan>;
@@ -40,6 +42,8 @@ export const SetupState = z.object({
     engine: z.number(),
     yue2: z.record(Yue2SetupModel, z.number()),
     flash: z.record(FlashLmPrecision, z.number()),
+    stems: z.record(StemPack, z.number()),
+    stemsShared: z.number(),
   }),
 });
 export type SetupState = z.infer<typeof SetupState>;

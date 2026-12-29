@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canDereverb, canReencode, dryTrack, latentEncodable, CreateRequest, SeparateRequest, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canDereverb, canReencode, dryTrack, reverbTrack,latentEncodable, CreateRequest, SeparateRequest, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -92,7 +92,7 @@ export function songRoutes(ctx: AppContext) {
     const label = `${source.title} (${plan.summary})`;
     const songs: Song[] = plan.outputs.map((out) => {
       const id = newId();
-      const track = dereverb ? dryTrack(source.track) : out.track;
+      const track = !dereverb ? out.track : out.track === "reverb" ? reverbTrack(source.track) : dryTrack(source.track);
       const vocal = stemHasVocals(track);
       return {
         ...source,
@@ -151,7 +151,7 @@ export function songRoutes(ctx: AppContext) {
   app.get("/:id/sections", async (c) => {
     const song = ctx.songs.get(c.req.param("id"));
     if (!song) return notFound("song");
-    if (hasSungLyrics(song) && (lyricsAlignerPath() || ctx.engine.status().state === "ready" || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx, song).catch(() => null);
+    if (hasSungLyrics(song) && (lyricsAlignerPath() || (ctx.engine.status().state === "ready" && ctx.engine.canGenerate()) || ctx.engine.servers.usable("lyrics")) && !(await readLyricSync(song.id))) await syncSongLyrics(ctx, song).catch(() => null);
     else if (latentEncodable(song)) await ensureLatent(ctx, song).catch(() => null);
     return c.json(await songSections(song));
   });
@@ -240,7 +240,7 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (!canReencode(song)) badRequest("Only uploaded, edited, separated, Flash and YuE2 audio can be encoded again, ACE-Step songs already have their own latents");
     if (song.status !== "done" || !hasSongAudio(song.id)) badRequest("The song is not ready yet");
-    if (ctx.engine.status().state === "missing") badRequest("Finish setup first, the engine or models are not installed");
+    if (!ctx.engine.canEncode()) badRequest("Finish setup first, the engine or models are not installed");
     checkQueueLimit(ctx);
     const job = ctx.jobs.insert(newId(), `Re-encode ${song.title}`, { reencode: song.id });
     ctx.events.emit({ type: "job", job });

@@ -13,7 +13,7 @@ export class LatentError extends Error {}
 export async function encodeAceLatent(deps: LatentDeps, items: { songId: string; wav: Buffer }[], signal: AbortSignal, strict = false) {
   const ace = deps.engine;
   if (items.length === 0) return;
-  if (ace.status().state === "missing" && !ace.servers.usable("encode")) {
+  if (!ace.canEncode() && !ace.servers.usable("encode")) {
     if (strict) throw new LatentError("This needs the ACE-Step engine, install it under Settings to use this song here");
     return;
   }
@@ -24,7 +24,7 @@ export async function encodeAceLatent(deps: LatentDeps, items: { songId: string;
     return (await client.resultRaw(id)).body;
   };
   const here = async (wav: Buffer) => {
-    if (ace.status().state === "missing") throw new Error("The engine is not installed");
+    if (!ace.canEncode()) throw new Error("The engine is not installed");
     if (!ace.isReady()) await ace.start();
     if (!ace.isReady()) throw new Error("The engine is not running");
     ace.setBusy(true);

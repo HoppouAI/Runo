@@ -80,7 +80,7 @@ export class Dispatch {
   private localCan(item: QueuedJob) {
     if (item.plan.engine === "flash") return this.deps.flash.status().state !== "missing";
     if (item.plan.engine === "yue2") return true;
-    return this.deps.engine.status().state !== "missing";
+    return this.deps.engine.canGenerate();
   }
 
   private lane(server: RemoteServer | null, item: QueuedJob) {

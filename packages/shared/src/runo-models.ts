@@ -35,13 +35,19 @@ export const runoModelBytes: Record<string, number> = {
   "yue2/yue2-ftw-4.6b-q8_0.gguf": 4877374880,
   "yue2/yue2-vae-f16.gguf": 265381536,
   "yue2/yue2-vae-legacy-f16.gguf": 265381536,
+  "stem-fission-small-F16.gguf": 889184576,
+  "stem-fission-large-F16.gguf": 2073724288,
+  "bs-roformer-vocals-viperx1297-F16.gguf": 320243680,
+  "bs-roformer-karaoke-becruily-F16.gguf": 102482912,
+  "bs-roformer-sw6-jarredou-F16.gguf": 350421376,
+  "bs-roformer-dereverb-anvuew-F16.gguf": 102482912,
 };
 
 export const runoFileBytes = (path: string) => runoModelBytes[path] ?? 0;
 
 export const RunoFilesBody = z.object({
   files: z
-    .array(z.object({ path: z.string().regex(/^(common|flash|yue2)\/[\w.+-]+\.gguf$/), label: z.string().min(1).max(80) }))
+    .array(z.object({ path: z.string().regex(/^((common|flash|yue2)\/|stem-fission-|bs-roformer-)[\w.+-]+\.gguf$/), label: z.string().min(1).max(80) }))
     .min(1)
     .max(20),
 });

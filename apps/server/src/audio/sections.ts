@@ -80,7 +80,7 @@ export async function timedLines(deps: PipelineDeps, song: Song) {
   if (!hasSungLyrics(song)) return null;
   const saved = await readLyricSync(song.id);
   if (saved) return saved.lines;
-  if (!lyricsAlignerPath() && (!latentReady(song) || !(deps.engine.status().state === "ready" || deps.engine.servers.usable("lyrics")))) return null;
+  if (!lyricsAlignerPath() && (!latentReady(song) || !((deps.engine.status().state === "ready" && deps.engine.canGenerate()) ||deps.engine.servers.usable("lyrics")))) return null;
   return syncSongLyrics(deps, song).then(
     (sync) => sync.lines,
     () => null,

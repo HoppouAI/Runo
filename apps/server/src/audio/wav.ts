@@ -52,6 +52,7 @@ async function runDecode(engine: EngineSupervisor, song: Song, target: string) {
     return body;
   };
   const body = await engine.servers.use("encode", { vae: vae || undefined }, decode, async () => {
+    if (!engine.canEncode()) throw new Error("This song needs the ACE-Step decoder, add ACE-Step from Setup");
     if (!engine.isReady()) {
       await engine.start();
       if (!engine.isReady()) throw new Error(engine.status().message || "The engine is not running");

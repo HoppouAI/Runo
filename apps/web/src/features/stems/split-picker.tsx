@@ -25,7 +25,7 @@ export const separators: { value: Separator; label: string; description: string 
 
 export function useStemModels() {
   const status = useEngineStatus();
-  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
+  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, dereverb: status.data?.dereverbReady ?? false, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
 }
 
 export function useSeparator(): Separator {
@@ -41,8 +41,8 @@ export function MissingModels({ separator }: { separator: Separator }) {
   const { ready, fission, supported, loading } = useStemModels();
   if (loading || (separator === "uvr" ? ready : fission?.small || fission?.large)) return null;
   const text =
-    separator === "uvr" ? "Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo."
-    : supported ? "Put a Stem Fission file in the models folder, then restart Runo. F16, Q8_0 and Q4_0 all work, the smaller ones need less video memory."
+    separator === "uvr" ? "The UVR models are not installed. Download them in Settings, under Stem splitting."
+    : supported ? "Stem Fission is not installed. Download it in Settings, under Stem splitting."
     : "Your engine is too old for Stem Fission. Run Setup again to update it.";
   return <p className="mt-3 text-xs text-foreground-tertiary">{text}</p>;
 }
@@ -52,10 +52,10 @@ export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolea
   const [picked, setTarget] = useState<SplitTarget>("lead_vocal");
   const [parts, setParts] = useState<SepPart[]>(["vocals", "instrumental"]);
   const [wantDry, setDry] = useState(false);
-  const { ready: uvr, fission, supported, loading } = useStemModels();
+  const { ready: uvr, fission, dereverb, supported, loading } = useStemModels();
   const byFission = separator === "fission";
   const ready = byFission ? !!(fission?.small || fission?.large) : uvr;
-  const canDry = uvr || (byFission && !!fission?.dereverb);
+  const canDry = uvr || (byFission && dereverb);
   const offered = (p: string) => (p === "lead_vocal" || p === "backing_vocals" ? uvr : p === "reverb" || p === "dry_vocals" ? canDry : true);
   const targets = targetsFor(separator).filter((t) => !byFission || offered(t));
   const target = targets.includes(picked) ? picked : "vocals";
@@ -92,7 +92,7 @@ export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolea
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {!ready ? (
-            <span className="text-xs text-accent-warning">{loading ? "Checking the stem models" : byFission ? (supported ? "Stem Fission is missing from the models folder" : "The engine needs an update first") : "The stem models are missing from the models folder"}</span>
+            <span className="text-xs text-accent-warning">{loading ? "Checking the stem models" : byFission ? (supported ? "Stem Fission is not installed" : "The engine needs an update first") : "The stem models are not installed"}</span>
           ) : mode === "auto" ? (
             <span className="text-xs text-foreground-primary/40">{byFission ? "Vocals, drums, bass and other." : `Auto extract from a list of ${autoParts.uvr.length} instruments.`} Silent ones are skipped.</span>
           ) : mode === "split" ? (

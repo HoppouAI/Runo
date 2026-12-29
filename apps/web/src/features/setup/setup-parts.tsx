@@ -71,8 +71,8 @@ export function Choice({ selected, onClick, title, body, tag, children }: { sele
         selected ? "border-foreground-primary/80 bg-background-glass-thick" : "border-border-primary bg-background-glass-thin hover:border-border-secondary hover:bg-background-glass-thick",
       )}
     >
-      <span className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2">
+      <span className="flex items-start justify-between gap-3">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-sm font-semibold text-foreground-primary">{title}</span>
           {tag}
         </span>

@@ -171,7 +171,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
             ...(hissy ? [{ label: "Remove Hiss", icon: <Eraser />, onClick: () => setEditKind("dehiss") }] : []),
             { type: "separator" },
             ...(song.kind === "stem"
-              ? [{ label: "Remove Reverb", icon: <Waves />, disabled: !canDereverb(song) || !(engine?.stemsReady || engine?.fissionReady.dereverb), onClick: () => separate.mutate({ id: song.id, body: { mode: "dereverb" } }, { onSuccess: () => toast.success(`Taking the reverb off ${song.title}`), onError: (err) => toast.error(err.message) }) }]
+              ? [{ label: "Remove Reverb", icon: <Waves />, disabled: !canDereverb(song) || !engine?.dereverbReady, onClick: () => separate.mutate({ id: song.id, body: { mode: "dereverb" } }, { onSuccess: () => toast.success(`Taking the reverb off ${song.title}`), onError: (err) => toast.error(err.message) }) }]
               : [{ label: "Extract Stems", icon: <Layers />, onClick: () => setStemsOpen(true) }]),
             { label: "Add Stem", icon: <ListPlus />, onClick: () => setAddStemOpen(true) },
             { label: "Add Instrumental", icon: <Piano />, disabled: song.instrumental, onClick: () => setInstrumentalOpen(true) },
