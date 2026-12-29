@@ -271,8 +271,9 @@ export function CoversSection() {
             <>Stems land in the Library as their own rows titled after the source, like <Strong>My Song (Lead Vocal)</Strong>, with a Stem badge. The Hide stems filter tucks them away.</>,
             <>The source song gets a <Ui>Stems</Ui> block on its page and in the details panel: one row per stem with play, download and its own menu, plus <Ui>Download all</Ui> which zips every finished stem.</>,
             <>
-              <Ui>Separate with</Ui> picks what does the splitting. <Ui>UVR models</Ui> know the most parts, <Ui>Stem Fission</Ui> is Meta's model for vocals, drums, bass and other. Its <Strong>Small</Strong> size is quick, <Strong>Large</Strong> is cleaner and takes about 10 times longer.
+              <Ui>Separate with</Ui> picks what does the splitting. <Ui>Stem Fission</Ui> is Meta's model for vocals, drums, bass and other, <Ui>UVR models</Ui> know the most parts. The default, the model size and Fast splitting are under <Path parts={["Settings", "Models", "Stem splitting"]} />.
             </>,
+            <>In Studio the stems play while they are still being split, and the original track mutes itself once they are ahead of the playhead.</>,
             <>Both take the stems out of the real audio instead of generating them, so they line up sample for sample and add back up to the original.</>,
             <>It runs on the GPU and does not need a Studio model.</>,
           ]}

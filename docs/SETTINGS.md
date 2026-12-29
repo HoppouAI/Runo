@@ -7,6 +7,7 @@ What the Settings pages do and when you would change them. Changes save as you g
 - [Video memory](#video-memory)
 - [Two graphics cards](#two-graphics-cards)
 - [ACE Music Flash](#ace-music-flash)
+- [Stem splitting](#stem-splitting)
 - [More than one computer](#more-than-one-computer)
 - [Imports and writing helpers](#imports-and-writing-helpers)
 - [Access](#access)
@@ -17,7 +18,7 @@ The bar across the top has:
 
 - **Personal**: your own defaults for Create, uploads and covers. Everyone sees this one.
 - **Connector**: lets Claude, ChatGPT and other AI apps use Runo as you. Everyone sees this one too, see [Connector](CONNECTOR.md).
-- **Models**: one page each for ACE Music Flash, ACE-Step and YuE2, plus the **Model picker** page for what people can pick on Create.
+- **Models**: one page each for ACE Music Flash, ACE-Step, YuE2 and **Stem splitting**, plus the **Model picker** page for what people can pick on Create.
 - **Server**: **Engine**, **Servers** and **Storage**.
 - **AI**: who listens to imports and who writes styles and lyrics.
 - **Access**: the site name, Discord sign in, limits and everyone who uses your Runo.
@@ -74,6 +75,16 @@ The Flash page has three sections:
 <p align="center"><img src="images/settings-flash-render.webp" width="900" alt="The Rendering section with the renderer, decoder and hiss filter, Write a score first and Render with YuE2"></p>
 
 **Render with YuE2** has Flash write the plan, score and music as usual and then lets YuE2's renderer and decoder turn it into sound. On cards with 12 GB or less, Flash's own renderer does not fit next to its language model, so songs would only start playing once they are fully written, while YuE2's renderer fits and starts within seconds. Setup turns it on for those cards. Extend, Replace Section and Start From Recording always use Flash's own renderer. It needs YuE2 installed.
+
+## Stem splitting
+
+What pulls songs apart for [Extract Stems](EDITING.md#extract-stems) and Studio.
+
+| Row | What it does |
+|---|---|
+| Stem model | **Stem Fission Small** is the default and quick. **Stem Fission Large** is cleaner and takes about 10 times longer. The **UVR models** know more parts, like backing vocals, guitar and piano. If the picked one is missing, Runo uses one you have |
+| Fast splitting | Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse. Off by default |
+| Stream stems on Create | Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this |
 
 ## More than one computer
 

@@ -36,8 +36,19 @@ export const fissionSizeInfo: Record<FissionSize, { model: FissionModel; label: 
   large: { model: "fissionLarge", label: "Large", description: "Cleaner stems, about 10 times slower" },
 };
 
-export const SplitModel = z.enum(["uvr", "stem_fission_small", "stem_fission_large"]).default("uvr").describe("Stem Fission has no guitar or piano stem, and its full split is vocals, drums, bass and other");
-export const splitModelChoice = (model: z.infer<typeof SplitModel>): { separator: Separator; size: FissionSize } => ({ separator: model === "uvr" ? "uvr" : "fission", size: model === "stem_fission_large" ? "large" : "small" });
+export const StemSettings = z.object({
+  separator: Separator.default("fission"),
+  size: FissionSize.default("small"),
+  fast: z.boolean().default(false),
+  stream: z.boolean().default(false),
+});
+export type StemSettings = z.infer<typeof StemSettings>;
+
+export const SplitModel = z.enum(["uvr", "stem_fission_small", "stem_fission_large"]).optional().describe("Leave it out for this server's own choice. uvr knows the most parts, Stem Fission has no guitar or piano stem and its full split is vocals, drums, bass and other");
+export function splitModelChoice(model: z.infer<typeof SplitModel>): { separator?: Separator; size?: FissionSize } {
+  if (!model) return {};
+  return model === "uvr" ? { separator: "uvr" } : { separator: "fission", size: model === "stem_fission_large" ? "large" : "small" };
+}
 
 export const separatorNames: Record<Separator, string> = { uvr: "BS-RoFormer", fission: "Stem Fission" };
 export const isSeparatorName = (name: string) => Object.values(separatorNames).includes(name);
@@ -94,10 +105,11 @@ export const SeparateRequest = z.object({
   target: SplitTarget.default("lead_vocal"),
   parts: z.array(SepPart).max(sepParts.length).default([]),
   dry: z.boolean().default(false),
-  separator: Separator.default("uvr"),
-  size: FissionSize.default("small"),
+  separator: Separator.optional(),
+  size: FissionSize.optional(),
 });
 export type SeparateRequest = z.infer<typeof SeparateRequest>;
+export type SeparateChoice = SeparateRequest & { separator: Separator; size: FissionSize };
 
 export function separateProblem(req: SeparateRequest) {
   if (req.mode === "advanced" && req.parts.length === 0) return "Pick at least one part to extract";

@@ -154,7 +154,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
           )}
         </div>
         <RegionCanvas track={track} region={region} height={height - titleHeight} pxPerBeat={pxPerBeat} ink={tint(track.color, 0.32)} />
-        {jobId && <RegionLoading jobId={jobId} color={track.color} top={titleHeight} width={width} />}
+        {jobId && <RegionLoading jobId={jobId} region={region} color={track.color} top={titleHeight} width={width} pxPerBeat={pxPerBeat} />}
         {failed && !jobId && (
           <span className="absolute bottom-1 left-1.5 flex items-center gap-1 text-[11px] text-accent-error" title={failed}>
             <TriangleAlert size={12} /> Audio missing

@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from "react";
 import type { StudioRegion, StudioTrack } from "@runo/shared";
 import { regionWave, useAssets } from "../engine/assets";
 import { drumRows } from "../engine/drums";
+import { useLive } from "../engine/live-stems";
 import { peakStep, type Peaks } from "../engine/peaks";
 import { patternBeats, regionEvents, stepsPerBeat } from "../engine/schedule";
 import { dbToGain, regionEnd, secondsPerBeat } from "../model";
@@ -41,6 +42,7 @@ export const RegionCanvas = memo(function RegionCanvas({ track, region, height, 
   const viewLeft = useView((s) => s.left);
   const viewWidth = useView((s) => s.width);
   const version = useAssets((s) => (region.kind === "audio" ? s.version : 0));
+  const filled = useLive((s) => (region.assetId ? s.filled[region.assetId] : undefined));
   const bpm = useStudio((s) => s.doc.bpm);
   const beatsPerBar = useStudio((s) => s.doc.beatsPerBar);
   const x0 = region.start * pxPerBeat;
@@ -59,7 +61,8 @@ export const RegionCanvas = memo(function RegionCanvas({ track, region, height, 
       if (wave) {
         const timeAt = (x: number) => {
           const beat = (left + x) / pxPerBeat;
-          return region.offset + (region.loop ? beat % region.loop : beat) * spb;
+          const time = region.offset + (region.loop ? beat % region.loop : beat) * spb;
+          return filled !== undefined && time >= filled ? -1 : time;
         };
         drawWave(g, wave.peaks, wave.sampleRate, width, height, ink, dbToGain(region.gain), timeAt, wave.at);
       }
@@ -116,7 +119,7 @@ export const RegionCanvas = memo(function RegionCanvas({ track, region, height, 
         g.fillRect(start, 0, width - start, height);
       }
     }
-  }, [track, region, height, pxPerBeat, ink, left, width, full, version, bpm, beatsPerBar]);
+  }, [track, region, height, pxPerBeat, ink, left, width, full, version, filled, bpm, beatsPerBar]);
 
   if (width <= 0) return null;
   return <canvas ref={ref} className="pointer-events-none absolute bottom-0" style={{ left }} />;

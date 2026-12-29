@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { CreateRequest, fissionModels, isFission, StudioSplitRequest, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
+import { CreateRequest, fissionModels, isFission, separateProblem, StudioSplitRequest, type FissionSize, type SeparateChoice, type SeparateRequest, type Separator, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
 import type { z } from "zod";
 import type { AppContext } from "../context";
 import { toWav48k, writeFlac } from "../audio/ffmpeg";
@@ -9,12 +9,13 @@ import { checkQueueLimit } from "../auth/limits";
 import { userDir } from "../auth/folders";
 import { newId } from "../db/database";
 import type { StoredAsset } from "../db/repos/studio";
-import type { SeparationPlan } from "./separate";
+import { planSeparation, type SeparationPlan } from "./separate";
 
 export type KeptStem = { index: number; wav: Buffer; label: string };
 
 export type StemSink = {
   count: number;
+  ids: string[];
   read: () => Promise<Buffer>;
   save: (stems: KeptStem[], saving: (done: number, label: string) => void, signal: AbortSignal) => Promise<void>;
 };
@@ -33,9 +34,29 @@ export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
   return file ? `${file} is not installed, put its file in the models folder first` : "The stem separation models are not installed, put them in the models folder first";
 }
 
+export function chooseSplit(ctx: AppContext, body: SeparateRequest): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
+  const picked = ctx.settings.server().stems;
+  const separator = body.separator ?? picked.separator;
+  const size = body.size ?? picked.size;
+  const tries: { separator: Separator; size: FissionSize }[] = [{ separator, size }];
+  if (!body.size) tries.push({ separator, size: size === "small" ? "large" : "small" });
+  if (!body.separator) tries.push({ separator: separator === "uvr" ? "fission" : "uvr", size });
+  let first = "";
+  for (const t of tries) {
+    const choice = { ...body, ...t };
+    const wrong = separateProblem(choice);
+    const plan = wrong ? null : planSeparation(choice, (m) => ctx.engine.hasSep(m));
+    const problem = plan ? splitBlocked(ctx, plan) : wrong;
+    if (plan && !problem) return { choice, plan };
+    first ||= problem;
+  }
+  return { problem: first };
+}
+
 function stemSink(ctx: AppContext, source: StoredAsset, ids: string[], name: string): StemSink {
   return {
     count: ids.length,
+    ids,
     read: () => toWav48k(assetPath(source)),
     save: async (stems, saving, signal) => {
       const files: { id: string; ext: string; path: string; name: string }[] = [];

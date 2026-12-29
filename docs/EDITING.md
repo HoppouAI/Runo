@@ -77,9 +77,13 @@ Splits a song into parts like vocals, drums and bass.
 
 **Separate with** picks what does the splitting:
 
+- **Stem Fission** is Meta's model for vocals, drums, bass and other, and the default. If you have its dereverb model, **Remove reverb** uses that one.
 - **UVR models** know the most parts, with lead and backing vocals, guitar and piano.
-- **Stem Fission** is Meta's model for vocals, drums, bass and other. **Small** is quick, **Large** is cleaner and takes about 10 times longer. If you have its dereverb model, **Remove reverb** uses that one.
 - **Studio model** plays each part again instead of pulling it out of the audio, and needs an ACE-Step Studio model.
+
+Which one it starts on, Stem Fission **Small** or **Large**, and **Fast splitting** are under Settings, **Models**, **Stem splitting**, see [Settings](SETTINGS.md#stem-splitting).
+
+In Studio the stems play while they are still being split. The original track mutes itself once the stems are ahead of the playhead, so the song keeps going. Staff can turn on the same thing for Create and the Library.
 
 The Stem Fission files go in the models folder and come in three sizes, F16, Q8_0 and Q4_0. Q8_0 is the one to get if you are short on video memory, Q4_0 if that still does not fit.
 

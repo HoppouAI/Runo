@@ -7,7 +7,7 @@ import { stemLabel } from "@runo/shared";
 import type { AppContext } from "../context";
 import { coverArtSvg } from "../audio/art";
 import { hasSongAudio, songMp3Path } from "../audio/files";
-import { runAs } from "../auth/scope";
+import { currentUserId, runAs } from "../auth/scope";
 import { decodeSongWav } from "../audio/wav";
 import { notFound } from "./validate";
 
@@ -100,7 +100,8 @@ export function mediaRoutes(ctx: AppContext) {
   app.get("/stream/:id/:chunk", (c) => {
     const id = c.req.param("id");
     const index = Number(c.req.param("chunk").replace(/\.flac$/, ""));
-    const chunk = ctx.songs.get(id) && Number.isInteger(index) ? (ctx.yue2.streams.chunk(id, index) ?? ctx.flash.streams.chunk(id, index)) : null;
+    const mine = ctx.songs.get(id) || ctx.engine.streams.owns(id, currentUserId());
+    const chunk = mine && Number.isInteger(index) ? (ctx.yue2.streams.chunk(id, index) ?? ctx.flash.streams.chunk(id, index) ?? ctx.engine.streams.chunk(id, index)) : null;
     if (!chunk) return notFound("stream");
     return new Response(new Uint8Array(chunk), {
       status: 200,

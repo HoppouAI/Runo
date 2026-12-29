@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { assetBuffer, holdStems, loadStems, releaseStems, useAssets } from "./engine/assets";
 import { assetSaved } from "./engine/uploads";
+import { watchStems } from "./live-pump";
 import { findRegion } from "./model";
 import { maxTracks, settleSplit, uses, withStems, type Ending } from "./split-doc";
 import { useStudio } from "./studio-store";
@@ -111,6 +112,7 @@ export function useSplitWatch() {
       }
     };
     look();
+    const offStems = watchStems();
     const timer = setInterval(look, 4000);
     const offEvents = onServerEvent((event) => {
       if (event.type !== "job" || !jobs().includes(event.job.id)) return;
@@ -119,6 +121,7 @@ export function useSplitWatch() {
     return () => {
       clearInterval(timer);
       offEvents();
+      offStems();
     };
   }, []);
 }

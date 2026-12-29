@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { autoParts, dryTrack, fissionSizeInfo, isFission, restTrack, sepFiles, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@runo/shared";
+import { autoParts, dryTrack, fissionSizeInfo, isFission, restTrack, sepFiles, stemLabel, type SepModel, type SepPart, type SeparateChoice } from "@runo/shared";
 import { config } from "../config";
 
 export type SepStep = { model: SepModel; input: string; keep: Record<string, string> };
@@ -84,7 +84,7 @@ function partBuffer(c: Chain, part: SepPart, vocalSource: () => string): string[
   return [c.multi(multiStems[part] ?? "other")];
 }
 
-export function planSeparation(req: SeparateRequest, has: (model: SepModel) => boolean = () => true): SeparationPlan {
+export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true): SeparationPlan {
   const fission = req.separator === "fission" ? fissionSizeInfo[req.size].model : null;
   const c = new Chain(fission, fission && has("fissionDereverb") ? "fissionDereverb" : "dereverb");
   if (req.mode === "split") {
@@ -118,13 +118,14 @@ export function planSeparation(req: SeparateRequest, has: (model: SepModel) => b
 
 export const needsModelList = (plan: SeparationPlan) => plan.models.some(isFission);
 
-export function sepEngineRequest(plan: SeparationPlan, have: string[] = []) {
+export function sepEngineRequest(plan: SeparationPlan, have: string[] = [], { fast = false, stream = false } = {}) {
   return {
     steps: plan.steps.map((s) => {
       const files = sepFiles(s.model);
       return { ...s, model: files.find((f) => have.includes(f)) ?? files[0] };
     }),
     outputs: plan.outputs.map((o) => ({ name: o.track, from: o.from })),
-    overlap: 2,
+    overlap: fast && plan.models.some(isFission) ? 1 : 2,
+    stream,
   };
 }

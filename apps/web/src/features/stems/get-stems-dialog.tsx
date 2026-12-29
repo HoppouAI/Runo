@@ -11,7 +11,7 @@ import { Waveform } from "@/features/create/waveform";
 import { usePlayer } from "@/features/player/player-store";
 import { useSeparate } from "@/features/songs/use-songs";
 import { SmallChoice } from "./small-choice";
-import { MissingModels, separators, SplitPicker, type SplitChoice } from "./split-picker";
+import { MissingModels, separators, SplitPicker, useSeparator, type SplitChoice } from "./split-picker";
 import { StudioExtract } from "./studio-extract";
 
 type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
@@ -21,7 +21,9 @@ type Choice = Separator | "studio";
 const choices: { value: Choice; label: string; description: string }[] = [...separators, { value: "studio", label: "Studio model", description: "Plays the part again" }];
 
 export function GetStemsDialog({ song, open, onOpenChange }: Props) {
-  const [separator, setSeparator] = useState<Choice>("uvr");
+  const usual = useSeparator();
+  const [picked, setSeparator] = useState<Choice | null>(null);
+  const separator = picked ?? usual;
   const separate = useSeparate();
 
   const submit = (body: SplitChoice) =>

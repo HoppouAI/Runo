@@ -12,6 +12,7 @@ import { latentDuration, songMasterPath, writeSongFiles } from "../audio/files";
 import { toMp3, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
 import { needsModelList, sepEngineRequest } from "./separate";
+import { StemFeed, wavFrames } from "./stem-feed";
 
 const silentPeak = 0.03;
 
@@ -66,16 +67,25 @@ export class SeparationJob {
     const wav = sink ? await sink.read() : await toWav48k(await bestSongAudio(this.h.engine, this.h.songs.get(sourceId), sourceId));
     const passes = plan.steps.length;
     const have = needsModelList(plan) ? (await client.props(signal)).models.sep : [];
-    const id = await client.submitSeparate(wav, sepEngineRequest(plan, have));
-    const status = await client.wait(id, {
+    const { fast, stream } = this.h.settings.server().stems;
+    const live = !!sink || stream;
+    const id = await client.submitSeparate(wav, sepEngineRequest(plan, have, { fast, stream: live }));
+    const feed = live ? new StemFeed(client, id, sink?.ids ?? songIds, wavFrames(wav), this.h.engine.streams, this.h.events) : null;
+    const waiting = client.wait(id, {
       signal,
       onProgress: (s) => {
+        feed?.pull(s.live);
         if (s.phase !== "separate") return this.h.progress.engine(jobId, s);
         const pass = Number(/^(\d+)\//.exec(s.detail ?? "")?.[1] ?? 1);
         const frac = s.total ? (s.step ?? 0) / s.total : 0;
         this.h.progress.stepTo(jobId, "render", passes > 1 ? `Separating the stems, pass ${pass} of ${passes}` : "Separating the stems", Math.round(((pass - 1 + frac) / passes) * 100), 100);
       },
     });
+    const status = await waiting.catch((err: unknown) => {
+      feed?.drop();
+      throw err;
+    });
+    await feed?.close(status === "done");
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "Stem separation failed, check the engine logs");
     const parts = await client.resultParts(id);
     const levels = JSON.parse(parts.find((p) => p.contentType.includes("json"))?.body.toString("utf8") ?? "{}") as { stems?: { name: string; peak: number }[] };

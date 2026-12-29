@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, separateProblem, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -22,8 +22,7 @@ import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
 import { newId, nowIso } from "../db/database";
 import { checkQueueLimit } from "../auth/limits";
-import { planSeparation } from "../engine/separate";
-import { splitBlocked } from "../engine/studio-split";
+import { chooseSplit } from "../engine/studio-split";
 
 export function songRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -83,11 +82,9 @@ export function songRoutes(ctx: AppContext) {
     const source = ctx.songs.get(c.req.param("id"));
     if (!source) return notFound("song");
     if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
-    const problem = separateProblem(body);
-    if (problem) return badRequest(problem);
-    const plan = planSeparation(body, (m) => ctx.engine.hasSep(m));
-    const blocked = splitBlocked(ctx, plan);
-    if (blocked) return badRequest(blocked);
+    const split = chooseSplit(ctx, body);
+    if ("problem" in split) return badRequest(split.problem);
+    const { plan, choice } = split;
     checkQueueLimit(ctx);
     const jobId = newId();
     const label = `${source.title} (${plan.summary})`;
@@ -106,7 +103,7 @@ export function songRoutes(ctx: AppContext) {
         error: "",
         parentId: source.id,
         track: out.track,
-        modelName: separatorNames[body.separator],
+        modelName: separatorNames[choice.separator],
         seed: -1,
         liked: false,
         disliked: false,
@@ -115,12 +112,12 @@ export function songRoutes(ctx: AppContext) {
         artSeed: id,
         createdAt: nowIso(),
         deletedAt: null,
-        requestJson: JSON.stringify({ task_type: "extract", separate: body }),
+        requestJson: JSON.stringify({ task_type: "extract", separate: choice }),
         jobId,
       };
     });
     const request = CreateRequest.parse({ workspaceId: source.workspaceId, title: source.title, audio: { source: { songId: source.id }, mode: "stems" } });
-    const job = ctx.jobs.insert(jobId, label, { separate: body, songId: source.id });
+    const job = ctx.jobs.insert(jobId, label, { separate: choice, songId: source.id });
     for (const song of songs) {
       ctx.songs.insert(song, jobId);
       ctx.events.emit({ type: "song", song });

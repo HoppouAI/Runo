@@ -16,17 +16,25 @@ export function withStems(doc: StudioDoc, regionIds: string[], { jobId, stems }:
     const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null }));
     tracks.splice(at + 1 + i, 0, newTrack({ ...doc, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, regions }));
   }
-  const split: StudioSplit = { jobId, muteTrack: mute ? source.id : "", assets: stems.map((s) => s.assetId) };
+  const split: StudioSplit = { jobId, muteTrack: mute ? source.id : "", muted: false, assets: stems.map((s) => s.assetId) };
   return { ...doc, tracks, splits: [...doc.splits, split] };
+}
+
+export function muteEarly(doc: StudioDoc, jobId: string): StudioDoc {
+  const split = doc.splits.find((s) => s.jobId === jobId);
+  if (!split?.muteTrack || split.muted) return doc;
+  const tracks = doc.tracks.map((t) => (t.id === split.muteTrack ? { ...t, mute: true, solo: false } : t));
+  return { ...doc, tracks, splits: doc.splits.map((s) => (s === split ? { ...s, muted: true } : s)) };
 }
 
 export function settleSplit(doc: StudioDoc, jobId: string, { landed, ready }: Ending): StudioDoc {
   const split = doc.splits.find((s) => s.jobId === jobId);
   if (!split) return doc;
   const lost = split.assets.filter((id) => !ready.has(id));
-  const mute = landed && uses(doc, [...ready]) ? split.muteTrack : "";
+  const kept = landed && uses(doc, [...ready]);
+  const change = split.muted === kept ? null : kept ? { mute: true, solo: false } : { mute: false };
   const tracks = doc.tracks.flatMap((t) => {
-    const track = t.id === mute ? { ...t, mute: true, solo: false } : t;
+    const track = change && t.id === split.muteTrack ? { ...t, ...change } : t;
     const regions = track.regions.filter((r) => !r.assetId || !lost.includes(r.assetId));
     if (regions.length === track.regions.length) return [track];
     return regions.length > 0 ? [{ ...track, regions }] : [];

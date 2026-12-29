@@ -1,9 +1,10 @@
 import type { StudioDoc, StudioRegion, StudioTrack } from "@runo/shared";
 import { dbToGain, regionEnd, secondsPerBeat } from "../model";
-import { assetBuffer, regionBuffer } from "./assets";
+import { assetBuffer, liveRegion, regionBuffer } from "./assets";
 import { drumBuffer, drumRows, type DrumKey } from "./drums";
 import { gainNode } from "./fx-core";
 import { startVoice, type Voice } from "./instruments";
+import type { LivePiece, LiveStem } from "./live-stems";
 
 export type NoteEvent = { beat: number; length: number; pitch: number; velocity: number; drum?: DrumKey };
 export type Handle = Voice & { start: number; end: number };
@@ -105,26 +106,80 @@ function runsOn(a: StudioRegion, b: StudioRegion, spb: number) {
   return Math.abs(regionEnd(a) - b.start) * spb < 0.0001 && Math.abs(a.offset + a.length * spb - b.offset) < 0.0001 && regionBuffer(a) === regionBuffer(b);
 }
 
+type Sound = { stop: (at?: number) => void };
+
+function playPieces(ctx: BaseAudioContext, out: GainNode, live: LiveStem, time: number, startAt: number, stopTime: number): Sound {
+  const sources = new Set<AudioBufferSourceNode>();
+  const base = Math.round(time * ctx.sampleRate) / ctx.sampleRate;
+  const from = Math.round(startAt * live.rate) / live.rate;
+  const finish = () => {
+    live.hear.delete(add);
+    out.disconnect();
+  };
+  const add = ({ at, buffer }: LivePiece) => {
+    if (ctx.currentTime > stopTime) return finish();
+    const when = base + at / live.rate - from;
+    const begin = Math.max(when, base, ctx.currentTime > base - 0.005 ? ctx.currentTime + 0.01 : 0);
+    const skip = begin - when;
+    if (skip >= buffer.duration || begin >= stopTime) return;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    let into: GainNode = out;
+    if (skip > 0 && begin > base) {
+      into = gainNode(ctx, 0);
+      into.gain.setValueAtTime(0, begin);
+      into.gain.linearRampToValueAtTime(1, begin + 0.003);
+      into.connect(out);
+    }
+    source.connect(into);
+    source.start(begin, skip);
+    source.stop(stopTime + 0.01);
+    source.onended = () => {
+      sources.delete(source);
+      if (into !== out) into.disconnect();
+      if (ctx.currentTime >= stopTime - 0.01) finish();
+    };
+    sources.add(source);
+  };
+  live.pieces.forEach(add);
+  live.hear.add(add);
+  return {
+    stop: (at) => {
+      live.hear.delete(add);
+      for (const source of sources) source.stop(at);
+    },
+  };
+}
+
+function playWhole(ctx: BaseAudioContext, out: GainNode, buffer: AudioBuffer, time: number, startAt: number, stopTime: number, loop: [number, number] | null): Sound {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  if (loop) {
+    source.loop = true;
+    source.loopStart = loop[0];
+    source.loopEnd = loop[1];
+  }
+  source.connect(out);
+  source.start(time, startAt);
+  source.stop(stopTime + 0.01);
+  source.onended = () => out.disconnect();
+  return source;
+}
+
 function playRegion(ctx: BaseAudioContext, out: AudioNode, region: StudioRegion, joined: { before: boolean; after: boolean }, spb: number, from: number, until: number, timeOf: (beat: number) => number): Handle | null {
   const buffer = regionBuffer(region);
-  if (!buffer) return null;
+  const live = buffer ? null : liveRegion(region);
+  const seconds = buffer?.duration ?? (live ? live.frames / live.rate : 0);
+  if (!seconds) return null;
   const begin = Math.max(from, region.start);
   const end = Math.min(regionEnd(region), until);
   if (end - begin < 0.001) return null;
   const time = timeOf(begin);
   const stopTime = time + (end - begin) * spb;
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
   const into = (begin - region.start) * spb;
-  let startAt = region.offset + into;
-  if (region.loop) {
-    const span = region.loop * spb;
-    source.loop = true;
-    source.loopStart = region.offset;
-    source.loopEnd = Math.min(buffer.duration, region.offset + span);
-    startAt = region.offset + (into % span);
-  }
-  if (startAt >= buffer.duration) return null;
+  const span = region.loop * spb;
+  const startAt = region.offset + (region.loop ? into % span : into);
+  if (startAt >= seconds) return null;
   const level = dbToGain(region.gain);
   const g = gainNode(ctx, 0);
   const curve = (beat: number) => {
@@ -143,20 +198,18 @@ function playRegion(ctx: BaseAudioContext, out: AudioNode, region: StudioRegion,
   g.gain.linearRampToValueAtTime(curve(end - edge / spb), Math.max(time + edgeIn, stopTime - edge));
   if (edge) g.gain.linearRampToValueAtTime(0, stopTime);
   else g.gain.setValueAtTime(0, stopTime);
-  source.connect(g).connect(out);
-  source.start(time, startAt);
-  source.stop(stopTime + 0.01);
-  source.onended = () => g.disconnect();
+  g.connect(out);
+  const sound = buffer ? playWhole(ctx, g, buffer, time, startAt, stopTime, region.loop ? [region.offset, Math.min(seconds, region.offset + span)] : null) : playPieces(ctx, g, live as LiveStem, time, startAt, stopTime);
   return {
     start: time,
     end: stopTime,
     stop: (at) => {
       g.gain.cancelAndHoldAtTime?.(at);
       g.gain.setTargetAtTime(0, at, 0.004);
-      source.stop(at + 0.03);
+      sound.stop(at + 0.03);
     },
     kill: () => {
-      source.stop();
+      sound.stop();
       g.disconnect();
     },
   };

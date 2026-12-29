@@ -33,6 +33,7 @@ export type EngineJobState = {
   step?: number;
   total?: number;
   seeds?: number[];
+  live?: number[];
 };
 
 export type WaitOptions = {
@@ -153,6 +154,12 @@ export class AceClient {
       if (state.v !== undefined) since = state.v;
       else await new Promise((r) => setTimeout(r, interval));
     }
+  }
+
+  async liveStem(id: string, output: number, from: number): Promise<Buffer> {
+    const res = await this.call(`/job?id=${encodeURIComponent(id)}&live=${output}&from=${from}`);
+    if (!res.ok) throw new EngineError(await this.errorText(res), res.status);
+    return Buffer.from(await res.arrayBuffer());
   }
 
   async resultRaw(id: string): Promise<{ body: Buffer; contentType: string }> {

@@ -1,7 +1,7 @@
 import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { almostReady, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
+import { almostReady, liveRegion, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
 import { sameTimed } from "./automation";
 import { gainNode } from "./fx-core";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
@@ -158,7 +158,7 @@ class Player {
     const { cycle } = doc;
     const until = cycle.on && from < cycle.end ? cycle.end : Infinity;
     strip.automate(track, from, to, timeOf, fresh);
-    if (track.regions.some((r) => r.kind === "audio" && !regionBuffer(r))) this.missing.add(track.id);
+    if (track.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !liveRegion(r))) this.missing.add(track.id);
     const made = scheduleTrack(ctx, strip.input, track, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay });
     if (made.length > 0) this.handles.set(track.id, [...(this.handles.get(track.id) ?? []).filter((h) => h.end > ctx.currentTime), ...made]);
   }

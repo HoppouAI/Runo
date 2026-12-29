@@ -4,13 +4,12 @@ import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { z } from "zod";
-import { separateProblem, StudioDoc, StudioExportRequest, StudioProjectSave, StudioSplitRequest, studioAssetIds } from "@runo/shared";
+import { StudioDoc, StudioExportRequest, StudioProjectSave, StudioSplitRequest, studioAssetIds } from "@runo/shared";
 import type { AppContext } from "../context";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
-import { planSeparation } from "../engine/separate";
-import { assetPath, cancelStudioSplits, splitBlocked, startStudioSplit, studioSplitState } from "../engine/studio-split";
+import { assetPath, cancelStudioSplits, chooseSplit, startStudioSplit, studioSplitState } from "../engine/studio-split";
 import { studioExports } from "../studio/exports";
 import { chunkUploads, moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
@@ -102,13 +101,10 @@ export function studioRoutes(ctx: AppContext) {
     const body = await parseBody(c, StudioSplitRequest);
     const asset = ctx.studio.asset(c.req.param("id"));
     if (!asset || !existsSync(assetPath(asset))) return notFound("audio");
-    const problem = separateProblem(body);
-    if (problem) return badRequest(problem);
     if (body.seconds > maxSplitSeconds) return badRequest("That clip is too long to split, the limit is 20 minutes");
-    const plan = planSeparation(body, (m) => ctx.engine.hasSep(m));
-    const blocked = splitBlocked(ctx, plan);
-    if (blocked) return badRequest(blocked);
-    return c.json(startStudioSplit(ctx, asset, plan, body), 201);
+    const split = chooseSplit(ctx, body);
+    if ("problem" in split) return badRequest(split.problem);
+    return c.json(startStudioSplit(ctx, asset, split.plan, { ...body, ...split.choice }), 201);
   });
 
   app.post("/exports", async (c) => {

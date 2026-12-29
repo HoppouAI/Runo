@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { studioAssetIds, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
 import { audioJob, Outdated } from "./audio-jobs";
+import { dropLive, liveStem, wholeStem } from "./live-stems";
 import { measurePeaks, peakStep, type Peaks } from "./peaks";
 import type { VoiceReading } from "./voice-read";
 import { touched } from "./voice-render";
@@ -90,10 +91,21 @@ export function holdStems(jobId: string, ids: string[]) {
 }
 
 export function releaseStems(jobId: string) {
+  const { splitting } = useAssets.getState();
+  dropLive(Object.keys(splitting).filter((id) => splitting[id] === jobId));
   useAssets.setState((s) => ({ version: s.version + 1, splitting: Object.fromEntries(Object.entries(s.splitting).filter(([, job]) => job !== jobId)) }));
 }
 
+export const noteLive = bump;
+export const liveRegion = (region: StudioRegion) => (region.assetId && !region.loop && splitOf(region) && isPlain(region) ? liveStem(region.assetId) : null);
+
 export async function loadStems(doc: StudioDoc, ids: string[]) {
+  for (const id of ids) {
+    const whole = ready.has(id) ? null : wholeStem(id);
+    if (!whole) continue;
+    peaks.set(whole.buffer, whole.peaks);
+    ready.set(id, whole.buffer);
+  }
   const looks = doc.tracks.flatMap((t) => t.regions).filter((r) => r.assetId && ids.includes(r.assetId) && !isPlain(r));
   await Promise.allSettled([...ids.map(fetchAsset), ...looks.map((r) => changedRegion(r, r.assetId as string, keyOf(r)))]);
 }
@@ -155,7 +167,9 @@ export function regionBuffer(region: Look): AudioBuffer | null {
 
 export type RegionWave = { peaks: Peaks; sampleRate: number; seconds: number; at: (time: number) => number };
 
-export function regionWave(region: Look): RegionWave | null {
+export function regionWave(region: StudioRegion): RegionWave | null {
+  const live = liveRegion(region);
+  if (live) return { peaks: live.peaks, sampleRate: live.rate, seconds: live.frames / live.rate, at: (time) => time };
   const buffer = regionBuffer(region);
   if (buffer) return { peaks: bufferPeaks(buffer), sampleRate: buffer.sampleRate, seconds: buffer.duration, at: (time) => time };
   const source = region.assetId ? ready.get(region.assetId) : undefined;
@@ -210,5 +224,6 @@ export function forgetAssets() {
   readings.clear();
   reading.clear();
   current.clear();
+  dropLive();
   useAssets.setState({ version: 0, failed: {}, splitting: {} });
 }

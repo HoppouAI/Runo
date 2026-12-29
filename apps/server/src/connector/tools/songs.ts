@@ -113,7 +113,7 @@ export const songTools = [
     name: "split_song",
     title: "Split a song into stems",
     description: "Pull a finished song apart into vocals, drums, bass and so on. Each stem becomes its own song entry. To mix the stems, open the song in Studio and split it there.",
-    input: { song: idField("Song id"), parts: z.array(z.enum(sepParts)).max(sepParts.length).default([]).describe("Leave empty for the full split: lead vocal, backing vocals, drums, bass, guitar, piano, other"), dry_vocals: z.boolean().default(false).describe("Take the reverb off the vocals too"), model: SplitModel },
+    input: { song: idField("Song id"), parts: z.array(z.enum(sepParts)).max(sepParts.length).default([]).describe("Leave empty for the model's full split"), dry_vocals: z.boolean().default(false).describe("Take the reverb off the vocals too"), model: SplitModel },
     run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: a.parts.length ? "advanced" : "auto", parts: a.parts, dry: a.dry_vocals, ...splitModelChoice(a.model) })),
   }),
   connectorTool({

@@ -53,7 +53,7 @@ export const emptyLane = (): QueueLane => ({ running: null, also: [], waiting: [
 export const QueueSnapshot = QueueLane.extend({ imports: QueueLane.default(emptyLane), side: QueueLane.default(emptyLane), yue2: QueueLane.default(emptyLane) });
 export type QueueSnapshot = z.infer<typeof QueueSnapshot>;
 
-export const SongStream = z.object({ songId: z.string(), chunks: z.number(), seconds: z.number(), final: z.boolean() });
+export const SongStream = z.object({ songId: z.string(), chunks: z.number(), seconds: z.number(), total: z.number().optional(), final: z.boolean() });
 export type SongStream = z.infer<typeof SongStream>;
 
 export const ServerEvent = z.discriminatedUnion("type", [

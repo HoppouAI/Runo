@@ -75,6 +75,16 @@ export function SettingsSection() {
         <P>Installed parts lists every Flash file and whether it is there. Language model picks the fine-tune, precision, loops and the drafter, rows tagged Restarts Flash reload it. Writing and rendering holds the score first switch and the sampler. Hearing other songs is how covers, Extend and Audio Influence listen to a source song, plus the Voice and sound from a song button.</P>
       </GuideSection>
 
+      <GuideSection title="Stem splitting" body="Staff only. What pulls songs apart for Extract Stems and Studio.">
+        <Terms
+          rows={[
+            { term: "Stem model", body: "Stem Fission Small is the default and quick. Large is cleaner and takes about 10 times longer. The UVR models know more parts, like backing vocals, guitar and piano. If the picked one is missing, Runo uses one you have." },
+            { term: "Fast splitting", body: "Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse." },
+            { term: "Stream stems on Create", body: "Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this." },
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Model picker" body="Staff only. The default model and what the model picker on Create offers.">
         <P>Installed models are grouped by engine. Make default sets what Create starts on, the current one wears a Default tag. Every installed model has a switch. Turning one off hides it from the picker on Create, it stays installed and Studio tools keep using it. The pencil opens a name and description box that replaces what the picker shows, leave them empty for the default. The preview next to the list shows exactly what people will see.</P>
       </GuideSection>

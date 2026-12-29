@@ -13,6 +13,7 @@ import { missingSepModels } from "./separate";
 import { HostedEngine, type EngineHost, type LogRing } from "./process";
 import type { ProgressTracker } from "./progress";
 import type { Servers } from "./servers";
+import { StreamCache } from "./yue2/streams";
 
 const backendDevice: Record<GpuBackend, string | undefined> = {
   auto: undefined,
@@ -29,6 +30,7 @@ const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake:
 
 export class EngineSupervisor extends HostedEngine<EngineStatus> {
   readonly client: AceClient;
+  readonly streams = new StreamCache();
   private models: EngineStatus["models"] = emptyModels();
   private adapters: string[] = [];
   private sep: string[] = [];

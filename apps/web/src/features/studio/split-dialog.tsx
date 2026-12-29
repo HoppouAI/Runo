@@ -3,7 +3,7 @@ import type { Separator } from "@runo/shared";
 import { Dialog } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { SmallChoice } from "@/features/stems/small-choice";
-import { MissingModels, separators, SplitPicker, type SplitChoice } from "@/features/stems/split-picker";
+import { MissingModels, separators, SplitPicker, useSeparator, type SplitChoice } from "@/features/stems/split-picker";
 import { say } from "./actions";
 import { useAssets } from "./engine/assets";
 import { findRegion } from "./model";
@@ -17,7 +17,9 @@ function SplitForm({ ids }: { ids: string[] }) {
   const alone = !!found && found.track.regions.every((r) => ids.includes(r.id));
   const [mute, setMute] = useState(alone);
   const [busy, setBusy] = useState(false);
-  const [separator, setSeparator] = useState<Separator>("uvr");
+  const usual = useSeparator();
+  const [picked, setSeparator] = useState<Separator | null>(null);
+  const separator = picked ?? usual;
   const start = async (choice: SplitChoice) => {
     setBusy(true);
     try {
@@ -36,10 +38,10 @@ function SplitForm({ ids }: { ids: string[] }) {
       </div>
       <label className="flex items-center justify-between gap-4 px-1">
         <span className="flex flex-col">
-          <span className="text-sm font-medium">Mute the original track after</span>
-          <span className="text-xs text-foreground-tertiary">{alone ? "Keeps the song from playing twice once the stems are in." : "This track has other clips on it, they would be muted too."}</span>
+          <span className="text-sm font-medium">Mute the original track</span>
+          <span className="text-xs text-foreground-tertiary">{alone ? "Keeps the song from playing twice once the stems start coming in." : "This track has other clips on it, they would be muted too."}</span>
         </span>
-        <Switch checked={mute} onChange={setMute} label="Mute the original track after" />
+        <Switch checked={mute} onChange={setMute} label="Mute the original track" />
       </label>
       <MissingModels separator={separator} />
     </Dialog>

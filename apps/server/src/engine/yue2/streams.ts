@@ -1,15 +1,15 @@
 import type { SongStream } from "@runo/shared";
 
-type Entry = { owner: string; chunks: Buffer[]; seconds: number; final: boolean; timer: NodeJS.Timeout | null };
+type Entry = { owner: string; chunks: Buffer[]; seconds: number; total?: number; final: boolean; timer: NodeJS.Timeout | null };
 
 const keepMs = 5 * 60_000;
 
 export class StreamCache {
   private entries = new Map<string, Entry>();
 
-  start(songId: string, owner: string) {
+  start(songId: string, owner: string, total?: number) {
     this.drop(songId);
-    const entry: Entry = { owner, chunks: [], seconds: 0, final: false, timer: null };
+    const entry: Entry = { owner, chunks: [], seconds: 0, total, final: false, timer: null };
     this.entries.set(songId, entry);
     return this.view(songId, entry);
   }
@@ -32,6 +32,10 @@ export class StreamCache {
     return this.view(songId, entry);
   }
 
+  owns(songId: string, owner: string) {
+    return this.entries.get(songId)?.owner === owner;
+  }
+
   chunk(songId: string, index: number) {
     return this.entries.get(songId)?.chunks[index] ?? null;
   }
@@ -52,6 +56,6 @@ export class StreamCache {
   }
 
   private view(songId: string, entry: Entry): SongStream {
-    return { songId, chunks: entry.chunks.length, seconds: entry.seconds, final: entry.final };
+    return { songId, chunks: entry.chunks.length, seconds: entry.seconds, total: entry.total, final: entry.final };
   }
 }

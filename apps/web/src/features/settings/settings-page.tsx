@@ -21,6 +21,7 @@ import { ServersTab } from "./servers-section";
 import { restartNotice, type RestartNotice } from "./restart-notice";
 import { SettingsNav } from "./settings-nav";
 import { settingsTabs, tabAliases, tabPath, type SettingsTabId, type TabProps } from "./settings-tabs";
+import { StemsTab } from "./stems-tab";
 import { StorageTab } from "./storage-tab";
 import { SystemTab } from "./system-tab";
 import { Yue2Tab } from "./yue2-tab";
@@ -31,6 +32,7 @@ const views: Record<SettingsTabId, ComponentType<TabProps>> = {
   ace: AceTab,
   yue2: Yue2Tab,
   flash: FlashTab,
+  stems: StemsTab,
   picker: PickerSection,
   system: SystemTab,
   servers: ServersTab,

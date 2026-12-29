@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
-import { autoParts, fissionSizeInfo, fissionSizes, partsFor, sepLabels, splitHints, targetsFor, type FissionSize, type SeparateMode, type SeparateRequest, type Separator, type SepPart, type SplitTarget } from "@runo/shared";
+import { autoParts, partsFor, sepLabels, splitHints, targetsFor, type SeparateMode, type SeparateRequest, type Separator, type SepPart, type SplitTarget } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { useEngineStatus } from "@/features/engine/use-engine";
-import { SmallChoice } from "./small-choice";
+import { useSettings } from "@/features/setup/use-setup";
 
 export type SplitChoice = Partial<SeparateRequest> & Pick<SeparateRequest, "mode">;
 
@@ -23,11 +23,18 @@ export const separators: { value: Separator; label: string; description: string 
   { value: "fission", label: "Stem Fission", description: "Meta's four stem model" },
 ];
 
-const sizes = fissionSizes.map((s) => ({ value: s, ...fissionSizeInfo[s] }));
-
 export function useStemModels() {
   const status = useEngineStatus();
   return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
+}
+
+export function useSeparator(): Separator {
+  const settings = useSettings();
+  const { ready, fission } = useStemModels();
+  const have = { uvr: ready, fission: !!(fission?.small || fission?.large) };
+  const wanted = settings.data?.stems.separator ?? "fission";
+  const other = wanted === "uvr" ? "fission" : "uvr";
+  return !have[wanted] && have[other] ? other : wanted;
 }
 
 export function MissingModels({ separator }: { separator: Separator }) {
@@ -45,11 +52,9 @@ export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolea
   const [picked, setTarget] = useState<SplitTarget>("lead_vocal");
   const [parts, setParts] = useState<SepPart[]>(["vocals", "instrumental"]);
   const [wantDry, setDry] = useState(false);
-  const [wantSize, setSize] = useState<FissionSize | null>(null);
   const { ready: uvr, fission, supported, loading } = useStemModels();
   const byFission = separator === "fission";
-  const size = wantSize ?? (fission?.large && !fission.small ? "large" : "small");
-  const ready = byFission ? !!fission?.[size] : uvr;
+  const ready = byFission ? !!(fission?.small || fission?.large) : uvr;
   const canDry = uvr || (byFission && !!fission?.dereverb);
   const offered = (p: string) => (p === "lead_vocal" || p === "backing_vocals" ? uvr : p === "reverb" || p === "dry_vocals" ? canDry : true);
   const targets = targetsFor(separator).filter((t) => !byFission || offered(t));
@@ -61,12 +66,9 @@ export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolea
   const count = ordered.length + (dry ? 1 : 0);
   const canSubmit = ready && !busy && (mode !== "advanced" || ordered.length > 0);
   const toggle = (p: SepPart) => setParts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
-  const model = byFission ? { separator, size } : { separator };
 
   return (
     <>
-      {byFission && <SmallChoice label="Model size" value={size} options={sizes} onChange={setSize} />}
-
       <div className="flex gap-1.5" role="tablist" aria-label="Split mode">
         {tabs.map((t) => (
           <button
@@ -90,7 +92,7 @@ export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolea
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {!ready ? (
-            <span className="text-xs text-accent-warning">{loading ? "Checking the stem models" : byFission ? (supported ? `Stem Fission ${fissionSizeInfo[size].label} is missing from the models folder` : "The engine needs an update first") : "The stem models are missing from the models folder"}</span>
+            <span className="text-xs text-accent-warning">{loading ? "Checking the stem models" : byFission ? (supported ? "Stem Fission is missing from the models folder" : "The engine needs an update first") : "The stem models are missing from the models folder"}</span>
           ) : mode === "auto" ? (
             <span className="text-xs text-foreground-primary/40">{byFission ? "Vocals, drums, bass and other." : `Auto extract from a list of ${autoParts.uvr.length} instruments.`} Silent ones are skipped.</span>
           ) : mode === "split" ? (
@@ -103,7 +105,7 @@ export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolea
             <span className="text-xs text-foreground-primary/40">{ordered.length === 0 ? "Pick at least one stem" : `${count} ${count === 1 ? "stem" : "stems"}`}</span>
           )}
         </div>
-        <Button variant="aura" size="sm" onClick={() => onSplit({ ...model, mode, ...(mode === "split" ? { target } : mode === "advanced" ? { parts: ordered, dry } : {}) })} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
+        <Button variant="aura" size="sm" onClick={() => onSplit({ separator, mode, ...(mode === "split" ? { target } : mode === "advanced" ? { parts: ordered, dry } : {}) })} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
           {busy ? "Starting" : action}
         </Button>
       </div>
