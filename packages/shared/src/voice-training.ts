@@ -18,9 +18,9 @@ export const voiceBatch: Record<VoiceKind, number> = { hsvc: 6, rvc: 8 };
 
 export type VoicePretrained = { key: string; name: string; rates: number[] };
 
-export const rvcPretrained: (VoicePretrained & { body: string })[] = [
+export const rvcPretrained: (VoicePretrained & { body: string; note?: string })[] = [
   { key: "original", name: "Original", rates: [32000, 40000, 48000], body: "The one RVC itself comes with" },
-  { key: "titan", name: "TITAN Medium", rates: [32000, 40000, 48000], body: "Trained further on 11 hours of clean speech" },
+  { key: "titan", name: "TITAN Medium", rates: [32000, 40000, 48000], body: "Trained further on 11 hours of clean speech", note: "That speech is for non commercial use" },
   { key: "ov2super", name: "Ov2Super", rates: [32000, 40000], body: "Made for small sets of recordings" },
 ];
 

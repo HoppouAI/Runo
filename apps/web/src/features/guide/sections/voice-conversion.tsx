@@ -96,7 +96,7 @@ export function VoiceConversionSection() {
               The graph in the <Ui>Training</Ui> tab shows those checks, lower is better. It marks where the voice leveled off, where it started to overtrain and which step yours is from. While it runs you also see when it will likely stop.
             </>,
             <>
-              An RVC voice starts from a <Ui>Pretrained model</Ui>. Original is the safe pick. The others are worth a try when you have few recordings, and staff can download missing ones right there. Runo picks the sample rate by listening to your recordings, <Ui>Sample Rate</Ui> under <Ui>More Options</Ui> overrides it.
+              An RVC voice starts from a <Ui>Pretrained model</Ui>. Original is the safe pick. The others are worth a try when you have few recordings. You only see the ones staff installed, and no choice at all when there is just one. Runo picks the sample rate by listening to your recordings, <Ui>Sample Rate</Ui> under <Ui>More Options</Ui> overrides it.
             </>,
             <>
               <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.

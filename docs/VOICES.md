@@ -115,13 +115,15 @@ The **Training** tab shows how it is going. The graph is how far off the voice s
 
 ### Pretrained models for RVC
 
-An RVC voice does not start from nothing, it starts from a pretrained model that already knows how voices sound. The page shows the ones your server has. Staff get a **Get** button on the missing ones.
+An RVC voice does not start from nothing, it starts from a pretrained model that already knows how voices sound. When your server has more than one, you pick which one on the page. Staff choose what is there in `Settings`, `Voice conversion`, under **Pretrained models for RVC**. Nobody else sees the ones that are not installed.
 
 | Model | Sample rates | About |
 |---|---|---|
 | **Original** | 32k, 40k, 48k | The one RVC itself comes with, MIT |
 | **TITAN Medium** | 32k, 40k, 48k | By [blaise-tk](https://huggingface.co/blaise-tk/TITAN), trained further on 11 hours of clean speech, Apache 2.0. The speech it learned from is for non commercial use |
 | **Ov2Super** | 32k, 40k | By [ORVC](https://huggingface.co/ORVC/Ov2Super), made for small sets of recordings, MIT |
+
+The trainer brings Original along when there is none yet.
 
 Not sure? Take Original. You can train the same recordings with another one and compare.
 

@@ -94,6 +94,8 @@ Has one download, the **voice converter**. [Voice conversion](VOICES.md) needs i
 
 **Voice training** is an optional install that lets people [train their own voices](VOICES.md#train-a-voice). When it is in, you can pick the card it uses, let it run while songs are made and let cards under 6 GB try.
 
+**Pretrained models for RVC** shows up once the trainer is in. New RVC voices start from one of these, and people can only pick the ones you installed. See [what each one is](VOICES.md#pretrained-models-for-rvc).
+
 ## More than one computer
 
 <p align="center"><img src="images/settings-servers.webp" width="900" alt="The Servers page with Add a server and This computer makes songs too"></p>
