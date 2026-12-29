@@ -87,9 +87,11 @@ export function ChoiceRow<T extends string | number>({ label, hint, value, optio
   );
 }
 
-export function SeedRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+const songSeedHint = "A fixed number reproduces the same song with the same prompt, model and settings. Extra songs in a batch count up from it. Leave it empty for a fresh random seed every time";
+
+export function SeedRow({ value, onChange, hint = songSeedHint }: { value: number; onChange: (v: number) => void; hint?: string }) {
   return (
-    <Row label="Seed" hint="A fixed number reproduces the same song with the same prompt, model and settings. Extra songs in a batch count up from it. Leave it empty for a fresh random seed every time">
+    <Row label="Seed" hint={hint}>
       <div className="-mr-2 flex flex-1 items-center justify-end gap-1">
         <input
           aria-label="Seed"

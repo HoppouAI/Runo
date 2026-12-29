@@ -53,6 +53,7 @@ export const kindLabel: Partial<Record<Song["kind"], string>> = {
   layer: "Layer",
   upload: "Upload",
   sample: "Sample",
+  voice: "Voice",
 };
 
 export const tierLabel: Record<string, string> = { fast: "fast", quality: "hq", "xl-fast": "xl", "hoppouai-fast": "hoppouai fast", hoppouai: "hoppouai", "hoppouai-v2": "hoppouai v2", "xl-blend": "xl blend", "xl-quality": "xl hq", studio: "studio", "xl-studio": "xl studio", "turbo-studio": "turbo studio", yue2: "yue2" };

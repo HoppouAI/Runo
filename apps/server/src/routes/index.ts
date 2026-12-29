@@ -30,6 +30,7 @@ import { yue2Routes } from "./yue2";
 import { studioRoutes } from "./studio";
 import { noteRoutes } from "./notes";
 import { connectorRoutes } from "./connector";
+import { voiceModelRoutes } from "./voice-models";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
@@ -65,5 +66,6 @@ export function apiRoutes(ctx: AppContext) {
   api.route("/studio", studioRoutes(ctx));
   api.route("/notes", noteRoutes(ctx));
   api.route("/connector", connectorRoutes(ctx));
+  api.route("/voice-models", voiceModelRoutes(ctx));
   return api;
 }

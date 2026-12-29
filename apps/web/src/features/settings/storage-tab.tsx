@@ -19,6 +19,7 @@ const folderColors: Record<StorageFolderKey, string> = {
   adapters: "bg-accent-pink",
   engine: "bg-accent-blue",
   uploads: "bg-accent-orange",
+  voiceModels: "bg-accent-green",
   voices: "bg-accent-warning",
   studio: "bg-accent-purple",
   accounts: "bg-accent-pink",

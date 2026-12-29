@@ -4,12 +4,13 @@ import { extname } from "node:path";
 import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { z } from "zod";
-import { StudioDoc, StudioExportRequest, StudioPresetSave, StudioProjectSave, StudioSplitRequest, studioAssetIds } from "@runo/shared";
+import { StudioDoc, StudioExportRequest, StudioPresetSave, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds } from "@runo/shared";
 import type { AppContext } from "../context";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { assetPath, cancelStudioSplits, chooseSplit, startStudioSplit, studioSplitState } from "../engine/studio-split";
+import { startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
 import { soundFontRoutes } from "./soundfonts";
 import { chunkUploads, moveFile } from "../uploads/chunks";
@@ -123,6 +124,15 @@ export function studioRoutes(ctx: AppContext) {
     const split = chooseSplit(ctx, body);
     if ("problem" in split) return badRequest(split.problem);
     return c.json(startStudioSplit(ctx, asset, split.plan, { ...body, ...split.choice }), 201);
+  });
+
+  app.post("/voice", async (c) => {
+    const body = await parseBody(c, StudioVoiceRequest);
+    const sources = [...new Set(body.assetIds)].map((id) => ctx.studio.asset(id) ?? notFound("audio"));
+    if (sources.some((a) => !existsSync(assetPath(a)))) return notFound("audio");
+    const made = startStudioVoice(ctx, sources, body);
+    if ("problem" in made) return badRequest(made.problem);
+    return c.json(made, 201);
   });
 
   app.post("/exports", async (c) => {

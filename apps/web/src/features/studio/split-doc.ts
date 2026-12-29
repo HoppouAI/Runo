@@ -16,7 +16,7 @@ export function withStems(doc: StudioDoc, regionIds: string[], { jobId, stems }:
     const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null, takes: [], take: "" }));
     tracks.splice(at + 1 + i, 0, newTrack({ ...doc, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, groupId: source.groupId, regions }));
   }
-  const split: StudioSplit = { jobId, muteTrack: mute ? source.id : "", muted: false, assets: stems.map((s) => s.assetId) };
+  const split: StudioSplit = { jobId, kind: "split", muteTrack: mute ? source.id : "", muted: false, assets: stems.map((s) => s.assetId) };
   return { ...doc, tracks, splits: [...doc.splits, split] };
 }
 

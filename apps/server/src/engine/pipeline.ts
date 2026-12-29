@@ -1,4 +1,4 @@
-import { clipSeed, coverV3TakeLength, emptyLane, stemLabels, type AceRequestInput, type ProgressPhase, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@runo/shared";
+import { clipSeed, coverV3TakeLength, emptyLane, stemLabels, type AceRequestInput, type CreateRequest, type Job, type QueueLane, type QueueSnapshot, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { EventBus } from "../events";
 import type { SongsRepo } from "../db/repos/songs";
@@ -19,6 +19,8 @@ import { latentDuration } from "../audio/files";
 import { bestSongAudio } from "../audio/wav";
 import type { SeparationPlan } from "./separate";
 import type { StemSink } from "./studio-split";
+import type { RunoHost } from "./runo-host";
+import { soundWork, VoiceJob, type Conversion } from "./voice-job";
 import type { Plan } from "./mapping";
 import { applyMetadata, saveClip } from "./save-clip";
 import { runYue2, yue2Parallel } from "./yue2/run";
@@ -40,12 +42,14 @@ export type QueuedJob = {
   sourceSeconds?: number;
   seconds?: number;
   separation?: { plan: SeparationPlan; sourceId: string; sink?: StemSink };
+  conversion?: Conversion;
   avoid?: Set<string>;
   clipStops?: { songIds: string[]; abort: AbortController }[];
 };
 
 export type PipelineDeps = {
   engine: EngineSupervisor;
+  runo: RunoHost;
   yue2: Yue2Supervisor;
   flash: FlashSupervisor;
   events: EventBus;
@@ -146,8 +150,7 @@ export class Pipeline {
 
   private workload(item: QueuedJob) {
     const w = planWorkload(item.plan, { vae: this.deps.settings.server().vaeModel, lm: "", sourceSeconds: item.sourceSeconds ?? 0 });
-    if (item.separation) return { ...w, phases: ["render", "encode", "save"] as ProgressPhase[], model: `separate|${item.separation.plan.models.join("+")}`, clips: 1, seconds: item.sourceSeconds ?? 0 };
-    return item.seconds ? { ...w, seconds: item.seconds } : w;
+    return { ...w, ...(soundWork(item) ?? (item.seconds ? { seconds: item.seconds } : {})) };
   }
 
   snapshot(): QueueSnapshot {
@@ -203,7 +206,7 @@ export class Pipeline {
     this.as(item, () => this.setSongStatus(songId, "cancelled"));
     dropClip(item, songId);
     item.plan.clips = left.length;
-    if (waiting && !item.separation) {
+    if (waiting && !item.separation && !item.conversion) {
       const { tracks } = item.plan;
       if (tracks) item.plan.tracks = tracks.filter((_, i) => item.songIds[i] !== songId);
       item.songIds = left;
@@ -308,6 +311,7 @@ export class Pipeline {
         const job = this.jobs.setStage(jobId, "done");
         if (job) this.events.emit({ type: "job", job });
       } else if (item.separation) await new SeparationJob(this.helpers()).run(item, abort.signal);
+      else if (item.conversion) await new VoiceJob(this.helpers(), this.deps.runo).run(item, item.conversion, abort.signal);
       else tail = (await this.run(item, abort.signal, server)).tail;
       const work = this.dispatch.workloadOn(item, server);
       const record = () => {

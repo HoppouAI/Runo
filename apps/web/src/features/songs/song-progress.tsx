@@ -38,6 +38,7 @@ export function statusLine(song: Song, eta: JobEta | null) {
   const parts: string[] = [];
   if (p && song.kind === "upload") parts.push(p.total > 0 ? `${p.detail || phaseWord[p.phase]} ${Math.round((p.step / p.total) * 100)}%` : p.detail || phaseWord[p.phase]);
   else if (p && song.kind === "stem" && p.detail) parts.push(p.detail);
+  else if (p && song.kind === "voice" && p.detail) parts.push(p.total > 0 ? `${p.detail} ${Math.round((p.step / p.total) * 100)}%` : p.detail);
   else if (p && splitClips(p)) {
     const role = clipRole(p, song);
     if (role === "waiting") return `Up next, ${etaText(eta.remaining)}`;

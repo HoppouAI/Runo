@@ -15,6 +15,7 @@ const flagItems: { value: SongFlag; label: string }[] = [
   { value: "remasters", label: "Remasters" },
   { value: "extensions", label: "Extensions" },
   { value: "stems", label: "Stems" },
+  { value: "voices", label: "Voice conversions" },
   { value: "instrumental", label: "Instrumental" },
   { value: "vocals", label: "With vocals" },
 ];

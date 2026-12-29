@@ -66,7 +66,7 @@ export class Dispatch {
 
   private remote(item: QueuedJob) {
     const { plan } = item;
-    if (item.separation || plan.engine === "yue2") return [];
+    if (item.separation || item.conversion || plan.engine === "yue2") return [];
     if (plan.engine === "ace" && !plan.base.synth_model) return [];
     return this.deps.engine.servers.able(this.need(item)).filter((s) => !item.avoid?.has(s.id));
   }

@@ -1,0 +1,93 @@
+import { useRef, useState } from "react";
+import { SplitPane } from "@/components/ui/split-pane";
+import { SegmentedTabs } from "@/components/ui/tabs";
+import { useUi } from "@/app/ui-store";
+import { cn } from "@/lib/cn";
+import { useElementWidth, useIsMobile } from "@/lib/use-mobile";
+import { usePageTitle } from "@/lib/use-page-title";
+import { useCreateStore } from "@/features/create/create-store";
+import { useMaintenance } from "@/features/maintenance/use-maintenance";
+import { BulkBar } from "@/features/songs/bulk-bar";
+import { SongList } from "@/features/songs/song-list";
+import { SongToolbar, useSongListState } from "@/features/songs/song-toolbar";
+import { VoiceBrowser } from "./voice-browser";
+import { VoiceForm } from "./voice-form";
+import { useVoiceStore } from "./voice-store";
+
+const panels = [
+  { value: "songs" as const, label: "Conversions" },
+  { value: "voices" as const, label: "My Voices" },
+];
+const views = [{ value: "form" as const, label: "Convert" }, ...panels];
+
+const minForm = 368;
+const minSongs = 400;
+
+function Conversions() {
+  const workspaceId = useCreateStore((s) => s.workspaceId);
+  const { state, extra, update, setPage, loadMore } = useSongListState({ flags: ["voices"] });
+  return (
+    <>
+      <SongToolbar state={state} onChange={update} onPage={setPage} shownPage={state.page + extra} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <SongList query={{ workspaceId, ...state, pageSize: 50 }} extra={extra} onLoadMore={loadMore} emptyTitle="Nothing converted yet" emptyBody="Pick a voice and some audio, press Convert, and the result shows up here." onPageOverflow={() => setPage(1)} />
+      </div>
+      <BulkBar />
+    </>
+  );
+}
+
+function Voices({ onPicked }: { onPicked?: () => void }) {
+  const voiceId = useVoiceStore((s) => s.voiceId);
+  const set = useVoiceStore((s) => s.set);
+  const pick = (id: string) => {
+    set({ voiceId: id });
+    onPicked?.();
+  };
+  return <VoiceBrowser selectedId={voiceId} onSelect={(v) => pick(v.id)} columns="grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]" className="flex-1 pt-4" />;
+}
+
+function Panel() {
+  const panel = useVoiceStore((s) => s.panel);
+  const set = useVoiceStore((s) => s.set);
+  return (
+    <div className="relative flex h-full min-w-0 flex-col">
+      <SegmentedTabs variant="underline" ariaLabel="Conversions or voices" value={panel} onChange={(v) => set({ panel: v })} tabs={panels} className="shrink-0 px-2 pt-3" />
+      {panel === "songs" ? <Conversions /> : <Voices />}
+    </div>
+  );
+}
+
+function Form({ onSent }: { onSent: () => void }) {
+  const { blocked } = useMaintenance();
+  return (
+    <div inert={blocked} aria-disabled={blocked || undefined} className={cn("flex h-full min-h-0 flex-col transition-opacity", blocked && "pointer-events-none opacity-40 grayscale select-none")}>
+      <VoiceForm onSent={onSent} />
+    </div>
+  );
+}
+
+export function VoicePage() {
+  usePageTitle("Voice Conversion");
+  const width = useUi((s) => s.createFormWidth);
+  const setWidth = useUi((s) => s.setCreateFormWidth);
+  const [view, setView] = useState<(typeof views)[number]["value"]>("form");
+  const mobile = useIsMobile();
+  const box = useRef<HTMLDivElement>(null);
+  const room = useElementWidth(box);
+  const tabbed = mobile || (room > 0 && room < minForm + minSongs);
+  const formWidth = room > 0 ? Math.max(minForm, Math.min(width, room - minSongs)) : width;
+
+  return (
+    <div ref={box} className="flex min-h-0 flex-1 flex-col">
+      {tabbed ? (
+        <>
+          <SegmentedTabs ariaLabel="Voice conversion sections" value={view} onChange={setView} tabs={views} variant="underline" className="shrink-0 [&>div]:justify-center [&>div>button]:flex-1" />
+          <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <Form onSent={() => setView("songs")} /> : view === "songs" ? <Conversions /> : <Voices onPicked={() => setView("form")} />}</div>
+        </>
+      ) : (
+        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<Form onSent={() => undefined} />} right={<Panel />} />
+      )}
+    </div>
+  );
+}

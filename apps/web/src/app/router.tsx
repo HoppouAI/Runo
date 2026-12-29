@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { bindNavigate } from "@/lib/navigate";
 import { Shell } from "./shell";
 import { LibraryPage } from "@/features/library/library-page";
+import { VoicePage } from "@/features/voice-models/voice-page";
 import { NotesPage } from "@/features/notes/notes-page";
 import { GuidePage } from "@/features/guide/guide-page";
 import { SongPage } from "@/features/song/song-page";
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: "library", Component: LibraryPage },
       { path: "library/lyrics", element: <Navigate to="/notes" replace /> },
       { path: "library/:tab", Component: LibraryPage },
+      { path: "voice", Component: VoicePage },
       { path: "notes", Component: NotesPage },
       { path: "notes/:id", Component: NotesPage },
       { path: "studio", lazy: async () => ({ Component: (await import("@/features/studio/studio-page")).StudioPage }) },

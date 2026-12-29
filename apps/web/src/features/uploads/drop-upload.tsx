@@ -7,6 +7,8 @@ import { useCreateStore } from "@/features/create/create-store";
 import { transferText, useUploadAudio } from "@/features/create/use-audio-source";
 import { useAskAnalysis } from "./upload-choice";
 import { guardedAttach } from "@/features/create/overwrite-guard";
+import { isVoiceFile, useAddVoices } from "@/features/voice-models/voice-browser";
+import { useVoiceStore } from "@/features/voice-models/voice-store";
 
 const audioExt = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|aif|aiff|wma)$/i;
 
@@ -26,12 +28,14 @@ export function DropUpload() {
   const workspaceId = useCreateStore((s) => s.workspaceId);
   const location = useLocation();
   const onCreate = location.pathname === "/" || location.pathname.startsWith("/create");
+  const onVoice = location.pathname === "/voice";
+  const addVoices = useAddVoices();
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const timer = useRef<number | null>(null);
   const busy = useRef(false);
-  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate, askAnalysis });
-  latest.current = { send: upload.mutateAsync, workspaceId, onCreate, askAnalysis };
+  const latest = useRef({ send: upload.mutateAsync, workspaceId, onCreate, onVoice, addVoices, askAnalysis });
+  latest.current = { send: upload.mutateAsync, workspaceId, onCreate, onVoice, addVoices, askAnalysis };
 
   useEffect(() => {
     const stop = () => {
@@ -54,6 +58,11 @@ export function DropUpload() {
       stop();
       if (busy.current) return;
       const files = Array.from(e.dataTransfer?.files ?? []);
+      if (latest.current.onVoice && files.some(isVoiceFile)) {
+        const voice = await latest.current.addVoices(files.filter(isVoiceFile));
+        if (voice) useVoiceStore.getState().set({ voiceId: voice.id });
+        return;
+      }
       const audio = files.filter(isAudio);
       if (audio.length === 0) {
         toast.error(files.length === 1 ? "That is not an audio file" : "None of those are audio files");
@@ -61,8 +70,8 @@ export function DropUpload() {
       }
       if (audio.length < files.length) toast.error(`Skipped ${files.length - audio.length} file${files.length - audio.length === 1 ? "" : "s"} that ${files.length - audio.length === 1 ? "is" : "are"} not audio`);
       busy.current = true;
-      const { send, workspaceId, onCreate, askAnalysis } = latest.current;
-      const choice = await askAnalysis(audio.length === 1 ? (audio[0]?.name ?? "") : `${audio.length} files`);
+      const { send, workspaceId, onCreate, onVoice, askAnalysis } = latest.current;
+      const choice = onVoice ? { skipAnalysis: true, normalize: false } : await askAnalysis(audio.length === 1 ? (audio[0]?.name ?? "") : `${audio.length} files`);
       if (!choice) {
         busy.current = false;
         return;
@@ -72,8 +81,9 @@ export function DropUpload() {
         setProgress({ name: file.name, index, total: audio.length, ratio: 0, eta: null });
         try {
           const { song } = await send({ file, name: file.name, workspaceId, ...choice, onProgress: (t) => setProgress({ name: file.name, index, total: audio.length, ...t }) });
-          if (onCreate && !attached) {
-            guardedAttach(song, "cover");
+          if ((onCreate || onVoice) && !attached) {
+            if (onVoice) useVoiceStore.getState().attach(song);
+            else guardedAttach(song, "cover");
             attached = true;
           } else {
             toast.success(`Importing ${song.title}, it shows up under Uploads when ready`);
@@ -117,7 +127,7 @@ export function DropUpload() {
         ) : (
           <>
             <h2 className="font-display font-bold text-3xl">Drop to upload</h2>
-            <p className="text-sm text-foreground-secondary">{onCreate ? "The first file becomes the audio for your next song, the rest land under Uploads in the Library." : "Audio files land under Uploads in the Library, ready for covers, remasters and extends."}</p>
+            <p className="text-sm text-foreground-secondary">{onVoice ? "Audio becomes what you convert. A .pth from HSVC gets added to your voices." : onCreate ? "The first file becomes the audio for your next song, the rest land under Uploads in the Library." : "Audio files land under Uploads in the Library, ready for covers, remasters and extends."}</p>
           </>
         )}
       </div>

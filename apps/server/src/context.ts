@@ -32,6 +32,7 @@ import { Assist } from "./assist/assist";
 import { LocalLlama } from "./assist/local";
 import { whisperIdle } from "./transcribe/whisper";
 import { LoraService } from "./loras/service";
+import { VoiceModels } from "./voice-models/service";
 import { AuthService } from "./auth/service";
 import { startEndedSweep } from "./engine/ended-sweep";
 import { ConnectorStore } from "./connector/store";
@@ -60,6 +61,7 @@ export type AppContext = {
   local: LocalLlama;
   assist: Assist;
   loras: LoraService;
+  voiceModels: VoiceModels;
   auth: AuthService;
   incidents: IncidentsRepo;
   revisions: RevisionsRepo;
@@ -95,7 +97,7 @@ export function createContext(): AppContext {
   const local: LocalLlama = new LocalLlama(() => pipeline.isBusy());
   const assist: Assist = new Assist(engine, settings, local, flash);
   const eta = new QueueEta(db);
-  const pipeline: Pipeline = new Pipeline({ engine, yue2, flash, events, songs, jobs, progress, settings, assist, eta, release: async () => {
+  const pipeline: Pipeline = new Pipeline({ engine, runo, yue2, flash, events, songs, jobs, progress, settings, assist, eta, release: async () => {
     await local.unload().catch(() => undefined);
     await whisperIdle();
   } });
@@ -113,6 +115,7 @@ export function createContext(): AppContext {
     },
   );
   const loras = new LoraService(new LorasRepo(db), engine, downloader);
+  const voiceModels = new VoiceModels(db, engine);
   const auth = new AuthService(db, settings);
   const incidents = new IncidentsRepo(db);
   const revisions = new RevisionsRepo(db);
@@ -126,5 +129,5 @@ export function createContext(): AppContext {
   startEndedSweep(songs, events, auth);
   void refreshAvailability();
   console.log(`data dir ${config.dataDir}`);
-  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, studio, notes, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, auth, incidents, revisions, scoreTasks, connector };
+  return { db, events, settings, songs, shares, jobs, workspaces, playlists, voices, styles, studio, notes, engine, yue2, flash, runo, progress, pipeline, ingest, downloader, local, assist, loras, voiceModels, auth, incidents, revisions, scoreTasks, connector };
 }

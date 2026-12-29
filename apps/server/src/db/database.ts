@@ -172,6 +172,25 @@ const migrations: ((db: Db) => void)[] = [
         UNIQUE(user_id, name)
       );
     `),
+  (db) =>
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS voice_models (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT 'local',
+        name TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        speakers_json TEXT NOT NULL DEFAULT '[]',
+        indexed INTEGER NOT NULL DEFAULT 0,
+        epoch INTEGER NOT NULL DEFAULT 0,
+        step INTEGER NOT NULL DEFAULT 0,
+        trained_on REAL NOT NULL DEFAULT 0,
+        bytes INTEGER NOT NULL DEFAULT 0,
+        favorite INTEGER NOT NULL DEFAULT 0,
+        uses INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS voice_models_user_idx ON voice_models(user_id);
+    `),
 ];
 
 export function openDatabase(file: string): Db {

@@ -152,6 +152,16 @@ export function writeFlac(wav: Buffer, dest: string) {
   return run(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", dest], wav);
 }
 
+const f32In = ["-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "pipe:0"];
+
+export function filterF32(pcm: Buffer, filter: string) {
+  return run([...f32In, "-af", filter, "-ac", "2", "-ar", "48000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"], pcm);
+}
+
+export function f32ToFlacFile(pcm: Buffer, dest: string, filter?: string) {
+  return run(["-y", ...f32In, ...af(filter), "-ar", "48000", "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24", dest], pcm);
+}
+
 export function toFlac(wav: Buffer) {
   return runToPath(["-y", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", "-f", "flac"], wav);
 }

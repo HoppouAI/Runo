@@ -15,6 +15,7 @@ export const songKinds = [
   "layer",
   "upload",
   "sample",
+  "voice",
 ] as const;
 export const SongKind = z.enum(songKinds);
 export type SongKind = z.infer<typeof SongKind>;
@@ -23,10 +24,10 @@ export function canReencode(song: { kind: SongKind; modelName: string; modelTier
   return song.kind === "upload" || song.kind === "edit" || (song.kind === "stem" && isSeparatorName(song.modelName)) || song.modelTier === "flash" || song.modelTier === "yue2";
 }
 
-type LatentFacts = { status: string; hasLatent: boolean; modelTier?: string | null };
+type LatentFacts = { status: string; hasLatent: boolean; modelTier?: string | null; kind?: string };
 
 export function latentEncodable(song: LatentFacts) {
-  return song.status === "done" && !song.hasLatent && (song.modelTier === "flash" || song.modelTier === "yue2");
+  return song.status === "done" && !song.hasLatent && (song.modelTier === "flash" || song.modelTier === "yue2" || song.kind === "voice");
 }
 
 export function latentReady(song: LatentFacts) {
@@ -156,7 +157,7 @@ export type SongSort = z.infer<typeof SongSort>;
 export const SongFilter = z.enum(["all", "liked", "uploads", "covers", "extensions", "stems", "trash"]);
 export type SongFilter = z.infer<typeof SongFilter>;
 
-export const songFlags = ["liked", "disliked", "uploads", "songs", "covers", "remasters", "extensions", "stems", "instrumental", "vocals"] as const;
+export const songFlags = ["liked", "disliked", "uploads", "songs", "covers", "remasters", "extensions", "stems", "voices", "instrumental", "vocals"] as const;
 export const SongFlag = z.enum(songFlags);
 export type SongFlag = z.infer<typeof SongFlag>;
 

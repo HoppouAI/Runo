@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { runoFileBytes, type DownloadItem } from "@runo/shared";
+import { runoFileBytes, voiceSharedFile, type DownloadItem } from "@runo/shared";
 import { config, paths } from "../config";
 
 const onWindows = process.platform === "win32";
@@ -29,6 +29,8 @@ export function runoModelItem(path: string, label: string, dir: string): Downloa
   const file = path.split("/").pop() ?? path;
   return { id: `model:${path}`, label, url: `${runoModelsBase}${path}`, dest: resolve(dir, file), bytes: runoBytes(path), received: 0, state: "pending", error: "" };
 }
+
+export const voiceSharedPath = () => resolve(paths.commonModels, voiceSharedFile.split("/")[1] as string);
 
 let hfToken: string | null | undefined;
 

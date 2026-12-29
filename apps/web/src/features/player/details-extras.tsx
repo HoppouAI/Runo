@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { navigate } from "@/lib/navigate";
 import { Pause, Play } from "lucide-react";
-import { autoMelody, coverLabel, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashLmModelInfo, flashReferenceInfluence, flashRemixInfluence, flashSamplerFor, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashLmModel, type Song, type Yue2Cot } from "@runo/shared";
+import { autoMelody, coverLabel, defaultVoiceSettings, voicePitchText, VoiceSettings, coverRanges, coverV2AutoRetention, coverV2BlendPercent, coverV2Retention, coverV3Influence, flashLmModelInfo, flashReferenceInfluence, flashRemixInfluence, flashSamplerFor, flashSamplerInfo, loraDisplayName, mashupSongIds, melodyToPercent, tierInfo, yue2CotInfo, type FlashLmModel, type Song, type Yue2Cot } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSong } from "@/features/songs/use-songs";
@@ -18,6 +18,7 @@ const sourceLabel: Partial<Record<Song["kind"], string>> = {
   edit: "Edited from",
   stem: "Stem of",
   layer: "Layered on",
+  voice: "Converted from",
 };
 
 function pct(v: number) {
@@ -33,6 +34,7 @@ export function songKnobs(song: Song): Knob[] {
     request = {};
   }
   const num = (key: string) => (typeof request[key] === "number" ? (request[key] as number) : null);
+  if (song.kind === "voice") return voiceKnobs(song, request);
   if (song.modelTier === "yue2") return yue2Knobs(song, request, num);
   if (song.modelTier === "flash") return flashKnobs(song, request);
   const temp = num("lm_temperature");
@@ -103,6 +105,19 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
   if (steps) knobs.push({ label: "Render steps", value: String(steps) });
   if (request.solver === "er_sde") knobs.push({ label: "Solver", value: "ER-SDE" });
   if (song.seed >= 0) knobs.push({ label: "Seed", value: String(song.seed) });
+  return knobs;
+}
+
+function voiceKnobs(song: Song, request: Record<string, unknown>): Knob[] {
+  const voice = request.voice as { name?: string; speaker?: string } | undefined;
+  const settings = VoiceSettings.safeParse(request.settings).data ?? defaultVoiceSettings;
+  const knobs: Knob[] = [{ label: "Voice", value: [voice?.name, voice?.speaker].filter(Boolean).join(", ") || song.modelName }, { label: "Pitch", value: voicePitchText(settings.pitch) }];
+  if (settings.index > 0) knobs.push({ label: "Voice Match", value: `${settings.index}%`, dial: true });
+  if (settings.breath !== defaultVoiceSettings.breath) knobs.push({ label: "Breath", value: `${settings.breath}%` });
+  if (request.leadOnly === true) knobs.push({ label: "Lead Vocal Only", value: "on" });
+  if (request.dry === true) knobs.push({ label: "Remove Reverb First", value: "on" });
+  if (request.source === "song" && request.music === false) knobs.push({ label: "Keep the Music", value: "off" });
+  if (settings.seed >= 0) knobs.push({ label: "Seed", value: String(settings.seed) });
   return knobs;
 }
 

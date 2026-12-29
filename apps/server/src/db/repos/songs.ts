@@ -106,6 +106,7 @@ const kindFlags: Partial<Record<SongFlag, string[]>> = {
   remasters: ["remaster"],
   extensions: ["extend", "replace"],
   stems: ["stem", "layer"],
+  voices: ["voice"],
 };
 
 function flagClauses(query: SongQuery, params: Record<string, string | number>) {

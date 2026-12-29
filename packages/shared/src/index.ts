@@ -35,3 +35,4 @@ export * from "./studio-merge";
 export * from "./studio-host";
 export * from "./studio-steps";
 export * from "./connector";
+export * from "./voice-models";

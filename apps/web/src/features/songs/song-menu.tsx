@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { navigate } from "@/lib/navigate";
 import { canDereverb, latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
-import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, Waves, XCircle } from "lucide-react";
+import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MicVocal, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, Waves, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenuPopup, Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -25,6 +25,7 @@ import { useEngineStatus, useFlashStatus } from "@/features/engine/use-engine";
 import { ShareDialog, copyText } from "@/features/share/share-dialog";
 import { downloadSongs } from "@/features/downloads/archive-tray";
 import { useSelection } from "./selection-store";
+import { useVoiceStore } from "@/features/voice-models/voice-store";
 import { canSyncLyrics, useLyricsDownload } from "@/features/song/synced-lyrics";
 import { useSaveShare, useShareUrl } from "@/features/share/use-share";
 import { noteFrom } from "@/features/notes/note-text";
@@ -138,6 +139,18 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
                 void navigate("/create");
               }),
             },
+            ...(song.kind === "voice"
+              ? [
+                  {
+                    label: "Reuse Voice Settings",
+                    icon: <RefreshCw />,
+                    onClick: withFull((full) => {
+                      useVoiceStore.getState().redo(full);
+                      void navigate("/voice");
+                    }),
+                  },
+                ]
+              : []),
             { label: "Voice", icon: <Mic2 />, disabled: !canRemix || song.instrumental, onClick: () => setVoiceOpen(true) },
           ],
         },
@@ -166,6 +179,15 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
               label: "Normalize Volume",
               icon: <Volume2 />,
               onClick: () => songEdit.mutate({ songId: song.id, kind: "normalize" }, { onSuccess: (r) => toast.success(`Making ${r.song.title}`), onError: (err) => toast.error(err.message) }),
+            },
+            {
+              label: "Convert Voice",
+              icon: <MicVocal />,
+              disabled: song.instrumental && song.kind !== "upload",
+              onClick: withFull((full) => {
+                useVoiceStore.getState().attach(full);
+                void navigate("/voice");
+              }),
             },
             { label: "Master", icon: <SlidersHorizontal />, onClick: () => setMasterOpen(true) },
             ...(hissy ? [{ label: "Remove Hiss", icon: <Eraser />, onClick: () => setEditKind("dehiss") }] : []),

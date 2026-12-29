@@ -175,7 +175,7 @@ export const StudioMaster = z.object({
 });
 export type StudioMaster = z.infer<typeof StudioMaster>;
 
-export const StudioSplit = z.object({ jobId: id, muteTrack: z.string().max(64).default(""), muted: z.boolean().default(false), assets: z.array(id).max(20) });
+export const StudioSplit = z.object({ jobId: id, kind: z.enum(["split", "voice"]).default("split"), muteTrack: z.string().max(64).default(""), muted: z.boolean().default(false), assets: z.array(id).max(20) });
 export type StudioSplit = z.infer<typeof StudioSplit>;
 
 export const StudioSplitRequest = SeparateRequest.extend({ projectId: id, name: z.string().trim().max(160).default(""), seconds: z.number().min(0).max(100_000).default(0) });
