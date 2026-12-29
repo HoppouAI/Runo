@@ -92,6 +92,7 @@ export type VoiceTrainerStatus = {
   percent: number;
   cards: VoiceTrainerCard[];
   gigabytes: number;
+  outdated: boolean;
 };
 
 export type VoiceTrainingList = { trainings: VoiceTraining[]; trainer: VoiceTrainerState };

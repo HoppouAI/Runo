@@ -13,7 +13,7 @@ Takes singing you already have and sings it again as someone else. The melody, t
 ## What you need
 
 - A voice trained with [HSVC](https://github.com/IAHispano/HSVC). Runo takes the `.pth` it saves when training finishes, or you can [train one in Runo](#train-a-voice). RVC voices do not work.
-- The **voice converter**, one 211 MB file every voice uses. Staff can download it on the Voice Conversion page, or in `Settings`, `Voice conversion`.
+- The **voice converter**, about 400 MB that every voice uses. Staff can download it on the Voice Conversion page, or in `Settings`, `Voice conversion`. If you got it before the RMVPE pitch model was added, the same two places offer that one too.
 - A stem model if you want to convert full songs. See [Editing and mastering](EDITING.md).
 - About 1.2 GB of free video memory.
 
@@ -74,7 +74,7 @@ Staff can do this in `Settings`, `Voice conversion`, under **Voice training**. I
 - Windows or Linux with an NVIDIA card that has 6 GB of memory or more. **Ignore minimum memory** lets smaller cards try.
 - About 4 GB of disk space on Windows and 6 GB on Linux.
 
-The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own one based on the training code of HSVC. Runo downloads it with its own Python, PyTorch and the base voice into a separate folder. **Remove** deletes all of that again, voices people trained keep working.
+The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own one based on the training code of HSVC. Runo downloads it with its own Python, PyTorch and the base voice into a separate folder. **Update** shows up there when a newer trainer is out. **Remove** deletes all of that again, voices people trained keep working.
 
 ### Make a voice
 

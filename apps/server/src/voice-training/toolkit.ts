@@ -15,7 +15,7 @@ const root = resolve(config.binDir, "voice-trainer");
 const venv = resolve(root, "venv");
 const cache = resolve(root, "cache");
 const marker = resolve(root, "installed.json");
-const release = "https://github.com/HoppouAI/hsvc-trainer/archive/refs/tags/v0.1.0.tar.gz";
+const release = "https://github.com/HoppouAI/hsvc-trainer/archive/refs/tags/v0.2.0.tar.gz";
 const layout = 1;
 
 export const trainerModels = resolve(config.modelsDir, "hsvc-trainer");
@@ -26,7 +26,7 @@ type Marker = { layout: number; build: Build; source: string; cards: VoiceTraine
 type Check = { cards: { index: number; name: string; total_mb: number; supported_by_this_install: boolean; meets_minimum: boolean }[]; downloads: { file: string; url: string; bytes: number }[] };
 
 const unpackedGb: Record<Build, number> = onWindows ? { cu126: 4.2, cu130: 3.3 } : { cu126: 6.5, cu130: 5.5 };
-const baseGb = 0.49;
+const baseGb = 0.67;
 
 function sourceFolder() {
   const own = process.env.RUNO_VOICE_TRAINER?.trim();
@@ -80,7 +80,7 @@ export class TrainerToolkit {
 
   status(): VoiceTrainerStatus {
     const found = readMarker();
-    return { state: this.state(), problem: this.error, step: this.phase, percent: Math.round(this.percent), cards: found?.cards ?? [], gigabytes: Math.round((unpackedGb[found?.build ?? "cu130"] + baseGb) * 10) / 10 };
+    return { state: this.state(), problem: this.error, step: this.phase, percent: Math.round(this.percent), cards: found?.cards ?? [], gigabytes: Math.round((unpackedGb[found?.build ?? "cu130"] + baseGb) * 10) / 10, outdated: !!found && !sourceFolder() && found.source !== "folder" && found.source !== release };
   }
 
   install() {

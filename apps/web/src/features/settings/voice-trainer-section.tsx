@@ -43,6 +43,7 @@ export function VoiceTrainerSection({ settings, update }: Pick<TabProps, "settin
   if (!status || status.state === "unavailable") return null;
   const onError = (err: Error) => void toast.error(err.message);
   const ready = status.state === "ready";
+  const outdated = ready && status.outdated;
   const installing = status.state === "installing";
   const usable = status.cards.filter((c) => c.supported && (c.enough || own.ignoreMinMemory));
   const cards = [{ value: "-1", label: "The one with the most free memory" }, ...status.cards.map((c) => ({ value: String(c.index), label: cardName(c), disabled: !c.supported || (!c.enough && !own.ignoreMinMemory) }))];
@@ -50,14 +51,21 @@ export function VoiceTrainerSection({ settings, update }: Pick<TabProps, "settin
   return (
     <SettingsSection title="Voice training" body="Optional. Lets people train their own voices right in Runo. It has its own Python and PyTorch, so nothing else uses it or breaks without it.">
       <SettingsRow
-        title={ready ? "Installed" : installing ? status.step || "Starting" : "Install the voice trainer"}
-        body={ready ? `Takes about ${status.gigabytes} GB. ${usable.length ? `Can use ${usable.map((c) => c.name).join(" and ")}.` : "None of your cards has enough memory."}` : installing ? "You can leave this page, it keeps going." : `Needs an NVIDIA card with 6 GB of memory or more and about ${status.gigabytes} GB of disk space.`}
+        title={outdated ? "A newer trainer is out" : ready ? "Installed" : installing ? status.step || "Starting" : "Install the voice trainer"}
+        body={outdated ? "It hears the notes in breathy singing better. Voices you already trained stay, and a stopped one is safer started fresh." : ready ? `Takes about ${status.gigabytes} GB. ${usable.length ? `Can use ${usable.map((c) => c.name).join(" and ")}.` : "None of your cards has enough memory."}` : installing ? "You can leave this page, it keeps going." : `Needs an NVIDIA card with 6 GB of memory or more and about ${status.gigabytes} GB of disk space.`}
       >
         {ready ? (
-          <Button variant="tertiary" size="sm" onClick={() => setRemoving(true)}>
-            <Trash2 size={14} strokeWidth={2} />
-            Remove
-          </Button>
+          <span className="flex items-center gap-2">
+            {outdated && (
+              <Button variant="primary" size="sm" disabled={install.isPending} onClick={() => install.mutate(undefined, { onError })}>
+                Update
+              </Button>
+            )}
+            <Button variant="tertiary" size="sm" onClick={() => setRemoving(true)}>
+              <Trash2 size={14} strokeWidth={2} />
+              Remove
+            </Button>
+          </span>
         ) : installing ? (
           <span className="flex items-center gap-3 text-sm tabular-nums">
             <Loader2 size={14} className="animate-spin text-accent-brand" />
