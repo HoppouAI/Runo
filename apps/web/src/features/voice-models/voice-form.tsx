@@ -1,5 +1,5 @@
 import { ChevronDown, Folder, RotateCcw, Tag, Trash2, WandSparkles } from "lucide-react";
-import { defaultVoiceSettings, voiceClipMinutes, type CreateMode } from "@runo/shared";
+import { defaultVoiceSettings, fitVoice, voiceClipMinutes, voiceTuned, type CreateMode } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
@@ -9,7 +9,7 @@ import { useCreateStore } from "@/features/create/create-store";
 import { useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { useStemModels } from "@/features/stems/split-picker";
 import { useConvertVoice, useVoiceModel, useVoiceModels } from "./use-voice-models";
-import { VoiceSetupNotice } from "./voice-field";
+import { useRvcLacks, VoiceSetupNotice } from "./voice-field";
 import { PitchCard, SwitchKnob, VoiceKnobs } from "./voice-knobs";
 import { FirstVoice, VoicePicker } from "./voice-picker";
 import { SourceCard } from "./voice-source";
@@ -24,7 +24,7 @@ function MoreOptions() {
   const s = useVoiceStore();
   const voice = useVoiceModel(s.voiceId);
   const { ready, dereverb } = useStemModels();
-  const changed = s.leadOnly || s.dry || !s.music || s.settings.index !== defaultVoiceSettings.index || s.settings.breath !== defaultVoiceSettings.breath || s.settings.seed >= 0 || s.settings.speaker > 0;
+  const changed = s.leadOnly || s.dry || !s.music || voiceTuned(s.settings);
   const reset = () => s.set({ leadOnly: false, dry: false, music: true, settings: { ...defaultVoiceSettings, pitch: s.settings.pitch } });
   return (
     <section className="flex flex-col rounded-2xl bg-background-fog-thin text-sm">
@@ -68,13 +68,13 @@ export function VoiceForm({ onSent, onManage }: { onSent: () => void; onManage: 
   const advanced = s.mode === "advanced";
   const dirty = voiceDirty(s);
   const pending = !!s.audio && !!song && song.status !== "done" && song.status !== "failed";
+  const lacks = useRvcLacks(voice);
   const long = (song?.duration ?? 0) > voiceClipMinutes * 60;
-  const able = setup === "ready" && !!voice && song?.status === "done" && !long;
+  const able = setup === "ready" && !!voice && !lacks && song?.status === "done" && !long;
   const label = convert.isPending ? "Sending..." : !voice ? "Pick a voice" : !s.audio ? "Add some audio" : pending ? "Preparing audio..." : "Convert";
 
   const submit = () => {
     if (!able || !voice || !song || convert.isPending) return;
-    const { index, breath, seed, speaker } = advanced ? s.settings : defaultVoiceSettings;
     convert.mutate(
       {
         voiceId: voice.id,
@@ -85,7 +85,7 @@ export function VoiceForm({ onSent, onManage }: { onSent: () => void; onManage: 
         dry: advanced && s.dry && dereverb,
         title: s.title,
         workspaceId,
-        settings: { pitch: s.settings.pitch, index: voice.indexed ? index : 0, breath, seed, speaker: Math.min(speaker, Math.max(0, voice.speakers.length - 1)) },
+        settings: { ...fitVoice(advanced ? s.settings : defaultVoiceSettings, voice), pitch: s.settings.pitch },
       },
       {
         onSuccess: () => {
@@ -105,7 +105,7 @@ export function VoiceForm({ onSent, onManage }: { onSent: () => void; onManage: 
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
-          <VoiceSetupNotice />
+          <VoiceSetupNotice voice={voice} />
           <FirstVoice />
           <SourceCard />
           <PitchCard pitch={s.settings.pitch} onChange={(pitch) => s.tweak({ pitch })} fine={advanced} />

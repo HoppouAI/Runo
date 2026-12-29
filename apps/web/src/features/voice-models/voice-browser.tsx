@@ -9,27 +9,37 @@ import { transferText, type Transfer } from "@/features/create/use-audio-source"
 import { useVoiceModels, useVoiceMutations } from "./use-voice-models";
 import { VoiceCard } from "./voice-card";
 
-export const isVoiceFile = (file: File) => /\.(pth|pt|gguf)$/i.test(file.name);
+export const voiceAccept = ".pth,.pt,.gguf,.index,.zip";
+export const isVoiceFile = (file: File) => /\.(pth|pt|gguf|index)$/i.test(file.name);
+const isIndex = (file: File) => /\.index$/i.test(file.name);
+
+const plain = (name: string) => name.replace(/\.[^.]+$/, "").replace(/^(added|trained)_/i, "").replace(/_(\d+e|IVF\d+|best_epoch|v[12]$).*$/i, "").toLowerCase();
+
+function withIndex(files: File[]) {
+  const indexes = files.filter(isIndex).filter((f, _, all) => all.length === 1 || !/^trained_/i.test(f.name));
+  const voices = files.filter((f) => !isIndex(f));
+  return voices.map((file) => ({ file, index: voices.length === 1 && indexes.length === 1 ? indexes[0] : indexes.find((f) => plain(f.name).includes(plain(file.name)) || f.name.toLowerCase().includes(plain(file.name))) }));
+}
 
 export const useSending = create<{ name: string; left: number; transfer: Transfer | null }>(() => ({ name: "", left: 0, transfer: null }));
 
 export function useAddVoices() {
   const { upload } = useVoiceMutations();
   return async (files: File[]) => {
-    const good = files.filter(isVoiceFile);
-    if (good.length === 0) return void toast.error("Pick the .pth HSVC made, or a voice .gguf");
+    const good = withIndex(files.filter((f) => isVoiceFile(f) || /\.zip$/i.test(f.name)));
+    if (good.length === 0) return void toast.error(files.some(isIndex) ? "Pick the .pth together with its .index" : "Pick the .pth HSVC or RVC made, or a voice .gguf");
     if (useSending.getState().name) return void toast.info("Let the other voice finish uploading first");
     let last: VoiceModel | null = null;
-    for (const [i, file] of good.entries()) {
+    for (const [i, { file, index }] of good.entries()) {
       useSending.setState({ name: file.name, left: good.length - i, transfer: null });
       try {
-        last = await upload.mutateAsync({ file, onProgress: (transfer) => useSending.setState({ transfer }) });
+        last = await upload.mutateAsync({ file, index, onProgress: (transfer) => useSending.setState({ transfer }) });
       } catch (err) {
         toast.error(`${file.name}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
     useSending.setState({ name: "", left: 0, transfer: null });
-    if (last) toast.success(good.length === 1 ? `${last.name} is ready to use` : "Your voices are ready to use");
+    if (last) toast.success(good.length > 1 ? "Your voices are ready to use" : last.kind === "rvc" && !last.indexed ? `${last.name} is ready to use. If it came with an .index, upload both together to use that too` : `${last.name} is ready to use`);
     return last;
   };
 }
@@ -64,7 +74,7 @@ export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-1", cl
 
   const take = async (files: File[]) => {
     const voice = await add(files);
-    if (voice && files.length === 1) onSelect(voice);
+    if (voice && files.filter((f) => !isIndex(f)).length === 1) onSelect(voice);
   };
   const drop = {
     "data-audio-drop": true,
@@ -99,7 +109,7 @@ export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-1", cl
           <Upload size={16} strokeWidth={2} />
           Upload
         </Button>
-        <input ref={input} type="file" accept=".pth,.pt,.gguf" multiple className="hidden" onChange={(e) => void take(Array.from(e.target.files ?? [])).finally(() => input.current && (input.current.value = ""))} />
+        <input ref={input} type="file" accept={voiceAccept} multiple className="hidden" onChange={(e) => void take(Array.from(e.target.files ?? [])).finally(() => input.current && (input.current.value = ""))} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
         <Sending />
@@ -117,7 +127,7 @@ export function VoiceBrowser({ selectedId, onSelect, columns = "grid-cols-1", cl
           <button type="button" onClick={pick} className="flex min-h-56 flex-1 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-secondary px-6 text-center transition-colors outline-none hover:bg-background-glass-thin focus-visible:ring-2 focus-visible:ring-border-focus/60">
             <Upload size={22} strokeWidth={1.75} className="text-foreground-tertiary" />
             <span className="text-sm font-medium text-foreground-primary">Add your first voice</span>
-            <span className="max-w-xs text-xs text-foreground-tertiary">Drop in the .pth HSVC saves when it finishes training a voice. Only you can see and use your voices.</span>
+            <span className="max-w-xs text-xs text-foreground-tertiary">Drop in the .pth from HSVC or RVC. RVC voices often come with an .index, add both at once. Only you can see and use your voices.</span>
           </button>
         )}
       </div>

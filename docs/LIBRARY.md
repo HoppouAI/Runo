@@ -94,7 +94,7 @@ Check what came back, then **Save**.
 
 ## Changing the voice in Studio
 
-Right click a vocal track or a clip and pick **Convert Voice** to have it sung by a voice you trained. It lands on a new track above with the same effects. See [Voice conversion](VOICES.md).
+Right click a vocal track or a clip and pick **Convert Voice** to have it sung by one of your voices. It lands on a new track above with the same effects. See [Voice conversion](VOICES.md).
 
 ## Opening a BandLab project in Studio
 

@@ -39,7 +39,7 @@ You pick which ones to install during setup and switch between them on the Creat
 | **Import** | Any song from a file or a YouTube link, with its lyrics, style description, tempo and key written for you |
 | **Edit** | Crop, remove a section, reverse, speed, fades, Remove Hiss, and mastering with presets or by matching another song |
 | **Stems** | Split a song into stems or add an instrumental part |
-| **Voice Conversion** | Sing a song or a vocal again with a voice you trained in [HSVC](https://github.com/IAHispano/HSVC), on its own page or right in Studio. You can train new voices in Runo too, with our [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer) |
+| **Voice Conversion** | Sing a song or a vocal again with an RVC or [HSVC](https://github.com/IAHispano/HSVC) voice, on its own page or right in Studio. You can train new HSVC voices in Runo too, with our [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer) |
 | **Lyrics** | Synced lyrics that follow along while a song plays |
 | **LoRA Lab** | Add LoRAs for ACE-Step and for Flash's composer, browse them and merge a few into one |
 | **Library** | Workspaces, playlists, likes, search and trash, plus a player bar with a queue |
@@ -169,6 +169,7 @@ That does not cover the models it downloads. Every model keeps the license its m
 | ACE-Step 1.5 | See [its repo](https://github.com/ace-step/ACE-Step-1.5) |
 | YuE2 and SheetSage2 | Non commercial (CC BY-NC 4.0 or similar) |
 | [RMVPE](https://github.com/Dream-High/RMVPE) pitch model | Apache 2.0 code, the weights are shared as MIT |
+| [ContentVec](https://github.com/auspicious3000/contentvec), used for RVC voices | MIT |
 | [HSVC](https://github.com/IAHispano/HSVC) voices and its [HSPE](https://huggingface.co/IAHispano/HSPE) pitch model | Non commercial |
 | [YuE2-RS-FTW-4.6B](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B) by Ruach Studio | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Non commercial, and merges or fine-tunes made from it have to keep the same license |
 

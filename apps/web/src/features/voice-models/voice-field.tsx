@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Download, Loader2, MicVocal } from "lucide-react";
-import { voiceSetupProblem, voiceSharedFile } from "@runo/shared";
+import { voicePitchFile, voiceSetupProblem, voiceSharedFile, type VoiceModel } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Link } from "react-router";
@@ -10,20 +10,28 @@ import { useConverterFiles, useVoiceModel, useVoiceModels } from "./use-voice-mo
 import { VoiceBrowser } from "./voice-browser";
 import { VoiceFace, voiceFacts } from "./voice-card";
 
-export function VoiceSetupNotice() {
+export function useRvcLacks(voice: VoiceModel | null) {
+  return !!useVoiceModels().data?.rvcProblem && voice?.kind === "rvc";
+}
+
+export function VoiceSetupNotice({ voice }: { voice: VoiceModel | null }) {
   const list = useVoiceModels();
   const staff = useIsStaff();
-  const files = useConverterFiles();
+  const missing = useConverterFiles();
+  const problem = list.data?.rvcProblem ?? "";
+  const lacks = useRvcLacks(voice);
+  const files = lacks || missing.some((f) => f.path === voiceSharedFile) ? missing : missing.filter((f) => f.path === voicePitchFile);
   const { download, onDownload } = useFileDownload().card("the voice converter", files);
   const setup = list.data?.setup ?? "ready";
   const better = setup === "ready";
-  if (better && (!staff || !files.length || files.some((f) => f.path === voiceSharedFile))) return null;
+  if (better && lacks && !files.length) return <div className="rounded-2xl bg-background-fog-thin p-4 text-sm">{staff ? `${problem}.` : "RVC voices are not set up on this server yet, ask staff to add them."}</div>;
+  if (better && !lacks && (!staff || !files.length || files.some((f) => f.path === voiceSharedFile))) return null;
   const size = fileGb(files.map((f) => f.path));
   const get = better || setup === "model";
   const percent = download?.bytes ? Math.round((download.received / download.bytes) * 100) : 0;
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-4 text-sm">
-      <p>{!staff ? "Voice conversion is not set up on this server yet, ask staff to add it." : better ? `There is a better pitch model for this, ${size}. It catches notes the current one misses, which come out as noise now.` : setup === "model" ? `Voice conversion needs its models first, ${size}. Every voice uses them.` : `${voiceSetupProblem[setup]}.`}</p>
+      <p>{!staff ? (lacks && better ? "RVC voices are not set up on this server yet, ask staff to add them." : "Voice conversion is not set up on this server yet, ask staff to add it.") : lacks && better ? `RVC voices need another model first, ${size}. All of them use it.` : better ? `There is a better pitch model for this, ${size}. It catches notes the current one misses, which come out as noise now.` : setup === "model" ? `Voice conversion needs its models first, ${size}. Every voice uses them.` : `${voiceSetupProblem[setup]}.`}</p>
       {staff && get && (
         <Button variant="primary" size="sm" onClick={onDownload} disabled={!!download} className="self-start">
           {download ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} strokeWidth={2} />}
@@ -63,7 +71,7 @@ export function VoiceField({ voiceId, onChange }: { voiceId: string | null; onCh
         <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
           <div className="flex flex-col">
             <h2 className="text-lg font-medium">Pick a voice</h2>
-            <p className="text-xs text-foreground-tertiary">Voices trained with HSVC. Only you can see the ones you upload.</p>
+            <p className="text-xs text-foreground-tertiary">HSVC and RVC voices both work. Only you can see the ones you upload.</p>
           </div>
           <DialogClose />
         </div>

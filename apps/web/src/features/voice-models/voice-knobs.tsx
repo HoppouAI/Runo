@@ -66,6 +66,20 @@ function matchLabel(v: number) {
   return "Full";
 }
 
+function protectLabel(v: number) {
+  if (v === 0) return "Off";
+  if (v < 25) return "Light";
+  if (v < 60) return "Normal";
+  return "Strong";
+}
+
+function loudnessLabel(v: number) {
+  if (v === 0) return "Off";
+  if (v < 40) return "A little";
+  if (v < 90) return "Mostly";
+  return "Same as yours";
+}
+
 function breathLabel(v: number) {
   if (v === 0) return "No breath";
   if (v < 80) return "Softer";
@@ -76,6 +90,7 @@ function breathLabel(v: number) {
 
 export function VoiceKnobs({ settings, onChange, voice }: { settings: VoiceSettings; onChange: Change; voice: VoiceModel | null }) {
   const unindexed = !!voice && !voice.indexed;
+  const rvc = voice?.kind === "rvc";
   return (
     <>
       {voice && voice.speakers.length > 1 && (
@@ -87,12 +102,21 @@ export function VoiceKnobs({ settings, onChange, voice }: { settings: VoiceSetti
       )}
       {unindexed ? (
         <Row label="Index Rate" hint="Pulls the way words are said toward the voice's own recordings">
-          <span className="flex-1 text-right text-foreground-tertiary">This voice has no index</span>
+          <span className="flex-1 text-right text-foreground-tertiary">{rvc ? "Uploaded without an .index" : "This voice has no index"}</span>
         </Row>
+      ) : rvc ? (
+        <SliderRow label="Index Rate" hint="How much of the voice's .index to use, the same as in RVC. Pulls the way words are said toward its own recordings, too high can blur words" value={settings.rvcIndex} defaultValue={75} onChange={(rvcIndex) => onChange({ rvcIndex })} thresholdLabel={matchLabel} />
       ) : (
         <SliderRow label="Index Rate" hint="How much of the voice's index to use, the same as index rate in HSVC. Pulls the way words are said toward its own recordings, too high can blur words" value={settings.index} defaultValue={0} onChange={(index) => onChange({ index })} thresholdLabel={matchLabel} />
       )}
-      <SliderRow label="Breath" hint="How loud the breathy, noisy part of the voice is. 100% is how it was trained" value={settings.breath} defaultValue={100} max={200} onChange={(breath) => onChange({ breath })} thresholdLabel={breathLabel} />
+      {rvc ? (
+        <>
+          {!unindexed && <SliderRow label="Protect" hint="Keeps the index away from breaths and sounds like s and t, so they stay clear. 34% is 0.33 in RVC" value={settings.protect} defaultValue={34} onChange={(protect) => onChange({ protect })} thresholdLabel={protectLabel} />}
+          <SliderRow label="Match Volume" hint="Makes the new voice get louder and quieter where the original does. Off keeps how the voice sings by itself" value={settings.loudness} defaultValue={0} onChange={(loudness) => onChange({ loudness })} thresholdLabel={loudnessLabel} />
+        </>
+      ) : (
+        <SliderRow label="Breath" hint="How loud the breathy, noisy part of the voice is. 100% is how it was trained" value={settings.breath} defaultValue={100} max={200} onChange={(breath) => onChange({ breath })} thresholdLabel={breathLabel} />
+      )}
       <SeedRow value={settings.seed} onChange={(seed) => onChange({ seed })} hint="The same number gives the same result with the same settings. Leave it empty for a new one every time" />
     </>
   );

@@ -109,11 +109,15 @@ function yue2Knobs(song: Song, request: Record<string, unknown>, num: (key: stri
 }
 
 function voiceKnobs(song: Song, request: Record<string, unknown>): Knob[] {
-  const voice = request.voice as { name?: string; speaker?: string } | undefined;
+  const voice = request.voice as { name?: string; kind?: string; speaker?: string } | undefined;
+  const rvc = voice?.kind === "rvc";
   const settings = VoiceSettings.safeParse(request.settings).data ?? defaultVoiceSettings;
   const knobs: Knob[] = [{ label: "Voice", value: [voice?.name, voice?.speaker].filter(Boolean).join(", ") || song.modelName }, { label: "Pitch", value: voicePitchText(settings.pitch) }];
-  if (settings.index > 0) knobs.push({ label: "Index Rate", value: `${settings.index}%`, dial: true });
-  if (settings.breath !== defaultVoiceSettings.breath) knobs.push({ label: "Breath", value: `${settings.breath}%` });
+  const index = rvc ? settings.rvcIndex : settings.index;
+  if (index > 0) knobs.push({ label: "Index Rate", value: `${index}%`, dial: true });
+  if (rvc && index > 0 && settings.protect !== defaultVoiceSettings.protect) knobs.push({ label: "Protect", value: `${settings.protect}%` });
+  if (rvc && settings.loudness > 0) knobs.push({ label: "Match Volume", value: `${settings.loudness}%` });
+  if (!rvc && settings.breath !== defaultVoiceSettings.breath) knobs.push({ label: "Breath", value: `${settings.breath}%` });
   if (request.leadOnly === true) knobs.push({ label: "Lead Vocal Only", value: "on" });
   if (request.dry === true) knobs.push({ label: "Remove Reverb First", value: "on" });
   if (request.source === "song" && request.music === false) knobs.push({ label: "Keep the Music", value: "off" });

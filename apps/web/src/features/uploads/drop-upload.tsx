@@ -127,7 +127,7 @@ export function DropUpload() {
         ) : (
           <>
             <h2 className="font-display font-bold text-3xl">Drop to upload</h2>
-            <p className="text-sm text-foreground-secondary">{onVoice ? "Audio becomes what you convert. A .pth from HSVC gets added to your voices." : onCreate ? "The first file becomes the audio for your next song, the rest land under Uploads in the Library." : "Audio files land under Uploads in the Library, ready for covers, remasters and extends."}</p>
+            <p className="text-sm text-foreground-secondary">{onVoice ? "Audio becomes what you convert. A .pth from HSVC or RVC gets added to your voices, drop its .index along with it." : onCreate ? "The first file becomes the audio for your next song, the rest land under Uploads in the Library." : "Audio files land under Uploads in the Library, ready for covers, remasters and extends."}</p>
           </>
         )}
       </div>

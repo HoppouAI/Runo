@@ -43,6 +43,11 @@ function savedOn(song: Song): Saved {
   }
 }
 
+export function keptSettings<T extends { settings: VoiceSettings }>(saved: unknown, now: T): T {
+  const old = (saved ?? {}) as Partial<T>;
+  return { ...now, ...old, settings: { ...defaultVoiceSettings, ...old.settings } };
+}
+
 export const useVoiceStore = create<VoiceState>()(
   persist(
     (set) => ({
@@ -71,7 +76,7 @@ export const useVoiceStore = create<VoiceState>()(
       },
       reset: () => set(blank),
     }),
-    { name: "runo-voice", version: 1, storage: quietStorage() },
+    { name: "runo-voice", version: 1, storage: quietStorage(), merge: keptSettings },
   ),
 );
 

@@ -90,7 +90,7 @@ What pulls songs apart for [Extract Stems](EDITING.md#extract-stems) and Studio.
 
 ## Voice conversion
 
-Has one download, the **voice converter**. [Voice conversion](VOICES.md) needs it, and every voice shares it. The voices themselves are uploaded by each person on the Voice Conversion page.
+Has one download, the **voice converter**. [Voice conversion](VOICES.md) needs it, and every voice shares it, HSVC and RVC ones. The voices themselves are uploaded by each person on the Voice Conversion page.
 
 **Voice training** is an optional install that lets people [train their own voices](VOICES.md#train-a-voice). When it is in, you can pick the card it uses, let it run while songs are made and let cards under 6 GB try.
 

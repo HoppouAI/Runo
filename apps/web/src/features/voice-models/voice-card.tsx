@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Dumbbell, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
-import type { VoiceModel } from "@runo/shared";
+import { voiceKindLabel, type VoiceModel } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -16,7 +16,8 @@ export function VoiceFace({ id, className }: { id: string; className?: string })
 }
 
 export function voiceFacts(voice: VoiceModel) {
-  return [voice.epoch > 0 ? `${voice.epoch.toLocaleString("en-US")} epochs` : "", voice.trainedOn > 0 ? `${formatDuration(voice.trainedOn)} of audio` : "", voice.speakers.length > 1 ? `${voice.speakers.length} singers` : ""].filter(Boolean).join(", ") || formatBytes(voice.bytes);
+  const facts = [voice.epoch > 0 ? `${voice.epoch.toLocaleString("en-US")} epochs` : "", voice.trainedOn > 0 ? `${formatDuration(voice.trainedOn)} of audio` : "", voice.speakers.length > 1 ? `${voice.speakers.length} singers` : ""].filter(Boolean);
+  return [voiceKindLabel[voice.kind], ...(facts.length ? facts : [formatBytes(voice.bytes)])].join(", ");
 }
 
 function EditVoice({ voice, onClose }: { voice: VoiceModel; onClose: () => void }) {
@@ -94,7 +95,7 @@ export function VoiceCard({ voice, selected, onSelect }: { voice: VoiceModel; se
     { label: selected ? "Already picked" : "Use This Voice", icon: <Check />, disabled: selected, onClick: () => onSelect(voice) },
     { label: voice.favorite ? "Remove from Favorites" : "Add to Favorites", icon: <Star />, onClick: star },
     { label: "Edit Name and Notes", icon: <Pencil />, onClick: () => setDialog("edit") },
-    ...(further ? [{ label: "Train Further", icon: <Dumbbell />, onClick: () => further(voice) }] : []),
+    ...(further && voice.kind === "hsvc" ? [{ label: "Train Further", icon: <Dumbbell />, onClick: () => further(voice) }] : []),
     { type: "separator" },
     { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => setDialog("delete") },
   ];

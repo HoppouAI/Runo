@@ -3,6 +3,7 @@
 Takes singing you already have and sings it again as someone else. The melody, timing and words stay, only the person changes. It works on whole songs, on plain vocals and on tracks in Studio.
 
 - [What you need](#what-you-need)
+- [HSVC and RVC voices](#hsvc-and-rvc-voices)
 - [Convert a song](#convert-a-song)
 - [Pitch](#pitch)
 - [Advanced settings](#advanced-settings)
@@ -12,17 +13,26 @@ Takes singing you already have and sings it again as someone else. The melody, t
 
 ## What you need
 
-- A voice trained with [HSVC](https://github.com/IAHispano/HSVC). Runo takes the `.pth` it saves when training finishes, or you can [train one in Runo](#train-a-voice). RVC voices do not work.
-- The **voice converter**, about 400 MB that every voice uses. Staff can download it on the Voice Conversion page, or in `Settings`, `Voice conversion`. If you got it before the RMVPE pitch model was added, the same two places offer that one too.
+- A voice made with [HSVC](https://github.com/IAHispano/HSVC) or RVC, or you can [train one in Runo](#train-a-voice), those are HSVC ones. See [HSVC and RVC voices](#hsvc-and-rvc-voices).
+- The **voice converter**, about 600 MB that every voice uses. Staff can download it on the Voice Conversion page, or in `Settings`, `Voice conversion`. If you got it before the RMVPE pitch model or RVC voices were added, the same two places offer the rest too.
 - A stem model if you want to convert full songs. See [Editing and mastering](EDITING.md).
 - About 1.2 GB of free video memory.
 
 Only convert voices you have the okay to use.
 
+## HSVC and RVC voices
+
+Both kinds work the same way, on the Voice Conversion page and in Studio. Runo sees which one it is when you upload it, and shows it next to the voice.
+
+- **HSVC**: the `.pth` it saves when training finishes. The index is already inside.
+- **RVC**: the small `.pth` made for the voice, from RVC or Applio. Not the `G_` or `D_` files, those are for training. If the voice came with an `.index`, pick or drop both files at once. When there are two, use the one that starts with `added_`. A `.zip` with both in it works too.
+
+RVC v1 and v2 voices work, with the contentvec or spin-v2 embedder. A voice made with another embedder gets turned down with a message that says so. To add an `.index` to a voice later, upload both files again and delete the first one.
+
 ## Convert a song
 
 1. Open **Voice Conversion** in the sidebar.
-2. Open the voice menu at the top and pick a voice. The first time, press **Upload a Voice** there and give it your `.pth`. You only do this once per voice.
+2. Open the voice menu at the top and pick a voice. The first time, press **Upload a Voice** there and give it your `.pth`, plus the `.index` if there is one. You only do this once per voice.
 3. Add the audio with **Browse**, **Upload**, **Record** or **YouTube**. **Convert Voice** in the Edit menu of any song does the same.
 4. Pick what is in it. With **Full Song**, Runo pulls the vocals out, changes the voice and puts the music back under it. With **Just Vocals** it goes straight to the new voice.
 5. Pick a pitch and press **Convert**.
@@ -43,8 +53,10 @@ Whole octaves keep the key, so the music stays where it is. In Advanced you can 
 
 | Setting | What it does |
 |---|---|
-| **Index Rate** | How much of the index to use. It pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words. HSVC keeps the index inside the `.pth`, so there is no extra file to upload |
-| **Breath** | How loud the breathy part of the voice is. 100% is how it was trained |
+| **Index Rate** | How much of the index to use. It pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words. RVC voices start at 75% and HSVC voices at 0. An RVC voice needs its `.index` for this |
+| **Protect** | RVC voices only. Keeps the index away from breaths and sounds like s and t, so they stay clear. 0 is off, 34% is the same as 0.33 in RVC, 100% is the same as 0 there |
+| **Match Volume** | RVC voices only. Makes the new voice get louder and quieter where the original does. 0 keeps how the voice sings by itself |
+| **Breath** | HSVC voices only. How loud the breathy part of the voice is. 100% is how it was trained |
 | **Seed** | The same number gives the same result. Empty is a new one every time |
 | **Keep the Music** | Off gives you only the new vocal |
 | **Lead Vocal Only** | Leaves the backing vocals as they were |
@@ -101,7 +113,7 @@ The **Training** tab shows how it is going. The graph is how far off the voice s
 
 ### Train a voice further
 
-A finished voice can go on learning. Pick **Train Further** in its menu under **My Voices**, or next to a finished training in the **Training** tab. It works with voices you uploaded too.
+A finished voice can go on learning. Pick **Train Further** in its menu under **My Voices**, or next to a finished training in the **Training** tab. It works with HSVC voices you uploaded too, not with RVC ones.
 
 - It needs recordings again. Runo keeps the ones from your last training for two weeks and fills them in for you, after that you add them again. New recordings of the same person help more than the same ones.
 - The old voice is checked first and the graph shows it as a line. You only get a new voice when it comes out better than that line, and it is saved next to the old one, so you can compare them.

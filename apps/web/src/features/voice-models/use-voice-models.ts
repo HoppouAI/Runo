@@ -32,9 +32,10 @@ export function useVoiceModel(id: string | null) {
   return voices.find((v) => v.id === id) ?? (voices.length === 1 ? voices[0] : null) ?? null;
 }
 
-async function uploadVoice({ file, onProgress }: { file: File; onProgress?: (t: Transfer) => void }) {
+async function uploadVoice({ file, index, onProgress }: { file: File; index?: File; onProgress?: (t: Transfer) => void }) {
   const chunkId = await uploadChunked(file, file.name, onProgress);
-  return api.post<VoiceModel>("/voice-models", { chunkId });
+  const indexId = index && (await uploadChunked(index, index.name, onProgress));
+  return api.post<VoiceModel>("/voice-models", { chunkId, indexId });
 }
 
 export function useVoiceMutations() {

@@ -5,7 +5,7 @@ export function VoiceConversionSection() {
     <>
       <GuideSection title="What it does" body="Takes singing you already have and sings it again as someone else.">
         <P>
-          The melody, timing and words stay the same, only the person changes. It uses <Strong>voice models</Strong> trained with HSVC. Those are not the same as the Voices in your library, which only nudge how a new song sounds.
+          The melody, timing and words stay the same, only the person changes. It uses <Strong>voice models</Strong> made with HSVC or RVC. Those are not the same as the Voices in your library, which only nudge how a new song sounds.
         </P>
         <Note>Only convert voices you have the okay to use.</Note>
       </GuideSection>
@@ -14,7 +14,7 @@ export function VoiceConversionSection() {
         <Steps
           items={[
             <>
-              Open <Ui>Voice Conversion</Ui> in the sidebar and pick a voice from the menu at the top. The first time, press <Ui>Upload a Voice</Ui> in there and give it the .pth HSVC saved.
+              Open <Ui>Voice Conversion</Ui> in the sidebar and pick a voice from the menu at the top. The first time, press <Ui>Upload a Voice</Ui> in there and give it the .pth of the voice. If an RVC voice came with an .index, pick both files at once.
             </>,
             <>
               Add the audio: <Ui>Browse</Ui> your library, <Ui>Upload</Ui>, <Ui>Record</Ui> or <Ui>YouTube</Ui>. <Ui>Convert Voice</Ui> in the Edit menu of a song brings you here with it filled in.
@@ -38,8 +38,10 @@ export function VoiceConversionSection() {
       <GuideSection title="Advanced" body="Switch to Advanced at the top to get these.">
         <Terms
           rows={[
-            { term: "Index Rate", body: "How much of the index to use. It pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words. HSVC keeps the index inside the .pth, so there is no extra file to upload." },
-            { term: "Breath", body: "How loud the breathy part of the voice is. 100% is how it was trained." },
+            { term: "Index Rate", body: "How much of the index to use. It pulls the way words are said toward the recordings the voice was trained on. 0 is off, too high can blur words. RVC voices need their .index for this, HSVC keeps it inside the .pth." },
+            { term: "Protect", body: "RVC voices only. Keeps the index away from breaths and sounds like s and t, so they stay clear." },
+            { term: "Match Volume", body: "RVC voices only. Makes the new voice get louder and quieter where the original does." },
+            { term: "Breath", body: "HSVC voices only. How loud the breathy part of the voice is. 100% is how it was trained." },
             { term: "Seed", body: "The same number gives the same result. Leave it empty for a new one every time." },
             { term: "Keep the Music", body: "Off gives you only the new vocal, without the song under it." },
             { term: "Lead Vocal Only", body: "Leaves the backing vocals as they were, so the harmonies do not all turn into the same person." },
@@ -94,7 +96,7 @@ export function VoiceConversionSection() {
               <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.
             </>,
             <>
-              <Ui>Train Further</Ui> in the menu of a voice, or next to a finished training, starts from the voice you have. You only get a new one when it comes out better, and the old one stays either way. New recordings of the same person help the most.
+              <Ui>Train Further</Ui> in the menu of a voice, or next to a finished training, starts from the HSVC voice you have. You only get a new one when it comes out better, and the old one stays either way. New recordings of the same person help the most.
             </>,
             <>Songs go first. Training waits for the queue to empty, and pauses when a new song comes in.</>,
           ]}

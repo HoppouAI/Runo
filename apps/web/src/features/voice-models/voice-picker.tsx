@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { useTrainStore } from "@/features/voice-training/train-store";
 import { useCanTrain } from "@/features/voice-training/use-voice-training";
 import { useVoiceModels } from "./use-voice-models";
-import { useAddVoices, useSending } from "./voice-browser";
+import { useAddVoices, useSending, voiceAccept } from "./voice-browser";
 import { VoiceFace, voiceFacts } from "./voice-card";
 
 type Props = { voiceId: string | null; onChange: (id: string) => void; onManage: () => void };
@@ -71,7 +71,7 @@ export function VoicePicker({ voiceId, onChange, onManage }: Props) {
                 {sorted.map((v) => (
                   <VoiceItem key={v.id} voice={v} picked={v.id === voice?.id} onPick={() => onChange(v.id)} />
                 ))}
-                {voices.length === 0 && <p className="px-2.5 py-3 text-sm text-foreground-tertiary">{list.isPending ? "Loading voices" : "No voices yet. They come from HSVC, and only you can see yours."}</p>}
+                {voices.length === 0 && <p className="px-2.5 py-3 text-sm text-foreground-tertiary">{list.isPending ? "Loading voices" : "No voices yet. HSVC and RVC ones work, and only you can see yours."}</p>}
               </div>
               <Menu.Separator className="mx-2 my-1 h-px shrink-0 bg-border-primary" />
               {actions.map((a) => (
@@ -84,7 +84,7 @@ export function VoicePicker({ voiceId, onChange, onManage }: Props) {
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
-      <input ref={input} type="file" accept=".pth,.pt,.gguf" className="hidden" onChange={(e) => void take(Array.from(e.target.files ?? [])).finally(() => input.current && (input.current.value = ""))} />
+      <input ref={input} type="file" accept={voiceAccept} multiple className="hidden" onChange={(e) => void take(Array.from(e.target.files ?? [])).finally(() => input.current && (input.current.value = ""))} />
     </>
   );
 }
@@ -96,7 +96,7 @@ export function FirstVoice() {
   return (
     <div className="flex flex-col gap-1 rounded-2xl bg-background-fog-thin p-4 text-sm">
       <p>You need a voice first</p>
-      <p className="text-xs text-foreground-tertiary">{canTrain ? "Train one from recordings, or upload one made with HSVC. Both are in the voice menu at the top." : "Upload one made with HSVC from the voice menu at the top."}</p>
+      <p className="text-xs text-foreground-tertiary">{canTrain ? "Train one from recordings, or upload one made with HSVC or RVC. Both are in the voice menu at the top." : "Upload one made with HSVC or RVC from the voice menu at the top."}</p>
     </div>
   );
 }
