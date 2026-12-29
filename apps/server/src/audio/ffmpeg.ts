@@ -209,7 +209,7 @@ export function toShareFile(input: string, dest: string, format: keyof typeof sh
 
 export function stillVideo(picture: string, audio: string, dest: string, seconds: number) {
   const video = ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-crf", "20", "-pix_fmt", "yuv420p", "-g", "60"];
-  return run(["-y", "-loop", "1", "-framerate", "1", "-i", picture, "-i", audio, "-map", "0:v", "-map", "1:a", ...video, "-c:a", "aac", "-aac_coder", "fast", "-b:a", "160k", "-t", seconds.toFixed(2), "-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4", dest]);
+  return run(["-y", "-loop", "1", "-framerate", "1", "-i", picture, "-i", audio, "-map", "0:v", "-map", "1:a:0", ...video, "-c:a", "copy", "-t", seconds.toFixed(2), "-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4", dest]);
 }
 
 export function toMonoMp3(input: string, bitrate = 64) {
