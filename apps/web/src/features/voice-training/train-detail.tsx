@@ -81,7 +81,7 @@ function Actions({ training: t }: { training: VoiceTraining }) {
       {t.canResume && (
         <Button variant="standard" disabled={resume.isPending} onClick={() => resume.mutate(t.id, { onError })}>
           <Play size={13} fill="currentColor" strokeWidth={0} />
-          {t.status === "failed" ? "Try Again" : t.step > 0 ? "Go On Training" : "Start Again"}
+          {t.status === "failed" ? "Try Again" : t.step > 0 ? "Resume Training" : "Start Again"}
         </Button>
       )}
       {live && (

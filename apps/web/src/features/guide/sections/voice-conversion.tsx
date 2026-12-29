@@ -99,7 +99,7 @@ export function VoiceConversionSection() {
               An RVC voice starts from a <Ui>Pretrained model</Ui>. Original is the safe pick. The others are worth a try when you have few recordings. You only see the ones staff installed, and no choice at all when there is just one. Runo picks the sample rate by listening to your recordings, <Ui>Sample Rate</Ui> under <Ui>More Options</Ui> overrides it.
             </>,
             <>
-              <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.
+              <Ui>Stop</Ui> keeps the best version so far, and <Ui>Resume Training</Ui> continues from there. The button is on the voice in <Ui>My Voices</Ui> too. The progress is kept for two weeks.
             </>,
             <>
               <Ui>Train Further</Ui> in the menu of a voice, or next to a finished training, starts from the HSVC voice you have. You only get a new one when it comes out better, and the old one stays either way. New recordings of the same person help the most.

@@ -111,7 +111,7 @@ The **Training** tab shows how it is going. The graph is how far off the voice s
 | **Learning Speed** | How much each step changes the voice. 100% is the usual, too high can ruin it |
 | **Seed** | Changes the order it goes through your audio |
 
-**Stop** keeps the best version so far. **Go On Training** continues from there, the progress is kept for two weeks. A restart of Runo does not lose it either.
+**Stop** keeps the best version so far. **Resume Training** continues from there, on the voice under **My Voices** or in the **Training** tab. The progress is kept for two weeks. A restart of Runo does not lose it either.
 
 ### Pretrained models for RVC
 

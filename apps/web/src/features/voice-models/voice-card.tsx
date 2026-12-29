@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Dumbbell, MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
+import { Check, Dumbbell, MoreHorizontal, Pencil, Play, Star, Trash2 } from "lucide-react";
 import { voiceKindLabel, type VoiceModel } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -8,6 +8,8 @@ import { ContextMenu, ContextMenuPopup, Menu, type MenuItemSpec } from "@/compon
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { formatBytes, formatDuration, songArtUrl } from "@/lib/format";
+import { count } from "@/features/voice-training/train-text";
+import { useResumeTraining } from "@/features/voice-training/use-resume-training";
 import { useTrainFurther } from "@/features/voice-training/use-train-further";
 import { useVoiceMutations } from "./use-voice-models";
 
@@ -89,13 +91,15 @@ function DeleteVoice({ voice, onClose }: { voice: VoiceModel; onClose: () => voi
 export function VoiceCard({ voice, selected, onSelect }: { voice: VoiceModel; selected: boolean; onSelect: (voice: VoiceModel) => void }) {
   const { patch } = useVoiceMutations();
   const further = useTrainFurther();
+  const resume = useResumeTraining(voice);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const star = () => patch.mutate({ id: voice.id, favorite: !voice.favorite }, { onError: (err) => toast.error(err.message) });
   const items: MenuItemSpec[] = [
     { label: selected ? "Already picked" : "Use This Voice", icon: <Check />, disabled: selected, onClick: () => onSelect(voice) },
     { label: voice.favorite ? "Remove from Favorites" : "Add to Favorites", icon: <Star />, onClick: star },
     { label: "Edit Name and Notes", icon: <Pencil />, onClick: () => setDialog("edit") },
-    ...(further && voice.kind === "hsvc" ? [{ label: "Train Further", icon: <Dumbbell />, onClick: () => further(voice) }] : []),
+    ...(resume ? [{ label: "Resume Training", icon: <Play />, disabled: resume.busy, onClick: resume.go }] : []),
+    ...(further && !resume && voice.kind === "hsvc" ? [{ label: "Train Further", icon: <Dumbbell />, onClick: () => further(voice) }] : []),
     { type: "separator" },
     { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => setDialog("delete") },
   ];
@@ -130,6 +134,17 @@ export function VoiceCard({ voice, selected, onSelect }: { voice: VoiceModel; se
             <span className="truncate text-sm font-medium text-foreground-primary">{voice.name}</span>
             <span className="truncate text-xs tabular-nums text-foreground-tertiary">{voiceFacts(voice)}</span>
             {voice.notes && <span className="truncate text-xs text-foreground-secondary">{voice.notes}</span>}
+            {resume && (
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1" onClick={(e) => e.stopPropagation()}>
+                <Button variant="standard" size="xs" disabled={resume.busy} onClick={resume.go}>
+                  <Play size={11} fill="currentColor" strokeWidth={0} />
+                  Resume Training
+                </Button>
+                <span className="text-xs tabular-nums text-foreground-tertiary">
+                  Stopped at {count(resume.training.step)} of {count(resume.training.steps)} steps
+                </span>
+              </span>
+            )}
           </span>
           <span className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
             <Button

@@ -39,7 +39,7 @@ export function story(t: VoiceTraining): string {
   if (t.message) return t.message;
   if (t.status === "waiting") return "Starts in a moment.";
   if (t.status === "saving") return "Packing the best version into a voice.";
-  if (t.status === "stopped") return `You stopped it at step ${count(t.step)}. The voice is from step ${count(t.keptStep)}.`;
+  if (t.status === "stopped") return `You stopped it at step ${count(t.step)} of ${count(t.steps)}. The voice is from step ${count(t.keptStep)}.`;
   if (t.status !== "done") return "";
   if (t.baseId && !t.voiceId) return `${count(t.step)} more steps did not make it better than ${t.baseName}, so there is no new voice. Your old one is still in My Voices. New recordings of the same person can help more than more steps.`;
   if (t.baseId && t.startScore === null) return `There was too little audio to keep some back, so this one was never compared with ${t.baseName}. Listen to both before you pick one.`;
