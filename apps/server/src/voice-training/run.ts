@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { constants, setPriority } from "node:os";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
-import type { VoicePreset, VoiceTrainingServer, VoiceTrainSettings } from "@runo/shared";
+import { voicePresetInfo, type VoicePreset, type VoiceTrainingServer, type VoiceTrainSettings } from "@runo/shared";
 import { trainerModels, trainerPython } from "./toolkit";
 
 export type TrainEvent =
@@ -34,9 +34,9 @@ const graceMs = 90_000;
 
 export function trainArgs(name: string, audio: string, work: string, request: TrainSpec, server: VoiceTrainingServer, base: string) {
   const s = request.settings;
-  const args = ["-m", "hsvc_trainer", "train", audio, `--name=${name}`, "--work", work, "--models", trainerModels, "--cache", resolve(work, "cache"), "--preset", request.preset, "--batch-size", String(s.batch), "--lr-scale", String(s.speed), "--no-gguf", "--stdin-control"];
+  const preset = voicePresetInfo[request.preset];
+  const args = ["-m", "hsvc_trainer", "train", audio, `--name=${name}`, "--work", work, "--models", trainerModels, "--cache", resolve(work, "cache"), "--preset", request.preset, "--steps", String(s.steps || preset.steps), "--patience", String(preset.patience), "--batch-size", String(s.batch), "--lr-scale", String(s.speed), "--no-gguf", "--stdin-control"];
   if (base) args.push("--from-voice", base, "--from-speaker", String(request.speaker));
-  if (s.steps) args.push("--steps", String(s.steps));
   if (s.seed >= 0) args.push("--seed", String(s.seed));
   if (!s.autoStop) args.push("--no-early-stop");
   if (server.card >= 0) args.push("--gpu", String(server.card));

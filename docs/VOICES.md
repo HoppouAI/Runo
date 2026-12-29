@@ -81,7 +81,7 @@ The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own
 1. Open the voice menu at the top of the Voice Conversion page, press **Train a New Voice** and name it.
 2. Add recordings from your **Library**, **Upload** files or **Record** yourself. 5 to 10 minutes works well, 30 seconds is the least. Use one person and as little echo as you can.
 3. Songs with music in them work too. Leave them on **Has Music** and Runo pulls the vocals out first.
-4. Pick **Quick**, **Balanced** or **Best** and press **Start Training**.
+4. Pick **Quick** (up to 1,500 steps), **Balanced** (3,000) or **Best** (6,000) and press **Start Training**. It ends sooner when the voice has not gotten better for a while, 600 steps on Quick, 1,200 on Balanced and 2,400 on Best.
 
 You can close the page, it keeps going. The finished voice shows up under **My Voices** and only you can use it.
 

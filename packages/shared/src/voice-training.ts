@@ -4,9 +4,9 @@ export const VoicePreset = z.enum(["quick", "balanced", "best"]);
 export type VoicePreset = z.infer<typeof VoicePreset>;
 
 export const voicePresetInfo: Record<VoicePreset, { label: string; steps: number; patience: number; body: string }> = {
-  quick: { label: "Quick", steps: 500, patience: 300, body: "To check if your recordings work" },
-  balanced: { label: "Balanced", steps: 1500, patience: 600, body: "Good for most voices" },
-  best: { label: "Best", steps: 3000, patience: 900, body: "Keeps going the longest" },
+  quick: { label: "Quick", steps: 1500, patience: 600, body: "Enough to hear if your recordings work" },
+  balanced: { label: "Balanced", steps: 3000, patience: 1200, body: "Good for most voices" },
+  best: { label: "Best", steps: 6000, patience: 2400, body: "Keeps going the longest" },
 };
 
 export const voiceTrainLimits = { sources: 100, clipMinutes: 60, totalMinutes: 180, minSeconds: 30, goodSeconds: 300, steps: 20000, waiting: 3 } as const;
