@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
-import { autoParts, sepLabels, sepParts, splitHints, splitTargets, type SeparateMode, type SeparateRequest, type SepPart, type SplitTarget } from "@runo/shared";
+import { autoParts, fissionSizeInfo, fissionSizes, partsFor, sepLabels, splitHints, targetsFor, type FissionSize, type SeparateMode, type SeparateRequest, type Separator, type SepPart, type SplitTarget } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { useEngineStatus } from "@/features/engine/use-engine";
+import { SmallChoice } from "./small-choice";
 
 export type SplitChoice = Partial<SeparateRequest> & Pick<SeparateRequest, "mode">;
 
@@ -17,25 +18,55 @@ const tabs: { value: SeparateMode; label: string }[] = [
 
 const vocalParts = new Set<SepPart>(["vocals", "lead_vocal", "backing_vocals"]);
 
+export const separators: { value: Separator; label: string; description: string }[] = [
+  { value: "uvr", label: "UVR models", description: "The most parts to pick from" },
+  { value: "fission", label: "Stem Fission", description: "Meta's four stem model" },
+];
+
+const sizes = fissionSizes.map((s) => ({ value: s, ...fissionSizeInfo[s] }));
+
 export function useStemModels() {
   const status = useEngineStatus();
-  return { ready: status.data?.stemsReady ?? false, loading: status.isLoading };
+  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
 }
 
-export function SplitPicker({ busy, action, onSplit }: { busy: boolean; action: string; onSplit: (choice: SplitChoice) => void }) {
+export function MissingModels({ separator }: { separator: Separator }) {
+  const { ready, fission, supported, loading } = useStemModels();
+  if (loading || (separator === "uvr" ? ready : fission?.small || fission?.large)) return null;
+  const text =
+    separator === "uvr" ? "Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo."
+    : supported ? "Put a Stem Fission file in the models folder, then restart Runo. F16, Q8_0 and Q4_0 all work, the smaller ones need less video memory."
+    : "Your engine is too old for Stem Fission. Run Setup again to update it.";
+  return <p className="mt-3 text-xs text-foreground-tertiary">{text}</p>;
+}
+
+export function SplitPicker({ busy, action, separator, onSplit }: { busy: boolean; action: string; separator: Separator; onSplit: (choice: SplitChoice) => void }) {
   const [mode, setMode] = useState<SeparateMode>("auto");
-  const [target, setTarget] = useState<SplitTarget>("lead_vocal");
+  const [picked, setTarget] = useState<SplitTarget>("lead_vocal");
   const [parts, setParts] = useState<SepPart[]>(["vocals", "instrumental"]);
-  const [dry, setDry] = useState(false);
-  const { ready, loading } = useStemModels();
-  const ordered = useMemo(() => sepParts.filter((p) => parts.includes(p)), [parts]);
-  const hasVocal = ordered.some((p) => vocalParts.has(p));
-  const count = ordered.length + (dry && hasVocal ? 1 : 0);
+  const [wantDry, setDry] = useState(false);
+  const [wantSize, setSize] = useState<FissionSize | null>(null);
+  const { ready: uvr, fission, supported, loading } = useStemModels();
+  const byFission = separator === "fission";
+  const size = wantSize ?? (fission?.large && !fission.small ? "large" : "small");
+  const ready = byFission ? !!fission?.[size] : uvr;
+  const canDry = uvr || (byFission && !!fission?.dereverb);
+  const offered = (p: string) => (p === "lead_vocal" || p === "backing_vocals" ? uvr : p === "reverb" || p === "dry_vocals" ? canDry : true);
+  const targets = targetsFor(separator).filter((t) => !byFission || offered(t));
+  const target = targets.includes(picked) ? picked : "vocals";
+  const choices = partsFor(separator).filter((p) => !byFission || offered(p));
+  const ordered = choices.filter((p) => parts.includes(p));
+  const hasVocal = canDry && ordered.some((p) => vocalParts.has(p));
+  const dry = wantDry && hasVocal;
+  const count = ordered.length + (dry ? 1 : 0);
   const canSubmit = ready && !busy && (mode !== "advanced" || ordered.length > 0);
   const toggle = (p: SepPart) => setParts((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
+  const model = byFission ? { separator, size } : { separator };
 
   return (
     <>
+      {byFission && <SmallChoice label="Model size" value={size} options={sizes} onChange={setSize} />}
+
       <div className="flex gap-1.5" role="tablist" aria-label="Split mode">
         {tabs.map((t) => (
           <button
@@ -54,17 +85,17 @@ export function SplitPicker({ busy, action, onSplit }: { busy: boolean; action: 
         ))}
       </div>
 
-      {mode === "advanced" && <AdvancedPicker parts={parts} onToggle={toggle} dry={dry} onDry={setDry} hasVocal={hasVocal} />}
+      {mode === "advanced" && <AdvancedPicker choices={choices} parts={parts} onToggle={toggle} dry={dry} onDry={setDry} hasVocal={hasVocal} />}
 
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {!ready ? (
-            <span className="text-xs text-accent-warning">{loading ? "Checking the stem models" : "The stem models are missing from the models folder"}</span>
+            <span className="text-xs text-accent-warning">{loading ? "Checking the stem models" : byFission ? (supported ? `Stem Fission ${fissionSizeInfo[size].label} is missing from the models folder` : "The engine needs an update first") : "The stem models are missing from the models folder"}</span>
           ) : mode === "auto" ? (
-            <span className="text-xs text-foreground-primary/40">Auto extract from a list of {autoParts.length} instruments. Silent ones are skipped.</span>
+            <span className="text-xs text-foreground-primary/40">{byFission ? "Vocals, drums, bass and other." : `Auto extract from a list of ${autoParts.uvr.length} instruments.`} Silent ones are skipped.</span>
           ) : mode === "split" ? (
             <>
-              <TargetPicker value={target} onChange={setTarget} />
+              <TargetPicker value={target} targets={targets} onChange={setTarget} />
               <Plus size={12} strokeWidth={2} className="shrink-0 text-foreground-tertiary" />
               <span className="truncate rounded-full border border-border-secondary bg-background-glass-thick px-3 py-1 text-xs font-medium text-foreground-secondary">Everything but {sepLabels[target]}</span>
             </>
@@ -72,7 +103,7 @@ export function SplitPicker({ busy, action, onSplit }: { busy: boolean; action: 
             <span className="text-xs text-foreground-primary/40">{ordered.length === 0 ? "Pick at least one stem" : `${count} ${count === 1 ? "stem" : "stems"}`}</span>
           )}
         </div>
-        <Button variant="aura" size="sm" onClick={() => onSplit(mode === "split" ? { mode, target } : mode === "advanced" ? { mode, parts: ordered, dry: dry && hasVocal } : { mode })} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
+        <Button variant="aura" size="sm" onClick={() => onSplit({ ...model, mode, ...(mode === "split" ? { target } : mode === "advanced" ? { parts: ordered, dry } : {}) })} disabled={!canSubmit} className="h-8 w-[6.75rem] shrink-0 text-xs">
           {busy ? "Starting" : action}
         </Button>
       </div>
@@ -80,11 +111,11 @@ export function SplitPicker({ busy, action, onSplit }: { busy: boolean; action: 
   );
 }
 
-function TargetPicker({ value, onChange }: { value: SplitTarget; onChange: (t: SplitTarget) => void }) {
+function TargetPicker({ value, targets, onChange }: { value: SplitTarget; targets: SplitTarget[]; onChange: (t: SplitTarget) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const list = splitTargets.filter((t) => !q || sepLabels[t].toLowerCase().includes(q));
+  const list = targets.filter((t) => !q || sepLabels[t].toLowerCase().includes(q));
 
   return (
     <Popover.Root
@@ -150,11 +181,11 @@ function TargetPicker({ value, onChange }: { value: SplitTarget; onChange: (t: S
   );
 }
 
-function AdvancedPicker({ parts, onToggle, dry, onDry, hasVocal }: { parts: SepPart[]; onToggle: (p: SepPart) => void; dry: boolean; onDry: (v: boolean) => void; hasVocal: boolean }) {
+function AdvancedPicker({ choices, parts, onToggle, dry, onDry, hasVocal }: { choices: SepPart[]; parts: SepPart[]; onToggle: (p: SepPart) => void; dry: boolean; onDry: (v: boolean) => void; hasVocal: boolean }) {
   return (
     <div className="mt-3 flex flex-col gap-3">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Stems to extract">
-        {sepParts.map((p) => {
+        {choices.map((p) => {
           const on = parts.includes(p);
           return (
             <button

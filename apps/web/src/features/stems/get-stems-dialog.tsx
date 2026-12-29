@@ -1,32 +1,28 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Pause, Play, X } from "lucide-react";
-import type { SongSummary } from "@runo/shared";
+import type { Separator, SongSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { DialogShell } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
-import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useSongPeaks } from "@/features/create/use-audio-source";
 import { Waveform } from "@/features/create/waveform";
 import { usePlayer } from "@/features/player/player-store";
 import { useSeparate } from "@/features/songs/use-songs";
-import { SplitPicker, useStemModels, type SplitChoice } from "./split-picker";
+import { SmallChoice } from "./small-choice";
+import { MissingModels, separators, SplitPicker, type SplitChoice } from "./split-picker";
 import { StudioExtract } from "./studio-extract";
 
 type Props = { song: SongSummary; open: boolean; onOpenChange: (open: boolean) => void };
 
-type Separator = "uvr" | "studio";
+type Choice = Separator | "studio";
 
-const separators: { value: Separator; label: string }[] = [
-  { value: "uvr", label: "UVR models" },
-  { value: "studio", label: "Studio model" },
-];
+const choices: { value: Choice; label: string; description: string }[] = [...separators, { value: "studio", label: "Studio model", description: "Plays the part again" }];
 
 export function GetStemsDialog({ song, open, onOpenChange }: Props) {
-  const [separator, setSeparator] = useState<Separator>("uvr");
+  const [separator, setSeparator] = useState<Choice>("uvr");
   const separate = useSeparate();
-  const { ready, loading } = useStemModels();
 
   const submit = (body: SplitChoice) =>
     separate.mutate(
@@ -54,30 +50,12 @@ export function GetStemsDialog({ song, open, onOpenChange }: Props) {
           <SourceRows song={song} />
 
           <div className="mt-3 border-t border-border-primary px-4 pt-3 pb-3">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <span className="text-xs text-foreground-tertiary">Separate with</span>
-              <div role="radiogroup" aria-label="Separate with" className="flex gap-0.5 rounded-lg bg-background-glass-thick p-0.5">
-                {separators.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={separator === o.value}
-                    onClick={() => setSeparator(o.value)}
-                    className={cn("rounded-md px-2.5 py-1 text-xs font-medium text-foreground-tertiary transition-colors hover:text-foreground-primary", separator === o.value && "bg-background-fog-thick text-foreground-primary")}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <SmallChoice label="Separate with" value={separator} options={choices} onChange={setSeparator} />
 
-            {separator === "studio" ? <StudioExtract song={song} onDone={() => onOpenChange(false)} /> : <SplitPicker busy={separate.isPending} action="Extract" onSplit={submit} />}
+            {separator === "studio" ? <StudioExtract song={song} onDone={() => onOpenChange(false)} /> : <SplitPicker busy={separate.isPending} action="Extract" separator={separator} onSplit={submit} />}
           </div>
         </div>
-        {separator === "uvr" && !ready && !loading && (
-          <p className="mt-3 text-xs text-foreground-tertiary">Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo.</p>
-        )}
+        {separator !== "studio" && <MissingModels separator={separator} />}
       </div>
     </DialogShell>
   );

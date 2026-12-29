@@ -1,14 +1,14 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { autoParts, dryTrack, restTrack, sepModels, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@runo/shared";
+import { autoParts, dryTrack, fissionSizeInfo, isFission, restTrack, sepFiles, stemLabel, type SepModel, type SepPart, type SeparateRequest } from "@runo/shared";
 import { config } from "../config";
 
-export type SepStep = { model: string; input: string; keep: Record<string, string> };
+export type SepStep = { model: SepModel; input: string; keep: Record<string, string> };
 export type SepOutput = { track: string; label: string; from: string[] };
 export type SeparationPlan = { steps: SepStep[]; outputs: SepOutput[]; dropSilent: boolean; models: SepModel[]; summary: string };
 
 export function missingSepModels(models: SepModel[]) {
-  return models.filter((m) => !existsSync(resolve(config.modelsDir, sepModels[m])));
+  return models.filter((m) => !sepFiles(m).some((f) => existsSync(resolve(config.modelsDir, f))));
 }
 
 const multiStems: Partial<Record<SepPart, string>> = { drums: "drums", bass: "bass", guitar: "guitar", piano: "piano", other: "other" };
@@ -19,23 +19,35 @@ class Chain {
   models = new Set<SepModel>();
   private made = new Set<string>(["mix"]);
 
+  constructor(
+    private fission: SepModel | null,
+    private dereverb: SepModel,
+  ) {}
+
   run(model: SepModel, input: string, keep: Record<string, string>) {
     const want = Object.fromEntries(Object.entries(keep).filter(([, buf]) => !this.made.has(buf)));
     if (Object.keys(want).length === 0) return;
-    const same = this.steps.find((s) => s.model === sepModels[model] && s.input === input);
+    const same = this.steps.find((s) => s.model === model && s.input === input);
     if (same) Object.assign(same.keep, want);
-    else this.steps.push({ model: sepModels[model], input, keep: want });
+    else this.steps.push({ model, input, keep: want });
     for (const buf of Object.values(want)) this.made.add(buf);
     this.models.add(model);
   }
 
-  vocals(keepInst = false) {
-    this.run("vocals", "mix", keepInst ? { Vocals: "v", Instrumental: "inst" } : { Vocals: "v" });
+  vocals() {
+    if (this.fission) return this.multi("vocals");
+    this.run("vocals", "mix", { Vocals: "v" });
     return "v";
   }
 
+  instrumental() {
+    if (this.fission) return ["mix", this.multi("vocals")];
+    this.run("vocals", "mix", { Vocals: "v", Instrumental: "inst" });
+    return ["inst"];
+  }
+
   multi(stem: string) {
-    this.run("multi", "mix", { [stem]: `m_${stem}` });
+    this.run(this.fission ?? "multi", "mix", { [stem]: `m_${stem}` });
     return `m_${stem}`;
   }
 
@@ -50,12 +62,12 @@ class Chain {
   }
 
   dry(from: string) {
-    this.run("dereverb", from, { noreverb: `${from}_dry` });
+    this.run(this.dereverb, from, { noreverb: `${from}_dry` });
     return `${from}_dry`;
   }
 
   reverb(from: string) {
-    this.run("dereverb", from, { reverb: `${from}_rev` });
+    this.run(this.dereverb, from, { reverb: `${from}_rev` });
     return `${from}_rev`;
   }
 
@@ -64,49 +76,54 @@ class Chain {
   }
 }
 
-function partBuffer(c: Chain, part: SepPart, vocalSource: () => string) {
-  if (part === "vocals") return vocalSource();
-  if (part === "lead_vocal") return c.lead(vocalSource());
-  if (part === "backing_vocals") return c.backing(vocalSource());
-  if (part === "instrumental") {
-    c.vocals(true);
-    return "inst";
-  }
-  return c.multi(multiStems[part] ?? "other");
+function partBuffer(c: Chain, part: SepPart, vocalSource: () => string): string[] {
+  if (part === "vocals") return [vocalSource()];
+  if (part === "lead_vocal") return [c.lead(vocalSource())];
+  if (part === "backing_vocals") return [c.backing(vocalSource())];
+  if (part === "instrumental") return c.instrumental();
+  return [c.multi(multiStems[part] ?? "other")];
 }
 
-export function planSeparation(req: SeparateRequest): SeparationPlan {
-  const c = new Chain();
+export function planSeparation(req: SeparateRequest, has: (model: SepModel) => boolean = () => true): SeparationPlan {
+  const fission = req.separator === "fission" ? fissionSizeInfo[req.size].model : null;
+  const c = new Chain(fission, fission && has("fissionDereverb") ? "fissionDereverb" : "dereverb");
   if (req.mode === "split") {
     const t = req.target;
-    let buf: string;
-    if (t === "reverb") buf = c.reverb(c.vocals());
-    else if (t === "dry_vocals") buf = c.dry(c.vocals());
-    else if (t === "vocals") buf = c.vocals(true);
-    else buf = partBuffer(c, t, () => c.vocals());
-    c.out(t, [buf]);
-    c.out(restTrack(t), t === "vocals" ? ["inst"] : ["mix", buf]);
+    if (t === "vocals") {
+      c.out(t, [c.vocals()]);
+      c.out(restTrack(t), c.instrumental());
+    } else {
+      const buf = t === "reverb" ? [c.reverb(c.vocals())] : t === "dry_vocals" ? [c.dry(c.vocals())] : partBuffer(c, t, () => c.vocals());
+      c.out(t, buf);
+      c.out(restTrack(t), ["mix", ...buf]);
+    }
     return { steps: c.steps, outputs: c.outputs, dropSilent: false, models: [...c.models], summary: stemLabel(t) };
   }
 
-  const parts = req.mode === "auto" ? autoParts : [...new Set(req.parts)];
+  const parts = req.mode === "auto" ? autoParts[req.separator] : [...new Set(req.parts)];
   const vocalSource = req.mode === "auto" ? () => c.multi("vocals") : () => c.vocals();
   const firstVocal = parts.find((p) => p === "vocals" || p === "lead_vocal" || p === "backing_vocals");
   for (const part of parts) {
-    const buf = partBuffer(c, part, vocalSource);
+    const from = partBuffer(c, part, vocalSource);
     const vocal = part === "vocals" || part === "lead_vocal" || part === "backing_vocals";
     if (req.dry && vocal) {
+      const buf = from[0] as string;
       c.out(dryTrack(part), [c.dry(buf)]);
       if (part === firstVocal) c.out("reverb", [c.reverb(buf)]);
-    } else c.out(part, [buf]);
+    } else c.out(part, from);
   }
   const summary = req.mode === "auto" ? "Auto split" : `${c.outputs.length} stems`;
   return { steps: c.steps, outputs: c.outputs, dropSilent: req.mode === "auto", models: [...c.models], summary };
 }
 
-export function sepEngineRequest(plan: SeparationPlan) {
+export const needsModelList = (plan: SeparationPlan) => plan.models.some(isFission);
+
+export function sepEngineRequest(plan: SeparationPlan, have: string[] = []) {
   return {
-    steps: plan.steps,
+    steps: plan.steps.map((s) => {
+      const files = sepFiles(s.model);
+      return { ...s, model: files.find((f) => have.includes(f)) ?? files[0] };
+    }),
     outputs: plan.outputs.map((o) => ({ name: o.track, from: o.from })),
     overlap: 2,
   };

@@ -256,7 +256,7 @@ export function CoversSection() {
               Open the song menu, <Path parts={["Edit", "Extract Stems"]} />. Works on any finished song, including uploads and covers.
             </>,
             <>
-              <Ui>Auto split</Ui> pulls out {autoParts.map((p) => sepLabels[p]).join(", ")} in one go and skips any that come out silent.
+              <Ui>Auto split</Ui> pulls out {autoParts.uvr.map((p) => sepLabels[p]).join(", ")} in one go and skips any that come out silent.
             </>,
             <>
               <Ui>Split from mix</Ui> takes one part, like Lead Vocal or Drums, and gives you that part plus <Strong>Everything but</Strong> it. Lead Vocal plus Everything but Lead Vocal is the karaoke track with the backing vocals still in.
@@ -270,7 +270,10 @@ export function CoversSection() {
           items={[
             <>Stems land in the Library as their own rows titled after the source, like <Strong>My Song (Lead Vocal)</Strong>, with a Stem badge. The Hide stems filter tucks them away.</>,
             <>The source song gets a <Ui>Stems</Ui> block on its page and in the details panel: one row per stem with play, download and its own menu, plus <Ui>Download all</Ui> which zips every finished stem.</>,
-            <>Stems are subtracted from the real audio by BS-RoFormer models, not generated, so they line up sample for sample and add back up to the original.</>,
+            <>
+              <Ui>Separate with</Ui> picks what does the splitting. <Ui>UVR models</Ui> know the most parts, <Ui>Stem Fission</Ui> is Meta's model for vocals, drums, bass and other. Its <Strong>Small</Strong> size is quick, <Strong>Large</Strong> is cleaner and takes about 10 times longer.
+            </>,
+            <>Both take the stems out of the real audio instead of generating them, so they line up sample for sample and add back up to the original.</>,
             <>It runs on the GPU and does not need a Studio model.</>,
           ]}
         />

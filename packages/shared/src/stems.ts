@@ -7,7 +7,40 @@ export const sepModels = {
   multi: "bs-roformer-sw6-jarredou-F16.gguf",
   dereverb: "bs-roformer-dereverb-anvuew-F16.gguf",
 } as const;
-export type SepModel = keyof typeof sepModels;
+
+export const fissionModels = {
+  fissionSmall: "stem-fission-small",
+  fissionLarge: "stem-fission-large",
+  fissionDereverb: "stem-fission-dereverb",
+} as const;
+export type FissionModel = keyof typeof fissionModels;
+export type SepModel = keyof typeof sepModels | FissionModel;
+
+const fissionTypes = ["F16", "Q8_0", "Q4_0"];
+
+export const isFission = (model: SepModel): model is FissionModel => model in fissionModels;
+
+export function sepFiles(model: SepModel): string[] {
+  return isFission(model) ? fissionTypes.map((t) => `${fissionModels[model]}-${t}.gguf`) : [sepModels[model]];
+}
+
+export const Separator = z.enum(["uvr", "fission"]);
+export type Separator = z.infer<typeof Separator>;
+
+export const fissionSizes = ["small", "large"] as const;
+export const FissionSize = z.enum(fissionSizes);
+export type FissionSize = z.infer<typeof FissionSize>;
+
+export const fissionSizeInfo: Record<FissionSize, { model: FissionModel; label: string; description: string }> = {
+  small: { model: "fissionSmall", label: "Small", description: "The quick one" },
+  large: { model: "fissionLarge", label: "Large", description: "Cleaner stems, about 10 times slower" },
+};
+
+export const SplitModel = z.enum(["uvr", "stem_fission_small", "stem_fission_large"]).default("uvr").describe("Stem Fission has no guitar or piano stem, and its full split is vocals, drums, bass and other");
+export const splitModelChoice = (model: z.infer<typeof SplitModel>): { separator: Separator; size: FissionSize } => ({ separator: model === "uvr" ? "uvr" : "fission", size: model === "stem_fission_large" ? "large" : "small" });
+
+export const separatorNames: Record<Separator, string> = { uvr: "BS-RoFormer", fission: "Stem Fission" };
+export const isSeparatorName = (name: string) => Object.values(separatorNames).includes(name);
 
 export const splitTargets = ["lead_vocal", "vocals", "backing_vocals", "drums", "bass", "guitar", "piano", "other", "reverb", "dry_vocals"] as const;
 export const SplitTarget = z.enum(splitTargets);
@@ -17,7 +50,14 @@ export const sepParts = ["vocals", "lead_vocal", "backing_vocals", "instrumental
 export const SepPart = z.enum(sepParts);
 export type SepPart = z.infer<typeof SepPart>;
 
-export const autoParts: SepPart[] = ["lead_vocal", "backing_vocals", "drums", "bass", "guitar", "piano", "other"];
+export const autoParts: Record<Separator, SepPart[]> = {
+  uvr: ["lead_vocal", "backing_vocals", "drums", "bass", "guitar", "piano", "other"],
+  fission: ["vocals", "drums", "bass", "other"],
+};
+
+const fissionLacks: string[] = ["guitar", "piano"];
+export const targetsFor = (separator: Separator) => splitTargets.filter((t) => separator === "uvr" || !fissionLacks.includes(t));
+export const partsFor = (separator: Separator) => sepParts.filter((p) => separator === "uvr" || !fissionLacks.includes(p));
 
 export const sepLabels: Record<SplitTarget | SepPart, string> = {
   lead_vocal: "Lead Vocal",
@@ -41,7 +81,7 @@ export const splitHints: Record<SplitTarget, string> = {
   bass: "Bass guitar, synth bass and 808s",
   guitar: "Acoustic and electric guitars",
   piano: "Piano and keys",
-  other: "Everything that is not vocals, drums, bass, guitar or piano",
+  other: "Whatever the other stems leave behind",
   reverb: "Only the room and echo on the vocals, the rest is the song with dry vocals",
   dry_vocals: "Vocals with the reverb and echo taken off",
 };
@@ -54,8 +94,17 @@ export const SeparateRequest = z.object({
   target: SplitTarget.default("lead_vocal"),
   parts: z.array(SepPart).max(sepParts.length).default([]),
   dry: z.boolean().default(false),
+  separator: Separator.default("uvr"),
+  size: FissionSize.default("small"),
 });
 export type SeparateRequest = z.infer<typeof SeparateRequest>;
+
+export function separateProblem(req: SeparateRequest) {
+  if (req.mode === "advanced" && req.parts.length === 0) return "Pick at least one part to extract";
+  const asked: string[] = req.mode === "split" ? [req.target] : req.mode === "advanced" ? req.parts : [];
+  const lacks = req.separator === "fission" ? asked.find((p) => fissionLacks.includes(p)) : undefined;
+  return lacks ? `Stem Fission has no ${lacks} stem, use the UVR models for that one` : "";
+}
 
 const restPrefix = "rest:";
 const dryPrefix = "dry:";

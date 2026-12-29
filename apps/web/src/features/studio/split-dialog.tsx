@@ -1,7 +1,9 @@
 import { useState } from "react";
+import type { Separator } from "@runo/shared";
 import { Dialog } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { SplitPicker, useStemModels, type SplitChoice } from "@/features/stems/split-picker";
+import { SmallChoice } from "@/features/stems/small-choice";
+import { MissingModels, separators, SplitPicker, type SplitChoice } from "@/features/stems/split-picker";
 import { say } from "./actions";
 import { useAssets } from "./engine/assets";
 import { findRegion } from "./model";
@@ -15,7 +17,7 @@ function SplitForm({ ids }: { ids: string[] }) {
   const alone = !!found && found.track.regions.every((r) => ids.includes(r.id));
   const [mute, setMute] = useState(alone);
   const [busy, setBusy] = useState(false);
-  const { ready, loading } = useStemModels();
+  const [separator, setSeparator] = useState<Separator>("uvr");
   const start = async (choice: SplitChoice) => {
     setBusy(true);
     try {
@@ -29,7 +31,8 @@ function SplitForm({ ids }: { ids: string[] }) {
   return (
     <Dialog open onOpenChange={(o) => !o && close()} title="Split Into Stems" description={`${ids.length > 1 ? `${ids.length} clips of ` : ""}${found?.region.name ?? "This clip"}`} className="max-w-xl">
       <div className="rounded-xl bg-background-glass-thin p-4">
-        <SplitPicker busy={busy} action="Split" onSplit={(choice) => void start(choice)} />
+        <SmallChoice label="Separate with" value={separator} options={separators} onChange={setSeparator} />
+        <SplitPicker busy={busy} action="Split" separator={separator} onSplit={(choice) => void start(choice)} />
       </div>
       <label className="flex items-center justify-between gap-4 px-1">
         <span className="flex flex-col">
@@ -38,7 +41,7 @@ function SplitForm({ ids }: { ids: string[] }) {
         </span>
         <Switch checked={mute} onChange={setMute} label="Mute the original track after" />
       </label>
-      {!ready && !loading && <p className="px-1 text-xs text-foreground-tertiary">Stems use four BS-RoFormer models. Put the files in the models folder, then restart Runo.</p>}
+      <MissingModels separator={separator} />
     </Dialog>
   );
 }

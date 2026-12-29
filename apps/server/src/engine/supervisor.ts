@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { ditFile, lmFileFor, maxClips, tierInfo, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
+import { ditFile, isFission, lmFileFor, maxClips, sepFiles, tierInfo, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
 import { config } from "../config";
 import { mainDevice } from "./devices";
 import type { EventBus } from "../events";
@@ -25,7 +25,7 @@ const allSep: SepModel[] = ["vocals", "karaoke", "multi", "dereverb"];
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false };
 
 export class EngineSupervisor extends HostedEngine<EngineStatus> {
   readonly client: AceClient;
@@ -70,7 +70,12 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
   }
 
   missingSep(models: SepModel[]) {
-    return missingSepModels(models);
+    const unread = (m: SepModel) => isFission(m) && (!this.features().stemFission || (this.sep.length > 0 && !sepFiles(m).some((f) => this.sep.includes(f))));
+    return [...new Set([...missingSepModels(models), ...models.filter(unread)])];
+  }
+
+  hasSep(model: SepModel) {
+    return this.missingSep([model]).length === 0 || !!this.servers?.usable("stems", { sep: [model] });
   }
 
   status(): EngineStatus {
@@ -84,6 +89,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       installedTiers: installedTiers(),
       installedLm: installedLmSizes(),
       stemsReady: this.missingSep(allSep).length === 0 || !!this.servers?.usable("stems", { sep: allSep }),
+      fissionReady: { small: this.hasSep("fissionSmall"), large: this.hasSep("fissionLarge"), dereverb: this.hasSep("fissionDereverb") },
       features: this.features(),
     };
   }
@@ -110,7 +116,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit"), stemFission: text.includes("stem-fission") };
       this.featureCache = { key, features };
       return features;
     } catch {

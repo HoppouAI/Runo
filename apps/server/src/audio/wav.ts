@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { Song } from "@runo/shared";
+import { isSeparatorName, type Song } from "@runo/shared";
 import { paths } from "../config";
 import type { EngineSupervisor } from "../engine/supervisor";
 import type { AceClient } from "../engine/client";
@@ -18,7 +18,7 @@ export function hasSongWav(id: string) {
   return existsSync(songWavPath(id));
 }
 
-const reencoded = (song: Song) => song.kind === "upload" || song.kind === "edit" || song.modelTier === "yue2" || song.modelTier === "flash" || song.modelName === "BS-RoFormer";
+const reencoded = (song: Song) => song.kind === "upload" || song.kind === "edit" || song.modelTier === "yue2" || song.modelTier === "flash" || isSeparatorName(song.modelName);
 
 export function decodeSongWav(engine: EngineSupervisor, song: Song): Promise<string> {
   const target = songWavPath(song.id);

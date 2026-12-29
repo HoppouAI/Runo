@@ -75,7 +75,15 @@ Splits a song into parts like vocals, drums and bass.
 - **Split from mix** takes one part, like Lead Vocal or Drums, and gives you that part plus everything but it. Lead Vocal plus everything else is a karaoke track.
 - **Advanced split** lets you tick exactly the parts you want.
 
-**Separate with** picks **UVR models**, which pull the parts out of the real audio, or the **Studio model**, which needs an ACE-Step Studio model. Stems show up in the Library as their own rows with a **Stem** badge, and the source song gets a Stems list on its page with a **Download all** button.
+**Separate with** picks what does the splitting:
+
+- **UVR models** know the most parts, with lead and backing vocals, guitar and piano.
+- **Stem Fission** is Meta's model for vocals, drums, bass and other. **Small** is quick, **Large** is cleaner and takes about 10 times longer. If you have its dereverb model, **Remove reverb** uses that one.
+- **Studio model** plays each part again instead of pulling it out of the audio, and needs an ACE-Step Studio model.
+
+The Stem Fission files go in the models folder and come in three sizes, F16, Q8_0 and Q4_0. Q8_0 is the one to get if you are short on video memory, Q4_0 if that still does not fit.
+
+Stems show up in the Library as their own rows with a **Stem** badge, and the source song gets a Stems list on its page with a **Download all** button.
 
 ## Add Stem and Add Instrumental
 

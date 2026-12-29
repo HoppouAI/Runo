@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { connectorTool, idField, SepPart, SplitTarget, type StudioDoc, type StudioExportPart, type StudioHost, type StudioMixPart } from "@runo/shared";
+import { connectorTool, idField, SepPart, SplitModel, splitModelChoice, SplitTarget, type StudioDoc, type StudioExportPart, type StudioHost, type StudioMixPart } from "@runo/shared";
 import { docLength, regionEnd, secondsPerBeat } from "../model";
 import { settleSplit, withStems } from "../split-doc";
 import { sourceSpan } from "./clip-math";
@@ -69,6 +69,7 @@ export const soundTools = [
       target: SplitTarget.optional().describe("For one"),
       parts: z.array(SepPart).max(SepPart.options.length).optional().describe("For parts"),
       dry: z.boolean().default(false).describe("Also take reverb and echo off the vocals"),
+      model: SplitModel,
       mute_original: z.boolean().default(true),
     },
     run: async (a, host: StudioHost) => {
@@ -81,7 +82,7 @@ export const soundTools = [
       const ids = a.clip ? [first?.id as string] : findTrack(doc, a.track as string).regions.filter((r) => r.assetId === assetId).map((r) => r.id);
       const { seconds } = await host.asset(assetId);
       const mode = { everything: "auto", one: "split", parts: "advanced" }[a.split] as "auto" | "split" | "advanced";
-      const start = await host.split(assetId, { mode, target: a.target, parts: a.parts ?? [], dry: a.dry, projectId: a.project, name: (first?.name ?? "").slice(0, 160), seconds });
+      const start = await host.split(assetId, { mode, target: a.target, parts: a.parts ?? [], dry: a.dry, ...splitModelChoice(a.model), projectId: a.project, name: (first?.name ?? "").slice(0, 160), seconds });
       const after = host.edit(a.project, `Split ${first?.name ?? "a clip"} into stems`, (now) => withStems(now, ids, start, a.mute_original));
       host.settleSplit(a.project, start.jobId, (now, landed, ready) => settleSplit(now, start.jobId, { landed, ready: new Set(ready) }));
       const own = new Set(start.stems.map((s) => s.assetId));

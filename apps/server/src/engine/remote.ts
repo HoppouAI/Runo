@@ -1,4 +1,4 @@
-import { sepModels, type SepModel } from "@runo/shared";
+import { sepFiles, type SepModel } from "@runo/shared";
 
 export function cleanEngineUrl(raw: string) {
   const text = raw.trim().replace(/\/+$/, "");
@@ -12,5 +12,5 @@ export function cleanEngineUrl(raw: string) {
 }
 
 export function missingRemoteSep(have: string[], models: SepModel[]) {
-  return models.filter((m) => !have.includes(sepModels[m]));
+  return models.filter((m) => !sepFiles(m).some((f) => have.includes(f)));
 }

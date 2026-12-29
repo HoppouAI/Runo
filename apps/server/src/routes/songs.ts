@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canReencode, latentEncodable, CreateRequest, SeparateRequest, separateProblem, separatorNames, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -83,8 +83,9 @@ export function songRoutes(ctx: AppContext) {
     const source = ctx.songs.get(c.req.param("id"));
     if (!source) return notFound("song");
     if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
-    if (body.mode === "advanced" && body.parts.length === 0) return badRequest("Pick at least one part to extract");
-    const plan = planSeparation(body);
+    const problem = separateProblem(body);
+    if (problem) return badRequest(problem);
+    const plan = planSeparation(body, (m) => ctx.engine.hasSep(m));
     const blocked = splitBlocked(ctx, plan);
     if (blocked) return badRequest(blocked);
     checkQueueLimit(ctx);
@@ -105,7 +106,7 @@ export function songRoutes(ctx: AppContext) {
         error: "",
         parentId: source.id,
         track: out.track,
-        modelName: "BS-RoFormer",
+        modelName: separatorNames[body.separator],
         seed: -1,
         liked: false,
         disliked: false,

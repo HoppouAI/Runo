@@ -1,7 +1,7 @@
 import { statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { CreateRequest, StudioSplitRequest, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
+import { CreateRequest, fissionModels, isFission, StudioSplitRequest, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
 import type { z } from "zod";
 import type { AppContext } from "../context";
 import { toWav48k, writeFlac } from "../audio/ffmpeg";
@@ -26,7 +26,11 @@ export const assetPath = (asset: { id: string; ext: string }) => resolve(userDir
 export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
   if (ctx.engine.servers.usable("stems", { sep: plan.models })) return "";
   if (ctx.engine.status().state === "missing") return "Finish setup first, the engine or models are not installed";
-  return ctx.engine.missingSep(plan.models).length > 0 ? "The stem separation models are not installed, put them in the models folder first" : "";
+  const missing = ctx.engine.missingSep(plan.models);
+  if (missing.length === 0) return "";
+  const file = missing.map((m) => (isFission(m) ? fissionModels[m] : "")).find(Boolean);
+  if (file && !ctx.engine.features().stemFission) return "Your engine is too old for Stem Fission, run Setup again to update it";
+  return file ? `${file} is not installed, put its file in the models folder first` : "The stem separation models are not installed, put them in the models folder first";
 }
 
 function stemSink(ctx: AppContext, source: StoredAsset, ids: string[], name: string): StemSink {

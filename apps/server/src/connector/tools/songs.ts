@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ConnectorError, connectorTool, dehissLevels, editKinds, idField, masterIntensities, masterStyles, sepParts, SongFilter, SongSort, type DescribeResult, type Job, type LyricSync, type LyricsTranscript, type Song, type SongPage, type SongShare, type SongSummary, type Yue2SourceScore, type Yue2Task } from "@runo/shared";
+import { ConnectorError, connectorTool, dehissLevels, editKinds, idField, masterIntensities, masterStyles, sepParts, SongFilter, SongSort, SplitModel, splitModelChoice, type DescribeResult, type Job, type LyricSync, type LyricsTranscript, type Song, type SongPage, type SongShare, type SongSummary, type Yue2SourceScore, type Yue2Task } from "@runo/shared";
 import type { Host } from "../host";
 import { compact, songView, started } from "../views";
 
@@ -113,8 +113,8 @@ export const songTools = [
     name: "split_song",
     title: "Split a song into stems",
     description: "Pull a finished song apart into vocals, drums, bass and so on. Each stem becomes its own song entry. To mix the stems, open the song in Studio and split it there.",
-    input: { song: idField("Song id"), parts: z.array(z.enum(sepParts)).max(sepParts.length).default([]).describe("Leave empty for the full split: lead vocal, backing vocals, drums, bass, guitar, piano, other"), dry_vocals: z.boolean().default(false).describe("Take the reverb off the vocals too") },
-    run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: a.parts.length ? "advanced" : "auto", parts: a.parts, dry: a.dry_vocals })),
+    input: { song: idField("Song id"), parts: z.array(z.enum(sepParts)).max(sepParts.length).default([]).describe("Leave empty for the full split: lead vocal, backing vocals, drums, bass, guitar, piano, other"), dry_vocals: z.boolean().default(false).describe("Take the reverb off the vocals too"), model: SplitModel },
+    run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: a.parts.length ? "advanced" : "auto", parts: a.parts, dry: a.dry_vocals, ...splitModelChoice(a.model) })),
   }),
   connectorTool({
     name: "update_song",

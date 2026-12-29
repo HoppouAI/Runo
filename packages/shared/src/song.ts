@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ModelTier } from "./engine";
 import { TaskType } from "./ace";
 import { songCodes } from "./create";
+import { isSeparatorName } from "./stems";
 
 export const songKinds = [
   "song",
@@ -19,7 +20,7 @@ export const SongKind = z.enum(songKinds);
 export type SongKind = z.infer<typeof SongKind>;
 
 export function canReencode(song: { kind: SongKind; modelName: string; modelTier?: string | null }) {
-  return song.kind === "upload" || song.kind === "edit" || (song.kind === "stem" && song.modelName === "BS-RoFormer") || song.modelTier === "flash" || song.modelTier === "yue2";
+  return song.kind === "upload" || song.kind === "edit" || (song.kind === "stem" && isSeparatorName(song.modelName)) || song.modelTier === "flash" || song.modelTier === "yue2";
 }
 
 type LatentFacts = { status: string; hasLatent: boolean; modelTier?: string | null };

@@ -11,7 +11,7 @@ import type { QueuedJob } from "./pipeline";
 import { latentDuration, songMasterPath, writeSongFiles } from "../audio/files";
 import { toMp3, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
-import { sepEngineRequest } from "./separate";
+import { needsModelList, sepEngineRequest } from "./separate";
 
 const silentPeak = 0.03;
 
@@ -65,7 +65,8 @@ export class SeparationJob {
     for (const songId of songIds) this.h.setSongStatus(songId, "generating");
     const wav = sink ? await sink.read() : await toWav48k(await bestSongAudio(this.h.engine, this.h.songs.get(sourceId), sourceId));
     const passes = plan.steps.length;
-    const id = await client.submitSeparate(wav, sepEngineRequest(plan));
+    const have = needsModelList(plan) ? (await client.props(signal)).models.sep : [];
+    const id = await client.submitSeparate(wav, sepEngineRequest(plan, have));
     const status = await client.wait(id, {
       signal,
       onProgress: (s) => {
