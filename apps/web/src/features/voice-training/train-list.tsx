@@ -37,7 +37,8 @@ function Row({ training: t, selected, onSelect }: { training: VoiceTraining; sel
 
 function NewVoice({ className }: { className?: string }) {
   const fresh = useTrainStore((s) => s.fresh);
-  const training = useTrainStore((s) => !s.base) && !!useMatch("/voice/train");
+  const here = !!useMatch("/voice/train");
+  const training = useTrainStore((s) => !s.base) && here;
   if (!useCanTrain() || training) return null;
   return (
     <Link to="/voice/train" onClick={fresh} className={buttonClass("standard", "sm", "pill", className)}>
