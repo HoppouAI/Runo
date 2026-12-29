@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idField, StudioPad, studioNoteNames, type StudioDoc, type StudioEffect, type StudioHost, type StudioPattern, type StudioRegion, type StudioSource, type StudioTrack, type StudioTune } from "@runo/shared";
+import { fontSound, idField, StudioPad, studioNoteNames, type StudioDoc, type StudioEffect, type StudioHost, type StudioPattern, type StudioRegion, type StudioSource, type StudioTrack, type StudioTune } from "@runo/shared";
 import { drumKits } from "../engine/drums";
 import { effectDef, effectDefs, newEffect, presetEffects } from "../engine/effects";
 import type { FxParam } from "../engine/fx-core";
@@ -26,7 +26,37 @@ export const TuneSpec = z.strictObject({
   notes: z.array(z.string().max(4)).max(12).optional().describe('Only these notes, like ["C", "Eb", "G"]'),
   algorithm: z.enum(["clean", "natural", "live"]).optional(),
   harmony: z.number().min(0).max(1).optional().describe("How loud the extra voices of the style are"),
+  humanize: z.number().min(0).max(1).optional().describe("Loosens long notes so they sound sung"),
+  flex: z.number().min(0).max(1).optional().describe("Only tunes what is already close to a note, slides stay"),
+  natural_vibrato: z.number().min(-1).max(1).optional().describe("Above 0 brings the singer's own vibrato back, below 0 removes it"),
+  throat: z.number().min(-12).max(12).optional().describe("Deeper or smaller voice in semitones, same notes"),
+  transpose: z.number().min(-24).max(24).optional().describe("Semitones"),
+  detune_cents: z.number().min(-100).max(100).optional().describe("For songs that are not at 440 Hz"),
+  voice: z.enum(["any", "soprano", "alto", "low", "instrument", "bass"]).optional(),
+  tracking: z.number().min(0).max(1).optional().describe("0 relaxed for breathy singing, 1 choosy, normal 0.5"),
+  ignore_vibrato: z.boolean().optional().describe("Do not let a wide vibrato jump to the next note"),
+  leave_alone: z.array(z.string().max(4)).max(12).optional().describe('With notes: which of them are not corrected, like ["Eb"]'),
+  vibrato: z
+    .strictObject({ shape: z.enum(["none", "sine", "triangle", "saw", "square"]).default("sine"), rate_hz: z.number().min(0.1).max(12).optional(), depth_cents: z.number().min(0).max(200).optional(), delay_seconds: z.number().min(0).max(2).optional(), fade_in_seconds: z.number().min(0).max(2).optional(), variation: z.number().min(0).max(1).optional(), loudness: z.number().min(0).max(1).optional(), formant: z.number().min(0).max(1).optional() })
+    .optional()
+    .describe("Adds vibrato to held notes"),
 });
+
+function tuneExtras(tune: StudioTune, spec: z.infer<typeof TuneSpec>): Partial<StudioTune> {
+  const { vibrato: v } = spec;
+  return {
+    humanize: spec.humanize ?? tune.humanize,
+    flex: spec.flex ?? tune.flex,
+    natural: spec.natural_vibrato ?? tune.natural,
+    throat: spec.throat ?? tune.throat,
+    transpose: spec.transpose ?? tune.transpose,
+    detune: spec.detune_cents ?? tune.detune,
+    range: spec.voice ?? tune.range,
+    picky: spec.tracking ?? tune.picky,
+    steady: spec.ignore_vibrato ?? tune.steady,
+    ...(v ? { wave: v.shape, rate: v.rate_hz ?? tune.rate, depth: v.depth_cents ?? tune.depth, onset: v.delay_seconds ?? tune.onset, rise: v.fade_in_seconds ?? tune.rise, vary: v.variation ?? tune.vary, swell: v.loudness ?? tune.swell, open: v.formant ?? tune.open } : {}),
+  };
+}
 
 export const ClipSpec = z.strictObject({
   name: z.string().max(200).optional(),
@@ -137,21 +167,25 @@ export function withoutEffectLanes(track: StudioTrack, ids?: Set<string>): Studi
 
 function soundOf(type: StudioTrack["type"], wanted: string) {
   if (type !== "instrument" && type !== "drums") return fail("Only instrument and drum tracks have an instrument");
+  if (type === "instrument" && fontSound(wanted)) return wanted;
   const list = type === "drums" ? drumKits : instruments;
   return (list.find((i) => i.id === wanted) ?? list.find((i) => alike(i.name, wanted)) ?? fail(`There is no ${type === "drums" ? "drum kit" : "instrument"} "${wanted}". There are: ${list.map((i) => i.id).join(", ")}`)).id;
 }
 
 function tuneWith(tune: StudioTune, spec: z.infer<typeof TuneSpec>): StudioTune {
   const style = spec.style === undefined ? tune.style : (tuneStyles.find((s) => s.id === spec.style || alike(s.name, spec.style ?? "")) ?? fail(`There is no pitch correction style "${spec.style}". There are: ${tuneStyles.map((s) => s.id).join(", ")}`)).id;
-  const next: StudioTune = { ...tune, on: spec.on, style, amount: spec.strength ?? tune.amount, algorithm: spec.algorithm ?? tune.algorithm, harmony: spec.harmony ?? tune.harmony };
+  const next: StudioTune = { ...tune, ...tuneExtras(tune, spec), on: spec.on, style, amount: spec.strength ?? tune.amount, algorithm: spec.algorithm ?? tune.algorithm, harmony: spec.harmony ?? tune.harmony };
   if (spec.key && /^\s*project/i.test(spec.key)) Object.assign(next, { useProjectKey: true, custom: null });
   else if (spec.key) {
     const { key, scale } = keyOfText(spec.key);
     Object.assign(next, { useProjectKey: false, custom: null, key: key ?? 0, scale: key === null ? "chromatic" : scale });
   }
+  if (spec.notes || spec.key) next.bypass = null;
   if (spec.notes) {
-    const allowed = new Set(spec.notes.map((n) => pitchOf(`${n}4`) % 12));
-    Object.assign(next, { useProjectKey: false, key: Math.min(...allowed), custom: studioNoteNames.map((_, i) => allowed.has(i)) });
+    const classes = (names: string[]) => new Set(names.map((n) => pitchOf(`${n}4`) % 12));
+    const allowed = classes(spec.notes);
+    const alone = classes(spec.leave_alone ?? []);
+    Object.assign(next, { useProjectKey: false, key: Math.min(...allowed), custom: studioNoteNames.map((_, i) => allowed.has(i)), bypass: studioNoteNames.map((_, i) => alone.has(i)) });
   }
   return next;
 }

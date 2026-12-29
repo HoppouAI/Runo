@@ -50,7 +50,7 @@ The app can do nearly everything you can do by hand:
 - add, rename, reorder, group, color and delete tracks
 - write chords, melodies, bass lines and drum patterns, and load sampler pads
 - cut, move, copy, loop, reverse and fade clips, and change their pitch and speed
-- tune vocals, by key or note by note
+- tune vocals, by key or note by note, with humanize, vibrato, throat and the other finer settings
 - add effects, switch them on for only one part, and draw automation
 - mix, master, check the loudness and export
 

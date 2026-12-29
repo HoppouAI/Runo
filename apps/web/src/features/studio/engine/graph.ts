@@ -5,10 +5,11 @@ import { poweredAt, powerKey, ridesKnobs, valuesAt } from "./automation";
 import { effectDef, effectValues } from "./effects";
 import { chain, convolver, endWorker, filterNode, gainNode, impulse, limiterLag, measureLags, setParam, shaperLag, withWorkers, worklet, workletParam, type FxNode } from "./fx-core";
 import { Panner, sideGain } from "./panner";
-import { tuneLatency, tuneOptions } from "./tune-styles";
+import { TuneNode } from "./tune-node";
+import { tuneLatency, type TuneCurve } from "./tune-knobs";
 
-export type WorkletFiles = { effects: string; rack: string; chaser: string; tune: string };
-let files: WorkletFiles = { effects: "", rack: "", chaser: "", tune: "" };
+export type WorkletFiles = { effects: string; rack: string; voice: string[] };
+let files: WorkletFiles = { effects: "", rack: "", voice: [] };
 export const setWorklets = (next: WorkletFiles) => {
   files = next;
 };
@@ -19,7 +20,10 @@ export function loadWorklets(ctx: BaseAudioContext) {
   const hit = loaded.get(ctx);
   if (hit) return hit;
   const add = (file: string) => ctx.audioWorklet.addModule(file);
-  const promise = Promise.all([measureLags(), add(files.effects), add(files.rack), add(files.chaser).then(() => add(files.tune))]).then(() => undefined);
+  const inOrder = async () => {
+    for (const file of files.voice) await add(file);
+  };
+  const promise = Promise.all([measureLags(), add(files.effects), add(files.rack), inOrder()]).then(() => undefined);
   promise.catch(() => loaded.delete(ctx));
   loaded.set(ctx, promise);
   return promise;
@@ -41,7 +45,7 @@ const shareAt = (track: StudioTrack, key: "blend" | "reverb", beat: number) => c
 export const sendAt = (track: StudioTrack, beat: number) => shareAt(track, "reverb", beat) * 0.9;
 
 export function trackDelay(track: StudioTrack, monitored: boolean, sampleRate: number) {
-  const wait = isTuned(track) ? tuneLatency(track.tune, monitored, sampleRate) : 0;
+  const wait = isTuned(track) ? tuneLatency(track, monitored, sampleRate) : 0;
   return wait + effectsLag(track);
 }
 
@@ -54,6 +58,7 @@ export class TrackStrip {
   asleep = false;
   woke = false;
   busyAt = 0;
+  curve: TuneCurve | undefined;
   private readonly fader: GainNode;
   private readonly panner: Panner;
   private readonly send: GainNode;
@@ -62,8 +67,7 @@ export class TrackStrip {
   private readonly meterData = new Float32Array(1024);
   private slots: Slot[] = [];
   private blend: Blend | null = null;
-  private tune: AudioWorkletNode | null = null;
-  private tuneKey = "";
+  private tune: TuneNode | null = null;
   private shape = "";
   private track: StudioTrack | null = null;
   private lastSync: { time: number; beat: number } | null = null;
@@ -101,7 +105,7 @@ export class TrackStrip {
     const now = live ? this.ctx.currentTime : null;
     const effects = activeEffects(track);
     this.delay = trackDelay(track, this.monitored, this.ctx.sampleRate);
-    const shape = `${isTuned(track) ? `tune${tuneLatency(track.tune, this.monitored, this.ctx.sampleRate)}|` : ""}${isBlended(track) ? "blend|" : ""}${effects.map((e) => `${e.id}:${e.type}${isGated(track, e) ? "~" : ""}`).join("|")}`;
+    const shape = `${isTuned(track) ? `tune${track.tune.range}${tuneLatency(track, this.monitored, this.ctx.sampleRate)}|` : ""}${isBlended(track) ? "blend|" : ""}${effects.map((e) => `${e.id}:${e.type}${isGated(track, e) ? "~" : ""}`).join("|")}`;
     if (!this.asleep && shape !== this.shape) this.rebuild(track, doc, effects, shape);
     else if (this.track !== track || !live) {
       effects.forEach((effect, i) => {
@@ -110,14 +114,7 @@ export class TrackStrip {
         if (slot?.gate) setParam(slot.gate.wait.delayTime, effectLag(effect), now);
       });
     }
-    if (this.tune) {
-      const options = tuneOptions(track, doc, this.monitored);
-      const key = JSON.stringify(options);
-      if (key !== this.tuneKey) {
-        this.tuneKey = key;
-        this.tune.port.postMessage(options);
-      }
-    }
+    this.tune?.update(track, doc, this.monitored, this.spot);
     if (!track.automation.volume?.length) setParam(this.fader.gain, dbToGain(track.volume), now);
     if (!track.automation.pan?.length) this.panner.set(track.pan, now);
     if (!track.automation.reverb?.length) setParam(this.send.gain, track.reverb * 0.9, now);
@@ -147,7 +144,7 @@ export class TrackStrip {
       slot.workers.forEach(endWorker);
     }
     this.slots = [];
-    if (this.tune) endWorker(this.tune);
+    this.tune?.end();
     this.tune = null;
   }
 
@@ -156,11 +153,9 @@ export class TrackStrip {
     const from = this.lastSync && Math.max(this.lastSync.time, this.ctx.currentTime + 0.01);
     let tail: AudioNode = this.input;
     if (shape.startsWith("tune")) {
-      const options = tuneOptions(track, doc, this.monitored);
-      this.tuneKey = JSON.stringify(options);
-      this.tune = worklet(this.ctx, "runo-tune", { processorOptions: options });
-      tail.connect(this.tune);
-      tail = this.tune;
+      this.tune = new TuneNode(this.ctx, track, doc, this.monitored, this.spot, this.curve);
+      tail.connect(this.tune.node);
+      tail = this.tune.node;
     }
     if (isBlended(track)) {
       const wait = this.ctx.createDelay(1);
@@ -301,6 +296,7 @@ export class TrackStrip {
 
   ride(track: StudioTrack, beat: number, now: number | null) {
     this.spot = beat;
+    this.tune?.ride(track, beat);
     if (!ridesKnobs(track)) return void (this.ridden = null);
     this.ridden = beat;
     for (const { slot, values, key } of this.knobs(track, beat)) {
@@ -308,6 +304,10 @@ export class TrackStrip {
       slot.last = key;
       slot.node.update(values, now);
     }
+  }
+
+  sung(time: number) {
+    return (this.track && this.tune?.sungAt(time - effectsLag(this.track))) ?? null;
   }
 
   level() {

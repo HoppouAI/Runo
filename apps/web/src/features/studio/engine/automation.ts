@@ -1,6 +1,7 @@
 import type { StudioEffect, StudioPoint, StudioTrack } from "@runo/shared";
 import { automationAt, knobScale, uid } from "../model";
 import { effectDef, effectValues } from "./effects";
+import { isTuneLane } from "./tune-knobs";
 
 export const knobKey = (effectId: string, param: string) => `fx:${effectId}:${param}`;
 
@@ -13,7 +14,7 @@ export const ridesKnobs = (track: StudioTrack) => Object.entries(track.automatio
 export function sameTimed(a: StudioTrack, b: StudioTrack) {
   if (a.automation === b.automation) return true;
   const keys = new Set([...Object.keys(a.automation), ...Object.keys(b.automation)]);
-  return [...keys].every((key) => isKnob(key) || a.automation[key] === b.automation[key]);
+  return [...keys].every((key) => isKnob(key) || isTuneLane(key) || a.automation[key] === b.automation[key]);
 }
 
 export function poweredAt(points: StudioPoint[] | undefined, beat: number) {

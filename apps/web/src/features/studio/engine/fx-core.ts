@@ -28,6 +28,7 @@ export type FxDef = {
   type: string;
   name: string;
   blurb: string;
+  words?: string;
   category: FxCategory;
   params: FxParam[];
   lag?: (values: FxValues) => number;

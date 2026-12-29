@@ -62,7 +62,7 @@ export async function renderPart(doc: StudioDoc, part: StudioExportPart, { onPro
   const groups = doc.groups.map((g) => ({ ...g, solo: false, mute: false }));
   const used: StudioDoc = { ...doc, tracks, groups, master: part.master ? doc.master : { ...doc.master, preset: "", eqOn: false, volume: 0 } };
   await Promise.all([loadDoc(used), measureLags()]);
-  const shot: Shot = { doc: used, from, to, spb, seconds: headSeconds() + (to - from) * spb + part.tail };
+  const shot: Shot = { doc: used, whole: doc, from, to, spb, seconds: headSeconds() + (to - from) * spb + part.tail };
 
   const done = tracks.map(() => 0);
   const progress = (index: number, ratio: number) => {

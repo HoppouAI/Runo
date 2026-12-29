@@ -6,6 +6,7 @@ import { LibrarySection } from "./sections/library";
 import { PlayerSection } from "./sections/player";
 import { VoicesSection } from "./sections/voices";
 import { ModelsSection } from "./sections/models";
+import { StudioSection } from "./sections/studio";
 import { ConnectorSection } from "./sections/connector";
 import { SettingsSection } from "./sections/settings";
 import { FaqSection } from "./sections/faq";
@@ -16,6 +17,7 @@ export const guidePages = [
   { value: "covers", label: "Covers and edits", group: "Making music", description: "Covers, extends, stems, added parts and quick edits made from songs you already have.", Section: CoversSection },
   { value: "voices", label: "Voices", group: "Making music", description: "Turn a song into a reusable voice and have it sing new songs.", Section: VoicesSection },
   { value: "models", label: "Models", group: "Making music", description: "How a song gets made, which model fits which job, and how much video memory each one needs.", Section: ModelsSection },
+  { value: "studio", label: "Studio", group: "Using Runo", description: "Looping, tuning vocals, automation and your own SoundFonts.", Section: StudioSection },
   { value: "library", label: "Library", group: "Using Runo", description: "Finding, sorting and managing everything you have made or uploaded.", Section: LibrarySection },
   { value: "player", label: "Player", group: "Using Runo", description: "The player bar, the queue, downloads and keyboard shortcuts.", Section: PlayerSection },
   { value: "connector", label: "Connector", group: "Using Runo", description: "Let Claude, ChatGPT and other AI apps make songs and work in Studio for you.", Section: ConnectorSection },

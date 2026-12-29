@@ -5,9 +5,10 @@ import { effectPresets, type FxPreset } from "./fx-presets";
 import { rackFx } from "./fx-rack";
 import { spaceFx } from "./fx-space";
 import { toneFx } from "./fx-tone";
+import { voiceFx } from "./fx-voice";
 
 const order: FxCategory[] = ["One Knob", "Clean Up", "Dynamics", "EQ", "Amp and Distortion", "Delay", "Reverb", "Modulation", "Pitch", "Rhythmic", "Utility"];
-export const effectDefs: FxDef[] = [...toneFx, ...spaceFx, ...rackFx].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+export const effectDefs: FxDef[] = [...toneFx, ...spaceFx, ...rackFx, ...voiceFx].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 export const effectCategories = order;
 
 const byType = new Map(effectDefs.map((d) => [d.type, d]));

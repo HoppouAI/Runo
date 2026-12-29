@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Knob } from "../controls";
 import type { TuneGroup } from "../engine/tune-styles";
 
@@ -35,7 +35,7 @@ function Ring({ group, pos, on }: { group: TuneGroup; pos: number; on: boolean }
 
 const words = (v: number) => (v < 0.01 ? "Softest" : v < 0.25 ? "Barely" : v < 0.5 ? "Light" : v < 0.75 ? "Medium" : v < 0.97 ? "Strong" : "Hardest");
 
-export function StrengthKnob({ value, group, on, onChange }: { value: number; group: TuneGroup; on: boolean; onChange: (value: number) => void }) {
+export function StrengthKnob({ value, group, on, onChange, corner }: { value: number; group: TuneGroup; on: boolean; onChange: (value: number) => void; corner?: ReactNode }) {
   const [turning, setTurning] = useState(false);
   const first = useRef(true);
   useEffect(() => {
@@ -55,6 +55,7 @@ export function StrengthKnob({ value, group, on, onChange }: { value: number; gr
         max={1}
         value={value}
         reset={0.7}
+        corner={corner}
         onChange={onChange}
         format={(v) => `${Math.round(v * 100)}%, ${words(v)}`}
         face={(pos) => (

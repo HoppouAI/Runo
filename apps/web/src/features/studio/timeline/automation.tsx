@@ -4,6 +4,8 @@ import type { SelectOption } from "@/components/ui/select";
 import { snapBeat } from "../actions";
 import { isPower, knobKey, powerKey } from "../engine/automation";
 import { effectDef } from "../engine/effects";
+import { tuneKnobs, tuneLane } from "../engine/tune-knobs";
+import { tuneStyle } from "../engine/tune-styles";
 import { dragPointer } from "../frames";
 import { laneOf, savePoints, useAutomationTargets } from "../keyframes";
 import { clamp, tint, uid } from "../model";
@@ -24,6 +26,11 @@ export function automationOptions(track: StudioTrack): SelectOption<string>[] {
     { value: "reverb", label: mark("reverb", "Reverb"), group: "Track" },
     ...(track.effects.length > 0 ? [{ value: "blend", label: mark("blend", "Effects blend"), group: "Track" }] : []),
   ];
+  if (track.type === "audio" && track.tune.on) {
+    const { style, wave } = track.tune;
+    const idle = { harmony: tuneStyle(style).voices.length < 2, rate: wave === "none", depth: wave === "none" } as Partial<Record<string, boolean>>;
+    for (const { key, label } of tuneKnobs) if (!idle[key] || track.automation[tuneLane(key)]?.length) own.push({ value: tuneLane(key), label: mark(tuneLane(key), label), group: "Pitch Correction" });
+  }
   const names = new Map<string, number>();
   for (const effect of track.effects) {
     const def = effectDef(effect.type);

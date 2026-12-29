@@ -1,20 +1,24 @@
 import { useEffect, useState } from "react";
-import { ArrowUpDown, AudioWaveform, Bird, Bot, Bug, Building2, Candy, Church, ChevronsDown, ChevronsUp, CloudFog, Diamond, Feather, Flame, Gamepad2, Gem, Ghost, Headphones, Layers3, LoaderCircle, Moon, Mountain, Orbit, Phone, Settings2, Triangle, UsersRound, Zap, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, AudioWaveform, Bird, Bot, Bug, Building2, Candy, Church, ChevronsDown, ChevronsUp, CloudFog, Diamond, Feather, Flame, Gamepad2, Gem, Ghost, Headphones, Layers3, LoaderCircle, Moon, Mountain, Orbit, Phone, Settings2, Triangle, UsersRound, X, Zap, type LucideIcon } from "lucide-react";
 import { studioNoteNames, type StudioScale, type StudioTrack, type StudioTune } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { say } from "../actions";
-import { LineSlider, Meter } from "../controls";
-import { detectKey } from "../engine/key";
+import { Meter } from "../controls";
+import { detectSong } from "../engine/key";
 import { closeInput, inputLevel, openInput, useInput } from "../engine/recorder";
-import { tuneGroups, tuneNotes, tuneStyle, tuneStyles, type TuneGroup } from "../engine/tune-styles";
-import { scaleLabels } from "../model";
+import { tuneNotes } from "../engine/tune-knobs";
+import { tuneGroups, tuneStyle, tuneStyles, type TuneGroup } from "../engine/tune-styles";
+import { retempo, scaleLabels } from "../model";
 import { useStudio } from "../studio-store";
 import { LabeledSwitch } from "../transport";
+import { NotePads } from "./note-pads";
 import { StripControls } from "./strip-controls";
+import { editTune, useTuneKnob } from "./tune-dial";
 import { StrengthKnob } from "./tune-knob";
+import { TuneMore } from "./tune-more";
 
 const icons: Record<string, LucideIcon> = {
   classic: Diamond, double: UsersRound, stack: Layers3, soft: Feather, third: ChevronsUp, octaves: ArrowUpDown,
@@ -24,20 +28,6 @@ const icons: Record<string, LucideIcon> = {
 };
 
 const scaleOptions = [{ value: "project", label: "Project Key" }, ...(Object.keys(scaleLabels) as StudioScale[]).map((value) => ({ value: value as string, label: scaleLabels[value] })), { value: "custom", label: "Custom" }];
-
-const algorithms = [
-  { value: "clean", label: "Clean", description: "The clear, modern tuned sound you hear on most records." },
-  { value: "natural", label: "Natural", description: "Keeps the size of your voice, so big shifts and harmonies sound like a person." },
-  { value: "live", label: "Live", description: "Almost no delay, for hearing yourself while you sing. A little less exact." },
-] as const;
-
-const pads = [
-  { n: 1, names: ["C♯", "D♭"], at: "col-start-2" },
-  { n: 3, names: ["D♯", "E♭"], at: "col-start-4" },
-  { n: 6, names: ["F♯", "G♭"], at: "col-start-8" },
-  { n: 8, names: ["G♯", "A♭"], at: "col-start-10" },
-  { n: 10, names: ["A♯", "B♭"], at: "col-start-12" },
-];
 
 function InputColumn({ track }: { track: StudioTrack }) {
   const input = useInput();
@@ -78,54 +68,45 @@ function InputColumn({ track }: { track: StudioTrack }) {
   );
 }
 
-function NotePads({ tune, notes, root, onRoot, onNotes }: { tune: StudioTune; notes: boolean[]; root: number; onRoot: (key: number) => void; onNotes: (notes: boolean[]) => void }) {
-  const locked = !tune.custom && tune.useProjectKey;
-  const press = (n: number) => (tune.custom ? onNotes(notes.map((on, i) => (i === n ? !on : on))) : onRoot(n));
-  const look = (n: number) => (n === root && !tune.custom ? "border-foreground-primary bg-foreground-primary text-ink-50" : notes[n] ? "border-foreground-primary text-foreground-primary" : "border-border-primary text-foreground-tertiary");
-  return (
-    <div className="grid w-60 grid-cols-14 gap-x-0.5 gap-y-2" title={locked ? "These follow the project key" : tune.custom ? "Click the notes you want to land on" : "Pick the key"}>
-      {pads.map(({ n, names, at }) => (
-        <button key={n} type="button" disabled={locked} aria-label={studioNoteNames[n]} aria-pressed={notes[n]} onClick={() => press(n)} className={cn("relative row-start-1 h-7.5 w-full rounded-md border text-[11px] leading-none font-semibold", at, "col-span-2 mx-auto max-w-8", look(n))}>
-          <span className="absolute top-0.5 left-1">{names[0]}</span>
-          <span className="absolute right-1 bottom-0.5">{names[1]}</span>
-        </button>
-      ))}
-      {[0, 2, 4, 5, 7, 9, 11].map((n) => (
-        <button key={n} type="button" disabled={locked} aria-label={studioNoteNames[n]} aria-pressed={notes[n]} onClick={() => press(n)} className={cn("col-span-2 row-start-2 mx-auto h-7.5 w-full max-w-8 rounded-md border text-[13px] font-semibold", look(n))}>
-          {studioNoteNames[n]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function TunePanel({ track }: { track: StudioTrack }) {
   const { tune } = track;
   const key = useStudio((s) => s.doc.key);
   const scale = useStudio((s) => s.doc.scale);
   const [more, setMore] = useState(false);
   const [listening, setListening] = useState(false);
+  const [found, setFound] = useState<Awaited<ReturnType<typeof detectSong>>>(null);
+  const strength = useTuneKnob(track, "amount");
   const style = tuneStyle(tune.style);
   const [group, setGroup] = useState<TuneGroup>(style.group);
   useEffect(() => setGroup(style.group), [style.group]);
+  useEffect(() => setFound(null), [track.id]);
   const { root, notes } = tuneNotes(tune, { key, scale });
-  const edit = (patch: Partial<StudioTune>, mark?: string) => useStudio.getState().editTrack(track.id, (t) => ({ ...t, tune: { ...t.tune, ...patch } }), mark);
+  const edit = (patch: Partial<StudioTune>) => editTune(track, patch);
+  const keyLabel = found && `${studioNoteNames[found.key]} ${found.scale}`;
   const pickScale = (value: string) => {
     if (value === "custom") edit({ custom: notes, key: root, useProjectKey: false });
-    else if (value === "project") edit({ custom: null, useProjectKey: true });
-    else edit({ custom: null, useProjectKey: false, key: root, scale: value as StudioScale });
+    else if (value === "project") edit({ custom: null, bypass: null, useProjectKey: true });
+    else edit({ custom: null, bypass: null, useProjectKey: false, key: root, scale: value as StudioScale });
   };
   const detect = async () => {
     setListening(true);
     try {
-      const found = await detectKey(track);
-      if (!found) throw new Error("Record or add some singing on this track first");
-      edit({ key: found.key, scale: found.scale, custom: null, useProjectKey: false });
-      toast.success(`This track sounds like ${studioNoteNames[found.key]} ${found.scale}`);
+      const heard = await detectSong(track);
+      if (!heard) throw new Error("Record or add some singing on this track first");
+      edit({ key: heard.key, scale: heard.scale, custom: null, bypass: null, useProjectKey: false });
+      setMore(false);
+      if (useStudio.getState().trackId === track.id) setFound(heard);
     } catch (err) {
       say(err);
     }
     setListening(false);
+  };
+  const useForProject = (bpm: number | null) => {
+    if (!found) return;
+    const { key, scale } = found;
+    useStudio.getState().edit((doc) => ({ ...(bpm ? retempo(doc, bpm) : doc), key, scale }));
+    toast.success(`The project is now in ${keyLabel}${bpm ? ` at ${bpm} bpm` : ""}`);
+    setFound(null);
   };
   return (
     <div className="flex h-full min-w-0">
@@ -166,29 +147,41 @@ export function TunePanel({ track }: { track: StudioTrack }) {
                   })}
               </div>
             </div>
-            <StrengthKnob value={tune.amount} group={style.group} on={tune.on} onChange={(amount) => edit({ amount }, "tune")} />
-            <div className="flex flex-col items-center gap-5">
+            <StrengthKnob value={strength.value} group={style.group} on={tune.on} onChange={strength.change} corner={strength.button} />
+            <div className="flex flex-col items-center gap-4">
               <div className="flex w-42 flex-col gap-1">
                 <span className="text-[13px] text-foreground-secondary">Scale</span>
                 <Select ariaLabel="Scale" size="sm" className="h-8 w-full rounded-md px-3 text-[13px]" value={tune.custom ? "custom" : tune.useProjectKey ? "project" : (tune.scale as string)} options={scaleOptions} onChange={pickScale} />
               </div>
-              <NotePads tune={tune} notes={notes} root={root} onRoot={(k) => edit({ key: k })} onNotes={(custom) => edit({ custom })} />
+              <NotePads track={track} notes={notes} root={root} />
               {tune.useProjectKey && key === null && !tune.custom && <span className="-mt-2 px-4 text-center text-[11px] text-foreground-tertiary">No project key yet. Detect it or pick a scale for a tighter pull.</span>}
             </div>
           </div>
-          {more && (
-            <div className="absolute inset-x-0 bottom-0 grid h-15 grid-cols-2 items-center border-t border-border-secondary bg-background-secondary">
-              <div className="flex items-center justify-center gap-3 text-[13px]">
-                <span className="text-foreground-secondary">Algorithm</span>
-                <Select ariaLabel="Algorithm" size="sm" className="h-8 w-44 rounded-md px-3 text-[13px]" value={tune.algorithm} options={algorithms.map((a) => ({ ...a }))} onChange={(algorithm) => edit({ algorithm })} />
-              </div>
-              <div className="flex h-8 items-center justify-center gap-3 border-l border-border-secondary text-[13px]">
-                <span className="text-foreground-secondary">Harmony Mix</span>
-                <LineSlider label="Harmony Mix" className="w-28" min={0} max={1} step={0.01} reset={1} value={tune.harmony} onChange={(harmony) => edit({ harmony }, "harmony")} format={(v) => `${Math.round(v * 100)}%`} />
-                <span className="w-10 text-foreground-secondary tabular-nums">{Math.round(tune.harmony * 100)}%</span>
-              </div>
+          {found && !more && (
+            <div className="absolute inset-x-0 bottom-0 flex h-11 items-center gap-2 border-t border-border-secondary bg-background-secondary px-3 text-[13px]">
+              <span className="min-w-0 flex-1 truncate text-foreground-secondary">
+                Sounds like <b className="font-semibold text-foreground-primary">{keyLabel}</b>
+                {found.bpm && (
+                  <>
+                    {" at "}
+                    <b className="font-semibold text-foreground-primary">{found.bpm} bpm</b>
+                  </>
+                )}
+              </span>
+              {found.bpm && (
+                <button type="button" onClick={() => useForProject(null)} className="h-7.5 rounded-full bg-background-glass-thick px-3 font-semibold hover:bg-background-glass-dense">
+                  Only the key
+                </button>
+              )}
+              <button type="button" onClick={() => useForProject(found.bpm)} className="h-7.5 rounded-full bg-foreground-primary px-3 font-semibold text-ink-50 hover:bg-ink-800">
+                {found.bpm ? "Set project key and BPM" : "Set project key"}
+              </button>
+              <button type="button" aria-label="Close" title="Close" onClick={() => setFound(null)} className="flex size-7 items-center justify-center rounded-full text-foreground-tertiary hover:text-foreground-primary">
+                <X size={15} />
+              </button>
             </div>
           )}
+          {more && <TuneMore track={track} />}
         </section>
       </div>
       <StripControls track={track} />

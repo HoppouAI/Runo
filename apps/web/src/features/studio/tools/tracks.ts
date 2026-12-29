@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { connectorTool, type StudioDoc, type StudioEffect, type StudioHost, type StudioPoint, type StudioTrack } from "@runo/shared";
+import { tuneKnobs, tuneLane } from "../engine/tune-knobs";
 import { knobKey, powerKey, powerOver, remapKnobs } from "../engine/automation";
 import { effectDef } from "../engine/effects";
 import { groupTrack, setGroup } from "../groups";
@@ -71,9 +72,9 @@ function editEffect(track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTr
 
 const LaneSpec = z.strictObject({
   track: trackField,
-  what: z.enum(["volume", "pan", "reverb", "effects_blend", "effect"]).describe("reverb and effects_blend go from 0 to 1"),
+  what: z.enum(["volume", "pan", "reverb", "effects_blend", "effect", "pitch_correction"]).describe("reverb and effects_blend go from 0 to 1"),
   effect: z.string().max(60).optional().describe("The effect's id, or its type if there is only one"),
-  setting: z.string().max(40).optional().describe('The effect setting to move, or "on" to switch the effect on and off'),
+  setting: z.string().max(40).optional().describe(`The effect setting to move, or "on" to switch the effect on and off. For pitch_correction one of ${tuneKnobs.map((k) => `${k.key} (${k.min} to ${k.max})`).join(", ")}`),
   points: z.array(z.strictObject({ beat: beatField("Beat"), value: z.union([z.number(), z.string(), z.boolean()]), hold: z.boolean().optional().describe("Stay on this value until the next point instead of gliding") })).max(maxPoints),
   mode: z.enum(["replace", "add", "replace_range"]).default("replace").describe("replace: these become the only points, an empty list clears it. add: keep the others. replace_range: only the others between the first and last new point go"),
 });
@@ -85,6 +86,14 @@ function lane(track: StudioTrack, spec: z.infer<typeof LaneSpec>): StudioTrack {
     const [low, high] = key === "pan" ? [-1, 1] : key === "volume" ? [-60, 6] : [0, 1];
     return Number.isFinite(x) && x >= low && x <= high ? x : fail(`${spec.what} goes from ${low} to ${high}`);
   };
+  if (spec.what === "pitch_correction") {
+    const knob = tuneKnobs.find((k) => k.key === spec.setting) ?? fail(`Say which pitch correction setting to move: ${tuneKnobs.map((k) => k.key).join(", ")}`);
+    key = tuneLane(knob.key);
+    read = (value) => {
+      const x = Number(value);
+      return Number.isFinite(x) && x >= knob.min && x <= knob.max ? x : fail(`${knob.key} goes from ${knob.min} to ${knob.max}`);
+    };
+  }
   if (spec.what === "effect") {
     const effect = findEffect(track, spec.effect ?? fail("Say which effect"));
     const setting = spec.setting ?? fail("Say which effect setting to move");

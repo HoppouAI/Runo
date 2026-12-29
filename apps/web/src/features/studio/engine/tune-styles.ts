@@ -1,6 +1,3 @@
-import type { StudioDoc, StudioTrack, StudioTune } from "@runo/shared";
-import { scaleNotes } from "../model";
-
 export type TuneVoice = {
   gain: number;
   semitones?: number;
@@ -50,18 +47,3 @@ export const tuneStyles: TuneStyle[] = [
 ];
 
 export const tuneStyle = (id: string) => tuneStyles.find((s) => s.id === id) ?? (tuneStyles[0] as TuneStyle);
-
-export const tuneLatency = (tune: StudioTune, live: boolean, sampleRate: number) => (live || tune.algorithm === "live" ? 0 : (Math.ceil((0.081 * sampleRate) / 16) * 16) / sampleRate);
-
-export function tuneNotes(tune: StudioTune, doc: Pick<StudioDoc, "key" | "scale">) {
-  if (tune.custom) return { root: tune.key, notes: tune.custom };
-  const root = tune.useProjectKey ? (doc.key ?? 0) : tune.key;
-  const allowed = scaleNotes(root, tune.useProjectKey ? (doc.key === null ? "chromatic" : doc.scale) : tune.scale);
-  return { root, notes: Array.from({ length: 12 }, (_, n) => allowed.has(n)) };
-}
-
-export function tuneOptions(track: StudioTrack, doc: StudioDoc, live: boolean) {
-  const { tune } = track;
-  const style = tuneStyle(tune.style);
-  return { ...tuneNotes(tune, doc), amount: tune.amount, voices: style.voices, tone: style.tone, harmony: tune.harmony, algorithm: live ? "live" : tune.algorithm };
-}

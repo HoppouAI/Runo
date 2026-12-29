@@ -17,13 +17,25 @@ const scaleSteps: Record<StudioScale, number[]> = {
   minor: [0, 2, 3, 5, 7, 8, 10],
   majorPentatonic: [0, 2, 4, 7, 9],
   minorPentatonic: [0, 3, 5, 7, 10],
+  harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
+  melodicMinor: [0, 2, 3, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  locrian: [0, 1, 3, 5, 6, 8, 10],
+  blues: [0, 3, 5, 6, 7, 10],
+  wholeTone: [0, 2, 4, 6, 8, 10],
+  diminished: [0, 2, 3, 5, 6, 8, 9, 11],
 };
 
-export const scaleLabels: Record<StudioScale, string> = { chromatic: "Chromatic", major: "Major", minor: "Minor", majorPentatonic: "Major Pentatonic", minorPentatonic: "Minor Pentatonic" };
+export const scaleLabels: Record<StudioScale, string> = { chromatic: "Chromatic", major: "Major", minor: "Minor", majorPentatonic: "Major Pentatonic", minorPentatonic: "Minor Pentatonic", harmonicMinor: "Harmonic Minor", melodicMinor: "Melodic Minor", dorian: "Dorian", phrygian: "Phrygian", lydian: "Lydian", mixolydian: "Mixolydian", locrian: "Locrian", blues: "Blues", wholeTone: "Whole Tone", diminished: "Diminished" };
 
 export function scaleNotes(key: number, scale: StudioScale) {
   return new Set(scaleSteps[scale].map((s) => (s + key) % 12));
 }
+
+export const minorish = (scale: StudioScale) => !scaleSteps[scale].includes(4);
 
 export const noteName = (pitch: number) => `${studioNoteNames[pitch % 12]}${Math.floor(pitch / 12) - 1}`;
 export const noteFrequency = (pitch: number) => 440 * Math.pow(2, (pitch - 69) / 12);

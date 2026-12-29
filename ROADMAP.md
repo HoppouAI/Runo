@@ -154,3 +154,14 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] YouTube import: a YouTube entry in the Audio menu and on the Library upload button, paste a link, look up the title, uploader, length and thumbnail before importing, then a progress bar while yt-dlp downloads the audio. yt-dlp lands in `bin/yt-dlp` (about 17 MB, downloaded on first use, `RUNO_YTDLP` overrides it), the file goes through the normal ingest path so it gets an mp3, a latent, tempo and key analysis and a transcription
 - [ ] playlists and channels (import a whole list at once)
 - [ ] cookies file setting for age restricted videos
+
+## Phase 15: studio tuning and sounds
+- [x] pausing puts the playhead back where playing started, the playhead has a grip in the ruler
+- [x] loop bar on its own strip: draw, move, resize from both ends, click to switch, length and bar labels while dragging, tinted range over the tracks, right click menu, one undo step per drag
+- [x] pitch correction shows the sung note live on the keys with a needle for how far off it is
+- [x] finer pitch correction: voice type, tracking, humanize, flex, natural and added vibrato, throat, transpose, detune, notes left alone, notes from an instrument track, ten more scales, all in live playback, rendered ahead tracks and exports
+- [x] automation lanes for the pitch correction knobs, Voice Shaper effect with drift, vibrato, formant and gain
+- [x] Detect Key also hears the tempo and can set both for the project
+- [x] own SoundFonts (.sf2) on instrument tracks, checked on upload, kept per user, played in the browser and in exports
+- [ ] compressed SoundFonts (.sf3)
+- [ ] pick SoundFont sounds through the connector

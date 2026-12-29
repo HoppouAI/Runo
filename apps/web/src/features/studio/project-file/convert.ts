@@ -1,7 +1,7 @@
 import { StudioDoc, StudioGroup, StudioPad, StudioTake, StudioTune, studioColors, studioPatternNames, type StudioMaster, type StudioNote, type StudioPoint, type StudioPresetSave, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
 import { padPitch } from "../engine/schedule";
 import { tidyGroups } from "../groups";
-import { clamp, gainToDb, newRegion, newTrack, scaleNotes, uid } from "../model";
+import { clamp, gainToDb, newRegion, newTrack, scaleLabels, scaleNotes, uid } from "../model";
 import { presetOf } from "../presets";
 import { readKey } from "../song-doc";
 import { matchEffect } from "./effects";
@@ -75,7 +75,7 @@ const drumPitch = (pitch: number) => padPitch + (drumLanes.find(([from]) => from
 const isDrums = (track: SourceTrack) => /drum|kit$|kits$|percussion/.test(plain(`${track.type}`)) || /drum|kit$|percussion/.test(plain(track.soundbank));
 
 const tunes: Record<string, string> = { classic: "classic", natural: "soft", third: "third", duet: "double", bigharmony: "stack", robot: "android", telephone: "phone" };
-const scales: Record<string, StudioScale> = { major: "major", minor: "minor", naturalminor: "minor", chromatic: "chromatic", majorpentatonic: "majorPentatonic", minorpentatonic: "minorPentatonic" };
+const scales: Record<string, StudioScale> = { major: "major", minor: "minor", naturalminor: "minor", chromatic: "chromatic", majorpentatonic: "majorPentatonic", minorpentatonic: "minorPentatonic", ...Object.fromEntries((Object.keys(scaleLabels) as StudioScale[]).map((s) => [s.toLowerCase(), s])) };
 
 function readTonic(tonic: string) {
   const m = /^(?:tonic_)?([A-G])(s|#|b)?/.exec(tonic);

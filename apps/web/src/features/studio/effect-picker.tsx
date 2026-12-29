@@ -15,7 +15,7 @@ export function EffectPicker() {
       onClose={() => useEffectPicker.setState({ trackId: "", spans: [] })}
       title={spans.length > 0 ? "Effect for this part" : "Add an effect"}
       groups={effectCategories}
-      items={effectDefs.map((d) => ({ key: d.type, name: d.name, blurb: d.blurb, group: d.category, pick: () => pick(d.type) }))}
+      items={effectDefs.map((d) => ({ key: d.type, name: d.name, blurb: d.blurb, group: d.category, words: d.words, pick: () => pick(d.type) }))}
     />
   );
 }

@@ -4,6 +4,7 @@ import type { StudioEffect, StudioPoint, StudioTrack } from "@runo/shared";
 import { isPower, knobKey, poweredAt, powerKey, powerOver } from "./engine/automation";
 import { effectDef, formatParam, newEffect } from "./engine/effects";
 import { player } from "./engine/player";
+import { formatKnob, tuneKnobOf } from "./engine/tune-knobs";
 import { useFrame } from "./frames";
 import { faderScale, formatDb, knobScale, panScale, uid, type PosScale } from "./model";
 import { useStudio } from "./studio-store";
@@ -31,6 +32,8 @@ export function laneOf(track: StudioTrack, key: string): Lane {
   if (key === "pan") return { ...panScale, base: track.pan, stepped: false, format: pan, unit: "%", shown: 100, min: -1, max: 1 };
   if (key === "reverb" || key === "blend") return { ...knobScale({ min: 0, max: 1 }), base: track[key], stepped: false, format: (v) => `${Math.round(v * 100)}%`, unit: "%", shown: 100, min: 0, max: 1 };
   if (isPower(key)) return { ...stepScale(1), base: 1, stepped: true, format: (v) => powerNames[Math.round(v)] ?? "", options: powerNames, unit: "", shown: 1, min: 0, max: 1 };
+  const tuned = tuneKnobOf(key);
+  if (tuned) return { ...knobScale(tuned), base: track.tune[tuned.key], stepped: false, format: (v) => formatKnob(tuned, v), unit: tuned.unit, shown: tuned.shown, min: tuned.min, max: tuned.max };
   const [, id, name] = key.split(":");
   const effect = track.effects.find((e) => e.id === id);
   const param = effectDef(effect?.type ?? "")?.params.find((p) => p.key === name);
@@ -78,8 +81,9 @@ export function switchHere(track: StudioTrack, effect: StudioEffect, value: 0 | 
 
 let written = { key: "", beat: 0, at: 0 };
 
-export function writeKnob(trackId: string, effectId: string, param: string, value: number) {
-  const key = knobKey(effectId, param);
+export const writeKnob = (trackId: string, effectId: string, param: string, value: number) => writeLane(trackId, knobKey(effectId, param), value);
+
+export function writeLane(trackId: string, key: string, value: number) {
   const points = useStudio.getState().doc.tracks.find((t) => t.id === trackId)?.automation[key];
   if (!points?.length) return false;
   const beat = player.position();

@@ -140,7 +140,7 @@ export function toggleCycle() {
 export function togglePlay() {
   const { recording } = useStudio.getState();
   if (recording) return void stopRecording().catch(say);
-  if (player.playing) return player.stop();
+  if (player.playing) return player.pause();
   void player.play().catch(say);
 }
 

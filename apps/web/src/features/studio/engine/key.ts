@@ -1,5 +1,6 @@
 import type { StudioTrack } from "@runo/shared";
 import { loadRegion } from "./assets";
+import { tempoOf } from "./tempo";
 
 const majorShape = [0.238, 0.006, 0.111, 0.006, 0.137, 0.094, 0.016, 0.214, 0.009, 0.08, 0.008, 0.081];
 const minorShape = [0.22, 0.006, 0.104, 0.123, 0.019, 0.103, 0.012, 0.214, 0.062, 0.022, 0.061, 0.052];
@@ -99,7 +100,19 @@ export function keyOf(notes: Float64Array) {
   return options.reduce((best, o) => (o.score > best.score ? o : best));
 }
 
-export async function detectKey(track: StudioTrack) {
+async function detectTempo(track: StudioTrack) {
+  const longest = track.regions.filter((r) => r.kind === "audio").sort((a, b) => b.length - a.length)[0];
+  if (!longest) return null;
+  const buffer = await loadRegion(longest);
+  return tempoOf(buffer.getChannelData(0).subarray(Math.floor(longest.offset * buffer.sampleRate)), buffer.sampleRate);
+}
+
+export async function detectSong(track: StudioTrack) {
+  const found = await detectKey(track);
+  return found && { key: found.key, scale: found.scale, bpm: await detectTempo(track) };
+}
+
+async function detectKey(track: StudioTrack) {
   const notes = new Float64Array(12);
   let left = 120;
   const seen = new Set<string>();
