@@ -14,7 +14,7 @@ export function VoiceConversionSection() {
         <Steps
           items={[
             <>
-              Open <Ui>Voice Conversion</Ui> in the sidebar and pick a voice. The first time, press <Ui>Upload</Ui> and give it the .pth HSVC saved. Dropping the file on the page works too.
+              Open <Ui>Voice Conversion</Ui> in the sidebar and pick a voice from the menu at the top. The first time, press <Ui>Upload a Voice</Ui> in there and give it the .pth HSVC saved.
             </>,
             <>
               Add the audio: <Ui>Browse</Ui> your library, <Ui>Upload</Ui>, <Ui>Record</Ui> or <Ui>YouTube</Ui>. <Ui>Convert Voice</Ui> in the Edit menu of a song brings you here with it filled in.
@@ -66,12 +66,12 @@ export function VoiceConversionSection() {
 
       <GuideSection title="Training a voice" body="Make a new voice from recordings of one person, without leaving Runo.">
         <P>
-          This is an extra that staff can install in <Path parts={["Settings", "Voice conversion"]} />. When you do not see <Ui>Train a Voice</Ui>, the server does not have it. You can still upload voices trained somewhere else.
+          This is an extra that staff can install in <Path parts={["Settings", "Voice conversion"]} />. When you do not see <Ui>Train a New Voice</Ui> in the voice menu, the server does not have it. You can still upload voices trained somewhere else.
         </P>
         <Steps
           items={[
             <>
-              Press <Ui>Train a Voice</Ui> at the top of the page and name the voice.
+              Open the voice menu at the top, press <Ui>Train a New Voice</Ui> and name it.
             </>,
             <>
               Add recordings from your <Ui>Library</Ui>, <Ui>Upload</Ui> files or <Ui>Record</Ui> yourself. 5 to 10 minutes of one person works well. Echo and other people in there end up in the voice.
@@ -86,7 +86,10 @@ export function VoiceConversionSection() {
         />
         <Bullets
           items={[
-            <>Training keeps a little of your audio back and checks the voice on it. When that stops getting better, it ends by itself and keeps the best version. The line on the card shows those checks.</>,
+            <>Training keeps a little of your audio back and checks the voice on it. When that stops getting better, it ends by itself and keeps the best version.</>,
+            <>
+              The graph in the <Ui>Training</Ui> tab shows those checks, lower is better. It marks where the voice leveled off, where it started to overtrain and which step yours is from. While it runs you also see when it will likely stop.
+            </>,
             <>
               <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.
             </>,

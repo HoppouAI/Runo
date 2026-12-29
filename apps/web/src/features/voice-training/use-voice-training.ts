@@ -19,7 +19,7 @@ export function useVoiceTrainings() {
         if (event.type !== "voiceTraining") return;
         const old = client.getQueryData<VoiceTrainingList>(key)?.trainings.find((t) => t.id === event.training.id);
         client.setQueryData<VoiceTrainingList>(key, (data) => data && { ...data, trainings: data.trainings.map((t) => (t.id === event.training.id ? event.training : t)) });
-        if (!old || old.status === event.training.status) return;
+        if (old?.status === event.training.status) return;
         void client.invalidateQueries({ queryKey: key });
         if (event.training.voiceId && !isTraining(event.training)) void client.invalidateQueries({ queryKey: ["voice-models"] });
       }),

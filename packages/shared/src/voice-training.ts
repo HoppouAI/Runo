@@ -3,10 +3,10 @@ import { z } from "zod";
 export const VoicePreset = z.enum(["quick", "balanced", "best"]);
 export type VoicePreset = z.infer<typeof VoicePreset>;
 
-export const voicePresetInfo: Record<VoicePreset, { label: string; steps: number; body: string }> = {
-  quick: { label: "Quick", steps: 500, body: "To check if your recordings work" },
-  balanced: { label: "Balanced", steps: 1500, body: "Good for most voices" },
-  best: { label: "Best", steps: 3000, body: "Keeps going the longest" },
+export const voicePresetInfo: Record<VoicePreset, { label: string; steps: number; patience: number; body: string }> = {
+  quick: { label: "Quick", steps: 500, patience: 300, body: "To check if your recordings work" },
+  balanced: { label: "Balanced", steps: 1500, patience: 600, body: "Good for most voices" },
+  best: { label: "Best", steps: 3000, patience: 900, body: "Keeps going the longest" },
 };
 
 export const voiceTrainLimits = { sources: 100, clipMinutes: 60, totalMinutes: 180, minSeconds: 30, goodSeconds: 300, steps: 20000, waiting: 3 } as const;
@@ -45,7 +45,7 @@ export const VoiceTrainStatus = z.enum(["waiting", "vocals", "preparing", "train
 export type VoiceTrainStatus = z.infer<typeof VoiceTrainStatus>;
 export const voiceTrainActive: readonly VoiceTrainStatus[] = ["waiting", "vocals", "preparing", "training", "saving"];
 
-export const VoiceTrainPoint = z.object({ step: z.number(), raw: z.number(), score: z.number() });
+export const VoiceTrainPoint = z.object({ step: z.number(), raw: z.number(), score: z.number(), verdict: z.enum(["", "improving", "flat", "worse"]).catch("").default("") });
 export type VoiceTrainPoint = z.infer<typeof VoiceTrainPoint>;
 
 export const VoiceTraining = z.object({
@@ -64,6 +64,13 @@ export const VoiceTraining = z.object({
   points: z.array(VoiceTrainPoint).default([]),
   keptStep: z.number().default(0),
   early: z.boolean().default(false),
+  autoStop: z.boolean().default(true),
+  reason: z.string().default(""),
+  gainStep: z.number().default(0),
+  epoch: z.number().default(0),
+  stepMs: z.number().default(0),
+  memoryMb: z.number().default(0),
+  cardMb: z.number().default(0),
   card: z.string().default(""),
   seconds: z.number().default(0),
   stopping: z.boolean().default(false),

@@ -27,7 +27,8 @@ type PanelName = (typeof panels)[number]["value"] | "training";
 
 function usePanels(train: boolean) {
   const trained = (useVoiceTrainings().data?.trainings.length ?? 0) > 0;
-  return train || trained ? [...panels, trainingPanel] : panels;
+  const canTrain = useCanTrain();
+  return train || trained || canTrain ? [...panels, trainingPanel] : panels;
 }
 
 const minForm = 368;
@@ -77,11 +78,11 @@ function Panel({ train }: { train: boolean }) {
   );
 }
 
-function Form({ train, onSent }: { train: boolean; onSent: () => void }) {
+function Form({ train, onSent, onManage }: { train: boolean; onSent: () => void; onManage: () => void }) {
   const { blocked } = useMaintenance();
   return (
     <div inert={blocked} aria-disabled={blocked || undefined} className={cn("flex h-full min-h-0 flex-col transition-opacity", blocked && "pointer-events-none opacity-40 grayscale select-none")}>
-      {train ? <TrainForm onSent={onSent} /> : <VoiceForm onSent={onSent} />}
+      {train ? <TrainForm onSent={onSent} /> : <VoiceForm onSent={onSent} onManage={onManage} />}
     </div>
   );
 }
@@ -109,10 +110,10 @@ export function VoicePage() {
       {tabbed ? (
         <>
           <SegmentedTabs ariaLabel="Voice conversion sections" value={view} onChange={setView} tabs={views} variant="underline" className="shrink-0 [&>div]:justify-center [&>div>button]:flex-1" />
-          <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <Form train={train} onSent={() => setView(train ? "training" : "songs")} /> : <PanelBody panel={view} onPicked={() => setView("form")} />}</div>
+          <div className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">{view === "form" ? <Form train={train} onSent={() => setView(train ? "training" : "songs")} onManage={() => setView("voices")} /> : <PanelBody panel={view} onPicked={() => setView("form")} />}</div>
         </>
       ) : (
-        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<Form train={train} onSent={() => setPanel({ panel: train ? "training" : "songs" })} />} right={<Panel train={train} />} />
+        <SplitPane width={formWidth} minWidth={minForm} maxWidth={Math.max(minForm, Math.min(720, room - minSongs))} onWidthChange={setWidth} left={<Form train={train} onSent={() => setPanel({ panel: train ? "training" : "songs" })} onManage={() => setPanel({ panel: "voices" })} />} right={<Panel train={train} />} />
       )}
     </div>
   );

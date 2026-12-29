@@ -1,7 +1,6 @@
-import { ChevronDown, Dumbbell, Folder, RotateCcw, Tag, Trash2, WandSparkles } from "lucide-react";
-import { Link } from "react-router";
+import { ChevronDown, Folder, RotateCcw, Tag, Trash2, WandSparkles } from "lucide-react";
 import { defaultVoiceSettings, voiceClipMinutes, type CreateMode } from "@runo/shared";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
@@ -9,10 +8,10 @@ import { cn } from "@/lib/cn";
 import { useCreateStore } from "@/features/create/create-store";
 import { useSong, useWorkspaces } from "@/features/songs/use-songs";
 import { useStemModels } from "@/features/stems/split-picker";
-import { useCanTrain } from "@/features/voice-training/use-voice-training";
 import { useConvertVoice, useVoiceModel, useVoiceModels } from "./use-voice-models";
-import { VoiceField, VoiceSetupNotice } from "./voice-field";
+import { VoiceSetupNotice } from "./voice-field";
 import { PitchCard, SwitchKnob, VoiceKnobs } from "./voice-knobs";
+import { FirstVoice, VoicePicker } from "./voice-picker";
 import { SourceCard } from "./voice-source";
 import { useVoiceStore, voiceDirty } from "./voice-store";
 
@@ -53,7 +52,7 @@ function MoreOptions() {
   );
 }
 
-export function VoiceForm({ onSent }: { onSent: () => void }) {
+export function VoiceForm({ onSent, onManage }: { onSent: () => void; onManage: () => void }) {
   const s = useVoiceStore();
   const workspaceId = useCreateStore((c) => c.workspaceId);
   const setCreate = useCreateStore((c) => c.set);
@@ -62,7 +61,6 @@ export function VoiceForm({ onSent }: { onSent: () => void }) {
   const voice = useVoiceModel(s.voiceId);
   const source = useSong(s.audio?.songId ?? null);
   const convert = useConvertVoice();
-  const canTrain = useCanTrain();
   const { ready: uvr, dereverb } = useStemModels();
   const song = source.data?.song;
   const setup = list.data?.setup ?? "ready";
@@ -103,19 +101,12 @@ export function VoiceForm({ onSent }: { onSent: () => void }) {
     <div className="flex h-full min-w-0 flex-col">
       <div className="flex h-17 shrink-0 items-center justify-between gap-2 border-b border-border-primary px-4">
         <SegmentedTabs className="shrink-0" ariaLabel="Voice conversion mode" value={s.mode} onChange={(mode) => s.set({ mode })} tabs={modeTabs} />
-        {canTrain ? (
-          <Link to="/voice/train" className={buttonClass("tertiary", "sm")}>
-            <Dumbbell size={15} strokeWidth={2} />
-            Train a Voice
-          </Link>
-        ) : (
-          <span className="truncate text-sm text-foreground-tertiary">Voice Conversion</span>
-        )}
+        <VoicePicker voiceId={voice?.id ?? null} onChange={(voiceId) => s.set({ voiceId })} onManage={onManage} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
           <VoiceSetupNotice />
-          <VoiceField voiceId={voice?.id ?? null} onChange={(voiceId) => s.set({ voiceId })} />
+          <FirstVoice />
           <SourceCard />
           <PitchCard pitch={s.settings.pitch} onChange={(pitch) => s.tweak({ pitch })} fine={advanced} />
           {advanced && <MoreOptions />}

@@ -9,9 +9,9 @@ import { trainerModels, trainerPython } from "./toolkit";
 
 export type TrainEvent =
   | { event: "start"; steps: number; card: { name: string } }
-  | { event: "progress"; stage: "download" | "prepare" | "setup" | "train" | "finish"; step: number; total: number; percent: number; seconds_left?: number | null }
+  | { event: "progress"; stage: "download" | "prepare" | "setup" | "train" | "finish"; step: number; total: number; percent: number; seconds_left?: number | null; epoch?: number; ms_per_step?: number | null; memory?: { used_mb?: number; card_total_mb?: number } }
   | { event: "dataset"; seconds: number }
-  | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number }
+  | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number; verdict?: string; steps_without_gain?: number }
   | { event: "warning"; code: string; message: string }
   | { event: "error"; code: string; message: string }
   | { event: "result"; status: "finished" | "stopped_early" | "stopped"; reason: string; voice_pth: string | null; voice_step: number; steps_done: number; can_resume: boolean };

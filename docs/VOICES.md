@@ -22,7 +22,7 @@ Only convert voices you have the okay to use.
 ## Convert a song
 
 1. Open **Voice Conversion** in the sidebar.
-2. Press **Upload** under **My Voices** and give it your `.pth`, or just drop the file on the page. You only do this once per voice.
+2. Open the voice menu at the top and pick a voice. The first time, press **Upload a Voice** there and give it your `.pth`. You only do this once per voice.
 3. Add the audio with **Browse**, **Upload**, **Record** or **YouTube**. **Convert Voice** in the Edit menu of any song does the same.
 4. Pick what is in it. With **Full Song**, Runo pulls the vocals out, changes the voice and puts the music back under it. With **Just Vocals** it goes straight to the new voice.
 5. Pick a pitch and press **Convert**.
@@ -48,7 +48,7 @@ Whole octaves keep the key, so the music stays where it is. In Advanced you can 
 | **Seed** | The same number gives the same result. Empty is a new one every time |
 | **Keep the Music** | Off gives you only the new vocal |
 | **Lead Vocal Only** | Leaves the backing vocals as they were |
-| **Remove Reverb First** | Echo confuses the conversion. Turn it on when the result sounds blurry or doubled |
+| **Remove Reverb First** | Echo confuses the conversion. Turn it on when the result sounds blurry or doubled. The echo it takes off does not come back in the result |
 
 A voice trained with more than one singer in it also gets a **Singer** row.
 
@@ -78,12 +78,14 @@ The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own
 
 ### Make a voice
 
-1. Press **Train a Voice** at the top of the Voice Conversion page and name it.
+1. Open the voice menu at the top of the Voice Conversion page, press **Train a New Voice** and name it.
 2. Add recordings from your **Library**, **Upload** files or **Record** yourself. 5 to 10 minutes works well, 30 seconds is the least. Use one person and as little echo as you can.
 3. Songs with music in them work too. Leave them on **Has Music** and Runo pulls the vocals out first.
 4. Pick **Quick**, **Balanced** or **Best** and press **Start Training**.
 
 You can close the page, it keeps going. The finished voice shows up under **My Voices** and only you can use it.
+
+The **Training** tab shows how it is going. The graph is how far off the voice still is, measured every 50 steps on a little of your audio that was kept back, so lower is better. It marks where the voice leveled off, where it started to overtrain and which step your voice is from. While it runs you also see when it will likely stop. That is an estimate, it moves when the voice keeps getting better.
 
 | Option | What it does |
 |---|---|

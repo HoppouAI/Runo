@@ -11,7 +11,7 @@ import { VoiceCard } from "./voice-card";
 
 export const isVoiceFile = (file: File) => /\.(pth|pt|gguf)$/i.test(file.name);
 
-const useSending = create<{ name: string; left: number; transfer: Transfer | null }>(() => ({ name: "", left: 0, transfer: null }));
+export const useSending = create<{ name: string; left: number; transfer: Transfer | null }>(() => ({ name: "", left: 0, transfer: null }));
 
 export function useAddVoices() {
   const { upload } = useVoiceMutations();

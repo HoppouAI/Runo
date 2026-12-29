@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { rename, rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { voicePresetInfo, voiceTrainActive, voiceTrainLimits, type User, type VoiceTrainClip, type VoiceTraining, type VoiceTrainSource } from "@runo/shared";
+import { voicePresetInfo, voiceTrainActive, VoiceTrainPoint, voiceTrainLimits, type User, type VoiceTrainClip, type VoiceTraining, type VoiceTrainSource } from "@runo/shared";
 import { f32ToFlacFile, flacSeconds, toFlacFile, toF32Pcm48k } from "../audio/ffmpeg";
 import { hasSongAudio } from "../audio/files";
 import { bestSongAudio } from "../audio/wav";
@@ -141,6 +141,13 @@ export class VoiceTrainings {
       points: [],
       keptStep: 0,
       early: false,
+      autoStop: request.settings.autoStop,
+      reason: "",
+      gainStep: 0,
+      epoch: 0,
+      stepMs: 0,
+      memoryMb: 0,
+      cardMb: 0,
       card: "",
       seconds: 0,
       stopping: false,
@@ -175,7 +182,7 @@ export class VoiceTrainings {
     if (this.toolkit.state() !== "ready") throw new TrainingProblem("Voice training is not set up on this server");
     if (this.repo.waiting() >= voiceTrainLimits.waiting) throw new TrainingProblem("Let one of your other voices finish first");
     this.repo.requeue(id, nowIso());
-    const training = this.show(stored, { status: "waiting", message: "", percent: 0, secondsLeft: null, canResume: false, stopping: false });
+    const training = this.show(stored, { status: "waiting", message: "", percent: 0, secondsLeft: null, canResume: false, stopping: false, reason: "", early: false });
     void this.pump();
     return training;
   }
@@ -237,7 +244,7 @@ export class VoiceTrainings {
       this.show(item, { status: "saving", message: "Saving the voice", percent: 100, secondsLeft: null });
       const stopped = result.status === "stopped";
       const voiceId = result.voice_pth ? (await this.ctx().voiceModels.add(result.voice_pth, training.name, training.voiceId)).id : training.voiceId;
-      this.show(item, { status: stopped ? "stopped" : "done", message: stopped && !voiceId ? "Stopped before there was a voice to keep" : "", early: result.status === "stopped_early", keptStep: result.voice_step ?? training.keptStep, step: result.steps_done, voiceId, canResume: stopped, stopping: false });
+      this.show(item, { status: stopped ? "stopped" : "done", message: stopped && !voiceId ? "Stopped before there was a voice to keep" : "", early: result.status === "stopped_early", reason: result.reason ?? "", keptStep: result.voice_step ?? training.keptStep, step: result.steps_done, voiceId, canResume: stopped, stopping: false });
       if (stopped) return;
       await this.wipe(this.folder(training.id));
       this.ctx().events.toast("info", "Pick it on the Voice Conversion page", `${training.name} is done training`);
@@ -387,10 +394,12 @@ export class VoiceTrainings {
       if (e.message && !["settings_changed", "bad_checkpoint", "gpu_busy"].includes(e.code) && !t.warnings.includes(e.message)) this.show(item, { warnings: [...t.warnings, e.message].slice(-6) });
     } else if (e.event === "eval") {
       if (e.raw_score === null || e.step === 0) return;
-      const point = { step: e.step, raw: e.raw_score, score: e.score ?? e.raw_score };
-      this.show(item, { points: [...t.points.filter((p) => p.step < e.step), point].slice(-400), keptStep: e.kept_step ?? t.keptStep });
+      const verdict = VoiceTrainPoint.shape.verdict.parse(e.verdict);
+      const point = { step: e.step, raw: e.raw_score, score: e.score ?? e.raw_score, verdict };
+      const gainStep = e.steps_without_gain === undefined ? t.gainStep : e.step - e.steps_without_gain;
+      this.show(item, { points: [...t.points.filter((p) => p.step < e.step), point].slice(-400), keptStep: e.kept_step ?? t.keptStep, gainStep });
     } else if (e.event === "progress") {
-      if (e.stage === "train") this.show(item, { status: "training", message: live.yielding ? t.message : "", step: e.step, steps: e.total, percent: e.percent, secondsLeft: e.seconds_left ?? null }, false);
+      if (e.stage === "train") this.show(item, { status: "training", message: live.yielding ? t.message : "", step: e.step, steps: e.total, percent: e.percent, secondsLeft: e.seconds_left ?? null, epoch: e.epoch ?? t.epoch, stepMs: Math.round(e.ms_per_step ?? t.stepMs), memoryMb: Math.round(e.memory?.used_mb ?? t.memoryMb), cardMb: Math.round(e.memory?.card_total_mb ?? t.cardMb) }, false);
       else if (e.stage === "finish") this.show(item, { status: "saving", message: live.yielding ? t.message : "Saving the voice", percent: 100, secondsLeft: null }, false);
       else if (e.stage === "setup") this.show(item, { status: "preparing", message: "Getting the model ready", percent: 100, secondsLeft: null }, false);
       else this.show(item, { status: "preparing", message: e.stage === "download" ? "Downloading the base voice" : "Listening to your recordings", percent: e.percent, secondsLeft: null }, false);

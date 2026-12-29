@@ -1,162 +1,99 @@
-import { useState } from "react";
-import { AlertTriangle, Dumbbell, Loader2, MicVocal, Play, Square, Trash2 } from "lucide-react";
-import { useNavigate } from "react-router";
-import { voicePresetInfo, type VoiceTraining, type VoiceTrainStatus } from "@runo/shared";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { toast } from "@/components/ui/toaster";
+import { useEffect, useRef, useState } from "react";
+import { Dumbbell, Plus } from "lucide-react";
+import { Link, useMatch } from "react-router";
+import { voiceOutlook, type VoiceTraining } from "@runo/shared";
+import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { formatDuration, formatRelative } from "@/lib/format";
-import { useVoiceModels } from "@/features/voice-models/use-voice-models";
-import { VoiceFace } from "@/features/voice-models/voice-card";
-import { useVoiceStore } from "@/features/voice-models/voice-store";
-import { TrainChart } from "./train-chart";
-import { isTraining, useTrainingMutations, useVoiceTrainings } from "./use-voice-training";
+import { formatRelative } from "@/lib/format";
+import { useElementWidth } from "@/lib/use-mobile";
+import { TrainDetail, TrainFace } from "./train-detail";
+import { statusLabel, statusTone } from "./train-text";
+import { isTraining, useCanTrain, useVoiceTrainings } from "./use-voice-training";
 
-const labels: Record<VoiceTrainStatus, string> = { waiting: "Waiting", vocals: "Getting the vocals", preparing: "Preparing", training: "Training", saving: "Saving", done: "Ready", stopped: "Stopped", failed: "Did not finish" };
-const count = (n: number) => n.toLocaleString("en-US");
+const sideRoom = 860;
 
-function leftText(seconds: number) {
-  if (seconds < 60) return "under a minute left";
-  const minutes = Math.round(seconds / 60);
-  return `about ${minutes} ${minutes === 1 ? "minute" : "minutes"} left`;
-}
-
-function line(t: VoiceTraining) {
-  if (t.stopping) return "Stopping and keeping the best version so far";
-  if (t.message) return t.message;
-  if (t.status === "waiting") return "Starts in a moment";
-  if (t.status === "training") return [`Step ${count(t.step)} of ${count(t.steps)}`, t.secondsLeft === null ? "" : leftText(t.secondsLeft)].filter(Boolean).join(", ");
-  if (t.status === "done") return t.early ? `Stopped by itself at step ${count(t.step)}, kept step ${count(t.keptStep)}` : `Trained ${count(t.step)} steps, kept step ${count(t.keptStep)}`;
-  if (t.status === "stopped") return `Stopped at step ${count(t.step)}`;
-  return "";
-}
-
-function facts(t: VoiceTraining) {
-  return [voicePresetInfo[t.preset].label, `${formatDuration(t.audioSeconds)} of audio`, t.card, !isTraining(t) && t.seconds > 0 ? `took ${formatDuration(t.seconds)}` : ""].filter(Boolean).join(", ");
-}
-
-function RemoveDialog({ training, onClose }: { training: VoiceTraining; onClose: () => void }) {
-  const { remove } = useTrainingMutations();
-  const live = isTraining(training);
+function Row({ training: t, selected, onSelect }: { training: VoiceTraining; selected: boolean; onSelect: () => void }) {
+  const { stopAt } = voiceOutlook(t);
+  const share = t.status === "training" && stopAt ? (t.step / stopAt) * 100 : 0;
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={live ? `Cancel ${training.name}?` : `Remove ${training.name} from this list?`}
-      description={live ? "This throws away what it learned so far. Use Stop instead to keep the best version." : training.canResume ? "Its saved progress goes too, so it cannot go on anymore. A finished voice stays in My Voices." : "The voice stays in My Voices."}
-      footer={
-        <>
-          <Button variant="tertiary" onClick={onClose}>
-            Go Back
-          </Button>
-          <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(training.id, { onSuccess: onClose, onError: (err) => toast.error(err.message) })}>
-            {remove.isPending ? "Removing..." : live ? "Cancel Training" : "Remove"}
-          </Button>
-        </>
-      }
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn("flex w-full min-w-56 shrink-0 items-center gap-3 rounded-xl p-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60", selected ? "bg-background-glass-thick" : "hover:bg-background-glass-thin")}
     >
-      {null}
-    </Dialog>
+      <TrainFace training={t} className="size-9" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium text-foreground-primary">{t.name}</span>
+        <span className="truncate text-xs text-foreground-tertiary tabular-nums">
+          <span className={statusTone(t)}>{statusLabel(t)}</span>
+          {t.status === "training" ? ` ${Math.min(99, Math.round(share))}%` : isTraining(t) ? "" : `, ${formatRelative(t.createdAt)}`}
+        </span>
+      </span>
+    </button>
   );
 }
 
-function TrainingCard({ training: t }: { training: VoiceTraining }) {
-  const { stop, resume } = useTrainingMutations();
-  const voices = useVoiceModels().data?.voices ?? [];
-  const setVoice = useVoiceStore((s) => s.set);
-  const navigate = useNavigate();
-  const [removing, setRemoving] = useState(false);
-  const live = isTraining(t);
-  const voice = voices.find((v) => v.id === t.voiceId);
-  const failed = t.status === "failed";
-  const onError = (err: Error) => void toast.error(err.message);
-  const use = () => {
-    if (!voice) return;
-    setVoice({ voiceId: voice.id });
-    void navigate("/voice");
-  };
+function NewVoice({ className }: { className?: string }) {
+  const training = !!useMatch("/voice/train");
+  if (!useCanTrain() || training) return null;
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border-primary bg-background-glass-thin p-4">
-      <header className="flex items-start gap-3">
-        {voice ? (
-          <VoiceFace id={voice.id} className="size-11" />
-        ) : (
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-background-glass-thick text-foreground-tertiary">{live && t.status !== "waiting" ? <Loader2 size={18} className="animate-spin text-accent-brand" /> : <MicVocal size={18} strokeWidth={1.75} />}</span>
-        )}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h3 className="truncate text-sm font-medium text-foreground-primary">{t.name}</h3>
-          <p className="truncate text-xs tabular-nums text-foreground-tertiary" title={facts(t)}>
-            {facts(t)}
-          </p>
-        </div>
-        <span className="shrink-0 pt-0.5 text-xs text-foreground-tertiary">{live ? "" : formatRelative(t.createdAt)}</span>
-      </header>
-      <div className="flex flex-col gap-2" aria-live="polite">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums">
-          <span className={cn("font-medium", failed ? "text-accent-error" : t.status === "done" ? "text-accent-success" : "text-foreground-primary")}>{labels[t.status]}</span>
-          <span className="min-w-0 text-foreground-secondary">{line(t)}</span>
-        </p>
-        {live && t.status !== "waiting" && (
-          <div role="progressbar" aria-valuenow={Math.round(t.percent)} aria-valuemin={0} aria-valuemax={100} aria-label={labels[t.status]} className="h-1.5 overflow-hidden rounded-full bg-background-glass-thick">
-            <div style={{ width: `${Math.max(2, t.percent)}%` }} className="h-full rounded-full bg-accent-brand transition-[width] duration-500" />
-          </div>
-        )}
-      </div>
-      <TrainChart training={t} />
-      {t.warnings.map((w) => (
-        <p key={w} className="flex items-start gap-2 text-xs text-foreground-secondary">
-          <AlertTriangle size={13} strokeWidth={2} className="mt-0.5 shrink-0 text-accent-warning" />
-          {w}
-        </p>
-      ))}
-      <footer className="flex flex-wrap items-center gap-2">
-        {voice && !live && (
-          <Button variant="primary" size="sm" onClick={use}>
-            Use This Voice
-          </Button>
-        )}
-        {live && (
-          <Button variant="standard" size="sm" disabled={t.stopping || t.status === "saving" || stop.isPending} onClick={() => stop.mutate(t.id, { onError })}>
-            <Square size={12} fill="currentColor" strokeWidth={0} />
-            Stop
-          </Button>
-        )}
-        {t.canResume && (
-          <Button variant="standard" size="sm" disabled={resume.isPending} onClick={() => resume.mutate(t.id, { onError })}>
-            <Play size={12} fill="currentColor" strokeWidth={0} />
-            {failed ? "Try Again" : t.step > 0 ? "Go On Training" : "Start Again"}
-          </Button>
-        )}
-        <Button variant="tertiary" size="icon-xs" className="ml-auto text-foreground-inactive hover:text-foreground-primary" aria-label={live ? `Cancel ${t.name}` : `Remove ${t.name}`} title={live ? "Cancel" : "Remove"} onClick={() => setRemoving(true)}>
-          <Trash2 size={15} strokeWidth={1.75} />
-        </Button>
-      </footer>
-      {removing && <RemoveDialog training={t} onClose={() => setRemoving(false)} />}
-    </article>
+    <Link to="/voice/train" className={buttonClass("standard", "sm", "pill", className)}>
+      <Plus size={14} strokeWidth={2} />
+      New Voice
+    </Link>
   );
 }
 
 export function TrainList() {
   const list = useVoiceTrainings();
+  const box = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(box);
   const trainings = list.data?.trainings ?? [];
-  if (list.isPending) return <p className="py-10 text-center text-sm text-foreground-tertiary">Loading</p>;
-  if (trainings.length === 0) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-        <Dumbbell size={22} strokeWidth={1.75} className="text-foreground-tertiary" />
-        <p className="text-sm font-medium text-foreground-primary">No voices trained yet</p>
-        <p className="max-w-sm text-xs text-foreground-tertiary">Give the voice a name, add recordings of one person and press Start Training. You can close Runo in the meantime, it keeps going.</p>
-      </div>
-    );
-  }
+  const newest = trainings[0]?.id;
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(null), [newest]);
+  const shown = trainings.find((t) => t.id === picked) ?? trainings.find(isTraining) ?? trainings[0];
+  const side = width >= sideRoom;
+
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3">
-        {trainings.map((t) => (
-          <TrainingCard key={t.id} training={t} />
-        ))}
-      </div>
+    <div ref={box} className={cn("flex min-h-0 flex-1", !side && "flex-col")}>
+      {list.isPending ? (
+        <p className="flex-1 py-10 text-center text-sm text-foreground-tertiary">Loading</p>
+      ) : !shown ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
+          <Dumbbell size={22} strokeWidth={1.75} className="text-foreground-tertiary" />
+          <p className="text-sm font-medium text-foreground-primary">No voices trained yet</p>
+          <p className="max-w-sm text-xs text-foreground-tertiary">Give the voice a name, add recordings of one person and press Start Training. You can close Runo in the meantime, it keeps going.</p>
+          <NewVoice className="mt-2" />
+        </div>
+      ) : (
+        <>
+          {!side && trainings.length > 1 && (
+            <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-border-primary p-2 scrollbar-hide [&>button]:w-auto">
+              {trainings.map((t) => (
+                <Row key={t.id} training={t} selected={t.id === shown.id} onSelect={() => setPicked(t.id)} />
+              ))}
+            </div>
+          )}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            <TrainDetail training={shown} />
+          </div>
+          {side && (
+            <aside className="flex w-64 shrink-0 flex-col gap-2 border-l border-border-primary p-3">
+              <div className="flex h-9 shrink-0 items-center justify-between pl-2">
+                <h3 className="text-sm font-medium">Trainings</h3>
+                <NewVoice />
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+                {trainings.map((t) => (
+                  <Row key={t.id} training={t} selected={t.id === shown.id} onSelect={() => setPicked(t.id)} />
+                ))}
+              </div>
+            </aside>
+          )}
+        </>
+      )}
     </div>
   );
 }
