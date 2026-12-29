@@ -51,8 +51,30 @@ export function windowState(id: string) {
   return viewOf(item);
 }
 
+export function turnKnobs(id: string, values: Record<string, number>) {
+  const item = open.get(id);
+  if (!item) return null;
+  item.values = { ...item.values, ...values };
+  if (item.open) item.process.send({ turn: values });
+  return viewOf(item);
+}
+
 export function closeWindow(id: string) {
   open.get(id)?.process.send(null);
+}
+
+export async function pickFolder() {
+  const process = new PluginProcess();
+  try {
+    const hello = await process.hello();
+    if (!hello.ready) throw new Error(hello.error || "The folder picker did not open");
+    process.send({ job: "folder" });
+    const picked = await process.next();
+    if (!picked.ok) throw new Error("The folder picker did not open, type the folder instead");
+    return String(picked.folder ?? "");
+  } finally {
+    process.stop();
+  }
 }
 
 setInterval(() => {

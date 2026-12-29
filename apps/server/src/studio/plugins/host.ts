@@ -72,14 +72,21 @@ export class PluginProcess {
 }
 
 const idleMs = 10 * 60 * 1000;
+const patienceMs = 1500;
+const unwanted = "That is not needed anymore";
 
 export class PluginHost {
   private process: PluginProcess | null = null;
   private chain: Promise<unknown> = Promise.resolve();
   private idle: NodeJS.Timeout | null = null;
 
-  ask<T extends object>(spec: object, maxMs: number): Promise<T> {
+  stop() {
+    this.process?.stop();
+  }
+
+  ask<T extends object>(spec: object, maxMs: number, signal?: AbortSignal): Promise<T> {
     const job = this.chain.then(async () => {
+      if (signal?.aborted) throw new Error(unwanted);
       if (this.idle) clearTimeout(this.idle);
       try {
         if (!this.process || this.process.dead) {
@@ -87,8 +94,18 @@ export class PluginHost {
           const hello = await this.process.hello();
           if (!hello.ready) throw new Error(hello.error || "The plugin host did not start");
         }
-        this.process.send(spec);
-        const reply = await this.process.next(maxMs);
+        const { process } = this;
+        const giveUp = () => {
+          const timer = setTimeout(() => busy && process.stop(unwanted), patienceMs);
+          timer.unref();
+        };
+        let busy = true;
+        signal?.addEventListener("abort", giveUp, { once: true });
+        process.send(spec);
+        const reply = await process.next(maxMs).finally(() => {
+          busy = false;
+          signal?.removeEventListener("abort", giveUp);
+        });
         if (!reply.ok) throw new Error(reply.error || "The plugin did not work");
         return reply as T;
       } finally {

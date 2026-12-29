@@ -1,8 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Popover } from "@base-ui/react/popover";
+import { useRef, useState } from "react";
 import { ChevronDown, Circle, Keyboard, Pause, Play, Redo2, Repeat, SkipBack, Timer, Undo2, WandSparkles } from "lucide-react";
 import { studioNoteNames, type StudioScale } from "@runo/shared";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { isMobile } from "@/lib/use-mobile";
 import { toggleCycle, togglePlay, toggleRecord } from "./actions";
@@ -10,22 +8,11 @@ import { IconButton, VolumeSlider } from "./controls";
 import { masterLooks } from "./engine/graph";
 import { player } from "./engine/player";
 import { useFrame } from "./frames";
+import { MidiMenu } from "./midi-menu";
 import { clamp, formatBars, formatDb, formatTime, scaleLabels, secondsPerBeat } from "./model";
+import { Pop } from "./pop";
 import { useStudio } from "./studio-store";
 import { TypeIn } from "./type-in";
-
-export function Pop({ trigger, children, className, align = "center" }: { trigger: ReactNode; children: ReactNode; className?: string; align?: "start" | "center" | "end" }) {
-  return (
-    <Popover.Root>
-      <Popover.Trigger render={trigger as React.ReactElement} />
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={8} align={align} className="z-50">
-          <Popover.Popup className={cn("popup p-4 text-foreground-primary", className)}>{children}</Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
 
 const pill = "flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg bg-background-glass-thin px-2.5 font-mono text-xs tabular-nums hover:bg-background-glass-thick";
 
@@ -264,6 +251,7 @@ export function Transport() {
         <IconButton label="Play notes with the keyboard" keys="Ctrl+K" active={typing} onClick={() => set({ typing: !typing })}>
           <Keyboard size={17} />
         </IconButton>
+        <MidiMenu />
         <MetronomeButton />
         <MetronomeMenu />
         <TempoBox />
@@ -280,14 +268,5 @@ export function Transport() {
         <TypeIn label="Master volume" min={-60} max={6} value={master.volume} onChange={(volume) => useStudio.getState().edit((doc) => ({ ...doc, master: { ...doc.master, volume } }), "master")} format={formatDb} className="w-16 text-right font-mono text-[11px] text-foreground-tertiary" />
       </div>
     </div>
-  );
-}
-
-export function LabeledSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground-secondary">
-      <Switch size="sm" checked={checked} onChange={onChange} label={label} />
-      {label}
-    </label>
   );
 }

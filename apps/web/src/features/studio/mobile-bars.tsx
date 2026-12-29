@@ -1,5 +1,6 @@
 import { Activity, Magnet, Redo2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { IconButton } from "./controls";
+import { MidiMenu } from "./midi-menu";
 import { clamp } from "./model";
 import { useStudio } from "./studio-store";
 import { BeatsPicker, Clock, KeyPicker, MasteringButton, MetronomeButton, MetronomeMenu, PlayButtons, TempoBox } from "./transport";
@@ -12,6 +13,7 @@ export function MobileSettings() {
       <TempoBox />
       <BeatsPicker />
       <KeyPicker />
+      <MidiMenu />
       <MetronomeButton />
       <MetronomeMenu />
       <IconButton label="Snap to grid" active={snap} onClick={() => set({ snap: !snap })}>

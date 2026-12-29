@@ -4,7 +4,7 @@ import { Select } from "@/components/ui/select";
 import { Knob, LineSlider } from "../controls";
 import { tuneStyle } from "../engine/tune-styles";
 import { useStudio } from "../studio-store";
-import { LabeledSwitch } from "../transport";
+import { LabeledSwitch } from "../pop";
 import { TypeIn } from "../type-in";
 import { editTune, TuneDial } from "./tune-dial";
 

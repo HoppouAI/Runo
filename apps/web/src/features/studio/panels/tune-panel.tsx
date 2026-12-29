@@ -13,7 +13,7 @@ import { tuneNotes } from "../engine/tune-knobs";
 import { tuneGroups, tuneStyle, tuneStyles, type TuneGroup } from "../engine/tune-styles";
 import { retempo, scaleLabels } from "../model";
 import { useStudio } from "../studio-store";
-import { LabeledSwitch } from "../transport";
+import { LabeledSwitch } from "../pop";
 import { NotePads } from "./note-pads";
 import { StripControls } from "./strip-controls";
 import { editTune, useTuneKnob } from "./tune-dial";

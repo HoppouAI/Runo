@@ -11,7 +11,7 @@ import { masterLooks } from "./engine/graph";
 import { formatDb } from "./model";
 import { useStudio } from "./studio-store";
 import { songDrag } from "./timeline/timeline";
-import { LabeledSwitch } from "./transport";
+import { LabeledSwitch } from "./pop";
 import { TypeIn } from "./type-in";
 
 function Shell({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {

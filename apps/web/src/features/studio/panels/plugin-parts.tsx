@@ -5,23 +5,16 @@ import { say } from "../actions";
 import { tryAgain, usePluginTrouble } from "../engine/freeze";
 import type { FxParam } from "../engine/fx-core";
 import { usePlugins } from "../engine/plugin-host";
-import { openPluginWindow } from "../engine/plugin-windows";
+import { openPluginWindow, usePluginWindows } from "../engine/plugin-windows";
 import { isPluginType } from "../engine/plugins";
 
 const many = 12;
 
 export function PluginBody({ track, effect, params, control }: { track: StudioTrack; effect: StudioEffect; params: FxParam[]; control: (param: FxParam) => ReactNode }) {
   const [search, setSearch] = useState("");
-  const [busy, setBusy] = useState(false);
-  const windows = usePlugins((s) => s.windows);
   const words = search.trim().toLowerCase();
   const shown = params.filter((p) => p.label.toLowerCase().includes(words));
-  const open = () => {
-    setBusy(true);
-    openPluginWindow(track.id, effect)
-      .catch(say)
-      .finally(() => setBusy(false));
-  };
+  const windows = usePlugins((s) => s.windows);
   return (
     <>
       <PluginTrouble trackId={track.id} />
@@ -33,11 +26,7 @@ export function PluginBody({ track, effect, params, control }: { track: StudioTr
               <input aria-label="Find a knob" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Find one of ${params.length} knobs`} className="w-full min-w-0 bg-transparent text-xs outline-none" />
             </label>
           )}
-          {windows && (
-            <button type="button" disabled={busy} onClick={open} title="Opens the plugin's own window on this computer" className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-background-glass-thick px-2.5 text-xs font-medium hover:bg-background-glass-dense disabled:opacity-50">
-              <AppWindow size={13} /> {busy ? "Window is open" : "Open window"}
-            </button>
-          )}
+          <WindowButton trackId={track.id} effect={effect} />
         </div>
       )}
       <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] items-end gap-x-2 gap-y-3 overflow-y-auto pt-1 pb-1">
@@ -45,6 +34,17 @@ export function PluginBody({ track, effect, params, control }: { track: StudioTr
         {shown.length === 0 && <span className="col-span-full py-6 text-center text-xs text-foreground-tertiary">No knob is called that</span>}
       </div>
     </>
+  );
+}
+
+export function WindowButton({ trackId, effect }: { trackId: string; effect: StudioEffect }) {
+  const windows = usePlugins((s) => s.windows);
+  const busy = usePluginWindows((s) => s.open.includes(effect.id));
+  if (!windows) return null;
+  return (
+    <button type="button" disabled={busy} onClick={() => void openPluginWindow(trackId, effect).catch(say)} title="Opens the plugin's own window on this computer" className="flex h-7 shrink-0 items-center gap-1.5 self-start rounded-lg bg-background-glass-thick px-2.5 text-xs font-medium hover:bg-background-glass-dense disabled:opacity-50">
+      <AppWindow size={13} /> {busy ? "Window is open" : "Open window"}
+    </button>
   );
 }
 

@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import type { StudioRight, StudioRights } from "@runo/shared";
 import { Switch } from "@/components/ui/switch";
-import { Pop } from "../transport";
+import { Pop } from "../pop";
 
 const choices: { right: StudioRight; name: string; about: string }[] = [
   { right: "edit", name: "Edit", about: "Record, add tracks and change anything" },

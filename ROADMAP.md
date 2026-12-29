@@ -176,4 +176,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] .runo project files with the audio, SoundFonts and settings inside, export and import, own icon and double click on Windows
 - [x] effect presets can be shared with everyone on the server, new preset menu with a type, tags and the maker
 - [x] Studio exports as WAV, MP3 or M4A
+- [x] VST plugin windows open when you add one and share their knobs with Studio, own plugin folders, drop a `.vst3` to add it, the part you hear is rendered first
+- [x] MIDI keyboards and pads: play and record the selected track, how hard you press, sustain pedal, drum notes, octave shift, plug in while Studio is open
+- [ ] MIDI pitch and mod wheels, knobs mapped to settings
 - [ ] add VST plugins through the connector

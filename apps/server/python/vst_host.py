@@ -147,6 +147,29 @@ def run(spec):
     return {}
 
 
+def bring_up(title):
+    from ctypes import WINFUNCTYPE, byref, windll, wintypes
+
+    user = windll.user32
+    user.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [wintypes.INT] * 4 + [wintypes.UINT]
+    mine = []
+
+    @WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def look(handle, _):
+        owner = wintypes.DWORD()
+        user.GetWindowThreadProcessId(handle, byref(owner))
+        if owner.value == os.getpid() and user.IsWindowVisible(handle) and not user.GetWindow(handle, 4):
+            mine.append(handle)
+        return True
+
+    user.EnumWindows(look, 0)
+    for handle in mine:
+        user.SetWindowTextW(handle, title)
+        for place in (-1, -2):
+            user.SetWindowPos(handle, place, 0, 0, 0, 0, 0x0013)
+    return bool(mine)
+
+
 def window(spec):
     plugin, found = open_plugin(spec)
     shut = threading.Event()
@@ -159,12 +182,27 @@ def window(spec):
                 last.update(moved)
                 say({"moved": moved})
 
+    def present():
+        for _ in range(100):
+            if shut.wait(0.1) or bring_up(plugin.name or spec["name"]):
+                return
+
     def listen():
-        sys.stdin.readline()
+        for line in iter(sys.stdin.readline, ""):
+            try:
+                turned = json.loads(line)["turn"]
+            except Exception:
+                break
+            for k, value in turned.items():
+                if k in found:
+                    found[k].raw_value = min(1.0, max(0.0, float(value)))
+                    last[k] = float(found[k].raw_value)
         shut.set()
 
     threading.Thread(target=watch, daemon=True).start()
     threading.Thread(target=listen, daemon=True).start()
+    if sys.platform == "win32":
+        threading.Thread(target=present, daemon=True).start()
     say({"open": True})
     plugin.show_editor(shut)
     shut.set()
@@ -173,7 +211,19 @@ def window(spec):
     os._exit(0)
 
 
-jobs = {"scan": scan, "run": run, "window": window}
+def folder(spec):
+    import tkinter
+    from tkinter import filedialog
+
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    picked = filedialog.askdirectory(parent=root, title="Pick a folder with VST3 plugins", mustexist=True)
+    root.destroy()
+    return {"folder": os.path.normpath(picked) if picked else ""}
+
+
+jobs = {"scan": scan, "run": run, "window": window, "folder": folder}
 say({"ready": True})
 for line in iter(sys.stdin.readline, ""):
     if not line.strip():

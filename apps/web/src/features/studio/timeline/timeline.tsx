@@ -4,8 +4,9 @@ import type { StudioTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { useIsMobile } from "@/lib/use-mobile";
-import { importFiles, importSongs, pickAudio, pickProject, showBusy, snapBeat } from "../actions";
+import { importFiles, importSongs, pickAudio, pickProject, say, showBusy, snapBeat } from "../actions";
 import { IconButton } from "../controls";
+import { addPlugins, pluginDrops } from "../engine/plugin-library";
 import { useInput } from "../engine/recorder";
 import { player } from "../engine/player";
 import { dragPointer, useFrame, watchPinch } from "../frames";
@@ -239,7 +240,12 @@ export function Timeline() {
     const where = { trackId: lane ?? null, beat: snapBeat(beatAtPointer(e.clientX, pxPerBeat)) };
     const songs = e.dataTransfer.getData(songDrag);
     if (songs) void importSongs(JSON.parse(songs) as { id: string; title: string }[], where);
-    else void importFiles(Array.from(e.dataTransfer.files), where);
+    else {
+      const plugins = pluginDrops(e.dataTransfer);
+      const files = Array.from(e.dataTransfer.files).filter((f) => !plugins.some((p) => p.name === f.name));
+      if (plugins.length > 0) void addPlugins(plugins, showBusy).catch(say);
+      if (files.length > 0) void importFiles(files, where);
+    }
   };
 
   const beatPx = pxPerBeat;

@@ -6,7 +6,7 @@ import { IconButton, Knob } from "../controls";
 import { transposed } from "../edits";
 import { clamp, gridBeats, gridSizes, scaleLabels, snapTo, type GridSize } from "../model";
 import { useStudio } from "../studio-store";
-import { LabeledSwitch } from "../transport";
+import { LabeledSwitch } from "../pop";
 
 export type NoteTool = "select" | "draw" | "velocity";
 export type RollView = { tool: NoteTool; grid: GridSize; listen: boolean; fold: boolean; scaleOnly: boolean };

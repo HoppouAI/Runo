@@ -4,14 +4,14 @@ import { api } from "@/lib/api";
 import { useStudio } from "../studio-store";
 import { addPlugin, isPluginType, pluginDef, pluginId, pluginType, setPluginRunner } from "./plugins";
 
-const empty: StudioPluginLibrary = { stage: "off", error: "", plugins: [], broken: [], folders: [], windows: false, manage: false };
+const empty: StudioPluginLibrary = { stage: "off", error: "", plugins: [], broken: [], folders: [], added: [], windows: false, manage: false };
 export const usePlugins = create<StudioPluginLibrary>(() => empty);
 
 const gone = new Set<string>();
 const loading = new Map<string, Promise<void>>();
 
-setPluginRunner(async (run, audio) => {
-  const res = await fetch("/api/studio/plugins/run", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: packPluginRun(run, audio) });
+setPluginRunner(async (run, audio, signal) => {
+  const res = await fetch("/api/studio/plugins/run", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: packPluginRun(run, audio), signal });
   if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "The plugin did not work");
   return new Float32Array(await res.arrayBuffer());
 });

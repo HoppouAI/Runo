@@ -10,7 +10,7 @@ import { hasPlugin, isPluginType, mixInto, pluginEffect, pluginVoice } from "./p
 import { scheduleTrack } from "./schedule";
 import { isTuneLane, tuneCurve, tuneOptions } from "./tune-knobs";
 
-export type Shot = { doc: StudioDoc; whole?: StudioDoc; from: number; to: number; spb: number; seconds: number };
+export type Shot = { doc: StudioDoc; whole?: StudioDoc; from: number; to: number; spb: number; seconds: number; signal?: AbortSignal };
 export type Progress = (ratio: number) => void;
 type Stage = { effects: StudioEffect[]; lag: number } | { steps: Step[]; lag: number } | { plugin: StudioEffect; lag: number };
 
@@ -74,7 +74,7 @@ export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Pr
   if (hasPlugin(track) && isBlended(track)) return blendPlugins(track, shot, onProgress, wet);
   if (!run || (isBlended(track) && !hasPlugin(track))) return renderStage(track, shot, { delay, after: 0, audio: null, last: !wet, onProgress });
   const stages = stagesOf(track, shot, delay);
-  const clock = { frames: openContext(shot).length, sampleRate };
+  const clock = { frames: openContext(shot).length, sampleRate, signal: shot.signal };
   const voice = pluginVoice(track);
   let audio: AudioBuffer | null = voice ? await playPlugin(track, voice, { ...clock, beatAt: (s) => beatOf(shot, s + delay * sampleRate), from: shot.from, to: shot.to, beatsPerBar: shot.doc.beatsPerBar, timeOf: (beat) => lead + (beat - shot.from) * shot.spb - delay }) : null;
   for (const [i, stage] of stages.entries()) {

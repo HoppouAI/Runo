@@ -14,7 +14,7 @@ import { useStudio } from "../studio-store";
 import { drawWave } from "../timeline/region-canvas";
 import { songDrag } from "../timeline/timeline";
 import { fitCanvas } from "../timeline/view";
-import { LabeledSwitch } from "../transport";
+import { LabeledSwitch } from "../pop";
 import { useBox } from "./audio-editor";
 import { PianoKeys, useHeldNotes } from "./piano-keys";
 

@@ -12,7 +12,9 @@ import { BottomPanel, Footer } from "./bottom-panel";
 import { StudioDialogs } from "./dialogs";
 import { EffectPicker } from "./effect-picker";
 import { watchTracks } from "./engine/freeze";
+import { watchMidi } from "./engine/midi-input";
 import { MobileSettings, MobileTransport } from "./mobile-bars";
+import { usePluginNews } from "./panels/plugin-news";
 import { SidePanel } from "./side-panels";
 import { StudioSplits } from "./split-dialog";
 import { StudioVoiceDialog } from "./voice-dialog";
@@ -30,11 +32,13 @@ function Editor({ id }: { id: string }) {
   const mobile = useIsMobile();
   usePageTitle(status === "ready" ? title : "Studio");
   useServerEvents();
+  usePluginNews();
   useStudioShortcuts(useCallback((what) => setDialog(what), []));
   useEffect(() => {
     usePlayer.setState({ playing: false });
     return watchTracks();
   }, []);
+  useEffect(watchMidi, []);
   if (status !== "ready") {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-background-primary text-foreground-primary">

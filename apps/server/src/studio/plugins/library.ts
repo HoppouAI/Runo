@@ -1,46 +1,20 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { rm, writeFile, readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { pluginRate, type StudioPlugin, type StudioPluginInfo, type StudioPluginRun } from "@runo/shared";
 import { config, paths } from "../../config";
 import { newId } from "../../db/database";
 import { installPluginHost, pluginHostReady } from "../../setup/python-env";
+import { ownFolder, pluginFiles, pluginFolders } from "./folders";
 import { PluginHost } from "./host";
 
 type Found = StudioPlugin & { path: string; pick: string };
 type Scanned = Record<string, { stamp: string; plugins: Found[]; error: string }>;
 
 const cacheFile = resolve(config.dataDir, "studio-plugins.json");
-const ownFolder = resolve(config.dataDir, "vst");
 const scanMs = 90_000;
-const deepest = 5;
-
-export const pluginFolders = () => {
-  const home = homedir();
-  const usual = { win32: [join(process.env.CommonProgramFiles ?? "C:\\Program Files\\Common Files", "VST3"), ...(process.env.LOCALAPPDATA ? [join(process.env.LOCALAPPDATA, "Programs", "Common", "VST3")] : [])], darwin: ["/Library/Audio/Plug-Ins/VST3", join(home, "Library/Audio/Plug-Ins/VST3")], linux: ["/usr/lib/vst3", "/usr/local/lib/vst3", join(home, ".vst3")] } as Partial<Record<NodeJS.Platform, string[]>>;
-  return [...(usual[process.platform] ?? []), ownFolder];
-};
-
-function insideBundle(bundle: string) {
-  if (process.platform !== "win32" || !statSync(bundle).isDirectory()) return [bundle];
-  const dir = join(bundle, "Contents", process.arch === "arm64" ? "arm64-win" : "x86_64-win");
-  return existsSync(dir) ? readdirSync(dir).filter((f) => /\.vst3$/i.test(f)).map((f) => join(dir, f)) : [];
-}
-
-function pluginFiles(dir: string, depth = 0): string[] {
-  if (depth > deepest || !existsSync(dir)) return [];
-  try {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const full = join(dir, e.name);
-      if (/\.vst3$/i.test(e.name)) return insideBundle(full);
-      return e.isDirectory() ? pluginFiles(full, depth + 1) : [];
-    });
-  } catch {
-    return [];
-  }
-}
+const quickFrames = 40 * pluginRate;
 
 const stampOf = (path: string) => {
   const { mtimeMs, size } = statSync(path);
@@ -50,10 +24,12 @@ const idOf = ({ maker, name, instrument }: Pick<Found, "maker" | "name" | "instr
 
 export class PluginLibrary {
   private host = new PluginHost();
+  private quick = new PluginHost();
   private scanned: Scanned = {};
   private byId = new Map<string, Found>();
   private work: Promise<void> | null = null;
   private doing: "installing" | "scanning" | null = null;
+  private more = false;
   error = "";
 
   constructor() {
@@ -94,14 +70,26 @@ export class PluginLibrary {
     return plugin;
   }
 
-  refresh(again = false) {
-    this.work ??= this.look(again)
+  brokenIn(folder: string) {
+    const inside = Object.entries(this.scanned).filter(([path]) => path === folder || path.startsWith(`${folder}${sep}`));
+    return inside.every(([, { error }]) => error !== "");
+  }
+
+  refresh(again = false): Promise<void> {
+    if (this.work) {
+      this.more = true;
+      return this.work;
+    }
+    this.work = this.look(again)
       .catch((err: unknown) => {
         this.error = err instanceof Error ? err.message : "The plugins could not be read";
       })
       .finally(() => {
         this.doing = null;
         this.work = null;
+        if (!this.more) return;
+        this.more = false;
+        return this.refresh(true);
       });
     return this.work;
   }
@@ -130,24 +118,30 @@ export class PluginLibrary {
       const { plugins } = await this.host.ask<{ plugins: Omit<Found, "id" | "path">[] }>({ job: "scan", path }, scanMs);
       return { stamp, error: "", plugins: plugins.map((p) => ({ ...p, id: idOf(p), path })) };
     } catch (err) {
-      return { stamp, error: err instanceof Error ? err.message : "It did not open", plugins: [] };
+      const said = err instanceof Error ? err.message : "It did not open";
+      return { stamp, error: /unsupported plugin|scan failure/i.test(said) ? "Not a 64 bit VST3 plugin that works on this computer" : said, plugins: [] };
     }
   }
 
-  async runFile(run: StudioPluginRun, input: string, out: string) {
+  release() {
+    this.host.stop();
+    this.quick.stop();
+  }
+
+  async runFile(run: StudioPluginRun, input: string, out: string, signal?: AbortSignal) {
     const found = this.byId.get(run.id);
     if (!found || !pluginHostReady()) throw new Error("That plugin is not on this server");
     const { values, state, rides, notes, frames } = run;
-    await this.host.ask({ job: "run", path: found.path, name: found.pick, values, state, rides, notes, frames, in: input, out }, 60_000 + (frames / pluginRate) * 2000);
+    await (frames <= quickFrames ? this.quick : this.host).ask({ job: "run", path: found.path, name: found.pick, values, state, rides, notes, frames, in: input, out }, 60_000 + (frames / pluginRate) * 2000, signal);
   }
 
-  async run(run: StudioPluginRun, audio: Uint8Array) {
+  async run(run: StudioPluginRun, audio: Uint8Array, signal?: AbortSignal) {
     const dir = resolve(paths.tmp, "studio-plugins");
     mkdirSync(dir, { recursive: true });
     const base = resolve(dir, newId());
     try {
       await writeFile(`${base}.in`, audio);
-      await this.runFile(run, `${base}.in`, `${base}.out`);
+      await this.runFile(run, `${base}.in`, `${base}.out`, signal);
       return await readFile(`${base}.out`);
     } finally {
       await Promise.all(["in", "out"].map((end) => rm(`${base}.${end}`, { force: true })));

@@ -17,6 +17,7 @@ import { Browser } from "./browser";
 import type { BrowserItem } from "./browser-card";
 import { PianoKeys } from "./piano-keys";
 import { usePluginItems } from "./plugin-items";
+import { WindowButton } from "./plugin-parts";
 import { useBox } from "./audio-editor";
 
 const numerals = ["I", "II", "III", "IV", "V", "VI", "VII"];
@@ -135,7 +136,8 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
         <button type="button" disabled={!!loading} onClick={addFont} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-background-glass-thin text-xs font-medium hover:bg-background-glass-thick disabled:opacity-50">
           <FileUp size={14} /> Load SoundFont
         </button>
-        <p className={cn("text-xs leading-relaxed text-foreground-tertiary", !voice && "max-md:hidden")}>{voice ? "This track plays a VST. Its knobs are in Effects." : typing ? "The letter keys play notes. Z and X change the octave." : "Press record to capture what you play, or double click the timeline to draw notes."}</p>
+        {voice && <WindowButton trackId={track.id} effect={voice} />}
+        <p className={cn("text-xs leading-relaxed text-foreground-tertiary", !voice && "max-md:hidden")}>{voice ? "This track plays a VST. Its knobs are also in Effects." : typing ? "The letter keys play notes. Z and X change the octave." : "Press record to capture what you play, or double click the timeline to draw notes."}</p>
       </div>
       <div ref={ref} className="min-w-0 flex-1 max-md:order-first max-md:h-40 max-md:flex-none">
         <PianoKeys trackId={track.id} from={(octave + 1) * 12 - (octaves > 3 ? 12 : 0)} count={octaves * 12 + 1} typing={typing ? (octave + 1) * 12 : null} scale={key === null ? null : scaleNotes(key, scale)} color={track.color} />

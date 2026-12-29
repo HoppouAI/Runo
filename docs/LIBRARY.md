@@ -102,13 +102,27 @@ Friends on the internet need a public address and a way to sign in, see [Setting
 Studio can use the VST3 plugins installed on the computer that runs Runo.
 
 1. Open the list of effects on a track and click **Set up VST**. Only the person running the server sees it. It downloads a small helper the first time.
-2. Pick a plugin under **VST Plugins**. The ones that play notes are in the list of instruments.
-3. Turn its knobs in Studio, or click **Open window** for its own window. That window opens on the computer that runs Runo, so the button is only there on that computer.
+2. Pick a plugin under **VST Plugins**. The ones that play notes are in the list of instruments. On the computer that runs Runo its own window opens right away.
+3. Turn its knobs in that window or in Studio, both stay the same. **Open window** brings the window back after you close it. On other computers and phones you only get the knobs in Studio.
 
 - Knobs can be automated, and plugins are in your exports.
-- After you change something, a track with a VST needs a moment before you hear it.
-- Click **Find new VSTs** after you install one. Runo looks in the usual VST3 folder and in the `vst` folder in its data folder.
+- After you change something, a track with a VST keeps its old sound for a moment until the new one is ready. Slow plugins need longer.
+- To add plugins, click **VST plugins** in the list of effects or instruments. Drop a `.vst3` there or on the timeline, add a folder Runo should look in, or click **Look again** after you installed one. Dropping and adding folders only works on the computer that runs Runo.
+- Plugins you drop go in the `vst` folder in Runo's data folder. Some plugins only work after their own installer ran.
 - VST2 and AAX plugins do not work.
+
+## MIDI keyboards in Studio
+
+Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads.
+
+1. Plug it into the device you use Runo on, not the one that runs it.
+2. Click the piano button at the top of Studio, then **Connect**, and allow MIDI in the browser. After that it connects by itself.
+3. Select a track and play. Press **Record** to keep the notes.
+
+- How hard you press and the sustain pedal both count. The pitch and mod wheels do nothing yet.
+- Drum pads that send the usual drum notes hit the matching drum. Sampler pads start at C1, which is note 36.
+- The menu picks which keyboard to use, moves it by octaves and can make every note equally loud.
+- It works in Chrome, Edge and Firefox, not in Safari or on iPhones and iPads. Like all of Studio it needs https or the computer that runs Runo.
 
 ## Effect presets, groups and takes in Studio
 

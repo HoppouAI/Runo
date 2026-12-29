@@ -1,7 +1,7 @@
 import { pluginPrefix, type StudioEffect, type StudioPlugin, type StudioPluginRun, type StudioTrack } from "@runo/shared";
 import { gainNode, type FxDef, type FxParam } from "./fx-core";
 
-export type PluginRunner = (run: StudioPluginRun, audio: Float32Array | null) => Promise<Float32Array>;
+export type PluginRunner = (run: StudioPluginRun, audio: Float32Array | null, signal?: AbortSignal) => Promise<Float32Array>;
 
 const defs = new Map<string, FxDef>();
 let runner: PluginRunner | null = null;
@@ -85,7 +85,7 @@ export function pluginSettings(effect: StudioEffect) {
   return { id: pluginId(effect.type), values, state: effect.state ?? "" };
 }
 
-export async function runPlugin(run: StudioPluginRun, audio: AudioBuffer | null) {
+export async function runPlugin(run: StudioPluginRun, audio: AudioBuffer | null, signal?: AbortSignal) {
   if (!runner) throw new Error("Plugins can't run here");
   let both: Float32Array | null = null;
   if (audio) {
@@ -93,7 +93,7 @@ export async function runPlugin(run: StudioPluginRun, audio: AudioBuffer | null)
     both.set(audio.getChannelData(0).subarray(0, run.frames), 0);
     both.set(audio.getChannelData(audio.numberOfChannels > 1 ? 1 : 0).subarray(0, run.frames), run.frames);
   }
-  const done = await runner(run, both);
+  const done = await runner(run, both, signal);
   if (done.length !== run.frames * 2) throw new Error("The plugin gave back the wrong amount of audio");
   const out = new AudioBuffer({ numberOfChannels: 2, length: run.frames, sampleRate: 48000 });
   out.copyToChannel(done.subarray(0, run.frames) as Float32Array<ArrayBuffer>, 0);

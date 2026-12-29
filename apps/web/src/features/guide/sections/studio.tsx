@@ -118,22 +118,33 @@ export function StudioSection() {
         />
       </GuideSection>
 
+      <GuideSection title="MIDI keyboards" body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
+        <Bullets
+          items={[
+            <>Plug it into the device you use Runo on. Click the piano button at the top of Studio, then <Ui>Connect</Ui>, and allow MIDI in the browser.</>,
+            <>It plays the selected track. How hard you press and the sustain pedal both count. Press record to keep the notes.</>,
+            <>The same menu picks the keyboard, moves it by octaves and can make every note equally loud.</>,
+          ]}
+        />
+        <Note>It works in Chrome, Edge and Firefox. Safari, iPhones and iPads can't use MIDI keyboards.</Note>
+      </GuideSection>
+
       <GuideSection title="VST plugins" body="Use the VST3 plugins installed on the computer that runs Runo.">
         <Bullets
           items={[
             <>
-              Whoever runs the server clicks <Ui>Set up VST</Ui> in the list of effects once. After installing a new plugin, <Ui>Find new VSTs</Ui> looks again.
+              Whoever runs the server clicks <Ui>Set up VST</Ui> in the list of effects once. After that the button is called <Ui>VST plugins</Ui>. Drop a <Strong>.vst3</Strong> there or on the timeline to add it, or pick more folders to look in. <Ui>Look again</Ui> finds plugins you installed since.
             </>,
             <>
               Then they are under <Strong>VST Plugins</Strong> in the list of effects, and in the list of instruments if they play notes. Everyone who uses this Runo can use them.
             </>,
             <>You can turn, type and automate their knobs like the ones of any other effect, and they are in your exports.</>,
             <>
-              <Ui>Open window</Ui> shows the plugin's own window. It opens on the computer that runs Runo, so the button is only there when you use Runo on that computer.
+              When you add a plugin on the computer that runs Runo, its own window opens there. Its knobs and the ones in Studio stay the same. <Ui>Open window</Ui> brings it back. Everyone else uses the knobs in Studio.
             </>,
           ]}
         />
-        <Note>After you change something, a track with a VST needs a moment before you hear it. Only 64 bit VST3 works, not VST2 or AAX.</Note>
+        <Note>After you change something, a track with a VST keeps its old sound for a moment until the new one is ready. Only 64 bit VST3 works, not VST2 or AAX.</Note>
       </GuideSection>
 
       <GuideSection title="On a phone" body="Studio has its own layout there.">

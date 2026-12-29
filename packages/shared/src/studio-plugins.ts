@@ -15,6 +15,7 @@ export type StudioPluginLibrary = {
   plugins: StudioPluginInfo[];
   broken: string[];
   folders: string[];
+  added: string[];
   windows: boolean;
   manage: boolean;
 };
@@ -35,6 +36,11 @@ export type StudioPluginRun = z.output<typeof StudioPluginRun>;
 
 export const StudioPluginOpen = z.object({ id: z.string().max(40), values: settings.default({}), state });
 export type StudioPluginOpen = z.input<typeof StudioPluginOpen>;
+export const StudioPluginTurn = z.object({ values: settings });
+export const StudioPluginFolder = z.object({ path: z.string().trim().min(1).max(1000) });
+export const maxPluginFiles = 3000;
+export const StudioPluginUpload = z.object({ chunkId: z.string().max(80), files: z.array(z.object({ path: z.string().min(1).max(400), size: z.number().int().min(0) })).min(1).max(maxPluginFiles) });
+export type StudioPluginUpload = z.output<typeof StudioPluginUpload>;
 export type StudioPluginWindow = { id: string; open: boolean; values: Record<string, number>; state: string | null; error: string };
 
 export function packPluginRun(run: StudioPluginRun, audio: Float32Array | null) {

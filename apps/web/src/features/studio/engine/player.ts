@@ -8,7 +8,7 @@ import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, onArrival,
 import { gainNode } from "./fx-core";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
 import { pluginNote } from "./plugin-stages";
-import { pluginVoice } from "./plugins";
+import { hasPlugin, pluginVoice } from "./plugins";
 import { playNote, playSample, scheduleTrack, type Handle } from "./schedule";
 import { canSleep, quietSeconds, silent, soundsIn } from "./sleep";
 import "./worklet-files";
@@ -68,13 +68,7 @@ class Player {
           if (s.version !== p.version && this.playing) this.refreshMissing();
         }),
       );
-      this.stopWatching.push(
-        onArrival((id) => {
-          if (!this.playing || this.choice(id).live.size === 0) return;
-          this.stale.add(id);
-          this.restarting ??= setTimeout(() => this.refreshStale(), 5);
-        }),
-      );
+      this.stopWatching.push(onArrival((id) => this.renew(id)));
       const settling = setInterval(() => this.settle(), 400);
       this.stopWatching.push(() => clearInterval(settling));
     }
@@ -125,7 +119,7 @@ class Player {
       }
       const old = before?.tracks.find((t) => t.id === track.id);
       const parts = old && sounding(old);
-      if (outdated(track, doc, this.choice(track.id))) this.stale.add(track.id);
+      if (outdated(track, doc, this.choice(track.id), this.position())) this.stale.add(track.id);
       else if (!parts || sounding(track).some((x, i) => x !== parts[i])) this.stale.add(track.id);
       else if (!sameTimed(old, track)) this.stale.add(track.id);
     }
@@ -137,7 +131,7 @@ class Player {
 
   private rouse(track: StudioTrack, strip: TrackStrip, doc: StudioDoc, from: number, to: number) {
     const lead = (document.hidden ? 3 : 1.2) / secondsPerBeat(doc.bpm);
-    const past = doc.cycle.on && from >= doc.cycle.end;
+    const past = doc.cycle.on && from >= doc.cycle.end && !hasPlugin(track);
     if (soundsIn(past ? track : liveOnly(track, doc, this.choice(track.id)), doc, from, to + lead)) this.open(track, strip, doc, from);
   }
 
@@ -160,13 +154,23 @@ class Player {
     return choice;
   }
 
+  private renew(id: string) {
+    const { doc } = useStudio.getState();
+    const track = this.playing && doc.tracks.find((t) => t.id === id);
+    if (!track || !outdated(track, doc, this.choice(id), this.position())) return;
+    this.stale.add(id);
+    this.restarting ??= setTimeout(() => this.refreshStale(), 5);
+  }
+
   private settle() {
     const { ctx } = this;
-    if (!ctx) return;
     const { doc } = useStudio.getState();
+    if (!ctx) return;
+    if (this.playing) focusOn(this.position());
     for (const track of doc.tracks) {
       const strip = this.strips.get(track.id);
       if (!strip) continue;
+      this.renew(track.id);
       const rendered = this.playing && this.choice(track.id).until > ctx.currentTime;
       if (this.wanted(track, strip)) this.open(track, strip, doc, this.position());
       else if (!rendered && !strip.asleep && strip.level() > silent) strip.busyAt = ctx.currentTime;
@@ -215,7 +219,7 @@ class Player {
     const { cycle } = doc;
     const until = cycle.on && from < cycle.end ? cycle.end : Infinity;
     const choice = this.choice(track.id, fresh);
-    const { pieces, track: live } = cycle.on && from >= cycle.end ? { pieces: [], track } : divide(track, doc, choice, to);
+    const { pieces, track: live } = cycle.on && from >= cycle.end && !hasPlugin(track) ? { pieces: [], track } : divide(track, doc, choice, from, to);
     this.rouse(track, strip, doc, from, to);
     strip.automate(track, from, to, timeOf, fresh || strip.woke);
     strip.woke = false;
@@ -313,6 +317,7 @@ class Player {
     for (let b = Math.ceil(beat - lead - 1e-6); b < beat - 1e-6; b++) if (b < from || !metronome) this.clicks?.add(time + (b - beat) * spb, b % beatsPerBar === 0);
     const begins = { time: time - (beat - from) * spb, beat: from };
     this.anchors = [begins];
+    focusOn(from);
     this.cursor = begins;
     this.fresh = true;
     for (const strip of this.strips.values()) strip.sync(begins.time, from);
@@ -416,9 +421,7 @@ class Player {
 
   onNote(listener: (note: PlayedNote) => void) {
     this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
+    return () => void this.listeners.delete(listener);
   }
 
   async noteOn(trackId: string, pitch: number, velocity = 0.8) {
@@ -429,6 +432,8 @@ class Player {
     const track = doc.tracks.find((t) => t.id === trackId);
     const strip = this.strips.get(trackId);
     if (!track || !strip) return;
+    for (const l of this.listeners) l({ trackId, pitch, velocity, time: ctx.currentTime, on: true });
+    if (!this.down.has(key)) for (const l of this.listeners) l({ trackId, pitch, velocity: 0, time: ctx.currentTime + 0.05, on: false });
     this.live.get(key)?.stop(ctx.currentTime);
     const voice = pluginVoice(track);
     const sound = voice && (await pluginNote(voice, pitch, velocity));
@@ -437,7 +442,6 @@ class Player {
     const handle = sound ? playSample(ctx, strip.input, sound, time, { gain: 1 }) : playNote(ctx, strip.input, track, pitch, velocity, time);
     if (handle && this.down.has(key)) this.live.set(key, handle);
     else handle?.stop(time + 0.15);
-    for (const l of this.listeners) l({ trackId, pitch, velocity, time: ctx.currentTime, on: true });
   }
 
   noteOff(trackId: string, pitch: number) {
