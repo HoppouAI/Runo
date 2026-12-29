@@ -88,6 +88,7 @@ export class ServedTrainings {
     const live = this.live();
     if (live) return live.id === id ? "" : "That server is training another voice";
     if (this.ctx.voiceTrainings.toolkit.state() !== "ready") return "The voice trainer is not installed on that server";
+    if (spec.kind === "rvc" && !this.ctx.voiceTrainings.toolkit.rvc()) return "That server cannot train RVC voices yet, update its voice trainer";
     const s: Session = { id, spec, events: [], run: null, last: null, ended: null, stopping: false, dropped: false, pausing: false, near: false };
     this.sessions.set(id, s);
     void this.work(s)

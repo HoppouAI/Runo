@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VoiceKind } from "./voice-models";
 
 export const VoicePreset = z.enum(["quick", "balanced", "best"]);
 export type VoicePreset = z.infer<typeof VoicePreset>;
@@ -11,6 +12,20 @@ export const voicePresetInfo: Record<VoicePreset, { label: string; steps: number
 
 export const voiceTrainLimits = { sources: 100, clipMinutes: 60, totalMinutes: 180, minSeconds: 30, goodSeconds: 300, steps: 20000, waiting: 3 } as const;
 
+export const rvcRates = [32000, 40000, 48000] as const;
+export const defaultPretrained = "original";
+export const voiceBatch: Record<VoiceKind, number> = { hsvc: 6, rvc: 8 };
+
+export type VoicePretrained = { key: string; name: string; rates: number[] };
+
+export const rvcPretrained: (VoicePretrained & { body: string })[] = [
+  { key: "original", name: "Original", rates: [32000, 40000, 48000], body: "The one RVC itself comes with" },
+  { key: "titan", name: "TITAN Medium", rates: [32000, 40000, 48000], body: "Trained further on 11 hours of clean speech" },
+  { key: "ov2super", name: "Ov2Super", rates: [32000, 40000], body: "Made for small sets of recordings" },
+];
+
+export const rvcPretrainedFile = (key: string, rate: number) => `rvc/rvc-base-${key}-${rate / 1000}k.gguf`;
+
 export const VoiceTrainSource = z.object({
   from: z.enum(["song", "clip"]),
   id: z.string().regex(/^[\w-]{1,64}$/),
@@ -21,11 +36,13 @@ export type VoiceTrainSource = z.infer<typeof VoiceTrainSource>;
 export const VoiceTrainSettings = z.object({
   steps: z.number().int().min(0).max(voiceTrainLimits.steps).default(0),
   autoStop: z.boolean().default(true),
-  batch: z.number().int().min(1).max(16).default(6),
+  batch: z.number().int().min(0).max(16).default(0),
   speed: z.number().min(0.25).max(3).default(1),
   seed: z.number().int().min(-1).max(2 ** 31 - 1).default(-1),
   leadOnly: z.boolean().default(false),
   dry: z.boolean().default(false),
+  pretrained: z.string().regex(/^[\w-]{1,40}$/).default(defaultPretrained),
+  rate: z.union([z.literal(0), z.literal(32000), z.literal(40000), z.literal(48000)]).default(0),
 });
 export type VoiceTrainSettings = z.infer<typeof VoiceTrainSettings>;
 export const defaultVoiceTrainSettings: VoiceTrainSettings = VoiceTrainSettings.parse({});
@@ -40,6 +57,7 @@ export type VoiceTrainBase = z.infer<typeof VoiceTrainBase>;
 export const VoiceTrainRequest = z
   .object({
     name: z.string().trim().min(1).max(80),
+    kind: VoiceKind.default("hsvc"),
     preset: VoicePreset.default("balanced"),
     base: VoiceTrainBase.nullable().default(null),
     sources: z.array(VoiceTrainSource).max(voiceTrainLimits.sources),
@@ -61,6 +79,10 @@ export type VoiceTrainPoint = z.infer<typeof VoiceTrainPoint>;
 export const VoiceTraining = z.object({
   id: z.string(),
   name: z.string(),
+  kind: VoiceKind.default("hsvc"),
+  pretrained: z.string().default(""),
+  rate: z.number().default(0),
+  patience: z.number().default(0),
   preset: VoicePreset,
   status: VoiceTrainStatus,
   message: z.string().default(""),
@@ -109,9 +131,11 @@ export type VoiceTrainerStatus = {
   cards: VoiceTrainerCard[];
   gigabytes: number;
   outdated: boolean;
+  rvc: boolean;
+  pretrained: VoicePretrained[];
 };
 
-export type VoiceTrainingList = { trainings: VoiceTraining[]; trainer: VoiceTrainerState; further: boolean };
+export type VoiceTrainingList = { trainings: VoiceTraining[]; trainer: VoiceTrainerState; further: boolean; rvc: boolean; pretrained: VoicePretrained[] };
 
 export const VoiceTrainingServer = z.object({
   card: z.number().int().min(-1).max(63).default(-1),

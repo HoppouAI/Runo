@@ -65,6 +65,7 @@ export const ServerEngines = z.object({
   train: z.boolean().default(false),
   further: z.boolean().default(false),
   rvc: z.boolean().default(false),
+  trainRvc: z.array(z.string()).default([]),
 });
 export type ServerEngines = z.infer<typeof ServerEngines>;
 

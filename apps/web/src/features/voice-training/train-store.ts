@@ -1,13 +1,13 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { defaultVoiceTrainSettings, isVocalStem, type CreateMode, type Song, type VoicePreset, type VoiceTrainClip, type VoiceTrainSettings } from "@runo/shared";
+import { defaultVoiceTrainSettings, isVocalStem, type CreateMode, type Song, type VoiceKind, type VoicePreset, type VoiceTrainClip, type VoiceTrainSettings } from "@runo/shared";
 import { quietStorage } from "@/lib/quiet-storage";
 
 export type TrainSource = { from: "song" | "clip"; id: string; name: string; seconds: number; music: boolean };
 
 export type TrainBase = { voiceId: string; speaker: number; recordings: { id: string; seconds: number } | null };
 
-type Fields = { mode: CreateMode; name: string; base: TrainBase | null; preset: VoicePreset; sources: TrainSource[]; settings: VoiceTrainSettings; open: boolean };
+type Fields = { kind: VoiceKind; mode: CreateMode; name: string; base: TrainBase | null; preset: VoicePreset; sources: TrainSource[]; settings: VoiceTrainSettings; open: boolean };
 
 type TrainState = Fields & {
   set: (patch: Partial<Fields>) => void;
@@ -28,6 +28,7 @@ const together = (list: TrainSource[], next: TrainSource) => (list.some((s) => s
 export const useTrainStore = create<TrainState>()(
   persist(
     (set) => ({
+      kind: "rvc",
       mode: "simple",
       open: true,
       ...blank,
@@ -41,6 +42,18 @@ export const useTrainStore = create<TrainState>()(
       fresh: () => set((s) => (s.base ? blank : {})),
       clear: () => set(blank),
     }),
-    { name: "runo-voice-training", version: 1, storage: quietStorage() },
+    {
+      name: "runo-voice-training",
+      version: 2,
+      storage: quietStorage(),
+      migrate: (old) => {
+        const was = old as TrainState;
+        return { ...was, settings: { ...was.settings, batch: was.settings?.batch === 6 ? 0 : (was.settings?.batch ?? 0) } };
+      },
+      merge: (saved, now) => {
+        const was = (saved ?? {}) as Partial<TrainState>;
+        return { ...now, ...was, settings: { ...now.settings, ...was.settings } };
+      },
+    },
   ),
 );

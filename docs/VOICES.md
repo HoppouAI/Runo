@@ -86,18 +86,19 @@ Staff can do this in `Settings`, `Voice conversion`, under **Voice training**. I
 - Windows or Linux with an NVIDIA card that has 6 GB of memory or more. **Ignore minimum memory** lets smaller cards try.
 - About 4 GB of disk space on Windows and 6 GB on Linux.
 
-The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own one based on the training code of HSVC. Runo downloads it with its own Python, PyTorch and the base voice into a separate folder. **Update** shows up there when a newer trainer is out. A training you stopped before an update may start over when you go on with it. **Remove** deletes all of that again, voices people trained keep working.
+There are two trainers and both are ours. [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer) is based on the training code of HSVC, RVC Trainer makes RVC v2 voices. They install together and share one Python and PyTorch in a separate folder, along with the models a new voice starts from. **Update** shows up there when a newer trainer is out. A training you stopped before an update may start over when you go on with it. **Remove** deletes all of that again, voices people trained keep working.
 
 ### Make a voice
 
 1. Open the voice menu at the top of the Voice Conversion page, press **Train a New Voice** and name it.
 2. Add recordings from your **Library**, **Upload** files or **Record** yourself. 5 to 10 minutes works well, 30 seconds is the least. Use one person and as little echo as you can.
 3. Songs with music in them work too. Leave them on **Has Music** and Runo pulls the vocals out first.
-4. Pick **Quick** (up to 1,500 steps), **Balanced** (3,000) or **Best** (6,000) and press **Start Training**. It ends sooner when the voice has not gotten better for a while, 600 steps on Quick, 1,200 on Balanced and 2,400 on Best.
+4. Pick the **kind of voice**. RVC voices also open in RVC and Applio. HSVC voices can be trained further in Runo later.
+5. Pick **Quick** (up to 1,500 steps), **Balanced** (3,000) or **Best** (6,000) and press **Start Training**. It ends sooner when the voice has not gotten better for a while, 600 steps on Quick, 1,200 on Balanced and 2,400 on Best.
 
 You can close the page, it keeps going. The finished voice shows up under **My Voices** and only you can use it.
 
-The **Training** tab shows how it is going. The graph is how far off the voice still is, measured every 50 steps on a little of your audio that was kept back, so lower is better. It marks where the voice leveled off, where it started to overtrain and which step your voice is from. While it runs you also see when it will likely stop. That is an estimate, it moves when the voice keeps getting better.
+The **Training** tab shows how it is going. The graph is how far off the voice still is, measured every 50 steps (100 for RVC) on a little of your audio that was kept back, so lower is better. It marks where the voice leveled off, where it started to overtrain and which step your voice is from. While it runs you also see when it will likely stop. That is an estimate, it moves when the voice keeps getting better.
 
 | Option | What it does |
 |---|---|
@@ -105,15 +106,30 @@ The **Training** tab shows how it is going. The graph is how far off the voice s
 | **Most Steps** | How far it may go, instead of what the preset says |
 | **Lead Vocal Only** | Drops the backing vocals before training |
 | **Remove Reverb** | Takes echo off your recordings before training |
-| **Clips per Step** | How many pieces of audio it learns from at once. More needs more video memory |
-| **Learning Speed** | How much each step changes the voice. 100% is what HSVC uses, too high can ruin it |
+| **Sample Rate** | RVC only. How high the voice can sound. **Auto** listens to how high your recordings really go and picks 32k, 40k or 48k |
+| **Clips per Step** | How many pieces of audio it learns from at once. **Auto** is 6 for HSVC and 8 for RVC. More needs more video memory |
+| **Learning Speed** | How much each step changes the voice. 100% is the usual, too high can ruin it |
 | **Seed** | Changes the order it goes through your audio |
 
 **Stop** keeps the best version so far. **Go On Training** continues from there, the progress is kept for two weeks. A restart of Runo does not lose it either.
 
+### Pretrained models for RVC
+
+An RVC voice does not start from nothing, it starts from a pretrained model that already knows how voices sound. The page shows the ones your server has. Staff get a **Get** button on the missing ones.
+
+| Model | Sample rates | About |
+|---|---|---|
+| **Original** | 32k, 40k, 48k | The one RVC itself comes with, MIT |
+| **TITAN Medium** | 32k, 40k, 48k | By [blaise-tk](https://huggingface.co/blaise-tk/TITAN), trained further on 11 hours of clean speech, Apache 2.0. The speech it learned from is for non commercial use |
+| **Ov2Super** | 32k, 40k | By [ORVC](https://huggingface.co/ORVC/Ov2Super), made for small sets of recordings, MIT |
+
+Not sure? Take Original. You can train the same recordings with another one and compare.
+
+Got your own pretrained model? The RVC Trainer can turn its `G` and `D` files into a `.gguf`. Put that into the `rvc-pretrained` folder inside your models folder and it shows up next to the others.
+
 ### Train a voice further
 
-A finished voice can go on learning. Pick **Train Further** in its menu under **My Voices**, or next to a finished training in the **Training** tab. It works with HSVC voices you uploaded too, not with RVC ones.
+A finished voice can go on learning. Pick **Train Further** in its menu under **My Voices**, or next to a finished training in the **Training** tab. It works with HSVC voices you uploaded too. RVC voices can't do this yet.
 
 - It needs recordings again. Runo keeps the ones from your last training for two weeks and fills them in for you, after that you add them again. New recordings of the same person help more than the same ones.
 - The old voice is checked first and the graph shows it as a line. You only get a new voice when it comes out better than that line, and it is saved next to the old one, so you can compare them.
@@ -132,7 +148,7 @@ Training waits until the queue is empty and pauses when a new song comes in. Whe
 
 Conversions and trainings can run on [other computers](SETTINGS.md) too, and your main one then does not need the converter or the trainer. Both are switches under Settings, **Server**, **Servers**.
 
-Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use, because of the base voice they start from.
+Only train a voice when the person it belongs to is okay with it. HSVC voices, and RVC voices that start from TITAN, are for non commercial use, because of what those models learned from.
 
 ## Your voices
 

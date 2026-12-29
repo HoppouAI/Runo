@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { useVoiceModels } from "@/features/voice-models/use-voice-models";
 import { VoiceFace, voiceFacts } from "@/features/voice-models/voice-card";
 import { SwitchKnob } from "@/features/voice-models/voice-knobs";
+import { KindPicker, PretrainedPicker, useTrainKind } from "./train-kind";
 import { TrainSources } from "./train-sources";
 import { useTrainStore } from "./train-store";
 import { dropClip, useTrainingMutations, useVoiceTrainings } from "./use-voice-training";
@@ -65,7 +66,10 @@ function Presets() {
 function MoreOptions() {
   const { settings: s, preset, open, tweak, set } = useTrainStore();
   const { ready, dereverb } = useStemModels();
-  const changed = (Object.keys(defaultVoiceTrainSettings) as (keyof VoiceTrainSettings)[]).some((k) => s[k] !== defaultVoiceTrainSettings[k]);
+  const { kind, model } = useTrainKind();
+  const rvc = kind === "rvc";
+  const rates = model?.rates ?? [];
+  const changed = (Object.keys(defaultVoiceTrainSettings) as (keyof VoiceTrainSettings)[]).some((k) => k !== "pretrained" && (rvc || k !== "rate") && s[k] !== defaultVoiceTrainSettings[k]);
   return (
     <section className="flex flex-col rounded-2xl bg-background-fog-thin text-sm">
       <header className="flex h-13 items-center gap-2 pr-2 pl-4">
@@ -75,7 +79,7 @@ function MoreOptions() {
           {changed && !open && <span className="size-1.5 rounded-full bg-accent-brand" aria-label="Changed" />}
         </button>
         {changed && (
-          <Button variant="tertiary" size="icon-xs" aria-label="Reset these options" title="Reset these options" onClick={() => set({ settings: defaultVoiceTrainSettings })}>
+          <Button variant="tertiary" size="icon-xs" aria-label="Reset these options" title="Reset these options" onClick={() => set({ settings: { ...defaultVoiceTrainSettings, pretrained: s.pretrained } })}>
             <RotateCcw size={14} strokeWidth={2} />
           </Button>
         )}
@@ -95,8 +99,9 @@ function MoreOptions() {
           </Row>
           <SwitchKnob label="Lead Vocal Only" hint="Drops the backing vocals, so the voice does not learn two people at once" checked={s.leadOnly} onChange={(leadOnly) => tweak({ leadOnly })} missing={ready ? "" : "Needs the UVR models"} />
           <SwitchKnob label="Remove Reverb" hint="Takes echo and room sound off your recordings before training. Echo in there ends up in the voice" checked={s.dry} onChange={(dry) => tweak({ dry })} missing={dereverb ? "" : "Needs the reverb remover"} />
-          <ChoiceRow label="Clips per Step" hint="How many pieces of audio it learns from at once. More takes longer per step and more video memory" value={s.batch} options={[2, 4, 6, 8, 12].map((value) => ({ value, label: String(value) }))} onChange={(batch) => tweak({ batch })} />
-          <SliderRow label="Learning Speed" hint="How much each step changes the voice. Too high can ruin it, 100% is what HSVC uses" value={Math.round(s.speed * 100)} defaultValue={100} max={300} onChange={(v) => tweak({ speed: Math.max(25, v) / 100 })} thresholdLabel={speedLabel} />
+          {rvc && <ChoiceRow label="Sample Rate" hint="How high the voice can sound. Auto listens to how high your recordings really go and picks the one that fits" value={rates.includes(s.rate) ? s.rate : 0} options={[{ value: 0, label: "Auto" }, ...rates.map((value) => ({ value, label: `${value / 1000}k` }))]} onChange={(rate) => tweak({ rate: rate as VoiceTrainSettings["rate"] })} />}
+          <ChoiceRow label="Clips per Step" hint="How many pieces of audio it learns from at once. More takes longer per step and more video memory" value={s.batch} options={[0, 2, 4, 6, 8, 12].map((value) => ({ value, label: value ? String(value) : "Auto" }))} onChange={(batch) => tweak({ batch })} />
+          <SliderRow label="Learning Speed" hint="How much each step changes the voice. Too high can ruin it, 100% is the usual" value={Math.round(s.speed * 100)} defaultValue={100} max={300} onChange={(v) => tweak({ speed: Math.max(25, v) / 100 })} thresholdLabel={speedLabel} />
           <SeedRow value={s.seed} onChange={(seed) => tweak({ seed })} hint="Changes the order it goes through your audio. Leave it empty for the usual one" />
         </div>
       )}
@@ -171,6 +176,7 @@ export function TrainForm({ onSent }: { onSent: () => void }) {
   const ready = list.data?.trainer === "ready";
   const old = !!s.base && ready && !list.data?.further;
   const advanced = s.mode === "advanced";
+  const { kind, model } = useTrainKind();
   const long = total > voiceTrainLimits.totalMinutes * 60;
   const able = ready && !old && !lost && !!s.name.trim() && total >= voiceTrainLimits.minSeconds && !long && !start.isPending;
   const label = start.isPending ? "Sending..." : lost ? "That voice is gone" : old ? "The trainer needs an update" : !s.name.trim() ? "Name the voice" : total === 0 ? "Add recordings" : total < voiceTrainLimits.minSeconds ? "Add more audio" : long ? `Over ${voiceTrainLimits.totalMinutes / 60} hours of audio` : s.base ? "Train Further" : "Start Training";
@@ -182,9 +188,10 @@ export function TrainForm({ onSent }: { onSent: () => void }) {
   };
   const submit = () => {
     if (!able) return;
-    const settings = advanced ? { ...s.settings, leadOnly: s.settings.leadOnly && uvr, dry: s.settings.dry && dereverb } : defaultVoiceTrainSettings;
+    const own = advanced ? { ...s.settings, leadOnly: s.settings.leadOnly && uvr, dry: s.settings.dry && dereverb } : defaultVoiceTrainSettings;
+    const settings = { ...own, pretrained: model?.key ?? defaultVoiceTrainSettings.pretrained, rate: kind === "rvc" && model?.rates.includes(own.rate) ? own.rate : (0 as const) };
     start.mutate(
-      { name: s.name.trim(), preset: s.preset, base: s.base && { voiceId: s.base.voiceId, speaker: Math.min(s.base.speaker, Math.max(0, (from?.speakers.length ?? 1) - 1)), recordingsOf: s.base.recordings?.id ?? null }, sources: s.sources.map(({ from, id, music }) => ({ from, id, music })), settings },
+      { name: s.name.trim(), kind, preset: s.preset, base: s.base && { voiceId: s.base.voiceId, speaker: Math.min(s.base.speaker, Math.max(0, (from?.speakers.length ?? 1) - 1)), recordingsOf: s.base.recordings?.id ?? null }, sources: s.sources.map(({ from, id, music }) => ({ from, id, music })), settings },
       {
         onSuccess: () => {
           s.clear();
@@ -214,9 +221,11 @@ export function TrainForm({ onSent }: { onSent: () => void }) {
             <input value={s.name} maxLength={80} onChange={(e) => s.set({ name: e.target.value })} placeholder="Name the new voice" className="bg-transparent text-base font-medium text-foreground-primary outline-none placeholder:text-background-fog-dense" />
           </label>
           <TrainSources />
+          <KindPicker />
+          <PretrainedPicker />
           <Presets />
           {advanced && <MoreOptions />}
-          <p className="px-1 text-xs text-foreground-tertiary">Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use.</p>
+          <p className="px-1 text-xs text-foreground-tertiary">Only train a voice when the person it belongs to is okay with it.{(kind === "hsvc" || model?.key === "titan") && " Voices made this way are for non commercial use."}</p>
         </div>
       </div>
       <div className="relative z-2 flex items-center gap-4 overflow-hidden bg-background-primary p-4">

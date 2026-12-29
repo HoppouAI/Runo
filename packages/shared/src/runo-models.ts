@@ -14,6 +14,14 @@ export const runoModelBytes: Record<string, number> = {
   "common/hsvc-shared.gguf": 211164640,
   "common/hsvc-rmvpe.gguf": 182032416,
   "common/rvc-contentvec.gguf": 207234944,
+  "rvc/rvc-base-original-32k.gguf": 216640096,
+  "rvc/rvc-base-original-40k.gguf": 215796320,
+  "rvc/rvc-base-original-48k.gguf": 218155616,
+  "rvc/rvc-base-titan-32k.gguf": 216640096,
+  "rvc/rvc-base-titan-40k.gguf": 215796320,
+  "rvc/rvc-base-titan-48k.gguf": 218155616,
+  "rvc/rvc-base-ov2super-32k.gguf": 216640064,
+  "rvc/rvc-base-ov2super-40k.gguf": 215796288,
   "flash/audiotok-proj.gguf": 34637312,
   "flash/decoder.gguf": 724317600,
   "flash/dit.gguf": 5930142496,
@@ -51,7 +59,7 @@ export const runoFileBytes = (path: string) => runoModelBytes[path] ?? 0;
 
 export const RunoFilesBody = z.object({
   files: z
-    .array(z.object({ path: z.string().regex(/^((common|flash|yue2)\/|stem-fission-|bs-roformer-)[\w.+-]+\.gguf$/), label: z.string().min(1).max(80) }))
+    .array(z.object({ path: z.string().regex(/^((common|flash|yue2|rvc)\/|stem-fission-|bs-roformer-)[\w.+-]+\.gguf$/), label: z.string().min(1).max(80) }))
     .min(1)
     .max(20),
 });

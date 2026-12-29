@@ -82,6 +82,9 @@ export function VoiceConversionSection() {
               Songs with music work too. Leave those on <Ui>Has Music</Ui> and Runo pulls the vocals out first.
             </>,
             <>
+              Pick <Ui>RVC</Ui> or <Ui>HSVC</Ui>. RVC voices also open in other RVC apps, HSVC ones can be trained further in Runo later.
+            </>,
+            <>
               Pick how long to train and press <Ui>Start Training</Ui>. You can close Runo in the meantime.
             </>,
           ]}
@@ -93,6 +96,9 @@ export function VoiceConversionSection() {
               The graph in the <Ui>Training</Ui> tab shows those checks, lower is better. It marks where the voice leveled off, where it started to overtrain and which step yours is from. While it runs you also see when it will likely stop.
             </>,
             <>
+              An RVC voice starts from a <Ui>Pretrained model</Ui>. Original is the safe pick. The others are worth a try when you have few recordings, and staff can download missing ones right there. Runo picks the sample rate by listening to your recordings, <Ui>Sample Rate</Ui> under <Ui>More Options</Ui> overrides it.
+            </>,
+            <>
               <Ui>Stop</Ui> keeps the best version so far, and <Ui>Go On Training</Ui> continues from there. The progress is kept for two weeks.
             </>,
             <>
@@ -101,7 +107,7 @@ export function VoiceConversionSection() {
             <>Songs go first. Training waits for the queue to empty, and pauses when a new song comes in.</>,
           ]}
         />
-        <Note>Only train a voice when the person it belongs to is okay with it. Voices made this way are for non commercial use.</Note>
+        <Note>Only train a voice when the person it belongs to is okay with it. HSVC voices, and RVC voices that start from TITAN, are for non commercial use.</Note>
       </GuideSection>
 
       <GuideSection title="Your voices">

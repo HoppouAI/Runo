@@ -4,14 +4,14 @@ import { resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream } from "node:stream/web";
-import { VoicePreset, VoiceTrainSettings } from "@runo/shared";
+import { VoiceKind, VoicePreset, VoiceTrainSettings } from "@runo/shared";
 import { z } from "zod";
 import type { TrainRequest } from "../db/repos/voice-trainings";
 import { EngineError, UnreachableError } from "../engine/client";
 import { askServer, type ServerAccess } from "../engine/server-access";
 import { TrainerFailure, type Trainer, type TrainEvent, type TrainResult } from "./run";
 
-export const AwayStart = z.object({ name: z.string().trim().min(1).max(80), preset: VoicePreset, settings: VoiceTrainSettings, further: z.boolean(), speaker: z.number().int().min(0).max(1000) });
+export const AwayStart = z.object({ name: z.string().trim().min(1).max(80), kind: VoiceKind.default("hsvc"), preset: VoicePreset, settings: VoiceTrainSettings, further: z.boolean(), speaker: z.number().int().min(0).max(1000) });
 export type AwayStart = z.output<typeof AwayStart>;
 export type AwayState = { state: "none" | "running" | "ended"; files: Record<string, number>; events: TrainEvent[]; next: number; result: TrainResult | null; error: { code: string; message: string } | null };
 
@@ -47,8 +47,8 @@ export class AwayRun implements Trainer {
 
   async start(request: TrainRequest, folder: string, onEvent: (event: TrainEvent) => void): Promise<TrainResult> {
     this.report = onEvent;
-    const { preset, settings, name, base } = request;
-    const spec = JSON.stringify({ name, preset, settings, further: !!base, speaker: base?.speaker ?? 0 } satisfies AwayStart);
+    const { kind, preset, settings, name, base } = request;
+    const spec = JSON.stringify({ name, kind, preset, settings, further: !!base, speaker: base?.speaker ?? 0 } satisfies AwayStart);
     let from = 0;
     let starts = 0;
     for (;;) {

@@ -41,7 +41,7 @@ export function voiceOutlook(t: VoiceTraining): VoiceOutlook {
   while (worseChecks < verdicts.length && verdicts[verdicts.length - 1 - worseChecks] === "worse") worseChecks++;
   const getsWorse = worseChecks >= worseToShow || (t.reason === "overtraining" && worseChecks > 0);
   const every = t.points.length > 1 ? last - (t.points.at(-2)?.step ?? 0) : 50;
-  const patient = Math.max(minSteps, gainStep + voicePresetInfo[t.preset].patience);
+  const patient = Math.max(minSteps, gainStep + (t.patience || voicePresetInfo[t.preset].patience));
   const soon = getsWorse ? Math.max(minSteps, last + (worseToStop - worseChecks) * every) : patient;
   const stopAt = t.autoStop ? Math.max(t.step, Math.min(t.steps, patient, soon)) : t.steps;
   const pace = t.secondsLeft === null || t.steps <= t.step ? null : t.secondsLeft / (t.steps - t.step);

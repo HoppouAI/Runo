@@ -76,6 +76,9 @@ export const paths = {
   get yue2Models() {
     return resolve(env.RUNO_YUE2_MODELS ?? resolve(config.modelsDir, "yue2"));
   },
+  get rvcBases() {
+    return resolve(config.modelsDir, "rvc-pretrained");
+  },
   get commonModels() {
     return resolve(env.RUNO_COMMON_MODELS ?? resolve(config.modelsDir, "common"));
   },

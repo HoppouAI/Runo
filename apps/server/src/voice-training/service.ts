@@ -1,14 +1,14 @@
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { copyFile, rename, rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { voicePresetInfo, voiceTrainActive, voiceTrainLimits, type VoiceTrainerState, type User, type VoiceTraining, type VoiceTrainSource } from "@runo/shared";
+import { voiceTrainActive, voiceTrainLimits, type User, type VoiceTraining, type VoiceTrainingList, type VoiceTrainSource } from "@runo/shared";
 import { f32ToFlacFile, flacSeconds, toFlacFile, toF32Pcm48k } from "../audio/ffmpeg";
 import { hasSongAudio } from "../audio/files";
 import { bestSongAudio } from "../audio/wav";
 import { userDir, usersRoot } from "../auth/folders";
 import { currentUser, localUserId, runAs } from "../auth/scope";
 import type { AppContext } from "../context";
-import { newId, nowIso, type Db } from "../db/database";
+import { nowIso, type Db } from "../db/database";
 import { VoiceTrainingsRepo, type StoredTraining, type TrainRequest } from "../db/repos/voice-trainings";
 import { bytes, floats } from "../engine/floats";
 import { pullStem } from "../engine/pull-stem";
@@ -19,6 +19,8 @@ import { applyEvent } from "./apply-event";
 import { AwayRun, dropAway } from "./away";
 import { clipPath, TrainingProblem } from "./clips";
 import { hasRecordings, takeRecordings } from "./recordings";
+import { needOf, newTraining, planned, pretrainedNeed } from "./plan";
+import { fromKeys, installedPretrained, mergeLists, pretrainedKeys } from "./pretrained";
 import { nearlyDone, trainArgs, TrainerFailure, TrainerRun, type Trainer, type TrainEvent, type TrainResult } from "./run";
 import { TrainerToolkit } from "./toolkit";
 
@@ -28,7 +30,6 @@ const splitMinutes = 10;
 const keepDays = 14;
 const day = 24 * 3600 * 1000;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const planned = ({ training, request }: StoredTraining): TrainRequest => ({ ...request, settings: { ...request.settings, steps: training.steps } });
 const isActive = (t: VoiceTraining) => voiceTrainActive.includes(t.status);
 
 export class VoiceTrainings {
@@ -49,9 +50,14 @@ export class VoiceTrainings {
     return TrainerRun.running > 0 || [...this.lives.values()].some((l) => !l.server);
   }
 
-  trainer(): { trainer: VoiceTrainerState; further: boolean } {
+  pretrained() {
+    return mergeLists([...(this.toolkit.rvc() ? [installedPretrained()] : []), ...this.ctx().engine.servers.all().map((s) => fromKeys(s.pretrained()))]);
+  }
+
+  trainer(): Omit<VoiceTrainingList, "trainings"> {
     const { servers } = this.ctx().engine;
-    return { trainer: servers.usable("train") ? "ready" : this.toolkit.state(), further: this.toolkit.further() || servers.usable("train", { further: true }) };
+    const pretrained = this.pretrained();
+    return { trainer: servers.usable("train") ? "ready" : this.toolkit.state(), further: this.toolkit.further() || servers.usable("train", { further: true }), rvc: pretrained.length > 0, pretrained };
   }
 
   list() {
@@ -90,6 +96,7 @@ export class VoiceTrainings {
 
   private base(request: TrainRequest) {
     if (!request.base) return null;
+    if (request.kind === "rvc") throw new TrainingProblem("Runo can only train HSVC voices further, start a new RVC voice instead");
     const { voiceId, recordingsOf } = request.base;
     if (!this.trainer().further) throw new TrainingProblem("The voice trainer on this server is too old to train a voice further. Staff can update it in Settings, Voice conversion");
     const voice = this.ctx().voiceModels.get(voiceId);
@@ -121,6 +128,8 @@ export class VoiceTrainings {
     if (this.trainer().trainer !== "ready") throw new TrainingProblem("Voice training is not set up on this server");
     if (this.repo.waiting() >= voiceTrainLimits.waiting) throw new TrainingProblem(`You already have ${voiceTrainLimits.waiting} voices training or waiting, let one finish first`);
     const base = this.base(request);
+    const model = pretrainedNeed(request);
+    if (model && !pretrainedKeys(this.pretrained()).includes(model)) throw new TrainingProblem("That pretrained model is not installed for this sample rate, pick another one");
     const lengths: number[] = [base?.before?.audioSeconds ?? 0];
     for (const source of request.sources) {
       const seconds = await this.sourceSeconds(source);
@@ -130,42 +139,7 @@ export class VoiceTrainings {
     const total = lengths.reduce((a, b) => a + b, 0);
     if (total < voiceTrainLimits.minSeconds) throw new TrainingProblem(`Add at least ${voiceTrainLimits.minSeconds} seconds of audio, 5 to 10 minutes works much better`);
     if (total > voiceTrainLimits.totalMinutes * 60) throw new TrainingProblem(`That is more than ${voiceTrainLimits.totalMinutes / 60} hours of audio, take some off`);
-    const training: VoiceTraining = {
-      id: newId(),
-      name: request.name,
-      preset: request.preset,
-      status: "waiting",
-      message: "",
-      percent: 0,
-      secondsLeft: null,
-      step: 0,
-      steps: request.settings.steps || voicePresetInfo[request.preset].steps,
-      sources: request.sources.length + (base?.before?.sources ?? 0),
-      audioSeconds: Math.round(total),
-      warnings: [],
-      points: [],
-      keptStep: 0,
-      early: false,
-      autoStop: request.settings.autoStop,
-      reason: "",
-      gainStep: 0,
-      epoch: 0,
-      stepMs: 0,
-      memoryMb: 0,
-      cardMb: 0,
-      card: "",
-      seconds: 0,
-      stopping: false,
-      canResume: false,
-      voiceId: null,
-      baseId: base?.voice.id ?? null,
-      baseName: base?.voice.name ?? "",
-      startScore: null,
-      recordings: false,
-      serverId: "",
-      where: "",
-      createdAt: nowIso(),
-    };
+    const training = newTraining(request, { sources: request.sources.length + (base?.before?.sources ?? 0), seconds: Math.round(total), base: base?.voice, pretrained: this.pretrained().find((p) => p.key === request.settings.pretrained)?.name });
     const folder = this.folder(training.id);
     const audio = resolve(folder, "clips");
     mkdirSync(audio, { recursive: true });
@@ -261,8 +235,8 @@ export class VoiceTrainings {
   private place({ training: t, request }: StoredTraining): RemoteServer | null | undefined {
     const { servers } = this.ctx().engine;
     const taken = new Set([...this.lives.values()].map((l) => l.server?.id ?? ""));
-    const need = { further: !!request.base };
-    const here = this.toolkit.state() === "ready" && (!need.further || this.toolkit.further());
+    const need = needOf(request);
+    const here = this.toolkit.state() === "ready" && (!need.further || this.toolkit.further()) && (!need.pretrained || (this.toolkit.rvc() && pretrainedKeys(installedPretrained()).includes(need.pretrained)));
     const home = t.serverId ? servers.find(t.serverId) : null;
     if (home) return home.usable("train", need) && !taken.has(home.id) ? home : undefined;
     if (here && !t.serverId && t.step > 0) return taken.has("") ? undefined : null;
@@ -435,7 +409,7 @@ export class VoiceTrainings {
         const run = new TrainerRun();
         live.run = run;
         try {
-          const spec = { preset: request.preset, settings: planned(live.item).settings, speaker: request.base?.speaker ?? 0 };
+          const spec = { kind: request.kind, preset: request.preset, settings: planned(live.item).settings, speaker: request.base?.speaker ?? 0 };
           const base = request.base ? resolve(this.folder(training.id), "base.gguf") : "";
           return await run.start(trainArgs(training.name, resolve(this.folder(training.id), "audio"), work, spec, this.ctx().settings.server().voiceTraining, base), work, (e) => this.onEvent(live, e));
         } catch (err) {

@@ -6,7 +6,7 @@ import { cleanEngineUrl, missingRemoteSep } from "./remote";
 import type { ServerAccess } from "./server-access";
 import type { EngineSupervisor } from "./supervisor";
 
-export type Need = { dit?: string; sep?: SepModel[]; vae?: string; lm?: string; adapter?: string; flash?: boolean; further?: boolean; rvc?: boolean };
+export type Need = { dit?: string; sep?: SepModel[]; vae?: string; lm?: string; adapter?: string; flash?: boolean; further?: boolean; rvc?: boolean; pretrained?: string };
 
 const emptyModels = () => ({ dit: [] as string[], lm: [] as string[], vae: [] as string[], embedding: [] as string[], sep: [] as string[] });
 
@@ -122,7 +122,7 @@ export class RemoteServer {
     if (this.state !== "online" || !c?.enabled || !c.tasks[task]) return false;
     const m = this.models;
     if (task === "voice") return this.engines.voice && (!need.rvc || this.engines.rvc);
-    if (task === "train") return this.engines.train && (!need.further || this.engines.further);
+    if (task === "train") return this.engines.train && (!need.further || this.engines.further) && (!need.pretrained || this.engines.trainRvc.includes(need.pretrained));
     if (task === "generate") {
       if (need.flash) return this.engines.flash;
       const ace = m.embedding.length > 0 && m.vae.includes(need.vae || this.engine.vaeModel());
@@ -133,6 +133,10 @@ export class RemoteServer {
     if (task === "analyze") return m.lm.length > 0 && m.dit.length > 0 && m.embedding.length > 0;
     if (task === "lyrics") return m.embedding.length > 0 && (need.dit ? m.dit.includes(need.dit) : m.dit.length > 0);
     return need.sep ? missingRemoteSep(m.sep, need.sep).length === 0 : m.sep.length > 0;
+  }
+
+  pretrained() {
+    return this.usable("train") ? this.engines.trainRvc : [];
   }
 
   yue2Render() {

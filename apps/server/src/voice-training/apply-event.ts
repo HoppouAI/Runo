@@ -11,7 +11,7 @@ const kept = (patch: Partial<VoiceTraining>): Change => ({ patch, save: true });
 export function applyEvent(t: VoiceTraining, e: TrainEvent, { yielding, further, server }: Context): Change {
   if (e.event === "waiting") return kept({ status: "waiting", message: e.message, secondsLeft: null });
   if (e.event === "start") return kept({ card: e.card.name, steps: e.steps });
-  if (e.event === "dataset") return kept({ audioSeconds: Math.round(e.seconds) });
+  if (e.event === "dataset") return kept({ audioSeconds: Math.round(e.seconds), rate: e.rate ?? t.rate });
   if (e.event === "warning") return e.message && !quiet.includes(e.code) && !t.warnings.includes(e.message) ? kept({ warnings: [...t.warnings, e.message].slice(-6) }) : null;
   if (e.event === "eval") {
     if (e.raw_score === null) return null;
@@ -19,7 +19,7 @@ export function applyEvent(t: VoiceTraining, e: TrainEvent, { yielding, further,
     const verdict = VoiceTrainPoint.shape.verdict.parse(e.verdict);
     const point = { step: e.step, raw: e.raw_score, score: e.score ?? e.raw_score, verdict };
     const gainStep = e.steps_without_gain === undefined ? t.gainStep : e.step - e.steps_without_gain;
-    return kept({ points: [...t.points.filter((p) => p.step < e.step), point].slice(-400), keptStep: e.kept_step ?? t.keptStep, gainStep });
+    return kept({ points: [...t.points.filter((p) => p.step < e.step), point].slice(-400), keptStep: e.kept_step ?? t.keptStep, gainStep, patience: e.patience ?? t.patience });
   }
   if (e.event !== "progress") return null;
   const message = yielding ? t.message : "";

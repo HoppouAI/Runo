@@ -13,6 +13,7 @@ export function runoModelDir(path: string) {
   if (path.startsWith("flash/")) return paths.flashModels;
   if (path.startsWith("yue2/")) return paths.yue2Models;
   if (path.startsWith("common/")) return paths.commonModels;
+  if (path.startsWith("rvc/")) return paths.rvcBases;
   if (/^(stem-fission|bs-roformer)-/.test(path)) return config.modelsDir;
   return null;
 }

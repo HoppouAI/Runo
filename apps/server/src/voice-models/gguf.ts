@@ -101,7 +101,7 @@ export function writeGguf(arch: string, meta: [string, GgufValue][], tensors: Ne
 
 const plain: Record<number, number> = { 0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8 };
 
-export function readGguf(file: Buffer) {
+export function readGguf(file: Buffer, onlyFacts = false) {
   const wrong = () => new VoiceFileError("That .gguf is damaged or cut short");
   let at = 0;
   const need = (n: number) => {
@@ -147,6 +147,7 @@ export function readGguf(file: Buffer) {
     else throw wrong();
   }
   const tensors: GgufTensor[] = [];
+  if (onlyFacts) return { meta, tensors, start: 0 };
   for (let i = 0; i < tensorCount; i++) {
     const name = text();
     const rank = u32();

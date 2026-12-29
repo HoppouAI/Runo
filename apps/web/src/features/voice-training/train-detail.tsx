@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, Check, Dumbbell, MicVocal, Play, Square, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { voiceOutlook, voicePresetInfo, type VoiceTraining, type VoiceTrainStatus } from "@runo/shared";
+import { voiceKindLabel, voiceOutlook, voicePresetInfo, type VoiceTraining, type VoiceTrainStatus } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
@@ -182,6 +182,7 @@ function Facts({ training: t }: { training: VoiceTraining }) {
           {formatDuration(t.seconds)}
         </Fact>
       )}
+      {t.kind === "rvc" && t.pretrained && <Fact label="Pretrained model" note={t.rate ? `At ${t.rate / 1000}k` : undefined}>{t.pretrained}</Fact>}
       <Fact label="Audio" note={`${t.sources} ${t.sources === 1 ? "recording" : "recordings"}${t.epoch > 0 ? `, heard ${count(t.epoch)} times` : ""}`}>
         {formatDuration(t.audioSeconds)}
       </Fact>
@@ -204,7 +205,7 @@ export function TrainDetail({ training: t }: { training: VoiceTraining }) {
         <div className="flex min-w-0 flex-1 basis-56 flex-col">
           <h2 className="truncate text-xl font-medium text-foreground-primary">{t.name}</h2>
           <p className="text-sm text-foreground-tertiary">
-            <span className={cn("font-medium", statusTone(t))}>{statusLabel(t)}</span>, {voicePresetInfo[t.preset].label}
+            <span className={cn("font-medium", statusTone(t))}>{statusLabel(t)}</span>, {voiceKindLabel[t.kind]}, {voicePresetInfo[t.preset].label}
             {t.where && `, on ${t.where}`}
             {t.baseName && `, started from ${t.baseName}`}
           </p>

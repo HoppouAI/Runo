@@ -3,14 +3,15 @@ import { mkdirSync } from "node:fs";
 import { constants, setPriority } from "node:os";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { voicePresetInfo, type VoicePreset, type VoiceTrainingServer, type VoiceTrainSettings } from "@runo/shared";
-import { trainerModels, trainerPython } from "./toolkit";
+import { voicePresetInfo, voiceBatch, type VoiceKind, type VoicePreset, type VoiceTrainingServer, type VoiceTrainSettings } from "@runo/shared";
+import { paths } from "../config";
+import { trainerEnv, trainerModels, trainerPython } from "./toolkit";
 
 export type TrainEvent =
   | { event: "start"; steps: number; card: { name: string } }
   | { event: "progress"; stage: "send" | "download" | "prepare" | "setup" | "train" | "finish"; step: number; total: number; percent: number; seconds_left?: number | null; epoch?: number; ms_per_step?: number | null; memory?: { used_mb?: number; card_total_mb?: number } }
-  | { event: "dataset"; seconds: number }
-  | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number; verdict?: string; steps_without_gain?: number }
+  | { event: "dataset"; seconds: number; rate?: number }
+  | { event: "eval"; step: number; raw_score: number | null; score?: number | null; kept_step?: number; verdict?: string; steps_without_gain?: number; patience?: number }
   | { event: "warning"; code: string; message: string }
   | { event: "waiting"; message: string }
   | { event: "error"; code: string; message: string }
@@ -19,7 +20,7 @@ export type TrainEvent =
 export type TrainResult = Extract<TrainEvent, { event: "result" }>;
 
 export type Trainer = { stop: () => void; kill: () => void };
-export type TrainSpec = { preset: VoicePreset; settings: VoiceTrainSettings; speaker: number };
+export type TrainSpec = { kind: VoiceKind; preset: VoicePreset; settings: VoiceTrainSettings; speaker: number };
 
 export class TrainerFailure extends Error {
   constructor(
@@ -35,7 +36,10 @@ const graceMs = 90_000;
 export function trainArgs(name: string, audio: string, work: string, request: TrainSpec, server: VoiceTrainingServer, base: string) {
   const s = request.settings;
   const preset = voicePresetInfo[request.preset];
-  const args = ["-m", "hsvc_trainer", "train", audio, `--name=${name}`, "--work", work, "--models", trainerModels, "--cache", resolve(work, "cache"), "--preset", request.preset, "--steps", String(s.steps || preset.steps), "--patience", String(preset.patience), "--batch-size", String(s.batch), "--lr-scale", String(s.speed), "--no-gguf", "--stdin-control"];
+  const rvc = request.kind === "rvc";
+  const args = ["-m", rvc ? "rvc_trainer" : "hsvc_trainer", "train", audio, `--name=${name}`, "--work", work, "--models", trainerModels, "--cache", resolve(work, "cache"), "--preset", request.preset, "--steps", String(s.steps || preset.steps), "--patience", String(preset.patience), "--batch-size", String(s.batch || voiceBatch[request.kind]), "--lr-scale", String(s.speed), "--stdin-control"];
+  if (rvc) args.push("--zip", "--pretrained", s.pretrained, "--pretrained-folder", paths.rvcBases, "--rate", s.rate ? String(s.rate) : "auto");
+  else args.push("--no-gguf");
   if (base) args.push("--from-voice", base, "--from-speaker", String(request.speaker));
   if (s.seed >= 0) args.push("--seed", String(s.seed));
   if (!s.autoStop) args.push("--no-early-stop");
@@ -59,7 +63,7 @@ export class TrainerRun implements Trainer {
   start(args: string[], work: string, onEvent: (event: TrainEvent) => void): Promise<TrainResult> {
     mkdirSync(work, { recursive: true });
     return new Promise((done, fail) => {
-      const child = spawn(trainerPython, args, { cwd: work, env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONUTF8: "1" }, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+      const child = spawn(trainerPython, args, { cwd: work, env: trainerEnv(), windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
       this.child = child;
       TrainerRun.running++;
       if (child.pid) {
