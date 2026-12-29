@@ -79,6 +79,7 @@ Check what came back, then **Save**.
 - **Save** in the Effects panel keeps the effects on a track and their settings. Click the preset name to find them under **My Presets**, in every project. Saving under the same name replaces the old one.
 - **Blend** sets how much of the effects you hear. At 100% it's only the sound with effects, lower mixes the plain sound back in. You can automate it, and the reverb too.
 - **New Group from Track** in the track menu starts a group with its own volume, mute and solo. The arrow folds its tracks away.
+- Drag a clip straight up or down to another track and it keeps its exact time. Dragging sideways snaps to the grid, the edges of other clips, the playhead and the loop, and a line shows what it caught on. Hold **Ctrl** to place it freely.
 - **Record** plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets the count in to two bars or off.
 - Recording over an audio clip keeps the old one as a **take**. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
 

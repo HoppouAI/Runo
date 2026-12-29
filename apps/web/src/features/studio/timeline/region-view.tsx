@@ -3,16 +3,16 @@ import { ChevronDown, RotateCw, TriangleAlert } from "lucide-react";
 import type { StudioRegion, StudioTrack } from "@runo/shared";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
-import { snapBeat } from "../actions";
 import { loopTo, moveRegions, trimEnd, trimStart } from "../edits";
 import { assetFailed, useAssets } from "../engine/assets";
-import { dragPointer } from "../frames";
+import { dragPointer, dragScroll } from "../frames";
 import { clamp, findRegion, regionEnd, secondsPerBeat, tint, uid } from "../model";
 import { useStudio } from "../studio-store";
 import { RegionCanvas } from "./region-canvas";
 import { RegionLoading, useRegionSplit } from "./region-loading";
 import { regionMenu, takeItems } from "./region-menu";
-import { beatAtPointer, rowHeight, useView } from "./view";
+import { edgeSnapper, moveSnapper, showEdges, showLines } from "./snap";
+import { beatAtPointer, headWidth, rowHeight, rulerHeight, useView } from "./view";
 
 const titleHeight = 16;
 
@@ -39,7 +39,8 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
   const width = Math.max(3, region.length * pxPerBeat);
 
   const startMove = (e: PointerEvent<HTMLElement>) => {
-    if (e.button !== 0 || renaming) return;
+    const { scroller } = useView.getState();
+    if (e.button !== 0 || renaming || !scroller) return;
     e.stopPropagation();
     const store = useStudio.getState();
     const only = e.shiftKey || e.ctrlKey;
@@ -50,14 +51,19 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
     const base = store.doc;
     const row = base.tracks.findIndex((t) => t.id === track.id);
     const key = `!move${uid()}`;
-    let copies: { doc: typeof base; ids: string[] } | null = null;
-    dragPointer(
+    const grabbed = beatAtPointer(e.clientX, pxPerBeat);
+    const top = e.clientY + scroller.scrollTop;
+    let from = { doc: base, ids };
+    let snapped = moveSnapper(base, ids, region);
+    dragScroll(
       e,
-      (dx, dy, event) => {
-        if (event.altKey && !copies) {
+      scroller,
+      { left: headWidth, top: rulerHeight, sideways: true, upright: true },
+      (event) => {
+        if (event.altKey && from.doc === base) {
           const picked = new Set(ids);
           const made: string[] = [];
-          copies = {
+          from = {
             ids: made,
             doc: {
               ...base,
@@ -69,12 +75,15 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
             },
           };
           useStudio.setState({ regionIds: made });
+          snapped = moveSnapper(from.doc, made, region);
         }
-        const to = snapBeat(region.start + dx / pxPerBeat, event.ctrlKey);
-        const from = copies ?? { doc: base, ids };
-        useStudio.getState().edit(() => moveRegions(from.doc, from.ids, to - region.start, rowsMoved(row, dy, event.clientY)), key);
+        const rows = rowsMoved(row, event.clientY + scroller.scrollTop - top, event.clientY);
+        const { by, lines } = snapped(beatAtPointer(event.clientX, pxPerBeat) - grabbed, rows, event.ctrlKey);
+        useStudio.getState().edit(() => moveRegions(from.doc, from.ids, by, rows), key);
+        showLines(lines);
       },
       (moved) => {
+        showLines([]);
         if (!moved && !only && wasPicked) useStudio.setState({ regionIds: [region.id] });
         const last = useStudio.getState().regionIds.at(-1);
         const now = last && findRegion(useStudio.getState().doc, last);
@@ -91,10 +100,17 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
     selectRegion(region.id);
     const key = `!edge${uid()}`;
     const spb = secondsPerBeat(doc.bpm);
-    dragPointer(e, (_dx, _dy, event) => {
-      const beat = beatAtPointer(event.clientX, pxPerBeat);
-      useStudio.getState().editRegion(region.id, () => change(region, snapBeat(beat, event.ctrlKey), spb), key);
-    });
+    const snapped = edgeSnapper(doc, region);
+    dragPointer(
+      e,
+      (_dx, _dy, event) => {
+        const { beat, marks } = snapped(beatAtPointer(event.clientX, pxPerBeat), event.ctrlKey);
+        const next = change(region, beat, spb);
+        useStudio.getState().editRegion(region.id, () => next, key);
+        showEdges(next, marks.filter((m) => Math.abs(m - beat) < 1e-3));
+      },
+      () => showLines([]),
+    );
   };
 
   const startFade = (side: "in" | "out") => (e: PointerEvent<HTMLElement>) => {

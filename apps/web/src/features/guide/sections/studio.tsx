@@ -17,6 +17,18 @@ export function StudioSection() {
         />
       </GuideSection>
 
+      <GuideSection title="Moving and lining up regions" body="Drag a region along its track or onto another one.">
+        <Bullets
+          items={[
+            <>Drag straight up or down and it keeps its exact time, even when it was cut between two grid lines.</>,
+            <>Dragging sideways snaps to the grid, the start and end of other regions, the playhead and the loop. A line shows what it caught on. Trimming and repeating snap the same way.</>,
+            <>
+              Hold <Kbd>Ctrl</Kbd> to place it freely, or press <Kbd>G</Kbd> to turn snapping off. Hold <Kbd>Alt</Kbd> to drag a copy.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Pitch correction" body="On every audio track, under Pitch.">
         <P>
           Pick a style and a scale and turn up <Strong>Strength</Strong>. While the song plays, the note you are pulled to lights up on the keys, and the needle under them shows how far off you sang.

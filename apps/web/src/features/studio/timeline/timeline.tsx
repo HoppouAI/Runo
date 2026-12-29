@@ -17,6 +17,7 @@ import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
 import { LoopShade } from "./loop-bar";
 import { Ruler } from "./ruler";
+import { useSnapLines } from "./snap";
 import { TrackHead } from "./track-head";
 import { addRegionAt, laneMenu } from "./track-menu";
 import { beatAtPointer, fitCanvas, groupHeight, headWidth, readView, rowHeight, rulerHeight, timelineBeats, useView } from "./view";
@@ -41,6 +42,11 @@ function Playhead({ scroller }: { scroller: React.RefObject<HTMLDivElement | nul
     if (x > el.scrollLeft + room * 0.94 || x < el.scrollLeft) el.scrollLeft = Math.max(0, x - room * 0.08);
   });
   return <div ref={line} className="pointer-events-none absolute top-0 bottom-0 left-0 z-5 w-px bg-foreground-primary" />;
+}
+
+function SnapLines({ pxPerBeat }: { pxPerBeat: number }) {
+  const lines = useSnapLines((s) => s.lines);
+  return lines.map((beat) => <div key={beat} data-snap-line className="pointer-events-none absolute bottom-0 z-6 w-px bg-accent-brand" style={{ top: rulerHeight, left: headWidth + beat * pxPerBeat }} />);
 }
 
 function LiveTake({ height, color, pxPerBeat }: { height: number; color: string; pxPerBeat: number }) {
@@ -254,6 +260,7 @@ export function Timeline() {
             <div data-empty="1" className="flex-1" />
           </div>
           <LoopShade pxPerBeat={pxPerBeat} style={{ top: rulerHeight, bottom: 0 }} />
+          <SnapLines pxPerBeat={pxPerBeat} />
           <Playhead scroller={scroller} />
           {marquee && <div className="pointer-events-none absolute z-6 rounded-sm border border-accent-brand bg-accent-brand/15" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
         </div>
