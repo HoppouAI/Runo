@@ -92,6 +92,10 @@ Check what came back, then **Save**.
 - Press **A** to automate them. The **Voice Shaper** effect adds drift, vibrato, formant and gain you can automate.
 - **Load SoundFont** in the Instrument panel adds the sounds of an `.sf2` file, up to 500 MB. They stay in the list for every project. Compressed `.sf3` files do not work.
 
+## Changing the voice in Studio
+
+Right click a vocal track or a clip and pick **Convert Voice** to have it sung by a voice you trained. It lands on a new track above with the same effects. See [Voice conversion](VOICES.md).
+
 ## Opening a BandLab project in Studio
 
 Studio opens the `.bandlab` project files the BandKit browser extension saves. Click **Open project file** on the Studio page, or drop the file on it. It always becomes a new project.

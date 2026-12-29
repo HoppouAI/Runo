@@ -12,6 +12,7 @@ How to do things in Runo, with screenshots of the actual screens. If you have no
 | [Making a song](CREATE.md) | The Create page, Simple and Advanced, styles, lyrics, More Options and streaming |
 | [Covers, remixes and more](COVERS.md) | Cover, Remix, Mashup, Sample, Extend and Replace Section on songs you already have, plus importing songs |
 | [Editing and mastering](EDITING.md) | Crop, speed, fades, Normalize, Master, Match a Song, Remove Hiss and stems |
+| [Voice conversion](VOICES.md) | Singing a song, a vocal or a Studio track again with a voice you trained |
 | [Library and player](LIBRARY.md) | Workspaces, playlists, the song page, the details panel, the queue, downloads and sharing |
 | [LoRAs](LORAS.md) | Adding LoRAs, the LoRA Lab, merging and using one on a song |
 | [Connector](CONNECTOR.md) | Using Runo from Claude, ChatGPT, Claude Code and other AI apps, Studio included |

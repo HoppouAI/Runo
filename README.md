@@ -39,6 +39,7 @@ You pick which ones to install during setup and switch between them on the Creat
 | **Import** | Any song from a file or a YouTube link, with its lyrics, style description, tempo and key written for you |
 | **Edit** | Crop, remove a section, reverse, speed, fades, Remove Hiss, and mastering with presets or by matching another song |
 | **Stems** | Split a song into stems or add an instrumental part |
+| **Voice Conversion** | Sing a song or a vocal again with a voice you trained in [HSVC](https://github.com/IAHispano/HSVC), on its own page or right in Studio |
 | **Lyrics** | Synced lyrics that follow along while a song plays |
 | **LoRA Lab** | Add LoRAs for ACE-Step and for Flash's composer, browse them and merge a few into one |
 | **Library** | Workspaces, playlists, likes, search and trash, plus a player bar with a queue |
@@ -54,6 +55,7 @@ Step by step guides with screenshots of every screen live in the [docs](docs/REA
 - [Making a song](docs/CREATE.md), the Create page, styles, lyrics and More Options
 - [Covers, remixes and more](docs/COVERS.md), Cover, Remix, Mashup, Sample, Extend and Replace Section
 - [Editing and mastering](docs/EDITING.md), quick edits, Master, Match a Song and stems
+- [Voice conversion](docs/VOICES.md), changing who sings, on a song or in Studio
 - [Library and player](docs/LIBRARY.md), workspaces, the queue, downloads and sharing
 - [LoRAs](docs/LORAS.md), getting, using and merging LoRAs
 - [Settings](docs/SETTINGS.md), video memory, two cards, other computers and imports
@@ -166,6 +168,7 @@ That does not cover the models it downloads. Every model keeps the license its m
 | ACE Music v1 Flash | ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. Anything you put in front of people has to show "ACE Music" linked to https://acemusic.ai, and a hosted service whose main purpose is music generation needs a separate license from them |
 | ACE-Step 1.5 | See [its repo](https://github.com/ace-step/ACE-Step-1.5) |
 | YuE2 and SheetSage2 | Non commercial (CC BY-NC 4.0 or similar) |
+| [HSVC](https://github.com/IAHispano/HSVC) voices and its [HSPE](https://huggingface.co/IAHispano/HSPE) pitch model | Non commercial |
 | [YuE2-RS-FTW-4.6B](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B) by Ruach Studio | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Non commercial, and merges or fine-tunes made from it have to keep the same license |
 
 Check a model's license before you use what it makes, especially in anything you sell or monetize. Our GGUF conversions keep the original license and credit in their model cards, and the full list of who made what is on the [Runo-Models](https://huggingface.co/HoppouAI/Runo-Models) card.

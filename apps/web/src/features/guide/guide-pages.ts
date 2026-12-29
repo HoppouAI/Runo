@@ -5,6 +5,7 @@ import { CoversSection } from "./sections/covers";
 import { LibrarySection } from "./sections/library";
 import { PlayerSection } from "./sections/player";
 import { VoicesSection } from "./sections/voices";
+import { VoiceConversionSection } from "./sections/voice-conversion";
 import { ModelsSection } from "./sections/models";
 import { StudioSection } from "./sections/studio";
 import { ConnectorSection } from "./sections/connector";
@@ -16,6 +17,7 @@ export const guidePages = [
   { value: "create", label: "Create", group: "Making music", description: "Every part of the Create page, from the song description and lyrics to More Options.", Section: CreateSection },
   { value: "covers", label: "Covers and edits", group: "Making music", description: "Covers, extends, stems, added parts and quick edits made from songs you already have.", Section: CoversSection },
   { value: "voices", label: "Voices", group: "Making music", description: "Turn a song into a reusable voice and have it sing new songs.", Section: VoicesSection },
+  { value: "voice-conversion", label: "Voice Conversion", group: "Making music", description: "Sing a song or a vocal again with a voice you trained, on its own page or in Studio.", Section: VoiceConversionSection },
   { value: "models", label: "Models", group: "Making music", description: "How a song gets made, which model fits which job, and how much video memory each one needs.", Section: ModelsSection },
   { value: "studio", label: "Studio", group: "Using Runo", description: "Looping, tuning vocals, automation and your own SoundFonts.", Section: StudioSection },
   { value: "library", label: "Library", group: "Using Runo", description: "Finding, sorting and managing everything you have made or uploaded.", Section: LibrarySection },

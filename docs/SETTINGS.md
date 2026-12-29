@@ -8,6 +8,7 @@ What the Settings pages do and when you would change them. Changes save as you g
 - [Two graphics cards](#two-graphics-cards)
 - [ACE Music Flash](#ace-music-flash)
 - [Stem splitting](#stem-splitting)
+- [Voice conversion](#voice-conversion)
 - [More than one computer](#more-than-one-computer)
 - [Imports and writing helpers](#imports-and-writing-helpers)
 - [Access](#access)
@@ -18,7 +19,7 @@ The bar across the top has:
 
 - **Personal**: your own defaults for Create, uploads and covers. Everyone sees this one.
 - **Connector**: lets Claude, ChatGPT and other AI apps use Runo as you. Everyone sees this one too, see [Connector](CONNECTOR.md).
-- **Models**: one page each for ACE Music Flash, ACE-Step, YuE2 and **Stem splitting**, plus the **Model picker** page for what people can pick on Create.
+- **Models**: one page each for ACE Music Flash, ACE-Step, YuE2, **Stem splitting** and **Voice conversion**, plus the **Model picker** page for what people can pick on Create.
 - **Server**: **Engine**, **Servers** and **Storage**.
 - **AI**: who listens to imports and who writes styles and lyrics.
 - **Access**: the site name, Discord sign in, limits and everyone who uses your Runo.
@@ -85,6 +86,10 @@ What pulls songs apart for [Extract Stems](EDITING.md#extract-stems) and Studio.
 | Stem model | **Stem Fission Small** is the default and quick. **Stem Fission Large** is cleaner and takes about 10 times longer. The **UVR models** know more parts, like backing vocals, guitar and piano. If the picked one is missing, Runo uses one you have. The download button on a card gets that model, plus the **Reverb remover** that Remove Reverb uses |
 | Fast splitting | Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse. Off by default |
 | Stream stems on Create | Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this |
+
+## Voice conversion
+
+Has one download, the **voice converter**. [Voice conversion](VOICES.md) needs it, and every voice shares it. The voices themselves are uploaded by each person on the Voice Conversion page.
 
 ## More than one computer
 
