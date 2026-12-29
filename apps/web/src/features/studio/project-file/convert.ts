@@ -1,8 +1,11 @@
-import { StudioDoc, StudioPad, StudioTune, studioColors, type StudioMaster, type StudioNote, type StudioPoint, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
+import { StudioDoc, StudioGroup, StudioPad, StudioTake, StudioTune, studioColors, studioPatternNames, type StudioMaster, type StudioNote, type StudioPoint, type StudioPresetSave, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
 import { padPitch } from "../engine/schedule";
+import { tidyGroups } from "../groups";
 import { clamp, gainToDb, newRegion, newTrack, scaleNotes, uid } from "../model";
+import { presetOf } from "../presets";
 import { readKey } from "../song-doc";
 import { matchEffect } from "./effects";
+import { patternsOf } from "./patterns";
 import { kitSamples, type SourceProject, type SourceRegion, type SourceTrack, type SourceTune } from "./source";
 
 export type MidiSample = { notes: StudioNote[]; bpm: number };
@@ -124,7 +127,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
   const doc = StudioDoc.parse({ bpm, beatsPerBar: clamp(Number.isFinite(bar) ? bar : 4, 1, 16), ...readKey(settings.key) });
   const beat = (seconds: number) => clamp(seconds / spb, 0, 100_000);
   const ride = (points: { position: number; value: number }[], map: (v: number) => number): StudioPoint[] => points.map((p) => ({ id: uid(), beat: beat(p.position), value: map(p.value) })).sort((a, b) => a.beat - b.beat);
-  const lost = { audio: new Set<string>(), effects: new Set<string>(), swapped: new Set<string>(), pitch: new Set<string>(), blend: new Set<string>(), tune: new Set<string>(), played: new Set<string>(), sampler: new Set<string>() };
+  const lost = { audio: new Set<string>(), effects: new Set<string>(), swapped: new Set<string>(), pitch: new Set<string>(), patterns: new Set<string>(), tune: new Set<string>(), played: new Set<string>(), sampler: new Set<string>() };
 
   const timing = (r: SourceRegion) => {
     const early = Math.max(0, r.loopLength > 0 ? 0 : -r.sampleOffset, -r.startPosition);
@@ -135,6 +138,21 @@ export function convertProject(source: SourceProject, samples: Samples) {
     return { start: beat(start), seconds, offset: Math.max(0, r.sampleOffset + early), loop: beat(loop), fadeIn: beat(fadeIn), fadeOut: beat(clamp(r.fadeOut, 0, Math.max(0, seconds - fadeIn))) };
   };
 
+  const notesOf = (midi: MidiSample, drums: boolean, shift = 0) => {
+    const scale = midi.bpm > 0 ? bpm / midi.bpm : 1;
+    return midi.notes.map((n) => ({ ...n, id: uid(), start: n.start * scale, length: Math.max(0.01, n.length * scale), pitch: drums ? drumPitch(n.pitch) : clamp(n.pitch + shift, 0, 127) }));
+  };
+
+  const takesOf = (r: SourceRegion, offset: number, rate: number): Pick<StudioRegion, "takes" | "take"> => {
+    const takes = r.takeList.flatMap((t) => {
+      const assetId = samples.audio.get(t.sampleId);
+      const from = offset + (t.sampleOffset ?? r.sampleOffset) - r.sampleOffset;
+      return assetId ? [StudioTake.parse({ id: uid(), name: t.name.slice(0, 200), assetId, offset: Math.max(0, from) / rate })] : [];
+    });
+    const take = takes.find((t) => t.assetId === samples.audio.get(r.sampleId))?.id ?? "";
+    return take && takes.length > 1 ? { takes: takes.slice(0, 100), take } : { takes: [], take: "" };
+  };
+
   const region = (r: SourceRegion, track: SourceTrack, drums: boolean): StudioRegion | null => {
     const { start, seconds, offset, loop, fadeIn, fadeOut } = timing(r);
     const length = seconds / spb;
@@ -142,28 +160,38 @@ export function convertProject(source: SourceProject, samples: Samples) {
     const name = (r.name || track.name || "Clip").slice(0, 200);
     const midi = samples.midi.get(r.sampleId);
     if (midi) {
-      const scale = midi.bpm > 0 ? bpm / midi.bpm : 1;
-      const shift = drums ? 0 : Math.round(r.pitchShift);
-      const notes = midi.notes.map((n) => ({ ...n, id: uid(), start: n.start * scale, length: Math.max(0.01, n.length * scale), pitch: drums ? drumPitch(n.pitch) : clamp(n.pitch + shift, 0, 127) }));
-      return newRegion({ kind: "midi", name, start, length, loop, offset: offset / spb, notes });
+      return newRegion({ kind: "midi", name, start, length, loop, offset: offset / spb, notes: notesOf(midi, drums, Math.round(r.pitchShift)) });
     }
     const assetId = samples.audio.get(r.sampleId);
     if (!assetId) {
       lost.audio.add(track.name || "Unnamed track");
       return null;
     }
-    if (r.pitchTimeCorrection) lost.pitch.add(track.name || "Unnamed track");
+    if (r.pitchTimeCorrection || r.takeList.some((t) => t.pitchTimeCorrection)) lost.pitch.add(track.name || "Unnamed track");
     const rate = clamp(r.playbackRate, 0.25, 4);
-    return newRegion({ kind: "audio", name, start, length, loop, assetId, offset: offset / rate, gain: toDb(r.gain), fadeIn, fadeOut, rate, semitones: clamp(r.pitchShift, -24, 24) });
+    return newRegion({ kind: "audio", name, start, length, loop, assetId, offset: offset / rate, gain: toDb(r.gain), fadeIn, fadeOut, rate, semitones: clamp(r.pitchShift, -24, 24), ...takesOf(r, offset, rate) });
   };
 
-  const muted = new Set(settings.trackGroups.filter((g) => g.isMuted).map((g) => g.id));
-  const solo = new Set(settings.trackGroups.filter((g) => g.isSolo).map((g) => g.id));
+  const groups = new Map(settings.trackGroups.slice(0, 100).map((g, i) => [g.id, StudioGroup.parse({ id: uid(), name: (g.name.trim() || `Group ${i + 1}`).slice(0, 200), volume: toDb(g.volume), mute: g.isMuted, solo: g.isSolo })]));
+  const [room] = settings.auxChannels;
+  const wet = room?.bypass ? 0 : (room?.returnLevel ?? 1);
+  const presets: StudioPresetSave[] = [];
+
+  const spareBeats = (t: SourceTrack) => {
+    const placed = new Set(t.regions.map((r) => r.sampleId));
+    const found = t.patterns.flatMap(({ sampleId }) => {
+      const midi = placed.has(sampleId) ? undefined : samples.midi.get(sampleId);
+      return midi && midi.notes.length > 0 ? [notesOf(midi, true)] : [];
+    });
+    if (found.length > studioPatternNames.length) lost.patterns.add(t.name || "Unnamed track");
+    return patternsOf(found, doc.beatsPerBar);
+  };
 
   const track = (t: SourceTrack): StudioTrack => {
     const kit = kitSamples(t);
-    const played = t.regions.some((r) => samples.midi.has(r.sampleId)) || !!t.soundbank;
-    const type = kit.length > 0 ? "sampler" : !played ? "audio" : isDrums(t) ? "drums" : "instrument";
+    const beats = t.patterns.some((p) => samples.midi.has(p.sampleId));
+    const played = beats || t.regions.some((r) => samples.midi.has(r.sampleId)) || !!t.soundbank;
+    const type = kit.length > 0 ? "sampler" : !played ? "audio" : beats || isDrums(t) ? "drums" : "instrument";
     const name = (t.name.trim() || "Track").slice(0, 200);
     const look = plain(`${t.soundbank} ${t.type}`);
     const effects: StudioTrack["effects"] = [];
@@ -178,28 +206,37 @@ export function convertProject(source: SourceProject, samples: Samples) {
     }
     if (t.automation.volume.length > 0) automation.volume = ride(t.automation.volume, toDb);
     if (t.automation.pan.length > 0) automation.pan = ride(t.automation.pan, (v) => clamp(v, -1, 1));
-    if (t.fxMix < 0.995 && effects.length > 0) lost.blend.add(name);
+    if (t.automation.fxMix.length > 0 && effects.length > 0) automation.blend = ride(t.automation.fxMix, (v) => clamp(v, 0, 1));
+    const send = t.auxSends[0];
+    if (send && send.automation.length > 0) automation.reverb = ride(send.automation, (v) => clamp(v * wet, 0, 1));
     if (t.autoPitch?.slug && !t.autoPitch.bypass && !tunes[plain(t.autoPitch.slug)]) lost.tune.add(name);
     if (type === "instrument" || type === "drums") lost.played.add(name);
     if (type === "sampler") lost.sampler.add(name);
-    const preset = (t.effectsData?.displayName ?? "").replace(/^\(Unsaved\)\s*/i, "").slice(0, 80);
+    const label = (t.effectsData?.displayName ?? "").replace(/^\(Unsaved\)\s*/i, "").trim().slice(0, 80);
+    const preset = effects.length > 0 && label !== "None" ? label : "";
+    if (preset) presets.push(presetOf(preset, effects.slice(0, 24)));
     const made = newTrack(doc, type, {
       name,
       volume: toDb(t.volume),
       pan: clamp(t.pan, -1, 1),
-      mute: t.isMuted || muted.has(t.trackGroupId),
-      solo: t.isSolo || solo.has(t.trackGroupId),
-      reverb: clamp(t.auxSends[0]?.sendLevel ?? 0, 0, 1),
+      mute: t.isMuted,
+      solo: t.isSolo,
+      groupId: groups.get(t.trackGroupId)?.id ?? "",
+      reverb: clamp((send?.sendLevel ?? 0) * wet, 0, 1),
+      blend: clamp(t.fxMix, 0, 1),
       effects: effects.slice(0, 24),
       automation,
-      presetName: effects.length > 0 && preset !== "None" ? preset : "",
+      presetName: preset,
       tune: type === "audio" ? readTune(t.autoPitch) : StudioTune.parse({}),
       regions: t.regions.flatMap((r) => region(r, t, type === "drums") ?? []),
     });
     const color = nearestColor(t.color);
     if (color) made.color = color;
     if (type === "instrument") made.instrument = instrumentWords.find(([word]) => word.test(look))?.[1] ?? "grand";
-    if (type === "drums") made.instrument = kitWords.find(([word]) => word.test(look))?.[1] ?? "kit-boom";
+    if (type === "drums") {
+      made.instrument = kitWords.find(([word]) => word.test(look))?.[1] ?? "kit-boom";
+      made.patterns = spareBeats(t);
+    }
     if (type === "sampler") {
       made.samplerMode = kit.length === 1 ? "keys" : "pads";
       made.pads = Array.from({ length: 16 }, (_, i) => StudioPad.parse({ assetId: samples.audio.get(kit[i] ?? "") ?? null, name: samples.audio.has(kit[i] ?? "") ? `Pad ${i + 1}` : "" }));
@@ -208,6 +245,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
   };
 
   for (const t of [...settings.tracks].sort((a, b) => a.order - b.order).slice(0, 100)) doc.tracks.push(track(t));
+  doc.groups = [...groups.values()];
   Object.assign(doc.master, readMaster(settings));
 
   const notes = [
@@ -218,12 +256,12 @@ export function convertProject(source: SourceProject, samples: Samples) {
     lost.sampler.size > 0 && `Sampler sounds are loaded in the order they were in the file, so check the pads on: ${list(lost.sampler)}.`,
     lost.tune.size > 0 && `Tuning uses the Classic style on: ${list(lost.tune)}.`,
     lost.pitch.size > 0 && `Hand drawn pitch edits did not come along on: ${list(lost.pitch)}.`,
-    lost.blend.size > 0 && `Effects were turned down with the blend slider, here they play at full on: ${list(lost.blend)}.`,
+    lost.patterns.size > 0 && `Only the first ${studioPatternNames.length} spare drum patterns were kept on: ${list(lost.patterns)}.`,
     settings.tracks.length > 100 && "Only the first 100 tracks were opened.",
   ].filter((line): line is string => !!line);
   const lyrics = lyricsOf(settings.lyrics).trim();
-  doc.notes = [lyrics, notes.length > 0 ? `About this import\n${notes.map((n) => `* ${n}`).join("\n")}` : ""].filter(Boolean).join("\n\n").slice(0, 50_000);
-  const checked = StudioDoc.safeParse(doc);
+  doc.notes = [settings.description.trim(), lyrics, notes.length > 0 ? `About this import\n${notes.map((n) => `* ${n}`).join("\n")}` : ""].filter(Boolean).join("\n\n").slice(0, 50_000);
+  const checked = StudioDoc.safeParse(tidyGroups(doc));
   if (!checked.success) throw new Error("That project file has something in it Studio can't use");
-  return { title: source.name.trim().slice(0, 120) || "New Project", doc: checked.data, notes };
+  return { title: source.name.trim().slice(0, 120) || "New Project", doc: checked.data, notes, presets };
 }

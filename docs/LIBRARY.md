@@ -73,11 +73,19 @@ Click any song title to open its page. It has the big cover art, the styles, whe
 
 Check what came back, then **Save**.
 
+## Effect presets, groups and takes in Studio
+
+- **Save** in the Effects panel keeps the effects on a track and their settings. Click the preset name to find them under **My Presets**, in every project. Saving under the same name replaces the old one.
+- **Blend** sets how much of the effects you hear. At 100% it's only the sound with effects, lower mixes the plain sound back in. You can automate it, and the reverb too.
+- **New Group from Track** in the track menu starts a group with its own volume, mute and solo. The arrow folds its tracks away.
+- Recording over an audio clip keeps the old one as a **take**. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
+
 ## Opening a BandLab project in Studio
 
 Studio opens the `.bandlab` project files the BandKit browser extension saves. Click **Open project file** on the Studio page, or drop the file on it. It always becomes a new project.
 
-- You get the tracks, clips, fades, volumes, automation, tuning, effects, tempo, key and master.
+- You get the tracks, groups, clips, takes, fades, volumes, automation, tuning, effects and their blend, drum patterns, tempo, key and master.
+- Its effect presets are added to **My Presets**, unless you already have one with that name.
 - The effects are Runo's own, set to match, so it sounds close but not exactly the same.
 - Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.
 - Anything that needs a look is listed under **Lyrics and Notes** in the project.

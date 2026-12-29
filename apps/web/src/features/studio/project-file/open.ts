@@ -4,6 +4,7 @@ import { uploadChunked } from "@/lib/chunked-upload";
 import { navigate } from "@/lib/navigate";
 import { toast } from "@/components/ui/toaster";
 import { readMidi } from "../midi-file";
+import { keepPresets } from "../presets";
 import { refreshProjects } from "../use-project";
 import { convertProject, type MidiSample } from "./convert";
 import { readSource, sampleIds } from "./source";
@@ -30,8 +31,8 @@ export async function openProjectFile(file: File, progress: (text: string) => vo
         midi.set(id, { notes: parts.flatMap((p) => p.notes).slice(0, 20_000), bpm });
       } else if (zip.has(`samples/${id}.wav`)) audio.set(id, crypto.randomUUID());
     }
-    const { title, doc, notes } = convertProject(source, { audio, midi });
-    const names = new Map(source.settings.tracks.flatMap((t) => t.regions.map((r) => [r.sampleId, r.name || t.name] as const)));
+    const { title, doc, notes, presets } = convertProject(source, { audio, midi });
+    const names = new Map(source.settings.tracks.flatMap((t) => t.regions.flatMap((r) => [...r.takeList.map((take, i) => [take.sampleId, take.name || `${r.name || t.name} take ${i + 1}`] as const), [r.sampleId, r.name || t.name] as const])));
     const waiting = [...audio];
     let done = 0;
     const count = () => progress(`Adding audio, ${done} of ${audio.size}`);
@@ -54,9 +55,11 @@ export async function openProjectFile(file: File, progress: (text: string) => vo
     await Promise.all(Array.from({ length: atOnce }, worker));
     const project = await api.post<StudioProject>("/studio/projects", { title, doc });
     refreshProjects();
+    const kept = await keepPresets(presets).catch(() => 0);
     await navigate(`/studio/${project.id}`);
-    if (notes.length > 0) toast.info("A few things are different from the original, they are listed in Lyrics and Notes", { title: `Opened ${title}` });
-    else toast.success(`Opened ${title}`);
+    const added = kept > 0 ? `${kept} effect ${kept === 1 ? "preset was" : "presets were"} added to My Presets.` : "";
+    if (notes.length > 0) toast.info(`A few things are different from the original, they are listed in Lyrics and Notes. ${added}`.trim(), { title: `Opened ${title}` });
+    else toast.success(added || `Opened ${title}`);
   } finally {
     running = false;
     progress("");

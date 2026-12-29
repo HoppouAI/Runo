@@ -76,11 +76,23 @@ export function LibrarySection() {
         />
       </GuideSection>
 
+      <GuideSection title="Effect presets, groups and takes in Studio" body="How to keep a sound for later, handle many tracks at once and record a part more than once.">
+        <Terms
+          rows={[
+            { term: "Save a preset", body: "Save in the Effects panel keeps the effects on the track and their settings. Click the preset name to see them under My Presets, in every project. Saving under the same name replaces the old one." },
+            { term: "Blend", body: "The slider under the preset name. At 100% you only hear the sound with effects, lower mixes the plain sound back in. In automation it is called Effects blend, and Reverb can move over time there too." },
+            { term: "Groups", body: "Track menu, New Group from Track. A group has its own volume, mute and solo, and the arrow folds its tracks away. More tracks join from Move to Group in their menu." },
+            { term: "Takes", body: "Recording over an audio clip keeps the old one as a take. With the loop on, every pass is a take. Pick one from the Take button on the clip or from Takes in its menu. Looped, reversed, sped up or pitched clips are replaced instead." },
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Opening a BandLab project in Studio" body="Studio opens the .bandlab project files the BandKit browser extension saves.">
         <Bullets
           items={[
             <>Click <Ui>Open project file</Ui> on the Studio page or drop the file on it. Inside a project it is under the main menu, <Path parts={["Project", "Open Project File"]} />, and dropping it on the timeline works too. It always becomes a new project.</>,
-            <>Tracks, clips, fades, volumes, automation, tuning, effects, tempo, key and the master come along.</>,
+            <>Tracks, groups, clips, takes, fades, volumes, automation, tuning, effects and their blend, drum patterns, tempo, key and the master come along.</>,
+            <>Its effect presets are added to <Ui>My Presets</Ui>, unless you already have one with that name.</>,
             <>The effects are Runo's own, set to match, so it sounds close but not exactly the same.</>,
             <>Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.</>,
             <>Anything that needs a look is listed under <Ui>Lyrics and Notes</Ui> in the project.</>,

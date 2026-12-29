@@ -5,7 +5,10 @@ const string = z.string().catch("");
 const flag = z.boolean().catch(false);
 const points = z.array(z.object({ position: z.number(), value: z.number() })).catch([]);
 
+const Take = z.object({ sampleId: string, name: string, sampleOffset: z.number().nullable().catch(null), pitchTimeCorrection: z.unknown().optional() });
+
 const Region = z.object({
+  takeList: z.array(Take).catch([]),
   sampleId: string,
   name: string,
   startPosition: number(0),
@@ -17,7 +20,7 @@ const Region = z.object({
   gain: number(1),
   pitchShift: number(0),
   playbackRate: number(1),
-  pitchTimeCorrection: z.unknown(),
+  pitchTimeCorrection: z.unknown().optional(),
 });
 export type SourceRegion = z.infer<typeof Region>;
 
@@ -50,8 +53,9 @@ const Track = z.object({
   effects: z.array(Effect).catch([]),
   effectsData: z.object({ displayName: string }).nullable().catch(null),
   autoPitch: Tune.nullable().catch(null),
-  auxSends: z.array(z.object({ sendLevel: number(0) })).catch([]),
-  automation: z.object({ volume: points, pan: points }).catch({ volume: [], pan: [] }),
+  auxSends: z.array(z.object({ sendLevel: number(0), automation: points })).catch([]),
+  automation: z.object({ volume: points, pan: points, fxMix: points }).catch({ volume: [], pan: [], fxMix: [] }),
+  patterns: z.array(z.object({ sampleId: string })).catch([]),
   samplerKit: z
     .object({ sampleIds: z.array(z.string()).catch([]), kit: z.object({ layers: z.array(z.object({ sampleId: string })).catch([]) }).nullable().catch(null) })
     .nullable()
@@ -66,14 +70,16 @@ const Project = z.object({
   name: string,
   settings: z.object({
     key: string,
-    lyrics: z.unknown(),
+    lyrics: z.unknown().optional(),
     volume: number(1),
     metronome: z.object({ bpm: z.number().positive(), signature: z.object({ notesCount: number(4), noteValue: number(4) }).catch({ notesCount: 4, noteValue: 4 }) }),
     mastering: z
       .object({ preset: string, intensity: number(50), inputGain: number(0), lowFreqGain: number(0), midFreqGain: number(0), highFreqGain: number(0), eqBypass: flag, bypass: flag })
       .nullable()
       .catch(null),
-    trackGroups: z.array(z.object({ id: string, isMuted: flag, isSolo: flag })).catch([]),
+    description: string,
+    auxChannels: z.array(z.object({ returnLevel: number(1), bypass: flag })).catch([]),
+    trackGroups: z.array(z.object({ id: string, name: string, volume: number(1), isMuted: flag, isSolo: flag })).catch([]),
     tracks: z.array(Track),
   }),
 });
@@ -97,7 +103,8 @@ export function readSource(text: string): SourceProject {
 export function sampleIds(project: SourceProject) {
   const ids = new Set<string>();
   for (const track of project.settings.tracks) {
-    for (const region of track.regions) ids.add(region.sampleId);
+    for (const region of track.regions) for (const { sampleId } of [region, ...region.takeList]) ids.add(sampleId);
+    for (const pattern of track.patterns) ids.add(pattern.sampleId);
     for (const id of kitSamples(track)) ids.add(id);
   }
   ids.delete("");
