@@ -52,7 +52,7 @@ export function VoiceTrainerSection({ settings, update }: Pick<TabProps, "settin
     <SettingsSection title="Voice training" body="Optional. Lets people train their own voices right in Runo. It has its own Python and PyTorch, so nothing else uses it or breaks without it.">
       <SettingsRow
         title={outdated ? "A newer trainer is out" : ready ? "Installed" : installing ? status.step || "Starting" : "Install the voice trainer"}
-        body={outdated ? "It hears the notes in breathy singing better. Voices you already trained stay, and a stopped one is safer started fresh." : ready ? `Takes about ${status.gigabytes} GB. ${usable.length ? `Can use ${usable.map((c) => c.name).join(" and ")}.` : "None of your cards has enough memory."}` : installing ? "You can leave this page, it keeps going." : `Needs an NVIDIA card with 6 GB of memory or more and about ${status.gigabytes} GB of disk space.`}
+        body={outdated ? "It hears the notes in breathy singing better. Voices you already trained stay. A stopped training starts over if you go on with it." : ready ? `Takes about ${status.gigabytes} GB. ${usable.length ? `Can use ${usable.map((c) => c.name).join(" and ")}.` : "None of your cards has enough memory."}` : installing ? "You can leave this page, it keeps going." : `Needs an NVIDIA card with 6 GB of memory or more and about ${status.gigabytes} GB of disk space.`}
       >
         {ready ? (
           <span className="flex items-center gap-2">

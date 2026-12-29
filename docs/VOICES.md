@@ -74,7 +74,7 @@ Staff can do this in `Settings`, `Voice conversion`, under **Voice training**. I
 - Windows or Linux with an NVIDIA card that has 6 GB of memory or more. **Ignore minimum memory** lets smaller cards try.
 - About 4 GB of disk space on Windows and 6 GB on Linux.
 
-The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own one based on the training code of HSVC. Runo downloads it with its own Python, PyTorch and the base voice into a separate folder. **Update** shows up there when a newer trainer is out. **Remove** deletes all of that again, voices people trained keep working.
+The trainer is [HSVC Trainer](https://github.com/HoppouAI/hsvc-trainer), our own one based on the training code of HSVC. Runo downloads it with its own Python, PyTorch and the base voice into a separate folder. **Update** shows up there when a newer trainer is out. A training you stopped before an update may start over when you go on with it. **Remove** deletes all of that again, voices people trained keep working.
 
 ### Make a voice
 
