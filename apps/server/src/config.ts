@@ -66,6 +66,7 @@ export const paths = {
   wavCache: resolve(config.dataDir, "cache", "wav"),
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   abcCache: resolve(config.dataDir, "cache", "abc"),
+  stemCache: resolve(config.dataDir, "cache", "stems"),
   lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
   masterCache: resolve(config.dataDir, "cache", "master"),
   logs: resolve(config.dataDir, "logs"),

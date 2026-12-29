@@ -12,7 +12,7 @@ import { latentDuration, songMasterPath, writeSongFiles } from "../audio/files";
 import { f32ToWav, toMp3, toWav48k, wavDuration, wavToF32, writeFlac } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
 import { needsModelList, sepEngineRequest } from "./separate";
-import { bytes, floats } from "./pull-stem";
+import { bytes, floats } from "./floats";
 import { StemFeed, wavFrames } from "./stem-feed";
 
 const silentPeak = 0.03;

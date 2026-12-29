@@ -8,7 +8,8 @@ import { isDropped } from "./clips";
 import { mainDevice } from "./devices";
 import type { QueuedJob } from "./pipeline";
 import type { RunoHost } from "./runo-host";
-import { bytes, floats, level, pullStem } from "./pull-stem";
+import { bytes, floats } from "./floats";
+import { level, pullStem } from "./pull-stem";
 import type { SeparationPlan } from "./separate";
 import type { SeparationHelpers } from "./separation-job";
 import { transformFilter } from "./transform";
@@ -119,7 +120,7 @@ export class VoiceJob {
     if (full.length / 2 / rate > voiceClipMinutes * 60 + 1) throw new Error(`That is longer than ${voiceClipMinutes} minutes, cut it shorter first`);
     if (full.length / 2 / rate < 0.1) throw new Error("That clip is too short to convert");
     const at = (done: number) => Math.round(((index + done) / count) * 100);
-    const { stem, wet } = job.split ? await pullStem(this.h, job.split, full, signal, (done) => this.h.progress.stepTo(jobId, "encode", job.split?.summary === "Remove Reverb" ? "Taking the reverb off" : "Pulling out the vocals", at(done), 100)) : { stem: full, wet: full };
+    const { stem, wet } = job.split ? await pullStem(this.h, job.split, full, signal, (done) => this.h.progress.stepTo(jobId, "encode", job.split?.summary === "Remove Reverb" ? "Taking the reverb off" : "Pulling out the vocals", at(done), 100), true) : { stem: full, wet: full };
     const under = job.split && job.rest && wet !== full ? without(full, wet) : null;
     const dry = toMono(stem);
     const label = count > 1 ? `Singing it as ${job.voice.name}, ${index + 1} of ${count}` : `Singing it as ${job.voice.name}`;

@@ -137,6 +137,7 @@ export function SettingsSection() {
             ["WAV cache", "Decoded WAV downloads, rebuilt on demand.", "Yes"],
             ["Waveform cache", "Waveform shapes for the audio cards, rebuilt on demand.", "Yes"],
             ["Scores", "Melodies YuE2 transcribed from cover sources, one per song and Score choice, rebuilt on demand.", "Yes"],
+            ["Conversion vocals", "Vocals pulled out for voice conversions, so the next one on the same audio starts right away. Kept for two weeks after you last used them.", "Yes"],
             ["Logs", "Engine output for bug reports.", "Yes"],
             ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
             ["Models", "Downloaded sound models and composers, plus the YuE2 files in their own subfolder.", "No, delete files from the folder"],
