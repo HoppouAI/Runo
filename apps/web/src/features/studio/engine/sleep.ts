@@ -20,8 +20,8 @@ export function quietSeconds(track: StudioTrack, doc: StudioDoc) {
   const echoes = activeEffects(track)
     .filter((e) => effectDef(e.type)?.category === "Delay")
     .map((e) => {
-      const { time = 0, left = 0, right = 0, free = 0 } = effectValues(e);
-      return Math.max(free / 1000, ...[time, left, right].map((at) => (at < divisions.length ? divisionSeconds(at, doc.bpm) : 0)));
+      const { time = 0, left = 0, right = 0, free = 0, gap = 0 } = effectValues(e);
+      return gap / 1000 + Math.max(free / 1000, ...[time, left, right].map((at) => (at < divisions.length ? divisionSeconds(at, doc.bpm) : 0)));
     });
   return 1.2 + Math.max(0, ...echoes);
 }

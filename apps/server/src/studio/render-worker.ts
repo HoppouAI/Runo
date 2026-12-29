@@ -65,7 +65,7 @@ function soundOf({ AudioBuffer }: AudioLibrary, channels: Float32Array[], sample
 }
 
 async function render({ doc, parts, assets, files }: RenderJob, { library, engine }: Awaited<ReturnType<typeof load>>) {
-  const pool = stepPool({ files: ["worklets.js", "tune-chaser.js", "tune-worklet.js"].map((name) => resolve(engineDir, name)), sampleRate: 48000 }, lanes);
+  const pool = stepPool({ files: ["worklets.js", "worklets-rack.js", "tune-chaser.js", "tune-worklet.js"].map((name) => resolve(engineDir, name)), sampleRate: 48000 }, lanes);
   engine.setUp({
     worklet: (name) => URL.createObjectURL(new Blob([readFileSync(resolve(engineDir, name))])),
     room: () => ({ lanes, bytes: freemem() * 0.5 }),

@@ -383,14 +383,6 @@ export const spaceFx: FxDef[] = [
     build: (env) => pulse(env, gainNode(env.ctx), (n) => n.gain, (x) => Math.cos(x * 2 * Math.PI) / 2 - 0.5),
   },
   {
-    type: "autopan",
-    name: "Auto Pan",
-    blurb: "Drifts from side to side in time.",
-    category: "Rhythmic",
-    params: [choice("time", "Time", divisions, 7), pct("depth", "Depth", 70)],
-    build: (env) => pulse(env, env.ctx.createStereoPanner(), (n) => n.pan, (x) => Math.sin(x * 2 * Math.PI)),
-  },
-  {
     type: "autofilter",
     name: "Auto Filter",
     blurb: "A filter that opens and closes in time.",

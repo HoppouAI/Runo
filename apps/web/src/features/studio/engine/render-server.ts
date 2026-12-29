@@ -10,7 +10,7 @@ export { renderParts } from "./render";
 type Parts = { worklet: (name: string) => string; readAsset: (id: string) => Promise<AudioBuffer>; room: () => { lanes: number; bytes: number }; runSteps: StepRunner };
 
 export function setUp({ worklet, readAsset, room, runSteps }: Parts) {
-  setWorklets({ effects: worklet("worklets.js"), chaser: worklet("tune-chaser.js"), tune: worklet("tune-worklet.js") });
+  setWorklets({ effects: worklet("worklets.js"), rack: worklet("worklets-rack.js"), chaser: worklet("tune-chaser.js"), tune: worklet("tune-worklet.js") });
   setAssetReader(readAsset);
   setStepRunner(runSteps);
   workInPlace(workAudio);

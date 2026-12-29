@@ -2,11 +2,12 @@ import type { StudioEffect, StudioTrackType } from "@runo/shared";
 import { uid } from "../model";
 import type { FxCategory, FxDef, FxParam } from "./fx-core";
 import { effectPresets, type FxPreset } from "./fx-presets";
+import { rackFx } from "./fx-rack";
 import { spaceFx } from "./fx-space";
 import { toneFx } from "./fx-tone";
 
 const order: FxCategory[] = ["One Knob", "Clean Up", "Dynamics", "EQ", "Amp and Distortion", "Delay", "Reverb", "Modulation", "Pitch", "Rhythmic", "Utility"];
-export const effectDefs: FxDef[] = [...toneFx, ...spaceFx].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+export const effectDefs: FxDef[] = [...toneFx, ...spaceFx, ...rackFx].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 export const effectCategories = order;
 
 const byType = new Map(effectDefs.map((d) => [d.type, d]));

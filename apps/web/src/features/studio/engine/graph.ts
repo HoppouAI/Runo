@@ -4,10 +4,11 @@ import { automationAt, clamp, dbToGain, faderScale, panScale } from "../model";
 import { poweredAt, powerKey, ridesKnobs, valuesAt } from "./automation";
 import { effectDef, effectValues } from "./effects";
 import { chain, convolver, endWorker, filterNode, gainNode, impulse, limiterLag, measureLags, setParam, shaperLag, withWorkers, worklet, workletParam, type FxNode } from "./fx-core";
+import { Panner, sideGain } from "./panner";
 import { tuneLatency, tuneOptions } from "./tune-styles";
 
-export type WorkletFiles = { effects: string; chaser: string; tune: string };
-let files: WorkletFiles = { effects: "", chaser: "", tune: "" };
+export type WorkletFiles = { effects: string; rack: string; chaser: string; tune: string };
+let files: WorkletFiles = { effects: "", rack: "", chaser: "", tune: "" };
 export const setWorklets = (next: WorkletFiles) => {
   files = next;
 };
@@ -18,7 +19,7 @@ export function loadWorklets(ctx: BaseAudioContext) {
   const hit = loaded.get(ctx);
   if (hit) return hit;
   const add = (file: string) => ctx.audioWorklet.addModule(file);
-  const promise = Promise.all([measureLags(), add(files.effects), add(files.chaser).then(() => add(files.tune))]).then(() => undefined);
+  const promise = Promise.all([measureLags(), add(files.effects), add(files.rack), add(files.chaser).then(() => add(files.tune))]).then(() => undefined);
   promise.catch(() => loaded.delete(ctx));
   loaded.set(ctx, promise);
   return promise;
@@ -54,7 +55,7 @@ export class TrackStrip {
   woke = false;
   busyAt = 0;
   private readonly fader: GainNode;
-  private readonly panner: StereoPannerNode;
+  private readonly panner: Panner;
   private readonly send: GainNode;
   private readonly audible: GainNode;
   private readonly meter: AnalyserNode;
@@ -77,12 +78,13 @@ export class TrackStrip {
   ) {
     this.input = gainNode(ctx);
     this.fader = gainNode(ctx);
-    this.panner = ctx.createStereoPanner();
+    this.panner = new Panner(ctx);
     this.audible = gainNode(ctx);
     this.send = gainNode(ctx, 0);
     this.meter = ctx.createAnalyser();
     this.meter.fftSize = 1024;
-    this.fader.connect(this.panner).connect(this.audible).connect(destination);
+    this.fader.connect(this.panner.input);
+    this.panner.output.connect(this.audible).connect(destination);
     this.audible.connect(this.send).connect(reverb);
     this.audible.connect(this.meter);
     this.input.connect(this.fader);
@@ -117,7 +119,7 @@ export class TrackStrip {
       }
     }
     if (!track.automation.volume?.length) setParam(this.fader.gain, dbToGain(track.volume), now);
-    if (!track.automation.pan?.length) setParam(this.panner.pan, track.pan, now);
+    if (!track.automation.pan?.length) this.panner.set(track.pan, now);
     if (!track.automation.reverb?.length) setParam(this.send.gain, track.reverb * 0.9, now);
     if (this.blend) {
       setParam(this.blend.wait.delayTime, effectsLag(track), now);
@@ -236,7 +238,7 @@ export class TrackStrip {
     for (const slot of this.slots) if (slot.node.sync) slot.node.stop?.();
     const now = this.ctx.currentTime;
     this.fader.gain.cancelScheduledValues(now);
-    this.panner.pan.cancelScheduledValues(now);
+    for (const side of this.panner.sides) side.cancelScheduledValues(now);
     this.send.gain.cancelScheduledValues(now);
     this.blend?.wet.gain.cancelScheduledValues(now);
     this.blend?.dry.gain.cancelScheduledValues(now);
@@ -251,7 +253,7 @@ export class TrackStrip {
     this.switchEffects(track, fromBeat, toBeat, timeOf, fresh);
     const lanes = [
       { param: this.fader.gain, points: volume, at: (beat: number) => dbToGain(automationAt(volume, beat, 0, faderScale)) },
-      { param: this.panner.pan, points: pan, at: (beat: number) => clamp(automationAt(pan, beat, 0, panScale), -1, 1) },
+      ...([0, 1] as const).map((side) => ({ param: this.panner.sides[side], points: pan, at: (beat: number) => sideGain(clamp(automationAt(pan, beat, 0, panScale), -1, 1), side) })),
       { param: this.send.gain, points: reverb, at: (beat: number) => sendAt(track, beat) },
     ];
     if (this.blend) {
@@ -336,10 +338,11 @@ export class TrackStrip {
   }
 }
 
-export type MasterLook = { id: string; name: string; blurb: string; tone: [low: number, mud: number, presence: number, air: number]; drive: number; width: number; warmth: number };
+export type MasterLook = { id: string; name: string; blurb: string; tone: [low: number, mud: number, presence: number, air: number]; drive: number; width: number; warmth: number; squeeze?: [threshold: number, ratio: number]; ceiling?: number };
 
 export const masterLooks: MasterLook[] = [
   { id: "balanced", name: "Balanced", blurb: "A bit of everything.", tone: [1, -1, 0.8, 1.2], drive: 5, width: 1.05, warmth: 0.1 },
+  { id: "polished", name: "Polished", blurb: "Clear top, light squeeze, full level.", tone: [-0.5, 0, 1.2, 3.1], drive: 8.3, width: 1, warmth: 0, squeeze: [-11, 1.8], ceiling: -0.3 },
   { id: "loud", name: "Loud", blurb: "Pushed hard for energy.", tone: [1.8, -1.6, 1.6, 1.6], drive: 9, width: 1.05, warmth: 0.25 },
   { id: "bright", name: "Bright", blurb: "Clear and open.", tone: [0, -1.8, 1.4, 3.4], drive: 5, width: 1.1, warmth: 0 },
   { id: "warm", name: "Warm", blurb: "Thick and soft on top.", tone: [2.4, 0.6, -0.6, -1.4], drive: 5, width: 1, warmth: 0.6 },
@@ -363,8 +366,8 @@ export function masterSettings(master: StudioMaster) {
     warmth: (look?.warmth ?? 0) * 50 * strength,
     width: look ? 100 + (look.width - 1) * 100 * strength : 100,
     gain: dbToGain(master.volume),
-    glue: { threshold: look ? -14 - 6 * strength : 0, ratio: look ? 1.4 + 0.8 * strength : 1, attack: 0.025, release: 0.2, makeup: look ? look.drive * strength * 0.55 : 0 },
-    limit: { drive: look ? look.drive * strength * 0.45 : 0, ceiling: look ? -1 : -0.3 },
+    glue: { threshold: look ? (look.squeeze?.[0] ?? -14 - 6 * strength) : 0, ratio: look ? (look.squeeze?.[1] ?? 1.4 + 0.8 * strength) : 1, attack: 0.025, release: 0.2, makeup: look ? look.drive * strength * 0.55 : 0 },
+    limit: { drive: look ? look.drive * strength * 0.45 : 0, ceiling: look ? (look.ceiling ?? -1) : -0.3 },
   };
 }
 

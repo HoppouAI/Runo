@@ -16,7 +16,7 @@ class Part extends AudioWorkletProcessor {
 
 class Dynamics extends Part {
   static get parameterDescriptors() {
-    return [param("threshold", -20, -80, 0), param("ratio", 3, 1, 40), param("knee", 6, 0, 24), param("attack", 0.01, 0.0001, 1), param("release", 0.15, 0.005, 3), param("makeup", 0, -24, 36), param("mix", 1, 0, 1), param("gate", 0, 0, 1)];
+    return [param("threshold", -20, -90, 0), param("ratio", 3, 1, 40), param("knee", 6, 0, 24), param("attack", 0.01, 0.0001, 1), param("release", 0.15, 0.005, 3), param("makeup", 0, -24, 36), param("mix", 1, 0, 1), param("gate", 0, 0, 1), param("soft", 0, 0, 1), param("glide", 0, 0, 1)];
   }
   constructor() {
     super();
@@ -34,11 +34,15 @@ class Dynamics extends Part {
     const mix = p.mix[0];
     const gate = p.gate[0] > 0.5;
     const edge = gate ? lin(threshold) : lin(threshold - half);
+    const soft = p.soft[0];
+    const clear = threshold * 0.64;
+    const full = lin(clear);
+    const glide = p.glide[0] > 0.5 && !gate;
     const frames = output[0].length;
     const [left, right = left] = input;
     let { env, gain } = this;
     if (!left) {
-      env *= Math.pow(0.9995, frames);
+      env *= Math.pow(glide ? release : 0.9995, frames);
       const target = gate && env < edge ? -80 : 0;
       this.env = env;
       this.gain = target + (gain - target) * Math.pow(target > gain === gate ? attack : release, frames);
@@ -48,15 +52,16 @@ class Dynamics extends Part {
     for (let i = 0; i < frames; i++) {
       const l = left[i];
       const r = right[i];
-      env = Math.max(Math.abs(l), Math.abs(r), env * 0.9995);
+      const loud = Math.max(Math.abs(l), Math.abs(r));
+      env = glide ? loud + (env - loud) * (loud > env ? attack : release) : Math.max(loud, env * 0.9995);
       let target = 0;
-      if (gate) target = env < edge ? -80 : 0;
+      if (gate) target = env < edge ? -80 : soft > 0 && env < full ? (db(env) - clear) * soft : 0;
       else if (env > edge) {
         const over = db(env) - threshold;
         target = over > half ? over * slope : (slope * (over + half) ** 2) / (2 * Math.max(0.01, knee));
       }
       const opening = gate ? target > gain : target < gain;
-      gain = target + (gain - target) * (opening ? attack : release);
+      gain = glide ? target : target + (gain - target) * (opening ? attack : release);
       if (gain > -1e-6 && gain < 1e-6) gain = 0;
       const g = 1 - mix + (gain === 0 ? makeup : Math.exp(gain * toLog) * makeup) * mix;
       a[i] = l * g;
@@ -331,6 +336,96 @@ class Capture extends Part {
   }
 }
 
+const block = 32;
+const recovery = [0.09, 0.16, 0.42, 0.98].map(Math.log);
+
+class Press extends Part {
+  static get parameterDescriptors() {
+    return [param("threshold", -24, -100, 0), param("knee", 6, 0, 40), param("ratio", 4, 1, 40), param("attack", 0.01, 0, 1), param("release", 0.2, 0.001, 4), param("mix", 1, 0, 1)];
+  }
+  constructor() {
+    super();
+    this.size = Math.round(sampleRate * 0.006);
+    this.lines = [new Float32Array(this.size), new Float32Array(this.size)];
+    this.at = 0;
+    this.seen = 1;
+    this.gain = 1;
+    this.worst = -1;
+    this.goal = 1;
+    this.rate = 1;
+    this.count = 0;
+    this.quiet = 1e9;
+    this.look = "";
+  }
+  bend(x) {
+    return x < this.start ? x : this.start + (1 - Math.exp(-this.k * (x - this.start))) / this.k;
+  }
+  curve(x) {
+    return x < this.end ? this.bend(x) : this.endOut * Math.pow(x / this.end, this.slope);
+  }
+  shape(threshold, knee, ratio) {
+    const look = `${threshold}|${knee}|${ratio}`;
+    if (look === this.look) return;
+    this.look = look;
+    this.slope = 1 / ratio;
+    this.start = lin(threshold);
+    this.end = lin(threshold + knee);
+    let low = 0.1;
+    let high = 10000;
+    for (let i = 0; i < 24; i++) {
+      this.k = Math.sqrt(low * high);
+      const steep = Math.log(this.bend(this.end * 1.001) / this.bend(this.end)) / Math.log(1.001);
+      if (steep < this.slope) high = this.k;
+      else low = this.k;
+    }
+    this.endOut = this.bend(this.end);
+    this.makeup = Math.pow(1 / this.curve(1), 0.6);
+  }
+  plan(attack, release) {
+    this.goal = Math.asin(Math.min(1, this.seen)) / (Math.PI / 2);
+    const apart = db(this.gain / Math.max(1e-6, this.goal));
+    if (this.goal > this.gain) {
+      this.worst = -1;
+      const x = Math.min(3, 0.25 * (Math.max(-12, Math.min(0, apart)) + 12));
+      const i = Math.min(2, Math.floor(x));
+      const share = Math.exp(recovery[i] + (recovery[i + 1] - recovery[i]) * (x - i));
+      this.rate = lin(5 / (share * release * sampleRate));
+    } else {
+      this.worst = Math.max(this.worst, apart);
+      this.rate = 1 - Math.pow(0.25 / Math.max(0.5, this.worst), 1 / Math.max(1, attack * sampleRate));
+    }
+  }
+  process([input], [output], p) {
+    this.shape(p.threshold[0], p.knee[0], p.ratio[0]);
+    const [left, right = left] = input;
+    const [outL, outR] = output;
+    this.quiet = left ? 0 : this.quiet + outL.length;
+    if (this.quiet > sampleRate * 3) return !this.gone;
+    const mix = p.mix[0];
+    const attack = Math.max(0.001, p.attack[0]);
+    for (let i = 0; i < outL.length; i++) {
+      if (this.count === 0) this.plan(attack, p.release[0]);
+      this.count = (this.count + 1) % block;
+      const l = left ? left[i] : 0;
+      const r = left ? right[i] : 0;
+      const loud = Math.max(Math.abs(l), Math.abs(r));
+      const cut = loud < 0.0001 ? 1 : this.curve(loud) / loud;
+      if (cut > this.seen) this.seen = Math.min(1, this.seen + (cut - this.seen) * (lin(Math.max(2, -db(cut)) / (0.0025 * sampleRate)) - 1));
+      else this.seen = cut;
+      if (this.rate < 1) this.gain += (this.goal - this.gain) * this.rate;
+      else this.gain = Math.min(1, this.gain * this.rate);
+      const g = 1 - mix + mix * this.makeup * Math.sin((Math.PI / 2) * this.gain);
+      outL[i] = this.lines[0][this.at] * g;
+      if (outR) outR[i] = this.lines[1][this.at] * g;
+      this.lines[0][this.at] = l;
+      this.lines[1][this.at] = r;
+      this.at = this.at + 1 === this.size ? 0 : this.at + 1;
+    }
+    return !this.gone;
+  }
+}
+
+registerProcessor("runo-press", Press);
 registerProcessor("runo-dynamics", Dynamics);
 registerProcessor("runo-limiter", Limiter);
 registerProcessor("runo-crush", Crush);

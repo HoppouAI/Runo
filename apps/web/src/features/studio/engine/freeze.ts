@@ -5,6 +5,7 @@ import { useStudio } from "../studio-store";
 import { loadRegion, splitOf } from "./assets";
 import { effectValues } from "./effects";
 import { gainNode } from "./fx-core";
+import { hallTail } from "./fx-rack";
 import { activeEffects, isTuned } from "./graph";
 import { renderWet, sampleRate, wetStart } from "./render-stages";
 import type { Handle } from "./schedule";
@@ -26,6 +27,7 @@ const rooms: Record<string, (v: Record<string, number>) => number> = {
   plate: ({ decay = 0 }) => decay,
   shimmer: ({ size = 0 }) => 2 + (size / 100) * 6,
   roomy: () => 0.7,
+  hall: ({ size = 0 }) => hallTail(size),
 };
 
 const done = new Map<string, Piece>();

@@ -127,8 +127,8 @@ export const toneFx: FxDef[] = [
     name: "Noise Gate",
     blurb: "Mutes hiss and room noise between phrases.",
     category: "Clean Up",
-    params: [decibels("threshold", "Threshold", -80, 0, -45), { key: "attack", label: "Attack", min: 0.1, max: 50, value: 3, unit: "ms" }, { key: "release", label: "Release", min: 10, max: 1000, value: 150, unit: "ms", log: true }],
-    build: (env) => dynamics(env, (p) => ({ gate: 1, threshold: v(p, "threshold"), attack: v(p, "attack") / 1000, release: v(p, "release") / 1000 })),
+    params: [decibels("threshold", "Threshold", -80, 0, -45), { key: "attack", label: "Attack", min: 0.1, max: 50, value: 3, unit: "ms" }, { key: "release", label: "Release", min: 10, max: 2000, value: 150, unit: "ms", log: true }, pct("fade", "Soft Edge", 0)],
+    build: (env) => dynamics(env, (p) => ({ gate: 1, threshold: v(p, "threshold"), attack: v(p, "attack") / 1000, release: v(p, "release") / 1000, soft: v(p, "fade") / 100 })),
   },
   {
     type: "deess",
@@ -155,15 +155,16 @@ export const toneFx: FxDef[] = [
     blurb: "Full control over the dynamics.",
     category: "Dynamics",
     params: [
-      decibels("threshold", "Threshold", -60, 0, -22),
+      decibels("threshold", "Threshold", -90, 0, -22),
       { key: "ratio", label: "Ratio", min: 1, max: 20, value: 4, unit: ":1", log: true },
       { key: "attack", label: "Attack", min: 0.1, max: 200, value: 10, unit: "ms", log: true },
       { key: "release", label: "Release", min: 10, max: 2000, value: 140, unit: "ms", log: true },
       decibels("knee", "Knee", 0, 24, 6),
-      decibels("makeup", "Gain", -12, 24, 3),
+      decibels("makeup", "Gain", -18, 36, 3),
       pct("mix", "Mix", 100),
+      choice("feel", "Style", ["Tight", "Smooth"], 0),
     ],
-    build: (env) => dynamics(env, (p) => ({ threshold: v(p, "threshold"), ratio: v(p, "ratio"), attack: v(p, "attack") / 1000, release: v(p, "release") / 1000, knee: v(p, "knee"), makeup: v(p, "makeup"), mix: v(p, "mix") / 100 })),
+    build: (env) => dynamics(env, (p) => ({ glide: v(p, "feel"), threshold: v(p, "threshold"), ratio: v(p, "ratio"), attack: v(p, "attack") / 1000, release: v(p, "release") / 1000, knee: v(p, "knee"), makeup: v(p, "makeup"), mix: v(p, "mix") / 100 })),
   },
   {
     type: "shaper",
@@ -246,7 +247,16 @@ export const toneFx: FxDef[] = [
     name: "3 Band EQ",
     blurb: "Lows, mids and highs, with a movable mid.",
     category: "EQ",
-    params: [decibels("low", "Low", -18, 18, 0), decibels("mid", "Mid", -18, 18, 0), decibels("high", "High", -18, 18, 0), hz("sweep", "Mid Frequency", 200, 6000, 1000), hz("cut", "Low Cut", 20, 500, 20)],
+    params: [
+      decibels("low", "Low", -30, 30, 0),
+      decibels("mid", "Mid", -30, 30, 0),
+      decibels("high", "High", -30, 30, 0),
+      hz("sweep", "Mid Frequency", 100, 8000, 1000),
+      hz("cut", "Low Cut", 20, 500, 20),
+      { key: "width", label: "Mid Sharpness", min: 0.3, max: 6, value: 0.8, log: true },
+      hz("under", "Low Below", 60, 500, 160),
+      hz("over", "High Above", 2000, 12000, 5000),
+    ],
     build: ({ ctx }) => {
       const cut = filterNode(ctx, "highpass", 20);
       const low = filterNode(ctx, "lowshelf", 160);
@@ -259,7 +269,10 @@ export const toneFx: FxDef[] = [
           setParam(low.gain, v(p, "low"), now);
           setParam(mid.gain, v(p, "mid"), now);
           setParam(mid.frequency, v(p, "sweep"), now);
+          setParam(mid.Q, v(p, "width"), now);
           setParam(high.gain, v(p, "high"), now);
+          setParam(low.frequency, v(p, "under"), now);
+          setParam(high.frequency, v(p, "over"), now);
         },
       };
     },
@@ -287,7 +300,7 @@ export const toneFx: FxDef[] = [
     name: "Filter",
     blurb: "Cuts, or boosts one spot with Bell and the shelves.",
     category: "EQ",
-    params: [choice("mode", "Mode", ["Low Pass", "High Pass", "Band Pass", "Notch", "Bell", "Low Shelf", "High Shelf"], 0), hz("cutoff", "Cutoff", 40, 18000, 2000), { key: "resonance", label: "Resonance", min: 0.3, max: 18, value: 1, log: true }, decibels("gain", "Bell and Shelf Gain", -24, 24, 0)],
+    params: [choice("mode", "Mode", ["Low Pass", "High Pass", "Band Pass", "Notch", "Bell", "Low Shelf", "High Shelf"], 0), hz("cutoff", "Cutoff", 40, 18000, 2000), { key: "resonance", label: "Resonance", min: 0.3, max: 18, value: 1, log: true }, decibels("gain", "Bell and Shelf Gain", -24, 24, 0), choice("slope", "Slope", ["Gentle", "Steep"], 1)],
     build: ({ ctx }) => {
       const a = filterNode(ctx, "lowpass", 2000);
       const b = filterNode(ctx, "lowpass", 2000);
@@ -297,7 +310,7 @@ export const toneFx: FxDef[] = [
           const mode = Math.round(v(p, "mode"));
           const type = (["lowpass", "highpass", "bandpass", "notch", "peaking", "lowshelf", "highshelf"] as const)[mode] ?? "lowpass";
           a.type = type;
-          b.type = mode > 3 ? "peaking" : type;
+          b.type = mode > 3 || v(p, "slope") < 0.5 ? "peaking" : type;
           for (const f of [a, b]) setParam(f.frequency, v(p, "cutoff"), now);
           setParam(a.gain, mode > 3 ? v(p, "gain") : 0, now);
           setParam(a.Q, v(p, "resonance"), now);
