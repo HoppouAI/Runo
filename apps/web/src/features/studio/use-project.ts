@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { mergeStudioDocs, sameValue, type StudioDoc, type StudioProject, type StudioProjectSummary } from "@runo/shared";
+import { mergeStudioDocs, sameValue, shareValue, type StudioDoc, type StudioProject, type StudioProjectSummary } from "@runo/shared";
+import { toast } from "@/components/ui/toaster";
 import { api, ApiError } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 import { onServerEvent } from "@/lib/use-server-events";
-import { dropSpares, forgetAssets, keepAssets, loadDoc } from "./engine/assets";
-import { closeInput } from "./engine/recorder";
+import { assetArrived, dropSpares, forgetAssets, keepAssets, loadDoc } from "./engine/assets";
+import { closeInput, stopRecording } from "./engine/recorder";
 import { player } from "./engine/player";
+import { wakePlugins } from "./engine/plugin-host";
 import { stillSaving } from "./engine/uploads";
 import { joinSplits, resumeSplits } from "./splits";
 import { useStudio } from "./studio-store";
@@ -21,10 +23,16 @@ export function useProjectActions() {
   const client = useQueryClient();
   const refresh = () => void client.invalidateQueries({ queryKey: listKey });
   return {
-    create: useMutation({ mutationFn: (body: { title?: string; doc?: StudioDoc }) => api.post<StudioProject>("/studio/projects", body), onSuccess: refresh }),
+    create: useMutation({ mutationFn: (body: { title?: string; doc?: StudioDoc; folderId?: string }) => api.post<StudioProject>("/studio/projects", body), onSuccess: refresh }),
     rename: useMutation({ mutationFn: ({ id, title }: { id: string; title: string }) => api.put(`/studio/projects/${id}`, { title }), onSuccess: refresh }),
     duplicate: useMutation({ mutationFn: (id: string) => api.post<StudioProject>(`/studio/projects/${id}/duplicate`), onSuccess: refresh }),
-    remove: useMutation({ mutationFn: (id: string) => api.del(`/studio/projects/${id}`), onSuccess: refresh }),
+    remove: useMutation({
+      mutationFn: (id: string) => api.del(`/studio/projects/${id}`),
+      onSuccess: () => {
+        void client.invalidateQueries({ queryKey: ["studio"] });
+        toast.success("Moved to the trash, it stays there for 30 days");
+      },
+    }),
   };
 }
 
@@ -32,6 +40,8 @@ let saving: Promise<void> | null = null;
 let known: Pick<StudioProject, "id" | "title" | "doc" | "rev"> | null = null;
 let held = false;
 let editing = "";
+let together = false;
+let lastSave = 0;
 
 for (const type of ["pointerdown", "pointerup", "pointercancel"]) window.addEventListener(type, () => (held = type === "pointerdown"), true);
 
@@ -39,16 +49,19 @@ async function handsOff() {
   while (held) await new Promise((r) => setTimeout(r, 120));
 }
 
-async function takeIn(theirs: StudioProject) {
+async function takeIn(fresh: StudioProject) {
   await handsOff();
   const s = useStudio.getState();
-  if (!known || s.projectId !== theirs.id || theirs.rev <= known.rev) return;
-  const merged = mergeStudioDocs(known.doc, s.doc, theirs.doc);
+  if (!known || s.projectId !== fresh.id || fresh.rev <= known.rev) return;
+  const from = known.doc;
+  const theirs = { ...fresh, doc: shareValue(from, fresh.doc) };
+  together = theirs.people.length > 0;
+  const merged = mergeStudioDocs(from, s.doc, theirs.doc);
   const doc = sameValue(merged, s.doc) ? s.doc : merged;
   const title = s.title === known.title ? theirs.title : s.title;
   known = theirs;
   joinSplits(s.doc, doc);
-  s.takeIn(doc, title, title === theirs.title && sameValue(doc, theirs.doc));
+  s.takeIn(doc, title, title === theirs.title && sameValue(doc, theirs.doc), together ? (d) => mergeStudioDocs(from, d, theirs.doc) : undefined);
   void loadDoc(doc);
 }
 
@@ -58,14 +71,27 @@ async function followProject(id: string, rev: number) {
   await takeIn(await api.get<StudioProject>(`/studio/projects/${id}`));
 }
 
+async function readRights(id: string) {
+  const fresh = await api.get<StudioProject>(`/studio/projects/${id}`);
+  const s = useStudio.getState();
+  if (s.projectId !== id || sameValue(s.rights, fresh.rights)) return;
+  const lost = s.rights.edit && !fresh.rights.edit;
+  if (lost && s.recording) await stopRecording().catch(() => undefined);
+  if (lost) known = fresh;
+  s.setRights(fresh.rights, lost ? fresh.doc : undefined);
+  if (lost) toast.info("You can listen to this project now, but not change it");
+  else if (!s.rights.edit && fresh.rights.edit) toast.success("You can edit this project now");
+}
+
 export async function saveProject(): Promise<void> {
   if (saving) {
     await saving;
     if (useStudio.getState().saveState !== "dirty") return;
   }
-  const { projectId, title, doc, revision, set, saveState } = useStudio.getState();
-  if (!projectId || saveState === "saved") return;
+  const { projectId, title, doc, revision, set, saveState, rights } = useStudio.getState();
+  if (!projectId || saveState === "saved" || !rights.edit) return;
   set({ saveState: "saving" });
+  const began = performance.now();
   const from = known?.id === projectId ? known : null;
   saving = api
     .put<StudioProjectSummary>(`/studio/projects/${projectId}`, { title: title.trim() || "New Project", doc, base: from?.rev })
@@ -74,6 +100,8 @@ export async function saveProject(): Promise<void> {
         const now = useStudio.getState();
         if (now.projectId !== projectId) return;
         known = { id: projectId, title, doc, rev: saved.rev };
+        together = saved.people.length > 0;
+        lastSave = performance.now() - began;
         const same = now.revision === revision && now.title === title;
         set({ saveState: same ? "saved" : "dirty", savedAt: saved.updatedAt });
         void queryClient.invalidateQueries({ queryKey: listKey });
@@ -103,9 +131,11 @@ export function useOpenProject(id: string) {
         if (gone) return;
         resumeSplits(project.doc);
         known = project;
+        together = project.people.length > 0;
         useStudio.getState().open(project);
         setState({ status: "ready", message: "" });
         void loadDoc(project.doc);
+        void wakePlugins();
       },
       (err: unknown) => !gone && setState({ status: "error", message: err instanceof Error ? err.message : "The project could not be opened" }),
     );
@@ -125,13 +155,19 @@ export function useOpenProject(id: string) {
     const off = useStudio.subscribe((s, p) => {
       if (s.doc !== p.doc) {
         keepAssets(s.doc);
+        void wakePlugins();
         if (tidy) clearTimeout(tidy);
         tidy = setTimeout(dropSpares, 10_000);
       }
       if (s.projectId !== id || s.saveState === "saving" || s.saveState === "saved") return;
       if (s.revision === p.revision && s.title === p.title && s.saveState === p.saveState) return;
+      if (together && timer && s.saveState !== "error") return;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => void saveProject(), s.saveState === "error" ? 8000 : 1500);
+      const wait = s.saveState === "error" ? 8000 : together ? Math.min(1500, 300 + lastSave * 2) : 1500;
+      timer = setTimeout(() => {
+        timer = null;
+        void saveProject();
+      }, wait);
     });
     const leaving = (e: BeforeUnloadEvent) => {
       const { saveState, recording } = useStudio.getState();
@@ -141,8 +177,13 @@ export function useOpenProject(id: string) {
     };
     window.addEventListener("beforeunload", leaving);
     const offEvents = onServerEvent((event) => {
+      if (event.type === "studioAsset" && event.projectId === id) return assetArrived(event.assetId, useStudio.getState().doc);
       if (event.type !== "studio" || event.projectId !== id) return;
-      if (event.gone) setState({ status: "error", message: "This project was deleted" });
+      if (event.label === "People") {
+        together = true;
+        void readRights(id).catch(() => undefined);
+      }
+      if (event.gone) setState({ status: "error", message: "This project is in the trash, or it isn't shared with you anymore" });
       else void followProject(id, event.rev).catch(() => undefined);
     });
     const back = () => {

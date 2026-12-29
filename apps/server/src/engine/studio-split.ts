@@ -8,6 +8,7 @@ import { hasSongAudio } from "../audio/files";
 import { toWav48k, writeFlac } from "../audio/ffmpeg";
 import { checkQueueLimit } from "../auth/limits";
 import { userDir } from "../auth/folders";
+import { currentUserId, runAs } from "../auth/scope";
 import { newId } from "../db/database";
 import type { StoredAsset } from "../db/repos/studio";
 import { needsOnlyVocals, planSeparation, type SeparationPlan } from "./separate";
@@ -23,7 +24,7 @@ export type StemSink = {
 
 type SplitPayload = { studio?: { projectId: string; assets: string[] } };
 
-export const assetPath = (asset: { id: string; ext: string }) => resolve(userDir("studio"), `${asset.id}${asset.ext}`);
+export const assetPath = (asset: { id: string; ext: string; userId?: string }) => resolve(userDir("studio", asset.userId), `${asset.id}${asset.ext}`);
 
 export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
   if (ctx.engine.servers.usable("stems", { sep: plan.models })) return "";
@@ -116,6 +117,8 @@ export function startStudioSplit(ctx: AppContext, source: StoredAsset, plan: Sep
 
 export function studioSplitState(ctx: AppContext, jobId: string): StudioSplitState {
   const job = ctx.jobs.get(jobId);
+  const other = job ? null : ctx.auth.user(ctx.studio.splitOwner(jobId));
+  if (other && other.id !== currentUserId()) return runAs(other, () => studioSplitState(ctx, jobId));
   if (!job) return { stage: "failed", error: "That split is gone", ready: [] };
   const assets = ctx.jobs.payload<SplitPayload>(jobId)?.studio?.assets ?? [];
   return { stage: job.stage, error: job.error, ready: assets.filter((a) => ctx.studio.asset(a)) };

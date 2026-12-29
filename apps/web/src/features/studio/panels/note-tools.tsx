@@ -6,7 +6,7 @@ import { IconButton, Knob } from "../controls";
 import { transposed } from "../edits";
 import { clamp, gridBeats, gridSizes, scaleLabels, snapTo, type GridSize } from "../model";
 import { useStudio } from "../studio-store";
-import { LabeledSwitch } from "../transport";
+import { LabeledSwitch } from "../pop";
 
 export type NoteTool = "select" | "draw" | "velocity";
 export type RollView = { tool: NoteTool; grid: GridSize; listen: boolean; fold: boolean; scaleOnly: boolean };
@@ -35,7 +35,7 @@ export function NoteTools({ region, view, change }: { region: StudioRegion; view
     ["velocity", "Velocity", Volume2],
   ] as const;
   return (
-    <div className="flex w-56 shrink-0 flex-col gap-2.5 overflow-y-auto">
+    <div className="flex w-56 shrink-0 flex-col gap-2.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
       <div className="flex items-center gap-1">
         {tools.map(([tool, label, Icon]) => (
           <IconButton key={tool} label={label} active={view.tool === tool} onClick={() => change({ tool })}>

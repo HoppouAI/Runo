@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { connectorTool, type StudioDoc, type StudioEffect, type StudioHost, type StudioPoint, type StudioTrack } from "@runo/shared";
+import { connectorTool, type StudioDoc, type StudioEffect, type StudioHost, type StudioPoint, type StudioTrack, maxFolderDepth } from "@runo/shared";
 import { copyTrack } from "../copy-track";
 import { tuneKnobs, tuneLane } from "../engine/tune-knobs";
 import { knobKey, powerKey, powerOver } from "../engine/automation";
 import { effectDef } from "../engine/effects";
-import { groupTrack, setGroup } from "../groups";
+import { newFolder, place } from "../groups";
 import { clamp, uid } from "../model";
 import { maxTracks } from "../split-doc";
 import { EffectSpec, effectParam, effectSettings, gatherSounds, makeEffect, makeTrack, mixFields, paramValue, soundsIn, TrackSpec, withMix, withoutEffectLanes } from "./build";
@@ -22,9 +22,18 @@ export function placeTracks(doc: StudioDoc, added: StudioTrack[], at?: number): 
 }
 
 function inGroup(doc: StudioDoc, trackId: string, name: string): StudioDoc {
-  if (!name) return setGroup(doc, trackId, "");
-  const known = doc.groups.find((g) => alike(g.name, name));
-  return known ? setGroup(doc, trackId, known.id) : groupTrack(doc, trackId, name);
+  const into = (now: StudioDoc, parentId: string) => (now.tracks.find((t) => t.id === trackId)?.groupId === parentId ? now : place(now, trackId, { parentId }));
+  const whole = name ? doc.groups.find((g) => alike(g.name, name)) : undefined;
+  if (!name || whole) return into(doc, whole?.id ?? "");
+  const parts = name.split("/").map((part) => part.trim()).filter(Boolean);
+  if (parts.length > maxFolderDepth) return fail(`Folders can be ${maxFolderDepth} deep`);
+  let parentId = "";
+  return parts.reduce((now, part) => {
+    const known = now.groups.find((g) => g.parentId === parentId && alike(g.name, part));
+    const here = into(now, parentId);
+    parentId = known?.id ?? uid();
+    return known ? into(here, known.id) : newFolder(here, { id: parentId, name: part, around: trackId });
+  }, doc);
 }
 
 function findEffect(track: StudioTrack, ref: string): StudioEffect {
@@ -129,7 +138,7 @@ export const trackTools = [
   connectorTool({
     name: "studio_edit_tracks",
     title: "Edit tracks",
-    description: "Rename, mix, reorder, copy or delete tracks: volume, pan, reverb, mute, solo, color, instrument, swing, pitch correction, effect presets and groups. All edits go in together, only what you set changes.",
+    description: "Rename, mix, reorder, copy or delete tracks: volume, pan, reverb, mute, solo, color, instrument, swing, pitch correction, effect presets and folders. All edits go in together, only what you set changes.",
     input: {
       project: projectField,
       edits: z
@@ -138,7 +147,7 @@ export const trackTools = [
             track: trackField,
             name: z.string().min(1).max(200).optional(),
             ...mixFields,
-            group: z.string().trim().max(200).optional().describe("Name of the group to put it in, a new name starts a new group. An empty text takes it out of its group"),
+            group: z.string().trim().max(200).optional().describe("Name of the folder to put it in, a new name starts a new folder. Vocals / Doubles is a folder in a folder. An empty text takes it out of its folder"),
             move_to: z.number().int().min(1).max(maxTracks).optional().describe("New row, 1 is the top"),
             copy: z.boolean().optional().describe("Make a copy right below and apply the other changes to the copy"),
             delete: z.boolean().optional(),

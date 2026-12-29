@@ -74,3 +74,25 @@ export function dragPointer(e: { clientX: number; clientY: number; pointerId: nu
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
 }
+
+export function watchPinch(el: HTMLElement, zoom: (x: number, by: number) => void) {
+  let last = 0;
+  const wide = ([a, b]: TouchList) => (a && b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0);
+  const start = (e: TouchEvent) => void (last = wide(e.touches));
+  const move = (e: TouchEvent) => {
+    const [a, b] = e.touches;
+    if (!a || !b || !last) return;
+    e.preventDefault();
+    const now = wide(e.touches);
+    zoom((a.clientX + b.clientX) / 2, now / last);
+    last = now;
+  };
+  el.addEventListener("touchstart", start, { passive: true });
+  el.addEventListener("touchmove", move, { passive: false });
+  el.addEventListener("touchend", start, { passive: true });
+  return () => {
+    el.removeEventListener("touchstart", start);
+    el.removeEventListener("touchmove", move);
+    el.removeEventListener("touchend", start);
+  };
+}

@@ -16,6 +16,7 @@ import { useRegionSplit } from "../timeline/region-loading";
 import { readTempo } from "../timeline/region-menu";
 import { drawRuler } from "../timeline/ruler";
 import { fitCanvas } from "../timeline/view";
+import { TypeIn } from "../type-in";
 import { SungNotes } from "./sung-notes";
 import { SungTools } from "./sung-tools";
 
@@ -37,7 +38,7 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
   const look = useEditorLook();
   const splitting = useRegionSplit(region);
   if (splitting) return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">You can edit this part once the split is done</div>;
-  if (region?.kind !== "audio") return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
+  if (region?.kind !== "audio") return <div className="flex h-full items-center justify-center px-6 text-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
   const views = (
     <SlideTabs<EditorLook["view"]>
       ariaLabel="Editor view"
@@ -55,12 +56,12 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
   );
   if (look.view === "wave") return <WaveEditor track={track} views={views} />;
   return (
-    <div className="flex h-full min-w-0">
-      <div className="flex w-64 shrink-0 flex-col gap-2.5 overflow-y-auto p-3">
+    <div className="flex h-full min-w-0 max-md:flex-col max-md:overflow-y-auto">
+      <div className="flex w-64 shrink-0 flex-col gap-2.5 overflow-y-auto p-3 max-md:w-full max-md:overflow-visible">
         {views}
         <SungTools region={region} look={look} />
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 max-md:order-first max-md:h-72 max-md:flex-none">
         <SungNotes key={region.id} track={track} region={region} look={look} />
       </div>
     </div>
@@ -129,14 +130,14 @@ function WaveEditor({ track, views }: { track: StudioTrack; views: ReactNode }) 
   if (!audio) return null;
   const edit = (change: Parameters<ReturnType<typeof useStudio.getState>["editRegion"]>[1], key?: string) => useStudio.getState().editRegion(audio.id, change, key);
   return (
-    <div className="flex h-full min-w-0">
-      <div className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto p-3">
+    <div className="flex h-full min-w-0 max-md:flex-col max-md:overflow-y-auto">
+      <div className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto p-3 max-md:w-full max-md:overflow-visible">
         {views}
-        <Stepper label="Pitch Shift" value={`${audio.semitones > 0 ? "+" : ""}${audio.semitones} st`} onStep={(by) => edit((r) => withPitch(r, r.semitones + by))} />
-        <Stepper label="Playback Rate (Speed)" value={`${audio.rate.toFixed(2)}x`} onStep={(by) => edit((r) => withSpeed(r, Math.round((r.rate + by * 0.05) * 100) / 100))} />
+        <Stepper label="Pitch Shift" value={audio.semitones} min={-24} max={24} step={1} format={(v) => `${v > 0 ? "+" : ""}${v} st`} onChange={(v) => edit((r) => withPitch(r, v))} />
+        <Stepper label="Playback Rate (Speed)" value={audio.rate} min={0.25} max={4} step={0.05} format={(v) => `${v.toFixed(2)}x`} onChange={(v) => edit((r) => withSpeed(r, Math.round(v * 100) / 100))} />
         <div className="flex flex-col gap-1">
           <span className="flex justify-between text-[13px] text-foreground-secondary">
-            Region Gain <span className="text-foreground-tertiary tabular-nums">{formatDb(audio.gain)}</span>
+            Region Gain <TypeIn label="Region Gain" min={-24} max={24} value={audio.gain} onChange={(gain) => edit({ gain }, "gain")} format={formatDb} className="text-foreground-tertiary" />
           </span>
           <LineSlider label="Region Gain" min={-24} max={24} step={0.1} reset={0} value={audio.gain} onChange={(gain) => edit({ gain }, "gain")} format={formatDb} />
         </div>
@@ -157,7 +158,7 @@ function WaveEditor({ track, views }: { track: StudioTrack; views: ReactNode }) 
           </Button>
         </div>
       </div>
-      <div className="relative min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1 max-md:order-first max-md:h-72 max-md:flex-none">
         <div ref={ref} className="relative size-full overflow-x-auto overflow-y-hidden border-l border-border-primary bg-background-base">
           <div className="relative h-full" style={{ width: Math.max(1, inner) }} onPointerDown={(e) => player.seek(audio.start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / px)}>
             <canvas ref={canvas} className="absolute top-0 left-0" />

@@ -42,6 +42,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
     const { scroller } = useView.getState();
     if (e.button !== 0 || renaming || !scroller) return;
     e.stopPropagation();
+    if (e.pointerType === "touch" && !selected) return dragPointer(e, () => undefined, (moved) => void (!moved && useStudio.getState().selectRegion(region.id)));
     const store = useStudio.getState();
     const only = e.shiftKey || e.ctrlKey;
     const wasPicked = store.regionIds.includes(region.id);
@@ -144,7 +145,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
               if (!selected) useStudio.getState().selectRegion(region.id);
             }}
             onDoubleClick={openEditor}
-            className={cn("group/region absolute top-0.5 cursor-grab touch-none overflow-clip rounded-md select-none active:cursor-grabbing", selected ? "z-2 outline-2 -outline-offset-1 outline-foreground-primary" : "z-1", (dim || track.mute) && "opacity-45")}
+            className={cn("group/region absolute top-0.5 cursor-grab overflow-clip rounded-md select-none active:cursor-grabbing", selected ? "z-2 touch-none outline-2 -outline-offset-1 outline-foreground-primary" : "z-1", (dim || track.mute) && "opacity-45")}
             style={{ left: region.start * pxPerBeat, width, height, background: `color-mix(in srgb, ${track.color} 26%, #17151a)` }}
           />
         }

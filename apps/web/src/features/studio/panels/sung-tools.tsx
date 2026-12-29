@@ -11,6 +11,7 @@ import { useStudio } from "../studio-store";
 import { chosenNotes, corrected, editSung, joinNotes, moveSung, splitNote, sungTime, useEditorLook, type EditorLook } from "../sung-edits";
 import { makeMidi } from "../sung-midi";
 import { correctTiming, resetNotes, timingGrids } from "../sung-time";
+import { TypeIn } from "../type-in";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 const signed = (v: number, digits = 0) => `${v > 0 ? "+" : ""}${v.toFixed(digits)}`;
@@ -20,7 +21,7 @@ function Amount({ label, value, onChange }: { label: string; value: number; onCh
     <div className="flex items-center gap-2 text-xs text-foreground-secondary">
       <span className="w-12 shrink-0">{label}</span>
       <LineSlider label={label} min={0} max={1} step={0.01} reset={1} value={value} onChange={onChange} format={percent} />
-      <span className="w-9 shrink-0 text-right text-foreground-tertiary tabular-nums">{percent(value)}</span>
+      <TypeIn label={label} value={value} min={0} max={1} onChange={onChange} format={percent} className="w-11 shrink-0 text-right text-foreground-tertiary" />
     </div>
   );
 }

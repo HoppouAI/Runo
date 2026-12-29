@@ -169,8 +169,8 @@ export const projectTools = [
     title: "Copy a project",
     description: "Make a copy of a Studio project, good before trying something big.",
     input: { project: projectField, title: titleField.optional() },
-    run: (a, host: StudioHost) => {
-      const copy = host.duplicate(a.project);
+    run: async (a, host: StudioHost) => {
+      const copy = await host.duplicate(a.project);
       if (a.title) host.rename(copy.id, a.title);
       return { id: copy.id, title: a.title ?? copy.title, page: host.page(copy.id) };
     },
@@ -178,7 +178,7 @@ export const projectTools = [
   connectorTool({
     name: "studio_delete_project",
     title: "Delete a project",
-    description: "Delete a Studio project and its recordings for good. This can't be undone, so ask the person first.",
+    description: "Move a Studio project to the trash. The person can put it back from the Studio page for 30 days, after that it is gone with its recordings. Ask the person first.",
     input: { project: projectField },
     danger: true,
     run: async (a, host: StudioHost) => {

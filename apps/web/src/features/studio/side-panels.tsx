@@ -6,16 +6,17 @@ import { cn } from "@/lib/cn";
 import { useDebounced } from "@/lib/use-debounced";
 import { useSongs, type SongDetail } from "@/features/songs/use-songs";
 import { importSongs, pickAudio, say } from "./actions";
-import { IconButton, Knob } from "./controls";
+import { IconButton, Knob, VolumeSlider } from "./controls";
 import { masterLooks } from "./engine/graph";
 import { formatDb } from "./model";
 import { useStudio } from "./studio-store";
 import { songDrag } from "./timeline/timeline";
-import { LabeledSwitch } from "./transport";
+import { LabeledSwitch } from "./pop";
+import { TypeIn } from "./type-in";
 
 function Shell({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <aside aria-label={title} className={cn("flex w-88 shrink-0 flex-col border-l border-border-primary bg-background-secondary", className)}>
+    <aside aria-label={title} className={cn("flex w-88 shrink-0 flex-col border-l border-border-primary bg-background-secondary max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-full max-md:border-l-0", className)}>
       <div className="flex h-11 shrink-0 items-center justify-between border-b border-border-primary pr-2 pl-4">
         <h2 className="text-sm font-semibold">{title}</h2>
         <IconButton label="Close" onClick={() => useStudio.getState().set({ side: null })}>
@@ -163,6 +164,12 @@ function MasterPanel() {
               <span className={cn("text-xs", master.preset === look.id ? "opacity-80" : "text-foreground-tertiary")}>{look.blurb}</span>
             </button>
           ))}
+        </div>
+        <div className="flex flex-col gap-2 md:hidden">
+          <span className="flex justify-between text-sm">
+            Master volume <TypeIn label="Master volume" min={-60} max={6} value={master.volume} onChange={(volume) => edit({ volume }, "master")} format={formatDb} className="text-foreground-secondary" />
+          </span>
+          <VolumeSlider label="Master volume" bubble={false} value={master.volume} onChange={(volume) => edit({ volume }, "master")} />
         </div>
         <div className={cn("flex justify-center", !master.preset && "pointer-events-none opacity-40")}>
           <Knob label="Intensity" size={104} min={0} max={1} reset={0.5} value={master.intensity} onChange={(intensity) => edit({ intensity }, "intensity")} format={(v) => (v < 0.34 ? "Light" : v < 0.67 ? "Normal" : "Heavy")} />

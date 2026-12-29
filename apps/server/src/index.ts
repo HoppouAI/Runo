@@ -12,6 +12,7 @@ import { config } from "./config";
 import { createContext } from "./context";
 import { startPreloaded } from "./engine/preload";
 import { apiRoutes } from "./routes";
+import { startStudioSweep } from "./studio/keep";
 import { mediaRoutes } from "./routes/media";
 import { authMiddleware, isRemote, sessionCookie, staffGuard } from "./auth/middleware";
 import { embedRoutes } from "./routes/embed";
@@ -96,6 +97,7 @@ serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => 
   console.log(`runo server on http://${config.host}:${info.port}`);
   if ((ctx.settings.server().autoStartEngine || config.offload) && ctx.engine.status().state === "stopped") void ctx.engine.start();
   startPreloaded(ctx);
+  startStudioSweep(ctx);
   ctx.voiceTrainings.begin();
 });
 

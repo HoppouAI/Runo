@@ -3,11 +3,15 @@ import { useNavigate } from "react-router";
 import { Check, CircleAlert, LoaderCircle, Menu as MenuIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
+import { useIsMobile } from "@/lib/use-mobile";
 import { RunoLogoHover } from "@/app/logo";
 import { pickAudio, pickProject, say, showBusy, toggleCycle } from "./actions";
 import { player } from "./engine/player";
+import { useExportFormat } from "./export-format";
 import { exportMixdown, exportStems } from "./exports";
 import { gridSizes } from "./model";
+import { saveProjectFile } from "./project-file/save";
+import { PeopleButton } from "./people/people-button";
 import { useStudio } from "./studio-store";
 import { saveProject, useProjectActions, useProjects } from "./use-project";
 
@@ -19,6 +23,8 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
   const navigate = useNavigate();
   const projects = useProjects().data ?? [];
   const { create } = useProjectActions();
+  const rights = useStudio((s) => s.rights);
+  const format = useExportFormat((s) => s.format);
   const { projectId, grid, snap, metronome, countIn, follow, side, set } = useStudio();
   const s = useStudio.getState;
   return [
@@ -28,14 +34,15 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
       items: [
         { label: "New Project", onClick: () => create.mutate({}, { onSuccess: (p) => void navigate(`/studio/${p.id}`), onError: say }) },
         { type: "submenu", label: "Recent Projects", disabled: projects.length < 2, items: projects.filter((p) => p.id !== projectId).slice(0, 10).map((p) => ({ label: p.title, onClick: () => void navigate(`/studio/${p.id}`) })) },
-        { label: "Open Project File...", onClick: () => pickProject(showBusy) },
+        { label: "Import Project File...", onClick: () => pickProject(showBusy) },
         { type: "separator" },
-        { label: "Import Audio or MIDI", onClick: () => pickAudio() },
-        { label: "Save", onClick: () => void saveProject() },
+        { label: "Import Audio or MIDI", disabled: !rights.edit, onClick: () => pickAudio() },
+        { label: "Save", disabled: !rights.edit, onClick: () => void saveProject() },
         { type: "separator" },
-        { label: "Export...", onClick: () => open("export") },
-        { label: "Download Mixdown", onClick: () => void exportMixdown() },
-        { label: "Download Stems", onClick: () => void exportStems() },
+        { label: "Download Project File", disabled: !rights.export || !rights.copy, onClick: () => void saveProjectFile(projectId) },
+        { label: "Export...", disabled: !rights.export, onClick: () => open("export") },
+        { label: `Download Mixdown (${format.toUpperCase()})`, disabled: !rights.export, onClick: () => void exportMixdown() },
+        { label: `Download Stems (${format.toUpperCase()})`, disabled: !rights.export, onClick: () => void exportStems() },
       ],
     },
     {
@@ -88,13 +95,13 @@ function SaveNote() {
   const at = useStudio((s) => s.savedAt);
   if (state === "error") {
     return (
-      <button type="button" onClick={() => void saveProject()} className="flex items-center gap-1.5 text-xs text-accent-error">
-        <CircleAlert size={13} /> Not saved, try again
+      <button type="button" onClick={() => void saveProject()} className="flex items-center gap-1.5 text-xs whitespace-nowrap text-accent-error">
+        <CircleAlert size={13} /> Not saved<span className="max-md:hidden">, try again</span>
       </button>
     );
   }
-  if (state === "saving" || state === "dirty") return <span className="text-xs text-foreground-tertiary">Saving</span>;
-  return <span className="text-xs text-foreground-tertiary">{at ? `Saved ${new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Saved"}</span>;
+  if (state === "saving" || state === "dirty") return <span className="text-xs whitespace-nowrap text-foreground-tertiary max-lg:hidden">Saving</span>;
+  return <span className="text-xs whitespace-nowrap text-foreground-tertiary max-lg:hidden">{at ? `Saved ${new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Saved"}</span>;
 }
 
 function ExportNote() {
@@ -115,14 +122,38 @@ function ExportNote() {
   );
 }
 
+export function MobileBusy() {
+  const busy = useStudio((s) => s.busy);
+  const exporting = useStudio((s) => s.exporting);
+  if (!busy && !exporting) return null;
+  return (
+    <div className="flex shrink-0 flex-col gap-1.5 border-b border-border-primary bg-background-tertiary px-3 py-2">
+      <Busy />
+      <ExportNote />
+    </div>
+  );
+}
+
+function Busy() {
+  const busy = useStudio((s) => s.busy);
+  if (!busy) return null;
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary" role="status">
+      <LoaderCircle size={13} className="shrink-0 animate-spin" />
+      <span className="truncate">{busy}</span>
+    </span>
+  );
+}
+
 export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
   const title = useStudio((s) => s.title);
-  const busy = useStudio((s) => s.busy);
   const [draft, setDraft] = useState<string | null>(null);
   const items = useMainMenu(open);
+  const rights = useStudio((s) => s.rights);
+  const mobile = useIsMobile();
   return (
-    <div className="grid h-11 shrink-0 grid-cols-[1fr_minmax(0,24rem)_1fr] items-center gap-3 border-b border-border-primary bg-background-primary px-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="grid h-11 shrink-0 grid-cols-[1fr_minmax(0,24rem)_1fr] items-center gap-3 border-b border-border-primary bg-background-primary px-3 max-md:flex max-md:h-12 max-md:gap-1.5 max-md:px-2">
+      <div className="flex min-w-0 items-center gap-3 max-md:shrink-0">
         <Menu
           align="start"
           arrow={false}
@@ -134,23 +165,20 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
             </button>
           }
         />
-        <span className="flex items-center gap-2">
+        <span className="flex items-center gap-2 max-md:hidden">
           <RunoLogoHover className="h-5" />
           <span className="text-sm font-medium text-foreground-tertiary">Studio</span>
         </span>
-        {busy && (
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-foreground-secondary" role="status">
-            <LoaderCircle size={13} className="shrink-0 animate-spin" />
-            <span className="truncate">{busy}</span>
-          </span>
-        )}
-        <ExportNote />
+        {!mobile && <Busy />}
+        {!mobile && <ExportNote />}
       </div>
       <input
         aria-label="Project name"
+        readOnly={!rights.edit}
         value={draft ?? title}
         maxLength={120}
         onFocus={(e) => {
+          if (!rights.edit) return;
           setDraft(title);
           e.target.select();
         }}
@@ -163,13 +191,16 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="h-8 w-full rounded-lg bg-transparent px-2 text-center text-sm font-medium outline-none hover:bg-background-glass-thin focus:bg-background-glass-thick"
+        className="h-8 w-full rounded-lg bg-transparent px-2 text-center text-sm font-medium text-ellipsis outline-none read-only:cursor-default max-md:min-w-0 max-md:flex-1 max-md:text-left max-md:text-[15px] hover:bg-background-glass-thin focus:bg-background-glass-thick"
       />
-      <div className="flex items-center justify-end gap-3">
-        <SaveNote />
-        <Button variant="primary" size="xs" onClick={() => open("export")}>
-          Export
-        </Button>
+      <div className="flex items-center justify-end gap-3 max-md:shrink-0 max-md:gap-1.5">
+        {rights.edit ? <SaveNote /> : <span className="rounded-md bg-background-glass-thick px-2 py-1 text-xs whitespace-nowrap text-foreground-secondary">Listen only</span>}
+        <PeopleButton />
+        {rights.export && (
+          <Button variant="primary" size="xs" onClick={() => open("export")}>
+            Export
+          </Button>
+        )}
       </div>
     </div>
   );

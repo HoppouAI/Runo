@@ -25,6 +25,21 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return [...keys].every((k) => sameValue(a[k], b[k]));
 }
 
+export function shareValue<T>(old: unknown, next: T): T {
+  if (Object.is(old, next)) return next;
+  if (Array.isArray(next)) {
+    if (!Array.isArray(old)) return next;
+    const byName = named(old);
+    const list = next.map((x, i) => shareValue(byName?.get(nameOf(x) ?? "") ?? old[i], x));
+    return (list.length === old.length && list.every((x, i) => Object.is(x, old[i])) ? old : list) as T;
+  }
+  if (!isPlain(next) || !isPlain(old)) return next;
+  const out: Plain = {};
+  for (const key of Object.keys(next)) out[key] = shareValue(old[key], next[key]);
+  const same = Object.keys(old).length === Object.keys(out).length && Object.keys(out).every((k) => Object.is(out[k], old[k]));
+  return (same ? old : out) as T;
+}
+
 const sameOrder = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 function mergeLists(base: Map<string, unknown>, mine: Map<string, unknown>, theirs: Map<string, unknown>) {

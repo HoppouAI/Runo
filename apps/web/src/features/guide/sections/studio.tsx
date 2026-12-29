@@ -3,6 +3,49 @@ import { Bullets, GuideSection, Kbd, Note, P, Strong, Terms, Ui } from "../guide
 export function StudioSection() {
   return (
     <>
+      <GuideSection title="Your projects" body="The Studio page has your projects, and the ones you were invited to.">
+        <Bullets
+          items={[
+            <>
+              <Ui>New folder</Ui> makes a folder or a group. A folder opens like a page and can have folders in it. A group stays open on the page, good for an album or an EP.
+            </>,
+            <>Drag a project onto a folder or group, or pick <Strong>Move to</Strong> in its menu. Deleting a folder never deletes the projects in it.</>,
+            <>
+              Deleted projects stay in the <Ui>Trash</Ui> for 30 days. Put one back from there, or delete it for good.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Working together" body="Invite people into a project and work on it at the same time.">
+        <P>
+          Click <Ui>Invite</Ui> at the top of a project and send the link. Whoever opens it signs in, joins and finds the project on their own Studio page. You see who is there, and changes show up for everyone as they happen.
+        </P>
+        <P>The owner picks what the link allows, and can change it for each person at any time:</P>
+        <Terms
+          rows={[
+            { term: "Edit", body: "Record, add tracks and change anything. Without it they can only listen, with their own mute and solo." },
+            { term: "Export", body: "Download the mix and the stems." },
+            { term: "Copy", body: "Duplicate it into their own projects." },
+            { term: "Invite", body: "Share the invite link. New links are off for others until you allow it." },
+          ]}
+        />
+        <Note>Anyone who can listen could still record what they hear. Turning the link off keeps new people out, and Remove takes someone out of the project.</Note>
+      </GuideSection>
+
+      <GuideSection title="Exporting" body="Export at the top of a project downloads the mix or the stems. Pick the file type first, Studio remembers it.">
+        <Terms
+          rows={[
+            { term: "WAV", body: "Full quality and big files. Best for more editing." },
+            { term: "MP3", body: "Small files at 320 kbps that play everywhere." },
+            { term: "M4A", body: "Small files at 256 kbps AAC, good for Apple devices." },
+          ]}
+        />
+        <P>
+          For a single track or clip, use <Ui>Export as</Ui> in its menu.
+        </P>
+      </GuideSection>
+
       <GuideSection title="Playing and looping" body="The transport is at the top, the loop bar sits above the bar numbers.">
         <Bullets
           items={[
@@ -10,6 +53,10 @@ export function StudioSection() {
               <Kbd>Space</Kbd> plays and pauses. Pausing takes the playhead back to where you started, so you can hear the same part again right away.
             </>,
             <>Drag on the empty strip above the bar numbers to draw a loop. Drag its middle to move it and its ends to resize it, and click it to turn it on or off.</>,
+            <>
+              Click a number to type it in, like the tempo, a volume or the value under a knob. <Kbd>Enter</Kbd> keeps it and <Kbd>Esc</Kbd> puts the old one back.
+            </>,
+            <>The view follows the playhead until you scroll somewhere else while it plays.</>,
             <>
               Right click the strip to loop the selected regions or the whole song. Hold <Kbd>Ctrl</Kbd> while dragging to ignore the grid.
             </>,
@@ -63,10 +110,79 @@ export function StudioSection() {
         <Bullets
           items={[
             <>Pick what to move in the list on the track. The pitch correction settings are in there when it is on.</>,
-            <>The small circle next to a knob adds a point at the playhead.</>,
+            <>The small diamond next to a knob starts its automation at the playhead and opens it on the track. Click it again to close it. Shift and click adds or removes a point at the playhead.</>,
             <>
               The <Strong>Voice Shaper</Strong> effect has Drift, Vibrato, Formant and Gain, like the ones for single notes in the editor, but you can automate them.
             </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Track folders" body="Keep a big project tidy by sorting its tracks into folders.">
+        <Bullets
+          items={[
+            <>
+              <Ui>Add Track</Ui>, then <Ui>Folder</Ui> makes an empty one. <Ui>Put in New Folder</Ui> in a track's menu makes one around that track.
+            </>,
+            <>
+              Drag a track or folder by its name to sort it, or drop it on a folder to put it inside. On a phone use <Ui>Move to Folder</Ui> in the menu.
+            </>,
+            <>Folders can hold more folders, up to 4 deep. Click a folder's icon to pick another icon and a color.</>,
+            <>A folder has its own volume, mute and solo for everything in it. The arrow folds it away.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Effect presets" body="Save the effects on a track and use them again in any project.">
+        <Bullets
+          items={[
+            <>
+              <Ui>Save</Ui> in the Effects panel keeps them as a preset. Click the preset name to find it under <Strong>My Presets</Strong>.
+            </>,
+            <>
+              <Ui>Share</Ui> in the menu on its card gives you a link to send. Whoever opens it can add their own copy, and nobody else sees it.
+            </>,
+            <>
+              <Ui>Turn the link off</Ui> stops new people from adding it. Copies people already have stay theirs.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="MIDI keyboards" body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
+        <Bullets
+          items={[
+            <>Plug it into the device you use Runo on. Click the piano button at the top of Studio, then <Ui>Connect</Ui>, and allow MIDI in the browser.</>,
+            <>It plays the selected track. How hard you press and the sustain pedal both count. Press record to keep the notes.</>,
+            <>The same menu picks the keyboard, moves it by octaves and can make every note equally loud.</>,
+          ]}
+        />
+        <Note>It works in Chrome, Edge and Firefox. Safari, iPhones and iPads can't use MIDI keyboards.</Note>
+      </GuideSection>
+
+      <GuideSection title="VST plugins" body="Use the VST3 plugins installed on the computer that runs Runo.">
+        <Bullets
+          items={[
+            <>
+              Whoever runs the server clicks <Ui>Set up VST</Ui> in the list of effects once. After that the button is called <Ui>VST plugins</Ui>. Drop a <Strong>.vst3</Strong> there or on the timeline to add it, or pick more folders to look in. <Ui>Look again</Ui> finds plugins you installed since.
+            </>,
+            <>
+              Then they are under <Strong>VST Plugins</Strong> in the list of effects, and in the list of instruments if they play notes. Everyone who uses this Runo can use them.
+            </>,
+            <>You can turn, type and automate their knobs like the ones of any other effect, and they are in your exports.</>,
+            <>
+              When you add a plugin on the computer that runs Runo, its own window opens there. Its knobs and the ones in Studio stay the same. <Ui>Open window</Ui> brings it back. Everyone else uses the knobs in Studio.
+            </>,
+          ]}
+        />
+        <Note>After you change something, a track with a VST keeps its old sound for a moment until the new one is ready. Only 64 bit VST3 works, not VST2 or AAX.</Note>
+      </GuideSection>
+
+      <GuideSection title="On a phone" body="Studio has its own layout there.">
+        <Bullets
+          items={[
+            <>Play and record are at the bottom, with the panels of the selected track under them. Swipe the row at the top for the tempo, key, metronome, zoom and mastering.</>,
+            <>Swipe to scroll and pinch to zoom. Tap a clip to select it, then drag it to move it.</>,
           ]}
         />
       </GuideSection>

@@ -28,7 +28,7 @@ function rowNames(track: StudioTrack, pitch: number) {
 
 export function PianoRoll({ track }: { track: StudioTrack }) {
   const region = useSelectedRegion();
-  if (region?.kind !== "midi") return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">Double click the timeline on this track to make a region, then draw notes here</div>;
+  if (region?.kind !== "midi") return <div className="flex h-full items-center justify-center px-6 text-center text-sm text-foreground-tertiary">Double click the timeline on this track to make a region, then draw notes here</div>;
   return <Roll key={region.id} track={track} region={region} />;
 }
 
@@ -283,9 +283,9 @@ function Roll({ track, region }: { track: StudioTrack; region: StudioRegion }) {
   };
 
   return (
-    <div className="flex h-full min-w-0 gap-4 p-4">
+    <div className="flex h-full min-w-0 gap-4 p-4 max-md:flex-col max-md:overflow-y-auto max-md:p-3">
       <NoteTools region={region} view={view} change={change} />
-      <div className="relative min-w-0 flex-1 overflow-hidden rounded-xl bg-background-base">
+      <div className="relative min-w-0 flex-1 overflow-hidden rounded-xl bg-background-base max-md:order-first max-md:h-76 max-md:flex-none">
         <div className="pointer-events-none absolute inset-0">
           <canvas ref={keys} className="absolute top-0 left-0" />
           <canvas ref={grid} className="absolute top-0" style={{ left: keysWidth }} />

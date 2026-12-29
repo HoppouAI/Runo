@@ -1,15 +1,18 @@
 import type { StudioDoc, StudioEffect, StudioTrack } from "@runo/shared";
+import { automationAt } from "../model";
 import { knobKey, ridesKnobs } from "./automation";
 import { StandIn, StandInContext, stepRunner, type Step } from "./direct";
 import { effectDef, effectValues } from "./effects";
 import { gainNode, measureLags } from "./fx-core";
 import { activeEffects, buildFx, effectLag, isBlended, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
+import { applyPlugin, playPlugin } from "./plugin-stages";
+import { hasPlugin, isPluginType, mixInto, pluginEffect, pluginVoice } from "./plugins";
 import { scheduleTrack } from "./schedule";
 import { isTuneLane, tuneCurve, tuneOptions } from "./tune-knobs";
 
-export type Shot = { doc: StudioDoc; whole?: StudioDoc; from: number; to: number; spb: number; seconds: number };
+export type Shot = { doc: StudioDoc; whole?: StudioDoc; from: number; to: number; spb: number; seconds: number; signal?: AbortSignal };
 export type Progress = (ratio: number) => void;
-type Stage = { effects: StudioEffect[]; lag: number } | { steps: Step[]; lag: number };
+type Stage = { effects: StudioEffect[]; lag: number } | { steps: Step[]; lag: number } | { plugin: StudioEffect; lag: number };
 
 export const sampleRate = 48000;
 const lead = 0.2;
@@ -57,27 +60,45 @@ function stagesOf(track: StudioTrack, shot: Shot, delay: number) {
     if (effect) (stages[stages.length - 1] as Stage).lag += effectLag(effect);
   };
   if (isTuned(track)) add([{ name: "runo-tune", options: { ...tuneOptions(track, doc, false), curve: curveOf(track, shot, delay) }, values: {} }], null);
-  for (const effect of activeEffects(track)) add(automated(track, effect) ? null : stepsOf(effect, doc.bpm), effect);
-  if ("steps" in (stages[stages.length - 1] as Stage)) stages.push({ effects: [], lag: 0 });
+  for (const effect of activeEffects(track)) {
+    if (pluginEffect(effect)) stages.push({ plugin: effect, lag: 0 });
+    if (!isPluginType(effect.type)) add(automated(track, effect) ? null : stepsOf(effect, doc.bpm), effect);
+  }
+  if (!("effects" in (stages[stages.length - 1] as Stage))) stages.push({ effects: [], lag: 0 });
   return stages;
 }
 
 export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Progress, wet = false) {
   const run = stepRunner();
   const delay = trackDelay(track, false, sampleRate);
-  if (!run || isBlended(track)) return renderStage(track, shot, { delay, after: 0, audio: null, last: !wet, onProgress });
+  if (hasPlugin(track) && isBlended(track)) return blendPlugins(track, shot, onProgress, wet);
+  if (!run || (isBlended(track) && !hasPlugin(track))) return renderStage(track, shot, { delay, after: 0, audio: null, last: !wet, onProgress });
   const stages = stagesOf(track, shot, delay);
-  let audio: AudioBuffer | null = null;
+  const clock = { frames: openContext(shot).length, sampleRate, signal: shot.signal };
+  const voice = pluginVoice(track);
+  let audio: AudioBuffer | null = voice ? await playPlugin(track, voice, { ...clock, beatAt: (s) => beatOf(shot, s + delay * sampleRate), from: shot.from, to: shot.to, beatsPerBar: shot.doc.beatsPerBar, timeOf: (beat) => lead + (beat - shot.from) * shot.spb - delay }) : null;
   for (const [i, stage] of stages.entries()) {
     const last = !wet && i === stages.length - 1;
     if ("steps" in stage && audio) audio = await run(stage.steps, audio);
-    if ("steps" in stage || (wet && audio && stage.effects.length === 0)) continue;
+    const after = stages.slice(i + 1).reduce((sum, s) => sum + s.lag, 0);
+    if ("plugin" in stage && audio) audio = await applyPlugin(track, stage.plugin, audio, { ...clock, beatAt: (s) => beatOf(shot, s + after * sampleRate) });
+    if ("plugin" in stage || "steps" in stage || (wet && audio && stage.effects.length === 0)) continue;
     const knobs = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:")));
     const part: StudioTrack = { ...track, effects: stage.effects, tune: { ...track.tune, on: false }, ...(last ? {} : { volume: 0, pan: 0, automation: knobs }) };
-    const after = stages.slice(i + 1).reduce((sum, s) => sum + s.lag, 0);
     audio = await renderStage(part, shot, { delay, after, audio, last, onProgress: (ratio) => onProgress((i + ratio) / stages.length) });
   }
   return audio as AudioBuffer;
+}
+
+async function blendPlugins(track: StudioTrack, shot: Shot, onProgress: Progress, wet: boolean) {
+  const { blend: points, ...automation } = track.automation;
+  const whole = { ...track, blend: 1, automation };
+  const voice = pluginVoice(track);
+  const done = await renderTrack(whole, shot, onProgress, true);
+  const plain = await renderTrack({ ...whole, effects: voice ? [voice] : [] }, shot, () => undefined, true);
+  const mixed = mixInto(plain, done, (sample) => Math.max(0, Math.min(1, automationAt(points ?? [], beatOf(shot, sample), track.blend))));
+  if (wet) return mixed;
+  return renderStage({ ...whole, effects: [], tune: { ...track.tune, on: false } }, shot, { delay: 0, after: 0, audio: mixed, last: true, onProgress });
 }
 
 export const wetStart = lead;

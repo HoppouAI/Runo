@@ -85,13 +85,7 @@ const Project = z.object({
 });
 export type SourceProject = z.infer<typeof Project>;
 
-export function readSource(text: string): SourceProject {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error("That project file is damaged");
-  }
+export function readSource(data: unknown): SourceProject {
   const kind = data as { format?: unknown; version?: unknown } | null;
   if (kind?.format !== "bandlab-project") throw new Error("That is not a project file Studio can open");
   if (typeof kind.version === "number" && kind.version > 1) throw new Error("That project file was made by a newer version of BandKit than Runo knows");

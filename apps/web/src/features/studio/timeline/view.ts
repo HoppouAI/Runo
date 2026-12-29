@@ -1,11 +1,15 @@
 import { create } from "zustand";
-import type { StudioDoc } from "@runo/shared";
+import { maxFolderDepth, type StudioDoc } from "@runo/shared";
+import { isMobile } from "@/lib/use-mobile";
 import { docLength } from "../model";
 
-export const headWidth = 284;
+const widths = { small: 124, wide: 284 };
+export let headWidth = isMobile() ? widths.small : widths.wide;
+window.addEventListener("resize", () => (headWidth = isMobile() ? widths.small : widths.wide));
 export const loopHeight = 20;
 export const rulerHeight = loopHeight + 26;
 export const groupHeight = 38;
+export const indentOf = (depth: number) => Math.min(depth, maxFolderDepth) * (isMobile() ? 6 : 12);
 export const rowHeight = (collapsed: boolean) => (collapsed ? 38 : 86);
 const chunk = 256;
 

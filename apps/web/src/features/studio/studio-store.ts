@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import type { StudioDoc, StudioNote, StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
+import { allStudioRights, sameValue, studioRefusals, type StudioDoc, type StudioNote, type StudioRegion, type StudioRights, type StudioSungNote, type StudioTrack } from "@runo/shared";
+import { toast } from "@/components/ui/toaster";
 import { copyTrack } from "./copy-track";
-import { moveTrack, tidyGroups } from "./groups";
+import { dropRow, moveRow, tidyGroups } from "./groups";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
@@ -14,6 +15,7 @@ const historyLimit = 200;
 type StudioState = {
   projectId: string;
   title: string;
+  rights: StudioRights;
   doc: StudioDoc;
   past: StudioDoc[];
   future: StudioDoc[];
@@ -45,11 +47,12 @@ type StudioState = {
   recording: boolean;
   busy: string;
   exporting: { label: string; ratio: number; stop: () => void } | null;
-  open: (project: { id: string; title: string; doc: StudioDoc; updatedAt: string }) => void;
+  open: (project: { id: string; title: string; doc: StudioDoc; updatedAt: string; rights: StudioRights }) => void;
+  setRights: (rights: StudioRights, doc?: StudioDoc) => void;
   set: (patch: Partial<Pick<StudioState, "title" | "pxPerBeat" | "snap" | "grid" | "follow" | "metronome" | "metronomeDb" | "countIn" | "timeMode" | "typing" | "octave" | "automation" | "bottom" | "side" | "playing" | "recording" | "busy" | "exporting" | "saveState" | "savedAt" | "regionIds" | "noteIds">>) => void;
   edit: (change: (doc: StudioDoc) => StudioDoc, mergeKey?: string) => void;
   rewrite: (change: (doc: StudioDoc) => StudioDoc) => void;
-  takeIn: (doc: StudioDoc, title: string, saved: boolean) => void;
+  takeIn: (doc: StudioDoc, title: string, saved: boolean, carry?: (doc: StudioDoc) => StudioDoc) => void;
   undo: () => void;
   redo: () => void;
   selectTrack: (id: string | null) => void;
@@ -72,6 +75,22 @@ const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "majo
 
 const mapTrack = (doc: StudioDoc, id: string, fn: (t: StudioTrack) => StudioTrack): StudioDoc => ({ ...doc, tracks: doc.tracks.map((t) => (t.id === id ? fn(t) : t)) });
 
+const quiet = { mute: false, solo: false, collapsed: false };
+const unheard = (doc: StudioDoc) => ({ ...doc, cycle: null, tracks: doc.tracks.map((t) => ({ ...t, ...quiet })), groups: doc.groups.map((g) => ({ ...g, ...quiet })) });
+
+let refusedAt = 0;
+function refuse() {
+  if (Date.now() - refusedAt < 4000) return;
+  refusedAt = Date.now();
+  toast.error(studioRefusals.edit);
+}
+
+export function mayEdit() {
+  const { edit } = useStudio.getState().rights;
+  if (!edit) refuse();
+  return edit;
+}
+
 export const defaultTab = (track: StudioTrack | undefined, wanted: BottomTab | null): BottomTab | null => {
   if (!wanted || !track) return null;
   const tabs = tabsFor(track);
@@ -88,6 +107,7 @@ export function tabsFor(track: StudioTrack): BottomTab[] {
 export const useStudio = create<StudioState>((set, get) => ({
   projectId: "",
   title: "",
+  rights: allStudioRights,
   doc: emptyDoc,
   past: [],
   future: [],
@@ -124,6 +144,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     set({
       projectId: project.id,
       title: project.title,
+      rights: project.rights,
       doc: tidyGroups(project.doc),
       past: [],
       future: [],
@@ -143,10 +164,13 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   set: (patch) => set(patch),
 
+  setRights: (rights, doc) => set((s) => (doc ? { rights, doc: tidyGroups(doc), past: [], future: [], mergeKey: "", revision: s.revision + 1, saveState: "saved", ...keepSelection(s, doc) } : { rights })),
+
   edit: (change, mergeKey = "") =>
     set((s) => {
       const doc = tidyGroups(change(s.doc));
       if (doc === s.doc) return s;
+      if (!s.rights.edit) return sameValue(unheard(doc), unheard(s.doc)) ? { doc } : (refuse(), s);
       const now = Date.now();
       const merge = mergeKey !== "" && mergeKey === s.mergeKey && (mergeKey.startsWith("!") || now - s.mergeAt < 1200);
       return { doc, past: merge ? s.past : [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey, mergeAt: now, revision: s.revision + 1, saveState: "dirty" };
@@ -154,18 +178,20 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   rewrite: (change) =>
     set((s) => {
+      if (!s.rights.edit) return s;
       const doc = change(s.doc);
       const history = { past: s.past.map(change), future: s.future.map(change) };
       if (doc === s.doc) return history;
       return { doc, ...history, revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
     }),
 
-  takeIn: (next, title, saved) =>
+  takeIn: (next, title, saved, carry) =>
     set((s) => {
       const doc = tidyGroups(next);
-      const saveState = saved ? "saved" : "dirty";
-      if (doc === s.doc) return { title, saveState };
-      return { doc, title, past: [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey: "", revision: s.revision + 1, saveState, ...keepSelection(s, doc) };
+      const saveState = saved || !s.rights.edit ? "saved" : "dirty";
+      if (doc === s.doc && !carry) return { title, saveState };
+      const history = carry ? { past: s.past.map(carry), future: s.future.map(carry) } : { past: [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey: "" };
+      return { doc, title, ...history, revision: s.revision + 1, saveState, ...keepSelection(s, doc) };
     }),
 
   undo: () =>
@@ -224,7 +250,7 @@ export const useStudio = create<StudioState>((set, get) => ({
 
   removeTrack: (id) => {
     const index = get().doc.tracks.findIndex((t) => t.id === id);
-    get().edit((doc) => ({ ...doc, tracks: doc.tracks.filter((t) => t.id !== id) }));
+    get().edit((doc) => dropRow(doc, id));
     const tracks = get().doc.tracks;
     const next = tracks[Math.min(index, tracks.length - 1)];
     set((s) => ({ trackId: next?.id ?? null, regionIds: [], noteIds: [], bottom: defaultTab(next, s.bottom) }));
@@ -237,7 +263,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     get().addTrack(copyTrack(track));
   },
 
-  moveTrack: (id, by) => get().edit((doc) => moveTrack(doc, id, by)),
+  moveTrack: (id, by) => get().edit((doc) => moveRow(doc, id, by)),
 
   removeRegions: (ids = get().regionIds) => {
     if (ids.length === 0) return;

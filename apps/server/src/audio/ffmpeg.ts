@@ -201,6 +201,12 @@ export function toMp3(input: string | Buffer, bitrate = 192, filter?: string) {
   return run(["-f", "wav", "-i", "pipe:0", ...out, "pipe:1"], input);
 }
 
+const shareCodecs = { mp3: ["-codec:a", "libmp3lame", "-b:a", "320k", "-f", "mp3"], m4a: ["-codec:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-f", "mp4"] };
+
+export function toShareFile(input: string, dest: string, format: keyof typeof shareCodecs, title: string) {
+  return run(["-y", "-i", input, "-vn", "-ac", "2", "-ar", "48000", "-map_metadata", "-1", "-metadata", `title=${title}`, ...shareCodecs[format], dest]);
+}
+
 export function toMonoMp3(input: string, bitrate = 64) {
   return runToPath(["-i", input, "-vn", "-ac", "1", "-ar", "32000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3"]);
 }

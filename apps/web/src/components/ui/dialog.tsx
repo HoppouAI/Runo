@@ -69,7 +69,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
               }
             />
           </div>
-          <div className="flex min-h-0 flex-col gap-3">{children}</div>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">{children}</div>
           {footer && <div className="flex items-center justify-end gap-2">{footer}</div>}
         </BaseDialog.Popup>
       </BaseDialog.Portal>

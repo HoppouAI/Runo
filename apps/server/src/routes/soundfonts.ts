@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { StudioSoundFont } from "@runo/shared";
 import type { AppContext } from "../context";
+import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { fontExt } from "../db/repos/studio";
 import { assetPath } from "../engine/studio-split";
@@ -21,8 +22,8 @@ export function soundFontRoutes(ctx: AppContext) {
 
   app.get("/", async (c) => {
     const fonts = await Promise.all(
-      ctx.studio.fonts().map(async ({ ext, ...font }): Promise<StudioSoundFont | null> => {
-        const path = assetPath({ id: font.id, ext });
+      ctx.studio.fonts().map(async ({ ext, userId, ...font }): Promise<StudioSoundFont | null> => {
+        const path = assetPath({ id: font.id, ext, userId });
         if (!existsSync(path)) return null;
         return soundFontSounds(path).then(
           (sounds) => ({ ...font, sounds }),
@@ -59,6 +60,7 @@ export function soundFontRoutes(ctx: AppContext) {
   app.delete("/:id", async (c) => {
     const asset = ctx.studio.asset(c.req.param("id"));
     if (!asset || asset.ext !== fontExt) return notFound("SoundFont");
+    if (asset.userId !== currentUserId()) return badRequest("That SoundFont belongs to someone you share a project with");
     if (ctx.studio.inUse(asset.id)) return badRequest("A project still uses that SoundFont");
     ctx.studio.removeAsset(asset.id);
     const path = assetPath(asset);

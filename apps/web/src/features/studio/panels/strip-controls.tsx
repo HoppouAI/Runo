@@ -1,11 +1,14 @@
 import { useRef, type PointerEvent } from "react";
 import type { StudioTrack } from "@runo/shared";
-import { Knob, Meter, roundDb, whiteFace } from "../controls";
+import { formatPan, Knob, Meter, roundDb, whiteFace } from "../controls";
 import { player } from "../engine/player";
 import { dragPointer } from "../frames";
 import { clamp, dbToPos, formatDb } from "../model";
 import { useStudio } from "../studio-store";
+import { TypeIn } from "../type-in";
 
+const percent = (v: number) => `${Math.round(v * 100)}%`;
+const box = "bg-background-glass-thin px-1.5 py-0.5 text-xs text-foreground-secondary";
 const marks = [6, 0, -6, -12, -20, -30, -60];
 
 function Marks() {
@@ -31,7 +34,7 @@ export function StripControls({ track }: { track: StudioTrack }) {
     });
   };
   return (
-    <div className="flex h-full w-40 shrink-0 flex-col items-center justify-between py-6">
+    <div className="flex h-full w-40 shrink-0 flex-col items-center justify-between py-4 max-md:h-72 max-md:w-full">
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3">
         <div className="flex min-h-0 flex-1 gap-1 pt-1">
           <Marks />
@@ -62,16 +65,18 @@ export function StripControls({ track }: { track: StudioTrack }) {
           <Marks />
           <Meter vertical read={() => player.strip(track.id)?.level() ?? 0} className="h-full w-1" />
         </div>
-        <span className="text-xs text-foreground-secondary tabular-nums">{Math.abs(track.volume) < 0.05 ? "Volume" : formatDb(track.volume)}</span>
+        <TypeIn label="Volume" value={track.volume} min={-60} max={6} onChange={(volume) => edit({ volume }, "volume")} format={formatDb} className={box} />
       </div>
-      <div className="mt-5 flex">
-        <div className="flex flex-col items-center gap-1">
-          <Knob label="Pan" hideLabel size={36} face={whiteFace} value={track.pan} min={-1} max={1} center={0} reset={0} onChange={(v) => edit({ pan: Math.abs(v) < 0.03 ? 0 : Math.round(v * 100) / 100 }, "pan")} format={(v) => (v === 0 ? "Center" : `${Math.round(Math.abs(v) * 100)} ${v < 0 ? "left" : "right"}`)} />
-          <span className="text-xs text-foreground-secondary">Pan</span>
+      <div className="mt-3 flex">
+        <div className="flex w-18 flex-col items-center gap-1">
+          <span className="text-[11px] text-foreground-tertiary">Pan</span>
+          <Knob label="Pan" hideLabel size={36} face={whiteFace} value={track.pan} min={-1} max={1} center={0} reset={0} onChange={(v) => edit({ pan: Math.abs(v) < 0.03 ? 0 : Math.round(v * 100) / 100 }, "pan")} format={formatPan} />
+          <TypeIn label="Pan" value={track.pan} min={-1} max={1} onChange={(pan) => edit({ pan }, "pan")} format={formatPan} className={box} />
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <Knob label="Reverb" hideLabel size={36} face={whiteFace} value={track.reverb} min={0} max={1} reset={0} onChange={(reverb) => edit({ reverb }, "reverb")} format={(v) => `${Math.round(v * 100)}%`} />
-          <span className="text-xs text-foreground-secondary">Reverb</span>
+        <div className="flex w-18 flex-col items-center gap-1">
+          <span className="text-[11px] text-foreground-tertiary">Reverb</span>
+          <Knob label="Reverb" hideLabel size={36} face={whiteFace} value={track.reverb} min={0} max={1} reset={0} onChange={(reverb) => edit({ reverb }, "reverb")} format={percent} />
+          <TypeIn label="Reverb" value={track.reverb} min={0} max={1} onChange={(reverb) => edit({ reverb }, "reverb")} format={percent} className={box} />
         </div>
       </div>
     </div>

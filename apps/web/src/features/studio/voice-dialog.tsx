@@ -20,7 +20,7 @@ import { assetBuffer, holdStems, useAssets } from "./engine/assets";
 import { assetSaved } from "./engine/uploads";
 import { maxTracks } from "./split-doc";
 import { cancelSplit } from "./splits";
-import { useStudio } from "./studio-store";
+import { mayEdit, useStudio } from "./studio-store";
 
 const maxFiles = 20;
 
@@ -47,6 +47,7 @@ export function openVoiceDialog(track: StudioTrack, regionId?: string) {
 }
 
 async function convertTrack({ trackId, ids }: Target, voice: VoiceModel, settings: VoiceSettings, dry: boolean, mute: boolean) {
+  if (!mayEdit()) return;
   const { doc, projectId } = useStudio.getState();
   const track = doc.tracks.find((t) => t.id === trackId);
   const assetIds = [...new Set(track?.regions.flatMap((r) => (r.assetId && ids.includes(r.id) ? [r.assetId] : [])) ?? [])];

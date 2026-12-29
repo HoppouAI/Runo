@@ -19,7 +19,7 @@ export const guidePages = [
   { value: "voices", label: "Voices", group: "Making music", description: "Turn a song into a reusable voice and have it sing new songs.", Section: VoicesSection },
   { value: "voice-conversion", label: "Voice Conversion", group: "Making music", description: "Sing a song or a vocal again with a voice you trained, on its own page or in Studio.", Section: VoiceConversionSection },
   { value: "models", label: "Models", group: "Making music", description: "How a song gets made, which model fits which job, and how much video memory each one needs.", Section: ModelsSection },
-  { value: "studio", label: "Studio", group: "Using Runo", description: "Looping, tuning vocals, automation and your own SoundFonts.", Section: StudioSection },
+  { value: "studio", label: "Studio", group: "Using Runo", description: "Folders, working together, tuning vocals, automation, VST plugins and SoundFonts.", Section: StudioSection },
   { value: "library", label: "Library", group: "Using Runo", description: "Finding, sorting and managing everything you have made or uploaded.", Section: LibrarySection },
   { value: "player", label: "Player", group: "Using Runo", description: "The player bar, the queue, downloads and keyboard shortcuts.", Section: PlayerSection },
   { value: "connector", label: "Connector", group: "Using Runo", description: "Let Claude, ChatGPT and other AI apps make songs and work in Studio for you.", Section: ConnectorSection },

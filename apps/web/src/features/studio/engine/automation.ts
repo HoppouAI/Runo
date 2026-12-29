@@ -1,6 +1,7 @@
 import type { StudioEffect, StudioPoint, StudioTrack } from "@runo/shared";
 import { automationAt, knobScale, uid } from "../model";
 import { effectDef, effectValues } from "./effects";
+import type { FxParam } from "./fx-core";
 import { isTuneLane } from "./tune-knobs";
 
 export const knobKey = (effectId: string, param: string) => `fx:${effectId}:${param}`;
@@ -35,13 +36,15 @@ export function powerOver(points: StudioPoint[], from: number, to: number): Stud
 
 const heldAt = (points: StudioPoint[], beat: number) => (points.findLast((p) => p.beat <= beat) ?? points[0])?.value;
 
+export const knobAt = (param: FxParam, points: StudioPoint[], beat: number, base: number) => (param.options ? (heldAt(points, beat) ?? base) : automationAt(points, beat, base, knobScale(param)));
+
 export function valuesAt(track: StudioTrack, effect: StudioEffect, beat: number | null) {
   const values = effectValues(effect);
   if (beat === null) return values;
   for (const param of effectDef(effect.type)?.params ?? []) {
     const points = track.automation[knobKey(effect.id, param.key)];
     const base = values[param.key] ?? param.value;
-    if (points?.length) values[param.key] = param.options ? (heldAt(points, beat) ?? base) : automationAt(points, beat, base, knobScale(param));
+    if (points?.length) values[param.key] = knobAt(param, points, beat, base);
   }
   return values;
 }

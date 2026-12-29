@@ -9,6 +9,8 @@ export type FxParam = {
   unit?: "dB" | "Hz" | "ms" | "%" | "st" | ":1" | "s" | "x";
   log?: boolean;
   options?: string[];
+  texts?: string[];
+  suffix?: string;
 };
 
 export type FxEnv = { ctx: BaseAudioContext; bpm: () => number };
@@ -22,7 +24,7 @@ export type FxNode = {
   stop?: () => void;
 };
 
-export type FxCategory = "One Knob" | "Clean Up" | "Dynamics" | "EQ" | "Amp and Distortion" | "Delay" | "Reverb" | "Modulation" | "Pitch" | "Rhythmic" | "Utility";
+export type FxCategory = "One Knob" | "Clean Up" | "Dynamics" | "EQ" | "Amp and Distortion" | "Delay" | "Reverb" | "Modulation" | "Pitch" | "Rhythmic" | "Utility" | "VST Plugins";
 
 export type FxDef = {
   type: string;
@@ -30,6 +32,7 @@ export type FxDef = {
   blurb: string;
   words?: string;
   category: FxCategory;
+  instrument?: boolean;
   params: FxParam[];
   lag?: (values: FxValues) => number;
   build: (env: FxEnv) => FxNode;

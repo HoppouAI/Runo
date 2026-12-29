@@ -1,14 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
-import { Activity, FileMusic, Magnet, Plus, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, FileMusic, FolderInput, FolderPlus, Magnet, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
+import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
-import { importFiles, importSongs, pickAudio, snapBeat } from "../actions";
+import { useIsMobile } from "@/lib/use-mobile";
+import { importFiles, importSongs, pickAudio, pickProject, say, showBusy, snapBeat } from "../actions";
 import { IconButton } from "../controls";
+import { addPlugins, pluginDrops } from "../engine/plugin-library";
 import { useInput } from "../engine/recorder";
 import { player } from "../engine/player";
-import { dragPointer, useFrame } from "../frames";
+import { dragPointer, useFrame, watchPinch } from "../frames";
 import { rowsOf } from "../groups";
 import { clamp, regionEnd, tint } from "../model";
+import { OthersPlayheads } from "../people/on-timeline";
 import { useStudio } from "../studio-store";
 import { addTrackItems } from "../add-track";
 import { AutomationLane } from "./automation";
@@ -16,30 +20,57 @@ import { GroupRow } from "./group-row";
 import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
 import { LoopShade } from "./loop-bar";
+import { DropLine } from "./row-drag";
 import { Ruler } from "./ruler";
 import { useSnapLines } from "./snap";
 import { TrackHead } from "./track-head";
-import { addRegionAt, laneMenu } from "./track-menu";
+import { addFolder, addRegionAt, laneMenu } from "./track-menu";
 import { beatAtPointer, fitCanvas, groupHeight, headWidth, readView, rowHeight, rulerHeight, timelineBeats, useView } from "./view";
 
 export const songDrag = "application/x-runo-songs";
+
+const lookMs = 1500;
 
 function Playhead({ scroller }: { scroller: React.RefObject<HTMLDivElement | null> }) {
   const line = useRef<HTMLDivElement>(null);
   const last = useRef(-1);
   const rolling = useRef(false);
+  const mine = useRef({ left: 0, movedAt: 0, holding: false, away: false, seeks: 0 });
+  useEffect(() => {
+    const el = scroller.current;
+    const hold = (e: Event) => void (mine.current.holding = (e as globalThis.PointerEvent).clientX - (el?.getBoundingClientRect().left ?? 0) > headWidth);
+    const release = () => void (mine.current.holding = false);
+    const ends = ["pointerup", "pointercancel", "blur"];
+    el?.addEventListener("pointerdown", hold, true);
+    for (const end of ends) window.addEventListener(end, release, true);
+    return () => {
+      el?.removeEventListener("pointerdown", hold, true);
+      for (const end of ends) window.removeEventListener(end, release, true);
+    };
+  }, [scroller]);
   useFrame(() => {
     const { pxPerBeat, follow, playing } = useStudio.getState();
     const x = player.position() * pxPerBeat;
     const moving = playing || rolling.current;
+    const el = scroller.current;
+    const look = mine.current;
+    const now = performance.now();
+    if (el && Math.abs(el.scrollLeft - look.left) > 1) Object.assign(look, { left: el.scrollLeft, movedAt: now });
+    if (playing && (!rolling.current || look.seeks !== player.seeks)) Object.assign(look, { away: false, movedAt: 0 });
+    look.seeks = player.seeks;
     rolling.current = playing;
     if (Math.abs(x - last.current) < 0.05 || !line.current) return;
     last.current = x;
     line.current.style.transform = `translateX(${headWidth + x}px)`;
-    const el = scroller.current;
     if (!el || !follow || !moving) return;
     const room = el.clientWidth - headWidth;
-    if (x > el.scrollLeft + room * 0.94 || x < el.scrollLeft) el.scrollLeft = Math.max(0, x - room * 0.08);
+    const inside = x >= el.scrollLeft && x <= el.scrollLeft + room;
+    const due = !inside || x > el.scrollLeft + room * 0.94;
+    if (look.holding || look.movedAt === now) look.away = !inside;
+    else if (inside && !due) look.away = false;
+    if (!due || look.away || look.holding || now - look.movedAt < lookMs) return;
+    el.scrollLeft = Math.max(0, x - room * 0.08);
+    look.left = el.scrollLeft;
   });
   return <div ref={line} className="pointer-events-none absolute top-0 bottom-0 left-0 z-5 w-px bg-foreground-primary" />;
 }
@@ -89,7 +120,7 @@ function Lane({ track, selected, pxPerBeat, width, automation, quiet }: { track:
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        render={<div data-lane={track.id} onDoubleClick={add} onContextMenu={openMenu} className="relative shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }} />}
+        render={<div data-lane={track.id} onDoubleClick={add} onContextMenu={openMenu} className="relative z-1 shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }} />}
       >
         {track.regions.filter((r) => inView(r, left, view, pxPerBeat)).map((r) => (
           <RegionView key={r.id} track={track} region={r} selected={picked.includes(r.id)} pxPerBeat={pxPerBeat} dim={automation || quiet} />
@@ -97,7 +128,7 @@ function Lane({ track, selected, pxPerBeat, width, automation, quiet }: { track:
         {recording && <LiveTake height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />}
         {automation && <AutomationLane track={track} pxPerBeat={pxPerBeat} width={width} />}
       </ContextMenu.Trigger>
-      <ContextMenuPopup items={laneMenu(track, menuAt.beat)} />
+      <ContextMenuPopup items={() => laneMenu(track, menuAt.beat)} />
     </ContextMenu.Root>
   );
 }
@@ -128,9 +159,15 @@ export function Timeline() {
       s.set({ pxPerBeat: clamp(s.pxPerBeat * Math.exp(-e.deltaY * 0.0018), 1.5, 400) });
     };
     el.addEventListener("wheel", wheel, { passive: false });
+    const unpinch = watchPinch(el, (x, by) => {
+      const s = useStudio.getState();
+      zoomFrom.current = { beat: beatAtPointer(x, s.pxPerBeat), x: x - el.getBoundingClientRect().left - headWidth };
+      s.set({ pxPerBeat: clamp(s.pxPerBeat * by, 1.5, 400) });
+    });
     return () => {
       el.removeEventListener("scroll", read);
       el.removeEventListener("wheel", wheel);
+      unpinch();
       ro.disconnect();
       useView.setState({ scroller: null });
     };
@@ -157,6 +194,14 @@ export function Timeline() {
     const el = scroller.current;
     if (!el) return;
     const s = useStudio.getState();
+    if (e.pointerType === "touch") {
+      dragPointer(e, () => undefined, (moved) => {
+        if (moved) return;
+        if (target.dataset.lane) s.selectTrack(target.dataset.lane);
+        s.set({ regionIds: [], noteIds: [] });
+      });
+      return;
+    }
     if (target.dataset.lane) s.selectTrack(target.dataset.lane);
     if (!e.shiftKey) s.set({ regionIds: [], noteIds: [] });
     const box = el.getBoundingClientRect();
@@ -196,7 +241,12 @@ export function Timeline() {
     const where = { trackId: lane ?? null, beat: snapBeat(beatAtPointer(e.clientX, pxPerBeat)) };
     const songs = e.dataTransfer.getData(songDrag);
     if (songs) void importSongs(JSON.parse(songs) as { id: string; title: string }[], where);
-    else void importFiles(Array.from(e.dataTransfer.files), where);
+    else {
+      const plugins = pluginDrops(e.dataTransfer);
+      const files = Array.from(e.dataTransfer.files).filter((f) => !plugins.some((p) => p.name === f.name));
+      if (plugins.length > 0) void addPlugins(plugins, showBusy).catch(say);
+      if (files.length > 0) void importFiles(files, where);
+    }
   };
 
   const beatPx = pxPerBeat;
@@ -207,6 +257,8 @@ export function Timeline() {
     ...(barPx > 9 ? [`repeating-linear-gradient(90deg, rgba(255,248,235,0.022) 0 ${barPx}px, transparent ${barPx}px ${barPx * 2}px)`] : []),
   ].join(",");
   const empty = doc.tracks.length === 0;
+  const busy = useStudio((s) => s.busy !== "");
+  const mobile = useIsMobile();
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1" data-audio-drop>
@@ -231,14 +283,14 @@ export function Timeline() {
                 align="start"
                 trigger={
                   <button type="button" className="flex h-7 items-center gap-1.5 rounded-full bg-foreground-primary px-3 text-xs font-semibold text-ink-50 hover:bg-ink-800">
-                    <Plus size={14} strokeWidth={2.5} /> Add Track
+                    <Plus size={14} strokeWidth={2.5} /> <span className="whitespace-nowrap">Add Track</span>
                   </button>
                 }
                 popupClassName="min-w-72"
-                items={addTrackItems()}
+                items={() => [...addTrackItems(), { type: "separator" }, { label: "Folder", icon: <FolderPlus />, onClick: () => addFolder() }]}
               />
               <span className="flex-1" />
-              <IconButton label="Automation" keys="A" active={automation} onClick={() => useStudio.getState().set({ automation: !automation })}>
+              <IconButton label="Automation" keys="A" className="max-md:hidden" active={automation} onClick={() => useStudio.getState().set({ automation: !automation })}>
                 <Activity size={16} />
               </IconButton>
             </div>
@@ -247,25 +299,27 @@ export function Timeline() {
           <div className="absolute z-0" style={{ left: headWidth, right: 0, top: rulerHeight, bottom: 0, backgroundImage: lines }} data-empty="1" />
           {rowsOf(doc).map((row) =>
             "track" in row ? (
-              <div key={row.track.id} className="relative z-1 flex">
-                <TrackHead track={row.track} index={row.index} selected={row.track.id === trackId} automation={automation} />
-                <Lane track={row.track} selected={row.track.id === trackId} pxPerBeat={pxPerBeat} width={width} automation={automation} quiet={!!row.group?.mute} />
+              <div key={row.track.id} className="relative flex">
+                <TrackHead track={row.track} index={row.index} depth={row.depth} selected={row.track.id === trackId} automation={automation} />
+                <Lane track={row.track} selected={row.track.id === trackId} pxPerBeat={pxPerBeat} width={width} automation={automation} quiet={row.quiet} />
               </div>
             ) : (
-              <GroupRow key={row.group.id} group={row.group} tracks={row.tracks} pxPerBeat={pxPerBeat} width={width} />
+              <GroupRow key={row.group.id} group={row.group} tracks={row.tracks} depth={row.depth} pxPerBeat={pxPerBeat} width={width} />
             ),
           )}
-          <div className="relative z-1 flex min-h-24 flex-1">
+          <div className="relative flex min-h-24 flex-1">
             <div className="sticky left-0 z-10 shrink-0 border-r border-border-primary bg-background-secondary" style={{ width: headWidth }} />
             <div data-empty="1" className="flex-1" />
           </div>
           <LoopShade pxPerBeat={pxPerBeat} style={{ top: rulerHeight, bottom: 0 }} />
+          <DropLine />
           <SnapLines pxPerBeat={pxPerBeat} />
+          <OthersPlayheads />
           <Playhead scroller={scroller} />
           {marquee && <div className="pointer-events-none absolute z-6 rounded-sm border border-accent-brand bg-accent-brand/15" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />}
         </div>
       </div>
-      <div className="absolute top-0 right-3 z-25 flex items-center rounded-b-lg bg-background-tertiary px-1 shadow-card" style={{ height: rulerHeight - 4 }}>
+      <div className="absolute top-0 right-3 z-25 flex items-center max-md:hidden rounded-b-lg bg-background-tertiary px-1 shadow-card" style={{ height: rulerHeight - 4 }}>
         <IconButton label="Snap to grid" keys="G" active={snap} onClick={() => useStudio.getState().set({ snap: !snap })}>
           <Magnet size={15} />
         </IconButton>
@@ -278,13 +332,18 @@ export function Timeline() {
       </div>
       {(empty || dropping) && (
         <div className="pointer-events-none absolute inset-0 z-15 flex items-center justify-center" style={{ left: headWidth, top: rulerHeight }}>
-          <div className={`flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-12 py-9 text-center ${dropping ? "border-accent-brand bg-background-secondary/90" : "border-border-secondary"}`}>
+          <div className={`flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-12 py-9 text-center max-md:mx-3 max-md:px-4 max-md:py-6 ${dropping ? "border-accent-brand bg-background-secondary/90" : "border-border-secondary"}`}>
             <FileMusic size={26} strokeWidth={1.5} className="text-foreground-tertiary" />
-            <span className="text-sm font-medium">{dropping ? "Drop it where it should start" : "Drop an audio or MIDI file here"}</span>
+            <span className="text-sm font-medium">{dropping ? "Drop it where it should start" : mobile ? "Nothing here yet" : "Drop an audio or MIDI file here"}</span>
             {!dropping && (
               <button type="button" onClick={() => pickAudio()} className="pointer-events-auto text-xs text-accent-brand hover:underline">
-                or pick one from this computer
+                {mobile ? "Add a sound from this phone" : "or pick one from this computer"}
               </button>
+            )}
+            {!dropping && (
+              <Button variant="tertiary" size="sm" className="pointer-events-auto mt-3" disabled={busy} onClick={() => pickProject(showBusy)} title="Opens a .runo or .bandlab file here">
+                <FolderInput size={15} /> Import project
+              </Button>
             )}
           </div>
         </div>
