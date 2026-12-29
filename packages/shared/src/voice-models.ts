@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 export const voiceSharedFile = "common/hsvc-shared.gguf";
+export const voicePitchFile = "common/hsvc-rmvpe.gguf";
+export const voiceFiles = [
+  { path: voiceSharedFile, label: "Voice converter" },
+  { path: voicePitchFile, label: "Voice pitch model" },
+];
 export const voicePitchMax = 24;
 export const voiceClipMinutes = 10;
 export const voiceSeedMax = 0xffffffff;
@@ -24,7 +29,7 @@ export type VoiceModel = z.infer<typeof VoiceModel>;
 export const VoiceSetup = z.enum(["ready", "engine", "update", "model"]);
 export type VoiceSetup = z.infer<typeof VoiceSetup>;
 
-export type VoiceModelList = { voices: VoiceModel[]; setup: VoiceSetup };
+export type VoiceModelList = { voices: VoiceModel[]; setup: VoiceSetup; missing: string[] };
 
 export const voiceSetupProblem: Record<VoiceSetup, string> = {
   ready: "",

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { voiceSharedFile, type Song, type VoiceConvertRequest, type VoiceModel, type VoiceModelList, type VoiceModelPatch } from "@runo/shared";
+import { voiceFiles, type Song, type VoiceConvertRequest, type VoiceModel, type VoiceModelList, type VoiceModelPatch } from "@runo/shared";
 import { api } from "@/lib/api";
 import { uploadChunked, type Transfer } from "@/lib/chunked-upload";
 import { onServerEvent } from "@/lib/use-server-events";
@@ -14,11 +14,16 @@ export function useVoiceModels() {
   useEffect(
     () =>
       onServerEvent((event) => {
-        if (event.type === "engine" || (event.type === "download" && event.item.id === `model:${voiceSharedFile}` && event.item.state === "done")) void client.invalidateQueries({ queryKey: key });
+        if (event.type === "engine" || (event.type === "download" && voiceFiles.some((f) => event.item.id === `model:${f.path}`) && event.item.state === "done")) void client.invalidateQueries({ queryKey: key });
       }),
     [client],
   );
   return useQuery({ queryKey: key, queryFn: () => api.get<VoiceModelList>("/voice-models") });
+}
+
+export function useConverterFiles() {
+  const missing = useVoiceModels().data?.missing ?? [];
+  return voiceFiles.filter((f) => missing.includes(f.path));
 }
 
 export function useVoiceModel(id: string | null) {

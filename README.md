@@ -168,6 +168,7 @@ That does not cover the models it downloads. Every model keeps the license its m
 | ACE Music v1 Flash | ACE Music v1 Flash Community License Agreement, Copyright © 2026 TimeDomain, Inc. Anything you put in front of people has to show "ACE Music" linked to https://acemusic.ai, and a hosted service whose main purpose is music generation needs a separate license from them |
 | ACE-Step 1.5 | See [its repo](https://github.com/ace-step/ACE-Step-1.5) |
 | YuE2 and SheetSage2 | Non commercial (CC BY-NC 4.0 or similar) |
+| [RMVPE](https://github.com/Dream-High/RMVPE) pitch model | Apache 2.0 code, the weights are shared as MIT |
 | [HSVC](https://github.com/IAHispano/HSVC) voices and its [HSPE](https://huggingface.co/IAHispano/HSPE) pitch model | Non commercial |
 | [YuE2-RS-FTW-4.6B](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B) by Ruach Studio | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Non commercial, and merges or fine-tunes made from it have to keep the same license |
 

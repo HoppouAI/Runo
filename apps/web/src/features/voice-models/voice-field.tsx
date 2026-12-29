@@ -1,34 +1,36 @@
 import { useState } from "react";
 import { ChevronDown, Download, Loader2, MicVocal } from "lucide-react";
-import { voiceSetupProblem, voiceSharedFile } from "@runo/shared";
+import { voiceSetupProblem } from "@runo/shared";
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { Link } from "react-router";
 import { useIsStaff } from "@/features/auth/use-auth";
 import { fileGb, useFileDownload } from "@/features/settings/use-file-download";
-import { useVoiceModel, useVoiceModels } from "./use-voice-models";
+import { useConverterFiles, useVoiceModel, useVoiceModels } from "./use-voice-models";
 import { VoiceBrowser } from "./voice-browser";
 import { VoiceFace, voiceFacts } from "./voice-card";
-
-export const converterFile = { path: voiceSharedFile, label: "Voice converter" };
 
 export function VoiceSetupNotice() {
   const list = useVoiceModels();
   const staff = useIsStaff();
-  const { download, onDownload } = useFileDownload().card("the voice converter", [converterFile]);
+  const files = useConverterFiles();
+  const { download, onDownload } = useFileDownload().card("the voice converter", files);
   const setup = list.data?.setup ?? "ready";
-  if (setup === "ready") return null;
+  const better = setup === "ready";
+  if (better && (!staff || !files.length)) return null;
+  const size = fileGb(files.map((f) => f.path));
+  const get = better || setup === "model";
   const percent = download?.bytes ? Math.round((download.received / download.bytes) * 100) : 0;
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-background-fog-thin p-4 text-sm">
-      <p>{!staff ? "Voice conversion is not set up on this server yet, ask staff to add it." : setup === "model" ? `Voice conversion needs one more file, ${fileGb([converterFile.path])}. Every voice uses it.` : `${voiceSetupProblem[setup]}.`}</p>
-      {staff && setup === "model" && (
+      <p>{!staff ? "Voice conversion is not set up on this server yet, ask staff to add it." : better ? `There is a better pitch model for this, ${size}. It catches notes the current one misses, which come out as noise now.` : setup === "model" ? `Voice conversion needs its models first, ${size}. Every voice uses them.` : `${voiceSetupProblem[setup]}.`}</p>
+      {staff && get && (
         <Button variant="primary" size="sm" onClick={onDownload} disabled={!!download} className="self-start">
           {download ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} strokeWidth={2} />}
           {download ? `Downloading ${percent}%` : "Download"}
         </Button>
       )}
-      {staff && setup !== "model" && (
+      {staff && !get && (
         <Link to="/setup" className={buttonClass("primary", "sm", "pill", "self-start")}>
           Open Setup
         </Link>

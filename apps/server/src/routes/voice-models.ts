@@ -13,7 +13,7 @@ const maxBytes = 600 * 1024 * 1024;
 export function voiceModelRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/", (c) => c.json({ voices: ctx.voiceModels.list(), setup: ctx.voiceModels.setup() } satisfies VoiceModelList));
+  app.get("/", (c) => c.json({ voices: ctx.voiceModels.list(), setup: ctx.voiceModels.setup(), missing: ctx.voiceModels.missing() } satisfies VoiceModelList));
 
   app.post("/", async (c) => {
     const chunk = takeChunk((await parseBody(c, VoiceModelUpload)).chunkId);

@@ -12,6 +12,7 @@ export const runoModelBytes: Record<string, number> = {
   "common/yue2-audiotok-wannabe-v3-f16.gguf": 868580096,
   "common/lyrics-ctc-f16.gguf": 1167527776,
   "common/hsvc-shared.gguf": 211164640,
+  "common/hsvc-rmvpe.gguf": 182032416,
   "flash/audiotok-proj.gguf": 34637312,
   "flash/decoder.gguf": 724317600,
   "flash/dit.gguf": 5930142496,
