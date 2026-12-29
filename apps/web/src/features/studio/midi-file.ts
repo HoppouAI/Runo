@@ -5,7 +5,7 @@ import { useStudio } from "./studio-store";
 
 type Part = { name: string; notes: StudioNote[]; drums: boolean };
 
-function parse(data: ArrayBuffer) {
+export function readMidi(data: ArrayBuffer) {
   const view = new DataView(data);
   let at = 0;
   const text = (n: number) => String.fromCharCode(...new Uint8Array(data, at, n));
@@ -15,6 +15,7 @@ function parse(data: ArrayBuffer) {
   if (division & 0x8000) throw new Error("That MIDI file uses a timing format that is not supported");
   at = 8 + view.getUint32(4);
   const parts: Part[] = [];
+  let bpm = 0;
   for (let t = 0; t < tracks && at + 8 <= data.byteLength; t++) {
     const end = at + 8 + view.getUint32(at + 4);
     at += 8;
@@ -40,6 +41,7 @@ function parse(data: ArrayBuffer) {
         const type = view.getUint8(at++);
         const size = varint();
         if (type === 3) name = new TextDecoder().decode(new Uint8Array(data, at, size));
+        if (type === 0x51 && size === 3) bpm ||= 60_000_000 / Math.max(1, (view.getUint8(at) << 16) | view.getUint16(at + 1));
         at += size;
       } else if (kind === 0xf) at += varint();
       else {
@@ -57,11 +59,11 @@ function parse(data: ArrayBuffer) {
     at = end;
     for (const [channel, notes] of channels) parts.push({ name, notes, drums: channel === 9 });
   }
-  return parts;
+  return { parts, bpm };
 }
 
 export function addMidiFile(data: ArrayBuffer, fallback: string, beat: number) {
-  const parts = parse(data);
+  const { parts } = readMidi(data);
   if (parts.length === 0) throw new Error("There are no notes in that MIDI file");
   const { beatsPerBar } = useStudio.getState().doc;
   for (const part of parts) {

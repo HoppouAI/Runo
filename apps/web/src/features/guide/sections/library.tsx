@@ -76,6 +76,18 @@ export function LibrarySection() {
         />
       </GuideSection>
 
+      <GuideSection title="Opening a BandLab project in Studio" body="Studio opens the .bandlab project files the BandKit browser extension saves.">
+        <Bullets
+          items={[
+            <>Click <Ui>Open project file</Ui> on the Studio page or drop the file on it. Inside a project it is under the main menu, <Path parts={["Project", "Open Project File"]} />, and dropping it on the timeline works too. It always becomes a new project.</>,
+            <>Tracks, clips, fades, volumes, automation, tuning, effects, tempo, key and the master come along.</>,
+            <>The effects are Runo's own, set to match, so it sounds close but not exactly the same.</>,
+            <>Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.</>,
+            <>Anything that needs a look is listed under <Ui>Lyrics and Notes</Ui> in the project.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Song Details" body="The editor behind Manage. Everything here is what the engine uses when you cover, extend or remaster the song.">
         <Terms
           rows={[

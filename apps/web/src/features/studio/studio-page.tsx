@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, type DragEvent } from "react";
 import { useNavigate } from "react-router";
-import { AudioLines, MoreHorizontal, Plus } from "lucide-react";
+import { AudioLines, FolderOpen, LoaderCircle, MoreHorizontal, Plus } from "lucide-react";
 import type { StudioProjectSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Menu } from "@/components/ui/menu";
+import { toast } from "@/components/ui/toaster";
+import { cn } from "@/lib/cn";
 import { usePageTitle } from "@/lib/use-page-title";
-import { say } from "./actions";
+import { openProject, pickProject, projectFile, say } from "./actions";
 import { useProjectActions, useProjects } from "./use-project";
 
 const when = (iso: string) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
@@ -21,17 +23,50 @@ export function StudioPage() {
   const [removing, setRemoving] = useState<StudioProjectSummary | null>(null);
   const start = () => create.mutate({}, { onSuccess: (p) => void navigate(`/studio/${p.id}`), onError: say });
   const projects = data ?? [];
+  const [opening, setOpening] = useState("");
+  const [dropping, setDropping] = useState(false);
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+  const drop = (e: DragEvent) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDropping(false);
+    const file = Array.from(e.dataTransfer.files).find(projectFile);
+    if (file) void openProject(file, setOpening);
+    else toast.error("Drop a .bandlab project file here. Audio goes on the timeline of a project");
+  };
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-8 max-md:px-4">
+    <div
+      data-audio-drop
+      onDragOver={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDropping(false)}
+      onDrop={drop}
+      className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-8 max-md:px-4", dropping && "bg-background-secondary ring-2 ring-accent-brand ring-inset")}
+    >
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-4xl font-bold">Studio</h1>
             <p className="mt-1 text-sm text-foreground-tertiary">Record, arrange and mix in the browser. Bring in songs from your library or start from nothing.</p>
           </div>
-          <Button variant="primary" onClick={start} disabled={create.isPending}>
-            <Plus size={18} /> New project
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {opening && (
+              <span className="flex items-center gap-2 text-sm text-foreground-secondary tabular-nums" role="status">
+                <LoaderCircle size={15} className="animate-spin" /> {opening}
+              </span>
+            )}
+            <Button variant="tertiary" onClick={() => pickProject(setOpening)} disabled={opening !== ""} title="Opens a .bandlab file saved with BandKit">
+              <FolderOpen size={17} /> Open project file
+            </Button>
+            <Button variant="primary" onClick={start} disabled={create.isPending}>
+              <Plus size={18} /> New project
+            </Button>
+          </div>
         </div>
         {error && <p className="text-sm text-accent-error">Your projects could not be loaded. {error.message}</p>}
         {!isLoading && !error && projects.length === 0 && (

@@ -56,8 +56,24 @@ function place(loaded: LoadedAsset, name: string, where: Placement) {
 export const audioFile = (file: File) => file.type.startsWith("audio/") || /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|mp4)$/i.test(file.name);
 export const midiFile = (file: File) => /\.midi?$/i.test(file.name);
 
+export const projectFile = (file: File) => /\.bandlab$/i.test(file.name);
+
+export async function openProject(file: File, progress: (text: string) => void) {
+  try {
+    const { openProjectFile } = await import("./project-file/open");
+    await openProjectFile(file, progress);
+  } catch (err) {
+    say(err);
+  }
+}
+
+export const pickProject = (progress: (text: string) => void) => pickFiles(".bandlab", false, ([file]) => file && void openProject(file, progress));
+export const showBusy = (busy: string) => useStudio.getState().set({ busy });
+
 export async function importFiles(files: File[], where: Placement = {}) {
   const { set } = useStudio.getState();
+  const project = files.find(projectFile);
+  if (project) return openProject(project, showBusy);
   const wanted = files.filter((f) => audioFile(f) || midiFile(f));
   if (wanted.length < files.length) toast.error(wanted.length === 0 ? "That file type is not supported here" : "Some files were skipped, only audio and MIDI work here");
   await player.prepare().catch(() => undefined);

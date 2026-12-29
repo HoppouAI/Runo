@@ -73,6 +73,15 @@ Click any song title to open its page. It has the big cover art, the styles, whe
 
 Check what came back, then **Save**.
 
+## Opening a BandLab project in Studio
+
+Studio opens the `.bandlab` project files the BandKit browser extension saves. Click **Open project file** on the Studio page, or drop the file on it. It always becomes a new project.
+
+- You get the tracks, clips, fades, volumes, automation, tuning, effects, tempo, key and master.
+- The effects are Runo's own, set to match, so it sounds close but not exactly the same.
+- Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.
+- Anything that needs a look is listed under **Lyrics and Notes** in the project.
+
 ## The player and the queue
 
 <p align="center"><img src="images/queue.webp" width="900" alt="The Library with the queue open on the right, showing what is playing and what comes next"></p>

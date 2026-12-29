@@ -1,0 +1,229 @@
+import { StudioDoc, StudioPad, StudioTune, studioColors, type StudioMaster, type StudioNote, type StudioPoint, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
+import { padPitch } from "../engine/schedule";
+import { clamp, gainToDb, newRegion, newTrack, scaleNotes, uid } from "../model";
+import { readKey } from "../song-doc";
+import { matchEffect } from "./effects";
+import { kitSamples, type SourceProject, type SourceRegion, type SourceTrack, type SourceTune } from "./source";
+
+export type MidiSample = { notes: StudioNote[]; bpm: number };
+type Samples = { audio: Map<string, string>; midi: Map<string, MidiSample> };
+
+const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const toDb = (gain: number) => clamp(gainToDb(gain), -60, 24);
+const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+
+function nearestColor(hex: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
+  const from = rgb(hex);
+  const far = (color: string) => rgb(color).reduce((sum, c, i) => sum + (c - (from[i] ?? 0)) ** 2, 0);
+  return [...studioColors].sort((a, b) => far(a) - far(b))[0] ?? null;
+}
+
+const instrumentWords: [RegExp, string][] = [
+  [/808/, "808"],
+  [/synthbass|bass.*synth/, "moogish"],
+  [/subbass/, "sub"],
+  [/bass/, "finger"],
+  [/electricpiano|epiano|rhodes/, "tines"],
+  [/wurl/, "reeds"],
+  [/clav/, "clavi"],
+  [/harpsi/, "harpsi"],
+  [/church|pipe/, "church"],
+  [/organ/, "drawbar"],
+  [/musicbox/, "musicbox"],
+  [/kalimba/, "kalimba"],
+  [/vibra|vibes/, "vibes"],
+  [/marimba|xylo|mallet/, "marimba"],
+  [/bell|glock|celesta/, "bells"],
+  [/ukulele/, "uke"],
+  [/overdrive|distort|heavy/, "overdrive"],
+  [/nylon|classicalguitar/, "nylon"],
+  [/electricguitar|cleanguitar/, "cleangtr"],
+  [/guitar/, "steel"],
+  [/pizz/, "pizz"],
+  [/synthstring/, "synthstrings"],
+  [/violin|cello|viola|string|orchestra/, "violin"],
+  [/trumpet/, "trumpet"],
+  [/brass|horn|trombone|tuba|sax/, "brass"],
+  [/flute|wind|clarinet|oboe|recorder/, "flute"],
+  [/choir|voice|vocal/, "choir"],
+  [/pad|ambient/, "warmpad"],
+  [/chip|8bit|game/, "chip"],
+  [/square/, "squarelead"],
+  [/lead|saw|synth|pluck/, "sawlead"],
+];
+
+const kitWords: [RegExp, string][] = [[/trap|808/, "kit-trap"], [/house|909|edm|techno/, "kit-house"], [/acoustic|rock|studio|live|jazz/, "kit-band"], [/lofi|dust|vinyl|boombap/, "kit-dusty"], [/chip|8bit/, "kit-chip"]];
+const drumLanes: [number[], number][] = [[[35, 36], 0], [[38, 40], 1], [[39], 2], [[41, 43, 45, 47, 48, 50], 3], [[42, 44], 4], [[46], 5], [[49, 51, 52, 53, 55, 57, 59], 7]];
+const drumPitch = (pitch: number) => padPitch + (drumLanes.find(([from]) => from.includes(pitch))?.[1] ?? 6);
+const isDrums = (track: SourceTrack) => /drum|kit$|kits$|percussion/.test(plain(`${track.type}`)) || /drum|kit$|percussion/.test(plain(track.soundbank));
+
+const tunes: Record<string, string> = { classic: "classic", natural: "soft", third: "third", duet: "double", bigharmony: "stack", robot: "android", telephone: "phone" };
+const scales: Record<string, StudioScale> = { major: "major", minor: "minor", naturalminor: "minor", chromatic: "chromatic", majorpentatonic: "majorPentatonic", minorpentatonic: "minorPentatonic" };
+
+function readTonic(tonic: string) {
+  const m = /^(?:tonic_)?([A-G])(s|#|b)?/.exec(tonic);
+  if (!m) return 0;
+  return (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[m[1] as "C"] + (m[2] === "b" ? 11 : m[2] ? 1 : 0)) % 12;
+}
+
+function readTune(tune: SourceTune | null) {
+  if (!tune?.slug) return StudioTune.parse({});
+  const key = readTonic(tune.tonic);
+  const scale = scales[plain(tune.scale.replace(/^scale_/, ""))] ?? "chromatic";
+  const wanted = new Set(tune.targetNotes);
+  const usual = scaleNotes(key, scale);
+  const same = wanted.size === 0 || (wanted.size === usual.size && [...wanted].every((n) => usual.has(n)));
+  return StudioTune.parse({
+    on: !tune.bypass,
+    style: tunes[plain(tune.slug)] ?? "classic",
+    amount: clamp(1 - (tune.responseTime - 0.003) / 0.108, 0, 1),
+    useProjectKey: false,
+    key,
+    scale,
+    custom: same ? null : Array.from({ length: 12 }, (_, n) => wanted.has(n)),
+    algorithm: /formant/i.test(tune.algorithm) ? "natural" : /latency|live/i.test(tune.algorithm) ? "live" : "clean",
+    harmony: clamp(tune.mix, 0, 1),
+  });
+}
+
+const looks: [RegExp, string][] = [[/fire|bassboost/, "loud"], [/clar|bright/, "bright"], [/tape/, "warm"], [/natural/, "gentle"], [/spatial|wide/, "wide"], [/cinema/, "deep"], [/punch/, "tight"]];
+
+function readMaster({ mastering, volume }: SourceProject["settings"]): Partial<StudioMaster> {
+  const base = toDb(volume);
+  if (!mastering?.preset || mastering.preset === "none" || mastering.bypass) return { volume: base };
+  const slug = plain(mastering.preset);
+  const band = (gain: number) => clamp(gain, -12, 12);
+  const [low, mid, high] = [band(mastering.lowFreqGain), band(mastering.midFreqGain), band(mastering.highFreqGain)];
+  return {
+    volume: clamp(base + mastering.inputGain, -60, 24),
+    preset: looks.find(([word]) => word.test(slug))?.[1] ?? "balanced",
+    intensity: clamp(mastering.intensity / 100, 0, 1),
+    eqOn: !mastering.eqBypass && (low !== 0 || mid !== 0 || high !== 0),
+    low,
+    mid,
+    high,
+  };
+}
+
+function lyricsOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  const inside = value && typeof value === "object" ? (value as { content?: unknown; text?: unknown }) : {};
+  return typeof inside.content === "string" ? inside.content : typeof inside.text === "string" ? inside.text : "";
+}
+
+const list = (items: Iterable<string>) => [...new Set(items)].join(", ");
+const words = (slug: string) => slug.replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+export function convertProject(source: SourceProject, samples: Samples) {
+  const { settings } = source;
+  const { bpm: sourceBpm, signature } = settings.metronome;
+  const bpm = clamp(sourceBpm, 20, 400);
+  const spb = 60 / bpm;
+  const bar = Math.round((signature.notesCount * 4) / signature.noteValue);
+  const doc = StudioDoc.parse({ bpm, beatsPerBar: clamp(Number.isFinite(bar) ? bar : 4, 1, 16), ...readKey(settings.key) });
+  const beat = (seconds: number) => clamp(seconds / spb, 0, 100_000);
+  const ride = (points: { position: number; value: number }[], map: (v: number) => number): StudioPoint[] => points.map((p) => ({ id: uid(), beat: beat(p.position), value: map(p.value) })).sort((a, b) => a.beat - b.beat);
+  const lost = { audio: new Set<string>(), effects: new Set<string>(), swapped: new Set<string>(), pitch: new Set<string>(), blend: new Set<string>(), tune: new Set<string>(), played: new Set<string>(), sampler: new Set<string>() };
+
+  const timing = (r: SourceRegion) => {
+    const early = Math.max(0, r.loopLength > 0 ? 0 : -r.sampleOffset, -r.startPosition);
+    const start = r.startPosition + early;
+    const seconds = r.endPosition - start;
+    const loop = r.loopLength > 0 && r.loopLength < seconds - 0.001 ? r.loopLength : 0;
+    const fadeIn = clamp(r.fadeIn - early, 0, Math.max(0, seconds));
+    return { start: beat(start), seconds, offset: Math.max(0, r.sampleOffset + early), loop: beat(loop), fadeIn: beat(fadeIn), fadeOut: beat(clamp(r.fadeOut, 0, Math.max(0, seconds - fadeIn))) };
+  };
+
+  const region = (r: SourceRegion, track: SourceTrack, drums: boolean): StudioRegion | null => {
+    const { start, seconds, offset, loop, fadeIn, fadeOut } = timing(r);
+    const length = seconds / spb;
+    if (length < 0.01) return null;
+    const name = (r.name || track.name || "Clip").slice(0, 200);
+    const midi = samples.midi.get(r.sampleId);
+    if (midi) {
+      const scale = midi.bpm > 0 ? bpm / midi.bpm : 1;
+      const shift = drums ? 0 : Math.round(r.pitchShift);
+      const notes = midi.notes.map((n) => ({ ...n, id: uid(), start: n.start * scale, length: Math.max(0.01, n.length * scale), pitch: drums ? drumPitch(n.pitch) : clamp(n.pitch + shift, 0, 127) }));
+      return newRegion({ kind: "midi", name, start, length, loop, offset: offset / spb, notes });
+    }
+    const assetId = samples.audio.get(r.sampleId);
+    if (!assetId) {
+      lost.audio.add(track.name || "Unnamed track");
+      return null;
+    }
+    if (r.pitchTimeCorrection) lost.pitch.add(track.name || "Unnamed track");
+    const rate = clamp(r.playbackRate, 0.25, 4);
+    return newRegion({ kind: "audio", name, start, length, loop, assetId, offset: offset / rate, gain: toDb(r.gain), fadeIn, fadeOut, rate, semitones: clamp(r.pitchShift, -24, 24) });
+  };
+
+  const muted = new Set(settings.trackGroups.filter((g) => g.isMuted).map((g) => g.id));
+  const solo = new Set(settings.trackGroups.filter((g) => g.isSolo).map((g) => g.id));
+
+  const track = (t: SourceTrack): StudioTrack => {
+    const kit = kitSamples(t);
+    const played = t.regions.some((r) => samples.midi.has(r.sampleId)) || !!t.soundbank;
+    const type = kit.length > 0 ? "sampler" : !played ? "audio" : isDrums(t) ? "drums" : "instrument";
+    const name = (t.name.trim() || "Track").slice(0, 200);
+    const look = plain(`${t.soundbank} ${t.type}`);
+    const effects: StudioTrack["effects"] = [];
+    const automation: StudioTrack["automation"] = {};
+    for (const effect of t.effects) {
+      if (!effect.slug) continue;
+      const made = matchEffect(effect, bpm, beat);
+      if (made.fit === "none") lost.effects.add(words(effect.slug));
+      if (made.fit === "plain") lost.swapped.add(words(effect.slug));
+      effects.push(...made.effects);
+      Object.assign(automation, made.automation);
+    }
+    if (t.automation.volume.length > 0) automation.volume = ride(t.automation.volume, toDb);
+    if (t.automation.pan.length > 0) automation.pan = ride(t.automation.pan, (v) => clamp(v, -1, 1));
+    if (t.fxMix < 0.995 && effects.length > 0) lost.blend.add(name);
+    if (t.autoPitch?.slug && !t.autoPitch.bypass && !tunes[plain(t.autoPitch.slug)]) lost.tune.add(name);
+    if (type === "instrument" || type === "drums") lost.played.add(name);
+    if (type === "sampler") lost.sampler.add(name);
+    const preset = (t.effectsData?.displayName ?? "").replace(/^\(Unsaved\)\s*/i, "").slice(0, 80);
+    const made = newTrack(doc, type, {
+      name,
+      volume: toDb(t.volume),
+      pan: clamp(t.pan, -1, 1),
+      mute: t.isMuted || muted.has(t.trackGroupId),
+      solo: t.isSolo || solo.has(t.trackGroupId),
+      reverb: clamp(t.auxSends[0]?.sendLevel ?? 0, 0, 1),
+      effects: effects.slice(0, 24),
+      automation,
+      presetName: effects.length > 0 && preset !== "None" ? preset : "",
+      tune: type === "audio" ? readTune(t.autoPitch) : StudioTune.parse({}),
+      regions: t.regions.flatMap((r) => region(r, t, type === "drums") ?? []),
+    });
+    const color = nearestColor(t.color);
+    if (color) made.color = color;
+    if (type === "instrument") made.instrument = instrumentWords.find(([word]) => word.test(look))?.[1] ?? "grand";
+    if (type === "drums") made.instrument = kitWords.find(([word]) => word.test(look))?.[1] ?? "kit-boom";
+    if (type === "sampler") {
+      made.samplerMode = kit.length === 1 ? "keys" : "pads";
+      made.pads = Array.from({ length: 16 }, (_, i) => StudioPad.parse({ assetId: samples.audio.get(kit[i] ?? "") ?? null, name: samples.audio.has(kit[i] ?? "") ? `Pad ${i + 1}` : "" }));
+    }
+    return made;
+  };
+
+  for (const t of [...settings.tracks].sort((a, b) => a.order - b.order).slice(0, 100)) doc.tracks.push(track(t));
+  Object.assign(doc.master, readMaster(settings));
+
+  const notes = [
+    lost.audio.size > 0 && `The file had no audio for some clips on: ${list(lost.audio)}.`,
+    lost.effects.size > 0 && `Effects left out because Studio has nothing like them: ${list(lost.effects)}.`,
+    lost.swapped.size > 0 && `Effects swapped for a similar one at its normal settings: ${list(lost.swapped)}.`,
+    lost.played.size > 0 && `Instruments and drums play Runo's own sounds, so check them on: ${list(lost.played)}.`,
+    lost.sampler.size > 0 && `Sampler sounds are loaded in the order they were in the file, so check the pads on: ${list(lost.sampler)}.`,
+    lost.tune.size > 0 && `Tuning uses the Classic style on: ${list(lost.tune)}.`,
+    lost.pitch.size > 0 && `Hand drawn pitch edits did not come along on: ${list(lost.pitch)}.`,
+    lost.blend.size > 0 && `Effects were turned down with the blend slider, here they play at full on: ${list(lost.blend)}.`,
+    settings.tracks.length > 100 && "Only the first 100 tracks were opened.",
+  ].filter((line): line is string => !!line);
+  const lyrics = lyricsOf(settings.lyrics).trim();
+  doc.notes = [lyrics, notes.length > 0 ? `About this import\n${notes.map((n) => `* ${n}`).join("\n")}` : ""].filter(Boolean).join("\n\n").slice(0, 50_000);
+  const checked = StudioDoc.safeParse(doc);
+  if (!checked.success) throw new Error("That project file has something in it Studio can't use");
+  return { title: source.name.trim().slice(0, 120) || "New Project", doc: checked.data, notes };
+}

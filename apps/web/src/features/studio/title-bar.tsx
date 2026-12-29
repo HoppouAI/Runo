@@ -4,7 +4,7 @@ import { Check, CircleAlert, LoaderCircle, Menu as MenuIcon, X } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { RunoLogoHover } from "@/app/logo";
-import { pickAudio, say, toggleCycle } from "./actions";
+import { pickAudio, pickProject, say, showBusy, toggleCycle } from "./actions";
 import { player } from "./engine/player";
 import { exportMixdown, exportStems } from "./exports";
 import { gridSizes } from "./model";
@@ -28,6 +28,7 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
       items: [
         { label: "New Project", onClick: () => create.mutate({}, { onSuccess: (p) => void navigate(`/studio/${p.id}`), onError: say }) },
         { type: "submenu", label: "Recent Projects", disabled: projects.length < 2, items: projects.filter((p) => p.id !== projectId).slice(0, 10).map((p) => ({ label: p.title, onClick: () => void navigate(`/studio/${p.id}`) })) },
+        { label: "Open Project File...", onClick: () => pickProject(showBusy) },
         { type: "separator" },
         { label: "Import Audio or MIDI", onClick: () => pickAudio() },
         { label: "Save", onClick: () => void saveProject() },
