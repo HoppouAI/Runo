@@ -34,7 +34,7 @@ export const GroupRow = memo(function GroupRow({ group, tracks, pxPerBeat, width
   const Folder = group.collapsed ? FolderClosed : FolderOpen;
   const bar = (groupHeight - 10) / Math.max(1, tracks.length);
   return (
-    <div className="relative z-1 flex">
+    <div className="relative z-1 flex has-data-held:z-21">
       <ContextMenu.Root>
         <ContextMenu.Trigger render={<div className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 border-r border-b border-border-primary bg-background-tertiary px-2 data-popup-open:z-11" style={{ width: headWidth, height: groupHeight }} />}>
           <button type="button" aria-expanded={!group.collapsed} aria-label={group.collapsed ? "Show the tracks" : "Hide the tracks"} title={group.collapsed ? "Show the tracks" : "Hide the tracks"} onClick={() => patch({ collapsed: !group.collapsed })} className="flex size-6 shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary">

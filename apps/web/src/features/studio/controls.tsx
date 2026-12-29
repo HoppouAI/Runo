@@ -1,4 +1,4 @@
-import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { dragPointer, useFrame } from "./frames";
 import { clamp, dbToPos, formatDb, knobScale, posToDb } from "./model";
@@ -133,12 +133,13 @@ export function Meter({ read, className, vertical }: { read: () => number; class
   );
 }
 
-type VolumeProps = { value: number; onChange: (value: number) => void; label: string; color?: string; className?: string; meters?: (() => number)[]; min?: number; max?: number };
+type VolumeProps = { value: number; onChange: (value: number) => void; label: string; color?: string; className?: string; meters?: (() => number)[]; bubble?: boolean };
 
-export function VolumeSlider({ value, onChange, label, color = "var(--color-foreground-primary)", className, meters }: VolumeProps) {
+export function VolumeSlider({ value, onChange, label, color = "var(--color-foreground-primary)", className, meters, bubble = true }: VolumeProps) {
   const track = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(false);
   const pos = dbToPos(value);
-  const at = (x: number) => {
+  const at= (x: number) => {
     const box = track.current?.getBoundingClientRect();
     return box ? clamp((x - box.left) / box.width, 0, 1) : 0;
   };
@@ -153,13 +154,15 @@ export function VolumeSlider({ value, onChange, label, color = "var(--color-fore
     const start = Math.abs(at(e.clientX) - pos) < 0.08 ? pos : at(e.clientX);
     if (start !== pos) apply(start);
     const width = track.current?.getBoundingClientRect().width ?? 100;
-    dragPointer(e, (dx, _dy, event) => apply(clamp(start + dx / width / (event.shiftKey ? 5 : 1), 0, 1)));
+    setHeld(true);
+    dragPointer(e, (dx, _dy, event) => apply(clamp(start + dx / width / (event.shiftKey ? 5 : 1), 0, 1)), () => setHeld(false));
   };
   const key = (e: KeyboardEvent) => {
     const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
     if (!by) return;
     e.preventDefault();
     e.stopPropagation();
+    setHeld(true);
     onChange(clamp(value + by * 0.5, -60, 6));
   };
   return (
@@ -175,11 +178,25 @@ export function VolumeSlider({ value, onChange, label, color = "var(--color-fore
       onPointerDown={down}
       onKeyDown={key}
       onDoubleClick={() => onChange(0)}
-      className={cn("relative flex h-5 cursor-pointer touch-none items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60", className)}
+      onKeyUp={() => setHeld(false)}
+      onBlur={() => setHeld(false)}
+      data-held={held || undefined}
+      className={cn("group/volume relative flex h-5 cursor-ew-resize touch-none items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60", className)}
     >
-      <div ref={track} className="relative flex h-1.5 w-full flex-col gap-px">
-        {meters ? meters.map((read, i) => <Meter key={i} read={read} className="min-h-0 w-full flex-1" />) : <div className="size-full rounded-full bg-background-glass-thick" />}
-        <span className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background-secondary shadow-card" style={{ left: `${pos * 100}%`, background: color }} />
+      <div ref={track} className={cn("relative flex w-full flex-col gap-px", meters ? "h-1.5" : "h-0.5")}>
+        {meters ? (
+          meters.map((read, i) => <Meter key={i} read={read} className="min-h-0 w-full flex-1" />)
+        ) : (
+          <div className="size-full rounded-full bg-background-glass-thick">
+            <div className="h-full rounded-full bg-ink-500 group-hover/volume:bg-(--volume) group-data-held/volume:bg-(--volume)" style={{ width: `${pos * 100}%`, "--volume": color } as CSSProperties} />
+          </div>
+        )}
+        <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-950 shadow-card transition-[width,height] duration-100 group-hover/volume:size-3.5 group-data-held/volume:size-3.5" style={{ left: `${pos * 100}%` }} />
+        {held && bubble && (
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-full z-20 mb-2 -translate-x-1/2 rounded bg-ink-300 px-1.5 text-xs leading-5 whitespace-nowrap text-foreground-primary shadow-popover tabular-nums" style={{ left: `${pos * 100}%` }}>
+            {formatDb(value)}
+          </span>
+        )}
       </div>
     </div>
   );

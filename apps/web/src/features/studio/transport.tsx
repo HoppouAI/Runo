@@ -142,7 +142,7 @@ function MetronomeMenu() {
         <span className="flex justify-between text-xs text-foreground-tertiary">
           Click volume <span className="tabular-nums">{formatDb(metronomeDb)}</span>
         </span>
-        <VolumeSlider label="Click volume" value={metronomeDb} onChange={(v) => set({ metronomeDb: v })} />
+        <VolumeSlider label="Click volume" bubble={false} value={metronomeDb} onChange={(v) => set({ metronomeDb: v })} />
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="text-xs text-foreground-tertiary">Count in before recording</span>
@@ -245,7 +245,7 @@ export function Transport() {
           <WandSparkles size={14} />
           {look ? look.name : "Mastering"}
         </button>
-        <VolumeSlider label="Master volume" className="w-32" value={master.volume} meters={levels} onChange={(volume) => useStudio.getState().edit((doc) => ({ ...doc, master: { ...doc.master, volume } }), "master")} />
+        <VolumeSlider label="Master volume" bubble={false} className="w-32" value={master.volume} meters={levels} onChange={(volume) => useStudio.getState().edit((doc) => ({ ...doc, master: { ...doc.master, volume } }), "master")} />
         <span className="w-14 text-right font-mono text-[11px] text-foreground-tertiary tabular-nums">{formatDb(master.volume)}</span>
       </div>
     </div>
