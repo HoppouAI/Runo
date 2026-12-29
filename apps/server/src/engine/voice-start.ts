@@ -37,6 +37,8 @@ function pickVoice(ctx: AppContext, id: string, speaker: number) {
   if (setup) return { problem: setup };
   const voice = ctx.voiceModels.get(id);
   if (!voice) return { problem: "That voice is gone, pick another one" };
+  const rvc = voice.kind === "rvc" ? ctx.voiceModels.rvcProblem() : "";
+  if (rvc) return { problem: rvc };
   if (speaker >= Math.max(1, voice.speakers.length)) return { problem: "That voice has no such singer" };
   return { voice };
 }
@@ -67,7 +69,7 @@ export function startVoiceSong(ctx: AppContext, source: Song, body: SongBody): {
     parentId: source.id,
     modelName: voice.name,
     seed: settings.seed,
-    requestJson: JSON.stringify({ task_type: "voice", voice: { id: voice.id, name: voice.name, speaker: voice.speakers.length > 1 ? voice.speakers[settings.speaker] : undefined }, source: from, music, leadOnly, dry, settings }),
+    requestJson: JSON.stringify({ task_type: "voice", voice: { id: voice.id, name: voice.name, kind: voice.kind, speaker: voice.speakers.length > 1 ? voice.speakers[settings.speaker] : undefined }, source: from, music, leadOnly, dry, settings }),
     jobId,
   };
   const job = ctx.jobs.insert(jobId, title, { voice: { voiceId: voice.id, songId: source.id, source: from, music, leadOnly, dry, settings } });
@@ -83,7 +85,7 @@ export function startVoiceSong(ctx: AppContext, source: Song, body: SongBody): {
     songIds: [id],
     parts: null,
     sourceSeconds: source.duration,
-    conversion: { voice: { name: voice.name, file: ctx.voiceModels.file(voice.id) }, settings, split: split.plan, rest: from === "vocals" || music, sourceId: source.id },
+    conversion: { voice: { name: voice.name, file: ctx.voiceModels.file(voice.id), kind: voice.kind }, settings, split: split.plan, rest: from === "vocals" || music, sourceId: source.id },
   });
   return { song, jobId };
 }
@@ -120,7 +122,7 @@ export function startStudioVoice(ctx: AppContext, sources: StoredAsset[], body: 
     songIds: [],
     parts: null,
     sourceSeconds: body.seconds,
-    conversion: { voice: { name: voice.name, file: ctx.voiceModels.file(voice.id) }, settings, split: split.plan, rest: false, sourceId: "", sink: studioSink(ctx, sources, ids, name) },
+    conversion: { voice: { name: voice.name, file: ctx.voiceModels.file(voice.id), kind: voice.kind }, settings, split: split.plan, rest: false, sourceId: "", sink: studioSink(ctx, sources, ids, name) },
   });
   return { jobId, stems: ids.map((assetId) => ({ assetId, label: voice.name })) };
 }

@@ -1,6 +1,6 @@
 import { request } from "node:http";
 
-export type VoiceCall = { file: string; shared: string; device?: string; pitch: number; index: number; breath: number; speaker: number; seed: number };
+export type VoiceCall = { file: string; shared: string; device?: string; pitch: number; index: number; breath: number; protect: number; loudness: number; speaker: number; seed: number };
 
 const stages: Record<string, [number, number]> = { loading: [0, 0.05], pitch: [0.05, 0.15], listening: [0.15, 0.3], singing: [0.3, 1] };
 

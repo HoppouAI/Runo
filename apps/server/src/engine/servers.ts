@@ -6,7 +6,7 @@ import { cleanEngineUrl, missingRemoteSep } from "./remote";
 import type { ServerAccess } from "./server-access";
 import type { EngineSupervisor } from "./supervisor";
 
-export type Need = { dit?: string; sep?: SepModel[]; vae?: string; lm?: string; adapter?: string; flash?: boolean; further?: boolean };
+export type Need = { dit?: string; sep?: SepModel[]; vae?: string; lm?: string; adapter?: string; flash?: boolean; further?: boolean; rvc?: boolean };
 
 const emptyModels = () => ({ dit: [] as string[], lm: [] as string[], vae: [] as string[], embedding: [] as string[], sep: [] as string[] });
 
@@ -121,7 +121,7 @@ export class RemoteServer {
     const c = this.config();
     if (this.state !== "online" || !c?.enabled || !c.tasks[task]) return false;
     const m = this.models;
-    if (task === "voice") return this.engines.voice;
+    if (task === "voice") return this.engines.voice && (!need.rvc || this.engines.rvc);
     if (task === "train") return this.engines.train && (!need.further || this.engines.further);
     if (task === "generate") {
       if (need.flash) return this.engines.flash;

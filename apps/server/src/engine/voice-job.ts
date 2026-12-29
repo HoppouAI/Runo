@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { voiceClipMinutes, type ProgressPhase, type VoiceSettings } from "@runo/shared";
+import { voiceClipMinutes, type ProgressPhase, type VoiceKind, type VoiceSettings } from "@runo/shared";
 import { f32ToFlacFile, filterF32, toF32Pcm48k, toMp3 } from "../audio/ffmpeg";
 import { songMasterPath, writeSongFiles } from "../audio/files";
 import { bestSongAudio } from "../audio/wav";
@@ -25,7 +25,7 @@ export type VoiceSink = {
 };
 
 export type Conversion = {
-  voice: { name: string; file: string };
+  voice: { name: string; file: string; kind: VoiceKind };
   settings: VoiceSettings;
   split: SeparationPlan | null;
   rest: boolean;
@@ -134,8 +134,8 @@ export class VoiceJob {
     const dry = toMono(stem);
     const label = count > 1 ? `Singing it as ${job.voice.name}, ${index + 1} of ${count}` : `Singing it as ${job.voice.name}`;
     this.h.progress.stepTo(jobId, "render", label, at(0), 100);
-    const { pitch, index: match, breath, speaker, seed } = job.settings;
-    const call = { file: job.voice.file, pitch, index: match / 100, breath: breath / 100, speaker, seed };
+    const { pitch, index: match, rvcIndex, protect, loudness, breath, speaker, seed } = job.settings;
+    const call = { file: job.voice.file, pitch, index: (job.voice.kind === "rvc" ? rvcIndex : match) / 100, protect: 0.5 - protect / 200, loudness: loudness / 100, breath: breath / 100, speaker, seed };
     const show = (done: number) => this.h.progress.stepTo(jobId, "render", label, at(done), 100);
     const voice = floats(this.server ? await convertAway(this.server.access(), bytes(dry), call, signal, show) : await this.here(bytes(dry), call, signal, show));
     const made = level(voice);

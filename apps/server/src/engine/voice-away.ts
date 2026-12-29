@@ -4,7 +4,7 @@ import { EngineError } from "./client";
 import { askServer, type ServerAccess } from "./server-access";
 import { convertProgress, type VoiceCall } from "./voice-client";
 
-export type AwayCall = Pick<VoiceCall, "file" | "pitch" | "index" | "breath" | "speaker" | "seed">;
+export type AwayCall = Pick<VoiceCall, "file" | "pitch" | "index" | "breath" | "protect" | "loudness" | "speaker" | "seed">;
 
 export async function convertAway(to: ServerAccess, pcm: Buffer, call: AwayCall, signal: AbortSignal, onProgress: (done: number) => void) {
   const { file, ...knobs } = call;

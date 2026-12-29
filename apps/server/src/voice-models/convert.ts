@@ -1,23 +1,17 @@
+import type { VoiceKind } from "@runo/shared";
+import { asCount, asMap, asName, clock } from "./facts";
 import { packTensor, readGguf, writeGguf, type GgufValue } from "./gguf";
 import { voiceLayout, voiceShape } from "./layout";
 import { VoiceFileError } from "./pickle";
 import { openPth, type Floats } from "./pth";
+import { checkRvc, fromRvc, isRvc } from "./rvc";
 import { filterTables, frequencyCoords } from "./tables";
 
-export type VoiceFacts = { name: string; speakers: string[]; indexed: boolean; epoch: number; step: number; trainedOn: number };
+export type VoiceFacts = { kind: VoiceKind; name: string; speakers: string[]; indexed: boolean; epoch: number; step: number; trainedOn: number };
 
 const maxSpeakers = 512;
 const maxIndex = 65536;
 const wrongLayout = () => new VoiceFileError("That voice was made with a different HSVC version, Runo needs one trained with HSVC v5 at 48 kHz");
-
-const asMap = (v: unknown) => (v instanceof Map ? (v as Map<unknown, unknown>) : null);
-const asCount = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(0xffffffff, Math.round(v))) : 0);
-const asName = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : "");
-
-function clock(v: unknown) {
-  const m = typeof v === "string" ? /^(\d+):(\d+):(\d+)/.exec(v) : null;
-  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
-}
 
 function swapLast({ shape, data }: Floats): Floats {
   const [a, b, h, w] = shape as [number, number, number, number];
@@ -54,14 +48,12 @@ function indexBank(index: Map<unknown, unknown>, floats: (v: unknown, what: stri
   return { count, bank: bank.data, unit };
 }
 
-export function fromPth(file: Buffer): { facts: VoiceFacts; parts: Buffer[] } {
+export function fromPth(file: Buffer, indexFile: Buffer | null = null, fallback = ""): { facts: VoiceFacts; parts: Buffer[] } {
   const { root, floats } = openPth(file);
+  if (isRvc(root)) return fromRvc(root, floats, indexFile, fallback);
   const pkg = asMap(root);
   const cfg = asMap(pkg?.get("config"));
-  if (!pkg || pkg.get("architecture") !== "hsvc" || !cfg) {
-    const rvc = pkg && Array.isArray(pkg.get("config")) && pkg.has("weight");
-    throw new VoiceFileError(rvc ? "That is an RVC voice. Runo converts with HSVC, so it needs a voice trained in HSVC" : "That is not a finished HSVC voice. Use the .pth HSVC saves in the voice's own log folder");
-  }
+  if (!pkg || pkg.get("architecture") !== "hsvc" || !cfg) throw new VoiceFileError("That is not a finished voice. Use the small .pth HSVC or RVC saves for the voice, not a G_ or D_ training file");
   const s = voiceShape;
   const expect: [string, unknown][] = [["sample_rate", 48000], ["hidden_dim", s.hidden], ["n_enc_layers", s.enc], ["n_dec_1d_layers", s.dec], ["n_spec_2d_layers", s.spec], ["n_erb_bands", s.erb], ["erb_2d_bins", s.specBins], ["n_fft_dec", 2048], ["win_dec", 960], ["spec_2d_causal_norm", true]];
   if (expect.some(([key, want]) => cfg.get(key) !== want) || cfg.get("use_spec_res")) throw wrongLayout();
@@ -95,7 +87,7 @@ export function fromPth(file: Buffer): { facts: VoiceFacts; parts: Buffer[] } {
   const number = (key: string) => Number(cfg.get(key));
   const [quiet, slope, top] = [number("silence_thresh_db"), number("silence_slope_db"), number("nyquist_ratio") * 24000];
   if (!Number.isFinite(quiet) || !(slope > 0) || !(top > 0 && top <= 24000)) throw wrongLayout();
-  const facts: VoiceFacts = { name: asName(pkg.get("model_name")), speakers: speakers.map((v) => v.name), indexed: !!found, epoch: asCount(pkg.get("epoch")), step: asCount(pkg.get("step")), trainedOn: clock(pkg.get("dataset_length")) };
+  const facts: VoiceFacts = { kind: "hsvc", name: asName(pkg.get("model_name")), speakers: speakers.map((v) => v.name), indexed: !!found, epoch: asCount(pkg.get("epoch")), step: asCount(pkg.get("step")), trainedOn: clock(pkg.get("dataset_length")) };
   const count = (value: number): GgufValue => ({ type: "u32", value });
   const real = (value: number): GgufValue => ({ type: "f32", value });
   const parts = writeGguf("hsvc-voice", [["hsvc.name", { type: "text", value: facts.name }], ["hsvc.speakers", { type: "texts", value: facts.speakers }], ["hsvc.hidden", count(s.hidden)], ["hsvc.enc_layers", count(s.enc)], ["hsvc.dec_layers", count(s.dec)], ["hsvc.spec_layers", count(s.spec)], ["hsvc.silence_thresh", real(quiet)], ["hsvc.silence_slope", real(slope)], ["hsvc.top_hz", real(top)], ["hsvc.epoch", count(facts.epoch)], ["hsvc.step", count(facts.step)]], tensors);
@@ -104,17 +96,18 @@ export function fromPth(file: Buffer): { facts: VoiceFacts; parts: Buffer[] } {
 
 export function checkGguf(file: Buffer): VoiceFacts {
   const { meta, tensors } = readGguf(file);
-  if (meta.get("general.architecture") !== "hsvc-voice") throw new VoiceFileError(meta.get("general.architecture") === "hsvc-shared" ? "That is the shared model every voice uses, not a voice" : "That .gguf is not an HSVC voice");
+  if (meta.get("general.architecture") === "rvc") return checkRvc(meta, tensors);
+  if (meta.get("general.architecture") !== "hsvc-voice") throw new VoiceFileError(meta.get("general.architecture") === "hsvc-shared" ? "That is the shared model every voice uses, not a voice" : "That .gguf is not a voice");
   const s = voiceShape;
   const names = meta.get("hsvc.speakers");
   const speakers = Array.isArray(names) ? names.map((n) => String(n).slice(0, 80)) : [];
   const bank = tensors.find((t) => t.name === "index.bank")?.dims[1] ?? 0;
   if (!speakers.length || speakers.length > maxSpeakers || bank > maxIndex) throw wrongLayout();
   const layout = voiceLayout(speakers.length, bank);
-  const fits = tensors.length === layout.size && tensors.every((t) => layout.get(t.name)?.half === t.half && layout.get(t.name)?.dims.join() === t.dims.join());
+  const fits = tensors.length === layout.size && tensors.every((t) => !t.whole && layout.get(t.name)?.half === t.half && layout.get(t.name)?.dims.join() === t.dims.join());
   const sizes = meta.get("hsvc.hidden") === s.hidden && meta.get("hsvc.enc_layers") === s.enc && meta.get("hsvc.dec_layers") === s.dec && meta.get("hsvc.spec_layers") === s.spec;
   const top = Number(meta.get("hsvc.top_hz"));
   if (!fits || !sizes || !Number.isFinite(Number(meta.get("hsvc.silence_thresh"))) || !(Number(meta.get("hsvc.silence_slope")) > 0) || !(top > 0 && top <= 24000)) throw wrongLayout();
   if (typeof meta.get("hsvc.epoch") !== "number" || typeof meta.get("hsvc.step") !== "number") throw wrongLayout();
-  return { name: asName(meta.get("hsvc.name")), speakers, indexed: bank > 0, epoch: asCount(meta.get("hsvc.epoch")), step: asCount(meta.get("hsvc.step")), trainedOn: 0 };
+  return { kind: "hsvc", name: asName(meta.get("hsvc.name")), speakers, indexed: bank > 0, epoch: asCount(meta.get("hsvc.epoch")), step: asCount(meta.get("hsvc.step")), trainedOn: 0 };
 }

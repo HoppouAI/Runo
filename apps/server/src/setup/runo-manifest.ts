@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { runoFileBytes, voiceFiles, voicePitchFile, voiceSharedFile, type DownloadItem } from "@runo/shared";
+import { runoFileBytes, voiceContentFile, voiceFiles, voicePitchFile, voiceSharedFile, type DownloadItem } from "@runo/shared";
 import { config, paths } from "../config";
 
 const onWindows = process.platform === "win32";
@@ -33,8 +33,8 @@ export function runoModelItem(path: string, label: string, dir: string): Downloa
 const commonFile = (path: string) => resolve(paths.commonModels, path.split("/")[1] as string);
 export const voiceSharedPath = () => commonFile(voiceSharedFile);
 
-export function missingVoiceFiles(pitch: boolean) {
-  return voiceFiles.map((f) => f.path).filter((path) => (pitch || path !== voicePitchFile) && !existsSync(commonFile(path)));
+export function missingVoiceFiles(engine: { voicePitch: boolean; rvc: boolean }) {
+  return voiceFiles.map((f) => f.path).filter((path) => (engine.voicePitch || path !== voicePitchFile) && (engine.rvc || path !== voiceContentFile) && !existsSync(commonFile(path)));
 }
 
 let hfToken: string | null | undefined;

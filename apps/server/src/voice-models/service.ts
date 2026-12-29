@@ -7,7 +7,7 @@ import { userDir } from "../auth/folders";
 import { newId, type Db } from "../db/database";
 import { VoiceModelsRepo } from "../db/repos/voice-models";
 import type { EngineSupervisor } from "../engine/supervisor";
-import { voiceSetupHere } from "../engine/voice-ready";
+import { rvcReadyHere, voiceSetupHere } from "../engine/voice-ready";
 import { missingVoiceFiles } from "../setup/runo-manifest";
 import type { VoiceFacts } from "./convert";
 import { VoiceFileError } from "./pickle";
@@ -51,7 +51,12 @@ export class VoiceModels {
   }
 
   missing() {
-    return missingVoiceFiles(this.engine.features().voicePitch);
+    return missingVoiceFiles(this.engine.features());
+  }
+
+  rvcProblem() {
+    if (rvcReadyHere(this.engine) || this.engine.servers.usable("voice", { rvc: true })) return "";
+    return this.engine.features().rvc ? "RVC voices need the RVC content model, get it from the Voice Conversion page or in Settings" : "Your engine is too old for RVC voices, run Setup again to update it";
   }
 
   list() {
@@ -67,13 +72,13 @@ export class VoiceModels {
     return resolve(userDir("voiceModels"), `${id}.gguf`);
   }
 
-  async add(path: string, name: string, replace: string | null = null): Promise<VoiceModel> {
+  async add(path: string, name: string, replace: string | null = null, index: string | null = null): Promise<VoiceModel> {
     const old = replace ? this.repo.get(replace) : null;
     if (!old && this.repo.list().length >= maxVoices) throw new VoiceFileError(`You can keep ${maxVoices} voices, delete one first`);
     const id = old?.id ?? newId();
     const dest = this.file(id);
     const tmp = `${dest}.part`;
-    const turn = this.line.then(() => readVoice({ path, dest: tmp }));
+    const turn = this.line.then(() => readVoice({ path, dest: tmp, name, index }));
     this.line = turn.catch(() => undefined);
     try {
       const facts = await turn;

@@ -94,6 +94,7 @@ export class VoiceTrainings {
     if (!this.trainer().further) throw new TrainingProblem("The voice trainer on this server is too old to train a voice further. Staff can update it in Settings, Voice conversion");
     const voice = this.ctx().voiceModels.get(voiceId);
     if (!voice) throw new TrainingProblem("The voice you want to train further is gone");
+    if (voice.kind !== "hsvc") throw new TrainingProblem("Runo can only train HSVC voices further, that one is an RVC voice");
     const before = recordingsOf ? this.repo.get(recordingsOf)?.training : null;
     if (recordingsOf && !(before && !isActive(before) && hasRecordings(this.folder(before.id)))) throw new TrainingProblem("The recordings from last time are not kept anymore, add them again");
     return { voice, before };

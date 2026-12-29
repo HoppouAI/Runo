@@ -64,6 +64,7 @@ export const ServerEngines = z.object({
   voice: z.boolean().default(false),
   train: z.boolean().default(false),
   further: z.boolean().default(false),
+  rvc: z.boolean().default(false),
 });
 export type ServerEngines = z.infer<typeof ServerEngines>;
 

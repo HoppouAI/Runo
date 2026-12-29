@@ -1,8 +1,7 @@
 import { isTensor, readPickle, VoiceFileError, type Tensor } from "./pickle";
+import { zipBody, zipEntries } from "./zip";
 
 export type Floats = { shape: number[]; data: Float32Array };
-
-const maxEntries = 5000;
 
 export function halfToFloat(h: number) {
   const sign = h & 0x8000 ? -1 : 1;
@@ -31,34 +30,20 @@ readers["torch.BFloat16Storage"] = {
 };
 
 function storedFiles(zip: Buffer) {
-  const from = Math.max(0, zip.length - 66000);
-  const end = zip.subarray(from).lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
-  if (end < 0) throw new VoiceFileError("That is not a voice file saved by HSVC");
-  const tail = from + end;
-  const count = zip.readUInt16LE(tail + 10);
-  let at = zip.readUInt32LE(tail + 16);
-  if (count > maxEntries) throw new VoiceFileError("That file has too many parts to be a voice");
   const files = new Map<string, Buffer>();
-  for (let i = 0; i < count; i++) {
-    if (at + 46 > zip.length || zip.readUInt32LE(at) !== 0x02014b50) throw new VoiceFileError("That file is damaged");
-    const packed = zip.readUInt16LE(at + 10);
-    const size = zip.readUInt32LE(at + 20);
-    const nameLength = zip.readUInt16LE(at + 28);
-    const local = zip.readUInt32LE(at + 42);
-    const name = zip.toString("utf8", at + 46, at + 46 + nameLength);
-    at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
-    if (packed !== 0 || local + 30 > zip.length) throw new VoiceFileError("That file is packed in a way HSVC does not use");
-    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-    if (start + size > zip.length) throw new VoiceFileError("That file is cut short, upload it again");
-    files.set(name.slice(name.indexOf("/") + 1), zip.subarray(start, start + size));
+  for (const entry of zipEntries(zip)) {
+    if (entry.packed !== 0) throw new VoiceFileError("That file is packed in a way PyTorch does not use");
+    files.set(entry.name.slice(entry.name.indexOf("/") + 1), zipBody(zip, entry));
   }
   return files;
 }
 
+export const hasPickle = (zip: Buffer) => zipEntries(zip).some((e) => e.name === "data.pkl" || e.name.endsWith("/data.pkl"));
+
 export function openPth(zip: Buffer) {
   const files = storedFiles(zip);
   const pickle = files.get("data.pkl");
-  if (!pickle) throw new VoiceFileError("That is not a voice file saved by HSVC");
+  if (!pickle) throw new VoiceFileError("That is not a voice file");
   const order = files.get("byteorder")?.toString("utf8").trim();
   if (order && order !== "little") throw new VoiceFileError("That file was saved on a big endian machine, which is not supported");
   const root = readPickle(pickle);

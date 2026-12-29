@@ -13,6 +13,7 @@ export const runoModelBytes: Record<string, number> = {
   "common/lyrics-ctc-f16.gguf": 1167527776,
   "common/hsvc-shared.gguf": 211164640,
   "common/hsvc-rmvpe.gguf": 182032416,
+  "common/rvc-contentvec.gguf": 207234944,
   "flash/audiotok-proj.gguf": 34637312,
   "flash/decoder.gguf": 724317600,
   "flash/dit.gguf": 5930142496,

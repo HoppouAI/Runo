@@ -1,7 +1,8 @@
 import { VoiceFileError } from "./pickle";
 
-export type GgufValue = { type: "u32"; value: number } | { type: "f32"; value: number } | { type: "text"; value: string } | { type: "texts"; value: string[] };
-export type GgufTensor = { name: string; dims: number[]; half: boolean; offset: number };
+export type GgufValue = { type: "u32"; value: number } | { type: "f32"; value: number } | { type: "text"; value: string } | { type: "texts"; value: string[] } | { type: "ints"; value: number[] };
+export type GgufTensor = { name: string; dims: number[]; half: boolean; whole: boolean; offset: number };
+export type NewTensor = { name: string; dims: number[]; half: boolean; whole?: boolean; body: Buffer };
 
 const align = 32;
 const pad = (n: number) => Math.ceil(n / align) * align;
@@ -32,7 +33,8 @@ export function toHalf(value: number) {
   return sign | (out + (rest > 0x1000 || (rest === 0x1000 && out & 1) ? 1 : 0));
 }
 
-const cellBytes = (dims: number[], half: boolean) => dims.reduce((n, d) => n * d, 1) * (half ? 2 : 4);
+const wholeType = 27;
+const cellBytes = ({ dims, half, whole }: GgufTensor) => dims.reduce((n, d) => n * d, 1) * (whole ? 8 : half ? 2 : 4);
 
 export function packTensor(data: Float32Array, half: boolean) {
   if (!half) return Buffer.from(data.buffer, data.byteOffset, data.byteLength);
@@ -41,7 +43,7 @@ export function packTensor(data: Float32Array, half: boolean) {
   return Buffer.from(out.buffer);
 }
 
-export function writeGguf(arch: string, meta: [string, GgufValue][], tensors: { name: string; dims: number[]; half: boolean; body: Buffer }[]): Buffer[] {
+export function writeGguf(arch: string, meta: [string, GgufValue][], tensors: NewTensor[]): Buffer[] {
   const head: Buffer[] = [];
   const u32 = (v: number) => {
     const b = Buffer.alloc(4);
@@ -71,7 +73,12 @@ export function writeGguf(arch: string, meta: [string, GgufValue][], tensors: { 
       b.writeFloatLE(v.value);
       head.push(b);
     } else if (v.type === "text") (u32(8), text(v.value));
-    else {
+    else if (v.type === "ints") {
+      u32(9);
+      u32(4);
+      u64(v.value.length);
+      v.value.forEach(u32);
+    } else {
       u32(9);
       u32(8);
       u64(v.value.length);
@@ -83,7 +90,7 @@ export function writeGguf(arch: string, meta: [string, GgufValue][], tensors: { 
     text(t.name);
     u32(t.dims.length);
     t.dims.forEach(u64);
-    u32(t.half ? 1 : 0);
+    u32(t.whole ? wholeType : t.half ? 1 : 0);
     u64(offset);
     offset += pad(t.body.length);
   }
@@ -124,6 +131,9 @@ export function readGguf(file: Buffer) {
     const key = text();
     const type = u32();
     if (type === 4) meta.set(key, u32());
+    else if (type === 5) meta.set(key, file.readInt32LE(need(4)));
+    else if (type === 7) meta.set(key, file[need(1)] === 1);
+    else if (type === 10 || type === 11) meta.set(key, u64());
     else if (type === 6) meta.set(key, file.readFloatLE(need(4)));
     else if (type === 8) meta.set(key, text());
     else if (type === 9) {
@@ -143,11 +153,11 @@ export function readGguf(file: Buffer) {
     if (rank > 4) throw wrong();
     const dims = Array.from({ length: rank }, u64);
     const type = u32();
-    if (type > 1) throw new VoiceFileError("That voice is stored in a format Runo does not read, convert it again");
-    tensors.push({ name, dims, half: type === 1, offset: u64() });
+    if (type > 1 && type !== wholeType) throw new VoiceFileError("That voice is stored in a format Runo does not read, convert it again");
+    tensors.push({ name, dims, half: type === 1, whole: type === wholeType, offset: u64() });
   }
   const start = pad(at);
-  for (const t of tensors) if (t.offset % align || start + t.offset + cellBytes(t.dims, t.half) > file.length) throw wrong();
+  for (const t of tensors) if (t.offset % align || start + t.offset + cellBytes(t) > file.length) throw wrong();
   if (new Set(tensors.map((t) => t.name)).size !== tensors.length) throw wrong();
   return { meta, tensors, start };
 }

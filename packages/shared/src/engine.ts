@@ -279,6 +279,7 @@ export const EngineFeatures = z.object({
   stemFission: z.boolean().default(false),
   voice: z.boolean().default(false),
   voicePitch: z.boolean().default(false),
+  rvc: z.boolean().default(false),
 });
 export type EngineFeatures = z.infer<typeof EngineFeatures>;
 
@@ -300,7 +301,7 @@ export const EngineStatus = z.object({
   fissionReady: z.object({ small: z.boolean(), large: z.boolean(), dereverb: z.boolean() }).default({ small: false, large: false, dereverb: false }),
   dereverbReady: z.boolean().default(false),
   uvrReverbReady: z.boolean().default(false),
-  features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false, voicePitch: false }),
+  features: EngineFeatures.default({ flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false, voicePitch: false, rvc: false }),
 });
 export type EngineStatus = z.infer<typeof EngineStatus>;
 

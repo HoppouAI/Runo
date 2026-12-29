@@ -15,7 +15,7 @@ import { voiceSharedPath } from "../setup/runo-manifest";
 const keepMs = 7 * 24 * 3600 * 1000;
 const mostVoiceBytes = 1024 ** 3;
 const mostAudioBytes = (voiceClipMinutes * 60 + 5) * 48000 * 4;
-const Knobs = z.object({ pitch: z.number().min(-voicePitchMax).max(voicePitchMax), index: z.number().min(0).max(1), breath: z.number().min(0).max(2), speaker: z.number().int().min(0).max(1000), seed: z.number().int().min(0).max(voiceSeedMax) });
+const Knobs = z.object({ pitch: z.number().min(-voicePitchMax).max(voicePitchMax), index: z.number().min(0).max(1), breath: z.number().min(0).max(2), protect: z.number().min(0).max(0.5).default(0.33), loudness: z.number().min(0).max(1).default(0), speaker: z.number().int().min(0).max(1000), seed: z.number().int().min(0).max(voiceSeedMax) });
 
 const file = (id: string) => resolve(paths.servedVoices, `${id}.gguf`);
 

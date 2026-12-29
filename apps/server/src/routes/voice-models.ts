@@ -13,19 +13,23 @@ const maxBytes = 600 * 1024 * 1024;
 export function voiceModelRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  app.get("/", (c) => c.json({ voices: ctx.voiceModels.list(), setup: ctx.voiceModels.setup(), missing: ctx.voiceModels.missing() } satisfies VoiceModelList));
+  app.get("/", (c) => c.json({ voices: ctx.voiceModels.list(), setup: ctx.voiceModels.setup(), missing: ctx.voiceModels.missing(), rvcProblem: ctx.voiceModels.rvcProblem() } satisfies VoiceModelList));
 
   app.post("/", async (c) => {
-    const chunk = takeChunk((await parseBody(c, VoiceModelUpload)).chunkId);
+    const body = await parseBody(c, VoiceModelUpload);
+    const chunk = takeChunk(body.chunkId);
+    const index = body.indexId ? takeChunk(body.indexId) : null;
     try {
-      if (!/\.(pth|pt|gguf)$/i.test(chunk.name)) return badRequest("Pick the .pth HSVC made or a voice .gguf");
-      if (chunk.size > maxBytes) return badRequest("That file is over 600 MB, a finished voice is much smaller. Pick the one HSVC saves in the voice's log folder, not a training checkpoint");
-      return c.json(await ctx.voiceModels.add(chunk.path, chunk.name), 201);
+      if (!/\.(pth|pt|gguf|zip)$/i.test(chunk.name)) return badRequest("Pick the .pth HSVC or RVC made, a .zip with it, or a voice .gguf");
+      if (index && index.size > maxBytes) return badRequest("That .index is over 600 MB, leave it out. The voice works without one");
+      if (chunk.size > maxBytes) return badRequest("That file is over 600 MB, a finished voice is much smaller. Pick the small .pth made for the voice, not a training checkpoint");
+      return c.json(await ctx.voiceModels.add(chunk.path, chunk.name, null, index?.path ?? null), 201);
     } catch (err) {
       if (err instanceof VoiceFileError) return badRequest(err.message);
       throw err;
     } finally {
       await rm(chunk.path, { force: true });
+      if (index) await rm(index.path, { force: true });
     }
   });
 

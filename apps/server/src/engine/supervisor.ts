@@ -27,7 +27,7 @@ const allFission: SepModel[] = ["fissionSmall", "fissionLarge", "fissionDereverb
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false, voicePitch: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false, voicePitch: false, rvc: false };
 
 export class EngineSupervisor extends HostedEngine<EngineStatus> {
   readonly client: AceClient;
@@ -125,7 +125,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit"), stemFission: text.includes("stem-fission"), voice: text.includes("/voice/convert"), voicePitch: text.includes("hsvc-rmvpe") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit"), stemFission: text.includes("stem-fission"), voice: text.includes("/voice/convert"), voicePitch: text.includes("hsvc-rmvpe"), rvc: text.includes("rvc-contentvec") };
       this.featureCache = { key, features };
       return features;
     } catch {

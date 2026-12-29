@@ -6,7 +6,7 @@ import { FlashSettings, flashLmModels, serverBothHeader, serverFlashHeader, type
 import { config } from "../config";
 import type { AppContext } from "../context";
 import { yue2Parallel } from "../engine/yue2/run";
-import { voiceSetupHere } from "../engine/voice-ready";
+import { rvcReadyHere, voiceSetupHere } from "../engine/voice-ready";
 import { flashInstalledLm, flashReady } from "../setup/flash-manifest";
 import { yue2Ready } from "../setup/yue2-manifest";
 import { ServedTrainings, serveTrainings } from "./trainings";
@@ -102,7 +102,7 @@ export function startServerMode(ctx: AppContext) {
     await next();
   });
 
-  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0), yue2Render: flashReady() && yue2Ready(), voice: voiceSetupHere(ctx.engine) === "ready", train: ctx.voiceTrainings.toolkit.state() === "ready", further: ctx.voiceTrainings.toolkit.further() } satisfies ServerEngines));
+  app.get("/engines", (c) => c.json({ flash: flashReady(), flashLm: flashLmModels.filter((m) => flashInstalledLm(m).length > 0), yue2Render: flashReady() && yue2Ready(), voice: voiceSetupHere(ctx.engine) === "ready", rvc: rvcReadyHere(ctx.engine), train: ctx.voiceTrainings.toolkit.state() === "ready", further: ctx.voiceTrainings.toolkit.further() } satisfies ServerEngines));
 
   let songAt = 0;
   const songs = () => Date.now() - songAt < quietMs;
