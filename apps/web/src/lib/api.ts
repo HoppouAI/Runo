@@ -18,8 +18,8 @@ async function request<T>(method: string, path: string, body?: unknown, init?: R
     ...init,
   });
   if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    if (res.status === 401) window.dispatchEvent(new Event(authLostEvent));
+    const data = (await res.json().catch(() => null)) as { error?: string; part?: string } | null;
+    if (res.status === 401 || (res.status === 403 && data?.part)) window.dispatchEvent(new Event(authLostEvent));
     throw new ApiError(res.status, data?.error || res.statusText, data);
   }
   if (res.status === 204) return undefined as T;

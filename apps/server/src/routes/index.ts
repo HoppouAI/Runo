@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppContext } from "../context";
+import { partGuard } from "../auth/parts";
 import { settingsRoutes } from "./settings";
 import { eventRoutes } from "./events";
 import { engineRoutes } from "./engine";
@@ -35,6 +36,7 @@ import { voiceTrainerRoutes, voiceTrainingRoutes } from "./voice-training";
 
 export function apiRoutes(ctx: AppContext) {
   const api = new Hono();
+  api.use("*", partGuard(ctx.auth));
   api.get("/health", (c) => c.json({ ok: true, time: new Date().toISOString() }));
   api.route("/auth", authRoutes(ctx));
   api.route("/users", userRoutes(ctx));

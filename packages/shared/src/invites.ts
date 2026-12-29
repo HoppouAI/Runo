@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { allSiteParts, SitePart, SiteParts } from "./site-parts";
 
-export const inviteLimits = { songs: 1000, note: 80, nickname: 32 } as const;
+export const inviteLimits = { songs: 1000, note: 80, nickname: 32, idleDays: 30 } as const;
 
 export const Nickname = z.string().trim().min(1, "Pick a nickname").max(inviteLimits.nickname);
 
@@ -26,21 +27,35 @@ export const Invite = z.object({
   creatorName: z.string(),
   note: z.string(),
   songLimit: z.number().int(),
+  parts: z.array(SitePart).default(allSiteParts),
   revoked: z.boolean(),
   createdAt: z.string(),
   members: z.array(InviteMember),
 });
 export type Invite = z.infer<typeof Invite>;
 
+export type InviteRemoval = { ok: true; why: "unused" | "spent" | "idle" } | { ok: false; from: string };
+
+export function inviteRemoval(invite: Pick<Invite, "createdAt" | "songLimit" | "members">, now = Date.now()): InviteRemoval {
+  if (invite.members.length === 0) return { ok: true, why: "unused" };
+  const onIt = invite.members.filter((m) => m.role === "user" && !m.promoted);
+  if (onIt.every((m) => m.songsUsed >= invite.songLimit)) return { ok: true, why: "spent" };
+  const last = Math.max(...[invite.createdAt, ...onIt.flatMap((m) => [m.joinedAt, m.lastSeenAt ?? ""])].map((at) => Date.parse(at) || 0));
+  const from = last + inviteLimits.idleDays * 24 * 3600 * 1000;
+  return now >= from ? { ok: true, why: "idle" } : { ok: false, from: new Date(from).toISOString() };
+}
+
 export const CreateInvite = z.object({
   songLimit: z.number().int().min(1).max(inviteLimits.songs),
   note: z.string().trim().max(inviteLimits.note).default(""),
+  parts: SiteParts.default(allSiteParts),
 });
 export type CreateInvite = z.infer<typeof CreateInvite>;
 
 export const InvitePatch = z.object({
   songLimit: z.number().int().min(1).max(inviteLimits.songs).optional(),
   note: z.string().trim().max(inviteLimits.note).optional(),
+  parts: SiteParts.optional(),
   revoked: z.boolean().optional(),
 });
 export type InvitePatch = z.infer<typeof InvitePatch>;
@@ -51,6 +66,7 @@ export const InvitePreview = z.object({
   reason: z.string(),
   inviterName: z.string(),
   songLimit: z.number().int(),
+  parts: z.array(SitePart).default(allSiteParts),
   discordReady: z.boolean(),
   loginName: z.string(),
 });

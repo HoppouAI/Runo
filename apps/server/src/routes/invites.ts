@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { CreateInvite, InvitePatch, type User } from "@runo/shared";
+import { CreateInvite, inviteLimits, InvitePatch, inviteRemoval, type User } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUser, isStaff } from "../auth/scope";
 import { notFound, parseBody } from "./validate";
@@ -29,9 +29,9 @@ export function inviteRoutes(ctx: AppContext) {
 
   app.post("/", async (c) => {
     if (!ctx.settings.server().loginRequired) throw new HTTPException(400, { message: "Turn on Require sign in first, without it nobody needs an invite" });
-    const { songLimit, note } = await parseBody(c, CreateInvite);
-    checkCanInvite(songLimit);
-    return c.json(ctx.auth.invites.create(me().id, songLimit, note));
+    const wish = await parseBody(c, CreateInvite);
+    checkCanInvite(wish.songLimit);
+    return c.json(ctx.auth.invites.create(me().id, wish));
   });
 
   app.patch("/:id", async (c) => {
@@ -39,6 +39,13 @@ export function inviteRoutes(ctx: AppContext) {
     const patch = await parseBody(c, InvitePatch);
     if (patch.songLimit !== undefined) checkCanInvite(patch.songLimit);
     return c.json(ctx.auth.invites.update(invite.id, patch) ?? notFound("invite"));
+  });
+
+  app.delete("/:id", (c) => {
+    const invite = owned(c.req.param("id"));
+    if (!inviteRemoval(invite).ok) throw new HTTPException(400, { message: `People are still using this invite. You can delete it once everyone on it made all their songs, or after ${inviteLimits.idleDays} days without use` });
+    ctx.auth.invites.remove(invite.id);
+    return c.json({ ok: true });
   });
 
   return app;

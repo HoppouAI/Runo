@@ -1,12 +1,14 @@
 import { navigate } from "@/lib/navigate";
 import { useCreateStore } from "@/features/create/create-store";
+import { useSees } from "@/features/auth/use-parts";
 import { VoiceArt } from "./voice-art";
 import { useVoice } from "./use-voices";
 
 export function VoiceChip({ voiceId }: { voiceId: string | null }) {
   const set = useCreateStore((s) => s.set);
   const { voice } = useVoice(voiceId);
-  if (!voice) return null;
+  const canCreate = useSees()("create");
+  if (!voice || !canCreate) return null;
   return (
     <button
       type="button"

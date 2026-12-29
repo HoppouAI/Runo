@@ -176,6 +176,6 @@ export function oauthRoutes(ctx: AppContext) {
 }
 
 export function mayConnect(ctx: AppContext, userId: string) {
-  const role = ctx.auth.user(userId)?.role;
-  return role === "staff" || role === "user";
+  const user = ctx.auth.user(userId);
+  return !!user && (user.role === "staff" || user.role === "user") && !ctx.auth.missingPart(user, ["connector"]);
 }

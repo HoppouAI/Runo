@@ -8,7 +8,7 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { ConnectorError, connectorPath, type ConnectorAccess, type ConnectorTool, type User } from "@runo/shared";
+import { ConnectorError, connectorPath, type ConnectorAccess, type ConnectorTool, type SitePart, type User } from "@runo/shared";
 import type { AppContext } from "../context";
 import { isRemote } from "../auth/middleware";
 import { runAs } from "../auth/scope";
@@ -37,6 +37,18 @@ const loopback = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 type Caller = { user: User; access: ConnectorAccess; base: string; headers: Record<string, string> };
 type AnyTool = { tool: Omit<ConnectorTool<never>, "run">; run: (args: Record<string, unknown>, host: Host) => unknown };
 
+const toolPart: Record<string, SitePart> = {
+  create_song: "create",
+  cover_song: "create",
+  mashup_songs: "create",
+  rework_song: "create",
+  write_lyrics: "create",
+  improve_styles: "create",
+  write_score: "create",
+  save_playlist: "library",
+  save_note: "notes",
+};
+
 const hostOf = (origin: string) => {
   try {
     return new URL(origin).hostname;
@@ -56,10 +68,11 @@ export function connectorServer(ctx: AppContext, api: Hono) {
   const page = readFileSync(resolve(import.meta.dirname, "player.html"), "utf8");
   const plain: AnyTool[] = [...createTools, ...songTools, ...libraryTools].map((tool) => ({ tool, run: tool.run as AnyTool["run"] }));
 
-  const toolsFor = async (access: ConnectorAccess) => {
-    const studio: AnyTool[] = (await studioKit.tools()).map((tool) => ({ tool, run: (args, host) => tool.run(args, studioHost(host)) }));
+  const toolsFor = async (access: ConnectorAccess, user: User) => {
+    const sees = ctx.auth.parts(user);
+    const studio: AnyTool[] = !sees.includes("studio") ? [] : (await studioKit.tools()).map((tool) => ({ tool, run: (args, host) => tool.run(args, studioHost(host)) }));
     const guide: AnyTool[] = studio.length > 0 ? mixingTools.map((tool) => ({ tool, run: tool.run as AnyTool["run"] })) : [];
-    return [...plain, ...studio, ...guide].filter(({ tool }) => access === "full" || tool.read);
+    return [...plain.filter(({ tool }) => sees.includes(toolPart[tool.name] ?? "connector")), ...studio, ...guide].filter(({ tool }) => access === "full" || tool.read);
   };
 
   const handler = createMcpHandler(
@@ -70,7 +83,7 @@ export function connectorServer(ctx: AppContext, api: Hono) {
         { name: "runo", title: name, version: "1.0.0", websiteUrl: base, icons: [{ src: `${base}/favicon.svg`, mimeType: "image/svg+xml" }] },
         { instructions: instructions(studioKit.available, mixingGuide), capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [playerType] } } } },
       );
-      for (const { tool, run } of await toolsFor(access)) {
+      for (const { tool, run } of await toolsFor(access, user)) {
         server.registerTool(
           tool.name,
           {

@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { bindNavigate } from "@/lib/navigate";
+import { useSees } from "@/features/auth/use-parts";
 import { Shell } from "./shell";
 import { LibraryPage } from "@/features/library/library-page";
 import { VoicePage } from "@/features/voice-models/voice-page";
@@ -10,6 +11,7 @@ import { PlaylistPage } from "@/features/playlist/playlist-page";
 import { LoraLabPage } from "@/features/loras/lora-lab-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { SetupPage } from "@/features/setup/setup-page";
+import { GoHome, PartOnly } from "@/features/auth/part-only";
 import { StaffOnly } from "@/features/auth/staff-only";
 import { StaffPage } from "@/features/staff/staff-page";
 import { SharePage } from "@/features/share/share-page";
@@ -18,30 +20,44 @@ import { InvitesPage } from "@/features/invites/invites-page";
 import { RevisePage } from "@/features/revise/revise-page";
 import { ConnectPage } from "@/features/connector/connect-page";
 
+function CreateRoute() {
+  const sees = useSees();
+  return sees("create") ? null : <GoHome />;
+}
+
 export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
   { path: "/invite/:code", Component: InvitePage },
   { path: "/connect", Component: ConnectPage },
-  { path: "/studio/:id", lazy: async () => ({ Component: (await import("@/features/studio/editor-page")).StudioEditorPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
+  { path: "/studio/:id", lazy: async () => {
+    const { StudioEditorPage } = await import("@/features/studio/editor-page");
+    return { element: <PartOnly part="studio"><StudioEditorPage /></PartOnly> };
+  }, HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
   {
     path: "/",
     Component: Shell,
     children: [
-      { index: true, element: <Navigate to="/create" replace /> },
-      { path: "create", element: null },
-      { path: "library", Component: LibraryPage },
+      { index: true, element: <GoHome /> },
+      { path: "create", element: <CreateRoute /> },
+      { path: "library", element: <PartOnly part="library"><LibraryPage /></PartOnly> },
       { path: "library/lyrics", element: <Navigate to="/notes" replace /> },
-      { path: "library/:tab", Component: LibraryPage },
-      { path: "voice", Component: VoicePage },
-      { path: "voice/train", Component: VoicePage },
-      { path: "notes", Component: NotesPage },
-      { path: "notes/:id", Component: NotesPage },
-      { path: "studio", lazy: async () => ({ Component: (await import("@/features/studio/studio-page")).StudioPage }) },
-      { path: "guide", Component: GuidePage },
-      { path: "guide/:tab", Component: GuidePage },
+      { path: "library/:tab", element: <PartOnly part="library"><LibraryPage /></PartOnly> },
+      { path: "voice", element: <PartOnly part="voice"><VoicePage /></PartOnly> },
+      { path: "voice/train", element: <PartOnly part="voice"><VoicePage /></PartOnly> },
+      { path: "notes", element: <PartOnly part="notes"><NotesPage /></PartOnly> },
+      { path: "notes/:id", element: <PartOnly part="notes"><NotesPage /></PartOnly> },
+      {
+        path: "studio",
+        lazy: async () => {
+          const { StudioPage } = await import("@/features/studio/studio-page");
+          return { element: <PartOnly part="studio"><StudioPage /></PartOnly> };
+        },
+      },
+      { path: "guide", element: <PartOnly part="guide"><GuidePage /></PartOnly> },
+      { path: "guide/:tab", element: <PartOnly part="guide"><GuidePage /></PartOnly> },
       { path: "song/:id", Component: SongPage },
-      { path: "revise/:id", Component: RevisePage },
-      { path: "playlist/:id", Component: PlaylistPage },
+      { path: "revise/:id", element: <PartOnly part="create"><RevisePage /></PartOnly> },
+      { path: "playlist/:id", element: <PartOnly part="library"><PlaylistPage /></PartOnly> },
       { path: "lora-lab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
       { path: "lora-lab/:tab", element: <StaffOnly><LoraLabPage /></StaffOnly> },
       { path: "invites", Component: InvitesPage },
@@ -50,7 +66,7 @@ export const router = createBrowserRouter([
       { path: "staff", element: <StaffOnly><StaffPage /></StaffOnly> },
       { path: "staff/:tab", element: <StaffOnly><StaffPage /></StaffOnly> },
       { path: "setup", element: <StaffOnly><SetupPage /></StaffOnly> },
-      { path: "*", element: <Navigate to="/create" replace /> },
+      { path: "*", element: <GoHome /> },
     ],
   },
 ]);

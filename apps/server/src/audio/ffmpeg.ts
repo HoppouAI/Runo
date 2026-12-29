@@ -201,6 +201,11 @@ export function toMp3(input: string | Buffer, bitrate = 192, filter?: string) {
   return run(["-f", "wav", "-i", "pipe:0", ...out, "pipe:1"], input);
 }
 
+export function stillVideo(picture: string, audio: string, dest: string, seconds: number) {
+  const video = ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-crf", "20", "-pix_fmt", "yuv420p", "-g", "60"];
+  return run(["-y", "-loop", "1", "-framerate", "1", "-i", picture, "-i", audio, "-map", "0:v", "-map", "1:a", ...video, "-c:a", "aac", "-aac_coder", "fast", "-b:a", "160k", "-t", seconds.toFixed(2), "-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4", dest]);
+}
+
 export function toMonoMp3(input: string, bitrate = 64) {
   return runToPath(["-i", input, "-vn", "-ac", "1", "-ar", "32000", "-codec:a", "libmp3lame", "-b:a", `${bitrate}k`, "-f", "mp3"]);
 }

@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { usePageTitle } from "@/lib/use-page-title";
 import { useSettings, useUpdateSettings } from "@/features/setup/use-setup";
 import { useAuth } from "@/features/auth/use-auth";
+import { useSees } from "@/features/auth/use-parts";
 import { ConnectorTab } from "@/features/connector/connector-tab";
 import { AccessTab } from "./access-tab";
 import { AceTab } from "./ace-tab";
@@ -50,6 +51,7 @@ export function SettingsPage() {
   const mutation = useUpdateSettings();
   const auth = useAuth();
   const staff = auth.data?.user?.role === "staff";
+  const sees = useSees();
   const [savedAt, setSavedAt] = useState(0);
   const [showSaved, setShowSaved] = useState(false);
   const [confirm, setConfirm] = useState<{ patch: Partial<Settings>; notice: RestartNotice } | null>(null);
@@ -58,7 +60,7 @@ export function SettingsPage() {
   usePageTitle("Settings");
 
   const wanted = params.tab ? (tabAliases[params.tab] ?? params.tab) : "general";
-  const found = settingsTabs.find((t) => t.id === wanted && (staff || t.scope === "you"));
+  const found = settingsTabs.find((t) => t.id === wanted && (staff || t.scope === "you") && (t.id !== "connector" || sees("connector")));
   const active = found ?? settingsTabs[0];
   const View = views[active.id];
   const fill = active.id !== "ai" && active.id !== "picker" && active.id !== "connector";

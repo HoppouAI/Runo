@@ -133,3 +133,11 @@ For letting other people use your Runo:
 - **Approve new accounts** makes new people wait until staff lets them in.
 - The queue limit caps how many songs one person can have waiting, and the invite cap is the most songs a normal user can hand out per invite (500 unless you change it).
 - **Make full account**, next to anyone who joined with an invite, takes the invite's song limit off them for good. They keep their songs and sign in the same way as before, guests with the key they already have. **Back to invite** undoes it. Staff also see both on the Invites page.
+
+### Invites
+
+**Invites** is in the menu under your name once sign in is on. Set how many songs each person gets, pick what they can see and press **Make invite**, then **Copy link**.
+
+- **What they can see** covers Create, Library, Studio, Voice Conversion, Notes, Guide and Connector. Parts you leave out are gone from the menus, and the server turns them away too. **Change** on an invite switches parts later, also for people already on it. Full accounts and staff always see everything.
+- **Turn off** stops new people from joining.
+- **Delete** removes an invite for good. It works when nobody joined with it, when everyone on it made all their songs, or when nobody on it used the site for 30 days. People who joined keep their account, songs, song limit and what they can see, but only staff can give them more after that.

@@ -206,6 +206,10 @@ const migrations: ((db: Db) => void)[] = [
       CREATE INDEX IF NOT EXISTS voice_trainings_user_idx ON voice_trainings(user_id);
     `),
   (db) => db.exec("ALTER TABLE voice_models ADD COLUMN kind TEXT NOT NULL DEFAULT 'hsvc'"),
+  (db) => {
+    addColumn(db, "invites", "parts", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "invites", "deleted_at", "TEXT");
+  },
 ];
 
 export function openDatabase(file: string): Db {

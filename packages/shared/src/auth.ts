@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { InviteQuota } from "./invites";
+import { allSiteParts, SitePart } from "./site-parts";
 
 export const userRoles = ["staff", "user", "pending", "banned"] as const;
 export const UserRole = z.enum(userRoles);
@@ -30,6 +31,7 @@ export const AuthState = z.object({
   loginName: z.string().default(""),
   siteIcon: z.string().default(""),
   quota: InviteQuota.nullable().default(null),
+  parts: z.array(SitePart).default(allSiteParts),
 });
 export type AuthState = z.infer<typeof AuthState>;
 

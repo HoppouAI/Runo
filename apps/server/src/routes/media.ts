@@ -24,15 +24,13 @@ export function parseRange(header: string | undefined, size: number) {
   return { start, end };
 }
 
-function streamMp3(path: string, title: string, rangeHeader: string | undefined, download: boolean) {
+export function streamFile(path: string, rangeHeader: string | undefined, extra: Record<string, string>) {
   const size = statSync(path).size;
   const range = parseRange(rangeHeader, size);
   const headers: Record<string, string> = {
-    "content-type": "audio/mpeg",
     "accept-ranges": "bytes",
-    "cache-control": "private, max-age=31536000, immutable",
+    ...extra,
   };
-  if (download) headers["content-disposition"] = `attachment; filename="${encodeURIComponent(safeName(title))}.mp3"`;
   if (!range) {
     headers["content-length"] = String(size);
     return new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, { status: 200, headers });
@@ -41,6 +39,14 @@ function streamMp3(path: string, title: string, rangeHeader: string | undefined,
   headers["content-range"] = `bytes ${range.start}-${range.end}/${size}`;
   const stream = createReadStream(path, { start: range.start, end: range.end });
   return new Response(Readable.toWeb(stream) as ReadableStream, { status: 206, headers });
+}
+
+function streamMp3(path: string, title: string, rangeHeader: string | undefined, download: boolean) {
+  return streamFile(path, rangeHeader, {
+    "content-type": "audio/mpeg",
+    "cache-control": "private, max-age=31536000, immutable",
+    ...(download ? { "content-disposition": `attachment; filename="${encodeURIComponent(safeName(title))}.mp3"` } : {}),
+  });
 }
 
 export function mediaRoutes(ctx: AppContext) {

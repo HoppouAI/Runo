@@ -22,6 +22,7 @@ const folderSpecs = (): FolderSpec[] => [
   { key: "peaks", label: "Waveform cache", body: "Waveform shapes for the audio cards, rebuilt on demand", path: paths.peaksCache, clearable: true },
   { key: "abc", label: "Scores", body: "Melodies YuE2 transcribed from cover sources, rebuilt on demand", path: paths.abcCache, clearable: true },
   { key: "stems", label: "Conversion vocals", body: "Vocals pulled out for voice conversions, so the next one starts right away. Kept for two weeks after you last used them", path: paths.stemCache, clearable: true },
+  { key: "shareVideos", label: "Link players", body: "Shared songs as small videos, so they play inside Discord. Made again when a link is posted", path: paths.shareVideos, clearable: true },
   { key: "logs", label: "Logs", body: "Engine output for bug reports", path: paths.logs, clearable: true },
   { key: "tmp", label: "Temporary files", body: "Scratch space, safe to clear when nothing is running", path: paths.tmp, clearable: true },
   { key: "models", label: "Models", body: "Downloaded sound models and composers, plus the YuE2 files", path: config.modelsDir, clearable: false },

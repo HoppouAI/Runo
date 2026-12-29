@@ -26,6 +26,14 @@ export function usePatchInvite() {
   });
 }
 
+export function useDeleteInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.del<{ ok: boolean }>(`/invites/${id}`),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["invites"] }),
+  });
+}
+
 export function useInvitePreview(code: string) {
   return useQuery({ queryKey: ["invite-preview", code], queryFn: () => api.get<InvitePreview>(`/auth/invite/${encodeURIComponent(code)}`), retry: false });
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/panel";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
+import { useSees } from "@/features/auth/use-parts";
 import { usePlayer } from "@/features/player/player-store";
 import { useSongStream } from "@/features/player/stream-store";
 import { SongMenu } from "@/features/songs/song-menu";
@@ -24,6 +25,7 @@ export function SongPage() {
   const navigate = useNavigate();
   const detail = useSong(id);
   const patch = usePatchSong();
+  const sees = useSees();
   const current = usePlayer((s) => s.queue[s.index]?.id === id);
   const playing = usePlayer((s) => s.playing);
   const play = usePlayer((s) => s.play);
@@ -119,10 +121,12 @@ export function SongPage() {
             <SongMenu song={song} onRename={() => setEditing(true)} />
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="standard" size="lg" onClick={remix} disabled={!ready || !latentReady(song)}>
-              <Wand2 size={16} strokeWidth={1.75} />
-              Remix
-            </Button>
+            {sees("create") && (
+              <Button variant="standard" size="lg" onClick={remix} disabled={!ready || !latentReady(song)}>
+                <Wand2 size={16} strokeWidth={1.75} />
+                Remix
+              </Button>
+            )}
             <Button variant="primary" size="lg" onClick={onPlay} disabled={!playable} className="px-6">
               {isPlaying ? <Pause size={18} fill="currentColor" strokeWidth={0} /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
             </Button>

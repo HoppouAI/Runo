@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { BulkSongBody, EmptyTrashBody, canDereverb, canReencode, dryTrack, reverbTrack, latentEncodable, CreateRequest, SeparateRequest, separatorNames, isWholeVocal, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { removeShareVideos } from "../audio/share-video";
+import { prepareShareVideo } from "../embed/meta";
 import type { AppContext } from "../context";
 import { badRequest, notFound, parseBody, parseQuery } from "./validate";
 import { hasSongAudio, removeSongFiles, songMp3Path, songSourcePath } from "../audio/files";
@@ -304,7 +306,9 @@ export function songRoutes(ctx: AppContext) {
     const song = ctx.songs.get(id);
     if (!song) return notFound("song");
     if (song.status !== "done") badRequest("Wait for the song to finish before sharing it");
-    return c.json(ctx.shares.upsert(id, await parseBody(c, SharePatch)));
+    const share = ctx.shares.upsert(id, await parseBody(c, SharePatch));
+    prepareShareVideo(ctx, share.token);
+    return c.json(share);
   });
 
   app.post("/:id/share/reset", (c) => {
@@ -317,6 +321,7 @@ export function songRoutes(ctx: AppContext) {
     const id = c.req.param("id");
     if (!ctx.songs.get(id)) return notFound("song");
     ctx.shares.remove(id);
+    void removeShareVideos(id);
     return c.json({ ok: true });
   });
 

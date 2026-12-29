@@ -1,12 +1,16 @@
 import { createHash } from "node:crypto";
 import type { Context } from "hono";
-import { artVersion } from "@runo/shared";
+import { artVersion, listSiteParts, seesEverything, tierInfo, type ModelTier } from "@runo/shared";
 import type { AppContext } from "../context";
 import { artColor } from "../audio/art";
+import { hasSongAudio, songMp3Path } from "../audio/files";
+import { readyShareVideo, shareVideo, type ShareVideoWish } from "../audio/share-video";
+import { runAs } from "../auth/scope";
 import { baseUrl } from "../routes/auth";
 import { findShare, sharedView } from "../routes/share";
 import { siteIconUri } from "../site-icon";
 import { avatarUri, cached, renderPng } from "./render";
+import { buttons, embed as layout, embedScript, folded, line, picture, plain, plainLines, section, text } from "./components";
 import { inviteCard, songCard, square, wide, type Brand, type InviteCard, type SongCard } from "./cards";
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -38,6 +42,22 @@ export function songImage(embed: NonNullable<ReturnType<typeof songEmbed>>) {
   });
 }
 
+type SongEmbed = NonNullable<ReturnType<typeof songEmbed>>;
+
+export function songVideo(embed: SongEmbed): ShareVideoWish | null {
+  const { song, owner } = embed.found;
+  const audio = runAs(owner, () => (hasSongAudio(song.id) ? songMp3Path(song.id) : ""));
+  return audio && song.duration > 0 ? { songId: song.id, version: embed.version, audio, seconds: song.duration, picture: () => songImage(embed) } : null;
+}
+
+async function playable(embed: SongEmbed, waitMs: number) {
+  const wish = songVideo(embed);
+  if (!wish) return false;
+  if (readyShareVideo(wish)) return true;
+  const made = shareVideo(wish).then(() => true, (err: Error) => (console.error("share video", err.message), false));
+  return waitMs > 0 ? Promise.race([made, new Promise<boolean>((done) => setTimeout(() => done(false), waitMs))]) : false;
+}
+
 export function inviteEmbed(ctx: AppContext, code: string) {
   const invite = ctx.auth.usableInvite(code);
   if (typeof invite === "string") return { invite: null, reason: invite };
@@ -55,9 +75,9 @@ export function inviteImage(embed: ReturnType<typeof inviteEmbed>) {
   });
 }
 
-type Meta = { title: string; description: string; url: string; color: string; image?: { url: string; alt: string; size: { width: number; height: number } }; extra?: [string, string][] };
+type Meta = { title: string; description: string; url: string; color: string; image?: { url: string; alt: string; size: { width: number; height: number } }; extra?: [string, string][]; script?: string; pageTitle?: string; oembed?: string };
 
-function inject(html: string, pageTitle: string, oembed: string, m: Meta) {
+export function inject(html: string, m: Meta) {
   const prop = (k: string, v: string) => `<meta property="${k}" content="${escapeHtml(v)}" />`;
   const name = (k: string, v: string) => `<meta name="${k}" content="${escapeHtml(v)}" />`;
   const tags = [
@@ -72,31 +92,69 @@ function inject(html: string, pageTitle: string, oembed: string, m: Meta) {
       ? [prop("og:image", m.image.url), prop("og:image:type", "image/png"), prop("og:image:width", String(m.image.size.width)), prop("og:image:height", String(m.image.size.height)), prop("og:image:alt", m.image.alt), name("twitter:card", "summary_large_image"), name("twitter:image", m.image.url)]
       : [name("twitter:card", "summary")]),
     ...(m.extra ?? []).map(([k, v]) => prop(k, v)),
-    `<link rel="alternate" type="application/json+oembed" href="${escapeHtml(oembed)}" />`,
+    m.oembed ? `<link rel="alternate" type="application/json+oembed" href="${escapeHtml(m.oembed)}" />` : "",
+    m.script ?? "",
   ].join("");
-  return html.replace(/<meta name="theme-color"[^>]*>/g, "").replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(pageTitle)}</title>`).replace("</head>", `${tags}</head>`);
+  const titled = m.pageTitle ? html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(m.pageTitle ?? "")}</title>`) : html;
+  return titled.replace(/<meta name="theme-color"[^>]*>/g, "").replace("</head>", () => `${tags}</head>`);
 }
 
 const oembedUrl = (base: string, page: string) => `${base}/embed/oembed?url=${encodeURIComponent(page)}`;
 
-export function withShareMeta(ctx: AppContext, c: Context, html: string) {
+const countOf = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+function songScript({ view, color, stats }: SongEmbed, base: string, url: string, media: string, alt: string) {
+  const file = `${base}/media/share/${encodeURIComponent(view.token)}.mp3?download`;
+  const model = tierInfo[view.modelTier as ModelTier]?.label ?? "";
+  const from = view.origin ? `${view.origin.label} ${plain(view.origin.title, 80)}\n` : "";
+  const facts = [...stats.filter(([label]) => label !== "Vocals").map(([label, v]) => (label === "Key" ? plain(v, 40) : v)), view.instrumental ? "Instrumental" : "", model, view.playCount ? countOf(view.playCount, "play") : ""].filter(Boolean);
+  const made = Math.floor(Date.parse(view.createdAt) / 1000);
+  const when = made > 0 ? `\n-# Made <t:${made}:D>` : "";
+  return embedScript((room) =>
+    layout(color, [
+      picture(media, alt.slice(0, 200)),
+      text(`## [${plain(view.title, 80)}](${url})\n${from}Shared by **${plain(view.owner.displayName, 40)}**\n${facts.join(" · ")}${when}`),
+      room && view.caption ? text(`**Style**\n${plain(view.caption, 300 * room)}`) : null,
+      room && view.lyrics.trim() && !view.instrumental ? folded("Lyrics", plainLines(view.lyrics, 900 * room)) : null,
+      line(),
+      view.allowDownload ? buttons(["Listen", url], ["Download MP3", file]) : buttons(["Listen", url]),
+    ]),
+  );
+}
+
+const crawler = /discordbot/i;
+const videoWaitMs = 5000;
+
+export async function withShareMeta(ctx: AppContext, c: Context, html: string) {
   const token = c.req.param("token") ?? "";
   const base = baseUrl(ctx, c);
   const embed = songEmbed(ctx, token);
   if (!embed) return html;
   songImage(embed).catch(() => undefined);
+  const plays = await playable(embed, crawler.test(c.req.header("user-agent") ?? "") ? videoWaitMs : 0);
   const { view, brand } = embed;
   const url = `${base}/s/${encodeURIComponent(token)}`;
   const origin = view.origin ? `${view.origin.label} ${view.origin.title}` : "";
   const description = [origin, ...embed.stats.map(([, v]) => v)].filter(Boolean).join(" · ");
-  return inject(html, `${view.title} | ${brand.name}`, oembedUrl(base, url), {
+  const image = `${base}/embed/song/${encodeURIComponent(token)}.png?v=${embed.version}`;
+  const video = `${base}/embed/song/${encodeURIComponent(token)}.mp4?v=${embed.version}`;
+  const alt = `${view.title}, shared by ${view.owner.displayName}`;
+  return inject(html, {
+    pageTitle: `${view.title} | ${brand.name}`,
+    oembed: oembedUrl(base, url),
+    script: songScript(embed, base, url, plays ? video : image, alt),
     title: view.title,
     description,
     url,
     color: embed.color,
-    image: { url: `${base}/embed/song/${encodeURIComponent(token)}.png?v=${embed.version}`, alt: `${view.title}, shared by ${view.owner.displayName}`, size: wide },
-    extra: [["og:type", "music.song"], ["og:site_name", brand.name], ["music:duration", String(Math.round(view.duration))], ["og:audio", `${base}/media/share/${encodeURIComponent(token)}.mp3`], ["og:audio:type", "audio/mpeg"]],
+    image: { url: image, alt, size: wide },
+    extra: [["og:type", plays ? "video.other" : "music.song"], ["og:site_name", brand.name], ["music:duration", String(Math.round(view.duration))], ["og:audio", `${base}/media/share/${encodeURIComponent(token)}.mp3`], ["og:audio:type", "audio/mpeg"], ...(plays ? ([["og:video", video], ["og:video:type", "video/mp4"], ["og:video:width", String(wide.width)], ["og:video:height", String(wide.height)]] as [string, string][]) : [])],
   });
+}
+
+export function prepareShareVideo(ctx: AppContext, token: string) {
+  const embed = songEmbed(ctx, token);
+  if (embed) void playable(embed, 0).catch(() => undefined);
 }
 
 export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
@@ -104,17 +162,35 @@ export function withInviteMeta(ctx: AppContext, c: Context, html: string) {
   const embed = inviteEmbed(ctx, code);
   const base = baseUrl(ctx, c);
   const brand = brandOf(ctx);
-  const url = `${base}/invite/${encodeURIComponent(code)}`;
+  const url = `${base}/invite/${encodeURIComponent(embed.card?.code ?? code)}`;
   const extra: [string, string][] = [["og:type", "website"], ["og:site_name", brand.name]];
-  if (!embed.card) return inject(html, `Invite | ${brand.name}`, oembedUrl(base, url), { title: "This invite doesn't work anymore", description: embed.reason, url, color: "#26262a", extra });
+  if (!embed.card) {
+    const title = "This invite doesn't work anymore";
+    return inject(html, { pageTitle: `Invite | ${brand.name}`, oembed: oembedUrl(base, url), title, description: embed.reason, url, color: "#26262a", extra, script: embedScript(() => layout("#26262a", [text(`## ${title}\n${plain(embed.reason, 200)}`)])) });
+  }
   const { card } = embed;
   inviteImage(embed)?.catch(() => undefined);
-  return inject(html, `You're invited | ${brand.name}`, oembedUrl(base, url), {
+  const songs = countOf(card.songLimit, "song");
+  const image = `${base}/embed/invite/${embed.invite.code}.png?v=${embed.version}`;
+  const alt = `${card.inviter} invited you to ${brand.name}`;
+  const { parts } = embed.invite;
+  const join = ctx.auth.discordReady() ? "Join with Discord or with just a nickname." : "Pick a nickname to join, no account needed.";
+  const script = embedScript(() =>
+    layout("#e9a93b", [
+      section(`## [You're invited to ${plain(brand.name, 60)}](${url})\n**${plain(card.inviter, 40)}** sent you an invite.`, image, alt.slice(0, 200)),
+      text(`**What you get**\n- Up to ${songs} of your own\n- ${seesEverything(parts) ? "Every part of the site" : listSiteParts(parts)}\n-# ${join}`),
+      buttons(["Accept invite", url]),
+    ]),
+  );
+  return inject(html, {
+    pageTitle: `You're invited | ${brand.name}`,
+    oembed: oembedUrl(base, url),
+    script,
     title: `You're invited to ${brand.name}`,
-    description: `${card.inviter} sent you an invite. Pick a nickname and make up to ${card.songLimit} ${card.songLimit === 1 ? "song" : "songs"}, join with Discord or with just the nickname.`,
+    description: `${card.inviter} sent you an invite. Pick a nickname and make up to ${songs}${seesEverything(parts) ? "" : ` with ${listSiteParts(parts)}`}, join with Discord or with just the nickname.`,
     url,
     color: "#e9a93b",
-    image: { url: `${base}/embed/invite/${embed.invite.code}.png?v=${embed.version}`, alt: `${card.inviter} invited you to ${brand.name}`, size: square },
+    image: { url: image, alt, size: square },
     extra,
   });
 }

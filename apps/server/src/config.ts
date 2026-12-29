@@ -71,6 +71,7 @@ export const paths = {
   stemCache: resolve(config.dataDir, "cache", "stems"),
   lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
   masterCache: resolve(config.dataDir, "cache", "master"),
+  shareVideos: resolve(config.dataDir, "cache", "share"),
   logs: resolve(config.dataDir, "logs"),
   tmp: resolve(config.dataDir, "tmp"),
   get yue2Models() {

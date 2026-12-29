@@ -12,6 +12,7 @@ import { navigate } from "@/lib/navigate";
 import { GrowArea } from "./grow-area";
 import { NoteBlockView } from "./note-block";
 import { firstOf, kinds, noteAsText, noteTitle } from "./note-text";
+import { useSees } from "@/features/auth/use-parts";
 import { fillCreate } from "./use-in-create";
 import { blockId, createNote, editNote, isFresh, isPending, newBlock, openNote, pinNote, removeNote, useSaveState } from "./use-notes";
 
@@ -30,6 +31,7 @@ function saveText(file: string, text: string) {
 
 export function NoteEditor({ note, onBack }: { note: Note; onBack?: () => void }) {
   const [draft, setDraft] = useState<Draft>({ title: note.title, blocks: note.blocks });
+  const canCreate = useSees()("create");
   const [focusId, setFocusId] = useState("");
   const [removing, setRemoving] = useState(false);
   const title = useRef<HTMLTextAreaElement>(null);
@@ -108,10 +110,12 @@ export function NoteEditor({ note, onBack }: { note: Note; onBack?: () => void }
             </Button>
           }
         />
-        <Button variant="primary" size="sm" className="ml-2 px-4" disabled={!lyrics && !style} title={lyrics || style ? "Puts this note's lyrics and style into Create" : "Add lyrics or a style prompt first"} onClick={() => fillCreate({ title: draft.title.trim(), lyrics, style })}>
-          <Sparkles size={14} strokeWidth={2} />
-          Use in Create
-        </Button>
+        {canCreate && (
+          <Button variant="primary" size="sm" className="ml-2 px-4" disabled={!lyrics && !style} title={lyrics || style ? "Puts this note's lyrics and style into Create" : "Add lyrics or a style prompt first"} onClick={() => fillCreate({ title: draft.title.trim(), lyrics, style })}>
+            <Sparkles size={14} strokeWidth={2} />
+            Use in Create
+          </Button>
+        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

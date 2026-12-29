@@ -6,6 +6,7 @@ import { useUi } from "@/app/ui-store";
 import { useElementWidth, useIsMobile } from "@/lib/use-mobile";
 import { cn } from "@/lib/cn";
 import { useMaintenance } from "@/features/maintenance/use-maintenance";
+import { useSees } from "@/features/auth/use-parts";
 import { CreateForm } from "./create-form";
 import { useCreateStore } from "./create-store";
 import { SongsPanel } from "./songs-panel";
@@ -35,7 +36,8 @@ function CreateTitle() {
 
 export function KeptCreatePage() {
   const location = useLocation();
-  const here = location.pathname === "/create";
+  const sees = useSees();
+  const here = location.pathname === "/create" && sees("create");
   const [seen, setSeen] = useState(here);
   const setView = useUi((s) => s.setCreateView);
   useEffect(() => {

@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { siteIconHref, type AuthState, type Invite, type InviteQuota, type Settings, type User, type UserRole } from "@runo/shared";
+import { allSiteParts, siteIconHref, type AuthState, type Invite, type InviteQuota, type Settings, type SitePart, type User, type UserRole } from "@runo/shared";
 import type { Db } from "../db/database";
 import { UsersRepo, type DiscordProfile } from "../db/repos/users";
-import { InvitesRepo } from "../db/repos/invites";
+import { InvitesRepo, type InviteTerms } from "../db/repos/invites";
 import type { SettingsRepo } from "../db/repos/settings";
 import { SessionStore } from "./sessions";
 import { localUserId } from "./scope";
@@ -43,14 +43,30 @@ export class AuthService {
   }
 
   state(user: User | null, remote = false, actor: User | null = null): AuthState {
-    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal(), loginName: this.settings.server().loginName.trim(), siteIcon: siteIconHref(this.settings.server().siteIcon), quota: user ? this.quota(user) : null };
+    return { mode: this.mode(remote), user, actor, discordReady: this.discordReady(), forcedLocal: this.forcedLocal(), loginName: this.settings.server().loginName.trim(), siteIcon: siteIconHref(this.settings.server().siteIcon), quota: user ? this.quota(user) : null, parts: user ? this.parts(user) : allSiteParts() };
   }
 
   quota(user: User): InviteQuota | null {
     if (!user.inviteId || user.role === "staff") return null;
-    const invite = this.invites.get(user.inviteId);
-    if (!invite) return null;
-    return { songLimit: invite.songLimit, songsUsed: this.users.songsUsed(user.id), inviterName: invite.creatorName };
+    const terms = this.invites.terms(user.inviteId);
+    if (!terms) return null;
+    return { songLimit: terms.songLimit, songsUsed: this.users.songsUsed(user.id), inviterName: this.inviterOf(terms) };
+  }
+
+  private inviterOf(terms: InviteTerms) {
+    return (!terms.deleted && this.user(terms.createdBy)?.displayName) || "staff";
+  }
+
+  parts(user: User): SitePart[] {
+    if (!user.inviteId || user.role === "staff") return allSiteParts();
+    return this.invites.terms(user.inviteId)?.parts ?? allSiteParts();
+  }
+
+  missingPart(user: User, anyOf: readonly SitePart[]) {
+    if (!user.inviteId || user.role === "staff") return null;
+    const terms = this.invites.terms(user.inviteId);
+    if (!terms || anyOf.some((part) => terms.parts.includes(part))) return null;
+    return { part: anyOf[0] as SitePart, ask: this.inviterOf(terms) };
   }
 
   usableInvite(code: string): Invite | string {

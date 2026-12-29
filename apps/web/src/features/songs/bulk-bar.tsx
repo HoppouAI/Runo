@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { downloadSongs } from "@/features/downloads/archive-tray";
+import { useSees } from "@/features/auth/use-parts";
 import { AddToPlaylistDialog } from "@/features/library/add-to-playlist-dialog";
 import { useBulkSongs } from "@/features/library/use-playlists";
 import { useSelection } from "./selection-store";
@@ -14,6 +15,7 @@ export function BulkBar({ trash = false }: { trash?: boolean }) {
   const clear = useSelection((s) => s.clear);
   const bulk = useBulkSongs();
   const workspaces = useWorkspaces();
+  const sees = useSees();
   const [playlistOpen, setPlaylistOpen] = useState(false);
   if (ids.length === 0) return null;
   const label = ids.length === 1 ? "1 selected" : `${ids.length} selected`;
@@ -52,10 +54,12 @@ export function BulkBar({ trash = false }: { trash?: boolean }) {
               <ThumbsUp size={14} strokeWidth={1.75} />
               Like
             </Button>
-            <Button variant="standard" size="sm" onClick={() => setPlaylistOpen(true)}>
-              <ListPlus size={14} strokeWidth={1.75} />
-              Add to playlist
-            </Button>
+            {sees("library") && (
+              <Button variant="standard" size="sm" onClick={() => setPlaylistOpen(true)}>
+                <ListPlus size={14} strokeWidth={1.75} />
+                Add to playlist
+              </Button>
+            )}
             <Menu
               side="top"
               align="center"

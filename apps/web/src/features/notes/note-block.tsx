@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { copyText } from "@/features/share/share-dialog";
+import { useSees } from "@/features/auth/use-parts";
 import { cn } from "@/lib/cn";
 import { GrowArea, useCaret } from "./grow-area";
 import { kinds } from "./note-text";
@@ -24,6 +25,7 @@ type Props = {
 
 export function NoteBlockView({ block, first, last, focus, onChange, onMove, onRemove }: Props) {
   const { area, remember, insertTag } = useCaret();
+  const canCreate = useSees()("create");
   const kind = kinds[block.kind];
   const boxed = block.kind !== "text";
   const words = block.text.trim();
@@ -120,9 +122,11 @@ export function NoteBlockView({ block, first, last, focus, onChange, onMove, onR
           <Button variant="ghost" size="icon-xs" aria-label={`Copy ${kind.name.toLowerCase()}`} title="Copy" disabled={!words} onClick={copy}>
             <Copy size={15} strokeWidth={1.75} />
           </Button>
-          <Button variant="ghost" size="icon-xs" aria-label={`Use this ${kind.name.toLowerCase()} in Create`} title="Use in Create" disabled={!words} onClick={use}>
-            <Sparkles size={15} strokeWidth={1.75} />
-          </Button>
+          {canCreate && (
+            <Button variant="ghost" size="icon-xs" aria-label={`Use this ${kind.name.toLowerCase()} in Create`} title="Use in Create" disabled={!words} onClick={use}>
+              <Sparkles size={15} strokeWidth={1.75} />
+            </Button>
+          )}
           {more}
         </div>
       </div>
