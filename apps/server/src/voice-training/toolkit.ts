@@ -18,7 +18,7 @@ const venv = resolve(root, "venv");
 const cache = resolve(root, "cache");
 const marker = resolve(root, "installed.json");
 const release = "https://github.com/HoppouAI/hsvc-trainer/archive/refs/tags/v0.3.0.tar.gz";
-const rvcRelease = "https://github.com/HoppouAI/rvc-trainer/archive/refs/tags/v0.1.0.tar.gz";
+const rvcRelease = "https://github.com/HoppouAI/rvc-trainer/archive/refs/tags/v0.2.0.tar.gz";
 const layout = 1;
 
 export const rvcFolder = () => {
