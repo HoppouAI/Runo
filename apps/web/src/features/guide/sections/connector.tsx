@@ -54,6 +54,7 @@ export function ConnectorSection() {
             <>Songs it makes count toward your limits and wait in the same queue as everyone else's.</>,
             <>It can delete things when it has full access. Most AI apps ask you before they do, leave that on.</>,
             <>AI apps can't really hear. It checks the tempo, key, loudness and notes that Runo measures, so tell it what you hear.</>,
+            <>For mixing, mastering and vocals it can read a guide written for Studio. The settings in there are places to start, so listen before you keep them.</>,
             <>
               To stop an app, remove it under <Ui>Connected apps</Ui>. That works right away.
             </>,

@@ -28,7 +28,7 @@ const heardOn = (doc: StudioDoc) => doc.tracks.filter((t) => t.regions.length > 
 function mixNotes(mix: StudioMixPart) {
   const notes: string[] = [];
   if (mix.peakDb > -0.3) notes.push("The mix is at or over full level and may distort. Turn the master or the loudest tracks down.");
-  if (mix.lufs < -20) notes.push("The mix is quiet. A master look or more master volume brings it up. Streaming sits near -14 LUFS.");
+  if (mix.lufs < -20) notes.push("The mix is quiet. A master look or more master volume brings it up. Streaming services play songs near -14 LUFS, and most released songs are louder than that.");
   if (mix.lufs > -8) notes.push("The mix is very loud and may sound squashed.");
   if (mix.correlation < 0) notes.push("Left and right cancel each other out, it will sound thin on one speaker. Look at wide effects and doubled tracks.");
   return notes;

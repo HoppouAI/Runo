@@ -19,6 +19,7 @@ import { mediaRoutes } from "../routes/media";
 import { chunkUploads } from "../uploads/chunks";
 import { instructions, prompts } from "./guide";
 import { Host, type HostParts } from "./host";
+import { mixingGuide, mixingTools } from "./mixing-guide";
 import { connectorScope, mayConnect, resourceMetadataUrl } from "./oauth";
 import { studioHost } from "./studio-host";
 import { studioKit } from "./studio-kit";
@@ -57,7 +58,8 @@ export function connectorServer(ctx: AppContext, api: Hono) {
 
   const toolsFor = async (access: ConnectorAccess) => {
     const studio: AnyTool[] = (await studioKit.tools()).map((tool) => ({ tool, run: (args, host) => tool.run(args, studioHost(host)) }));
-    return [...plain, ...studio].filter(({ tool }) => access === "full" || tool.read);
+    const guide: AnyTool[] = studio.length > 0 ? mixingTools.map((tool) => ({ tool, run: tool.run as AnyTool["run"] })) : [];
+    return [...plain, ...studio, ...guide].filter(({ tool }) => access === "full" || tool.read);
   };
 
   const handler = createMcpHandler(
@@ -66,7 +68,7 @@ export function connectorServer(ctx: AppContext, api: Hono) {
       const name = ctx.settings.server().loginName.trim() || "Runo";
       const server = new McpServer(
         { name: "runo", title: name, version: "1.0.0", websiteUrl: base, icons: [{ src: `${base}/favicon.svg`, mimeType: "image/svg+xml" }] },
-        { instructions: instructions(studioKit.available), capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [playerType] } } } },
+        { instructions: instructions(studioKit.available, mixingGuide), capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [playerType] } } } },
       );
       for (const { tool, run } of await toolsFor(access)) {
         server.registerTool(

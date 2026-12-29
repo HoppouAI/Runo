@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const instructions = (studio: boolean) =>
+export const instructions = (studio: boolean, mixing: boolean) =>
   [
     "Runo makes songs with AI models and has a multitrack studio in the browser. You act as the signed in person, with their library and their limits.",
     "",
@@ -13,6 +13,7 @@ export const instructions = (studio: boolean) =>
           "Studio: a project has tracks (audio, instrument, drums, sampler), tracks have clips, and clips hold audio, notes or a drum pattern. Every place on the timeline is in beats from 0, so with 4 beats a bar, bar 5 starts at beat 16. studio_get shows a project, studio_catalog lists the effects, instruments, drum sounds, presets and their ranges: look there before using a name.",
           "To compose from scratch use studio_create and studio_add_tracks, which take whole tracks with their clips, notes, patterns and effects in one call. To work on an existing song use studio_open_song, then studio_split_stems for separate parts.",
           "Edits show up right away in an open Studio tab and can be undone with studio_undo. After mixing, call studio_check_mix to hear about loudness, clipping and balance, then studio_export to get a file or save the mix to the library.",
+          ...(mixing ? ["Before you mix, master, remix or work on how a vocal sounds, read studio_mixing_guide: working-method-for-ai first, then the topics that fit the job."] : []),
         ]
       : []),
     "",
@@ -52,6 +53,6 @@ export const prompts = [
     description: "Balance, clean up and master a Studio project",
     studio: true,
     args: { project: z.string().describe("The project's name") },
-    build: (a: Record<string, string | undefined>) => say(`Mix and master my Runo Studio project "${a.project ?? ""}". Check the mix first and tell me what you hear in the numbers. Fix levels, panning, tone and dynamics track by track, pick a master, then check again. Tell me what you changed in plain words.`),
+    build: (a: Record<string, string | undefined>) => say(`Mix and master my Runo Studio project "${a.project ?? ""}". Read the mixing guide's working method, then check the mix and tell me what you hear in the numbers. Fix levels, panning, tone and dynamics track by track, pick a master, then check again. Tell me what you changed in plain words.`),
   },
 ];

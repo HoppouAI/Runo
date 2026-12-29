@@ -58,6 +58,8 @@ If the project is open in your browser you see each change as it happens. You ca
 
 AI apps can't really hear your song. They get the tempo, key, loudness and notes that Runo measures, so tell them what sounds off.
 
+They can also read a [mixing and mastering guide](mixing/README.md) written for Studio, one topic at a time. It covers vocals, EQ, compression, low end, loudness, remixing and more. The settings in it are places to start, so listen before you keep them.
+
 ## For the person running the server
 
 - **Let other apps connect** at the top of the Connector page turns it all off at once. Connections are kept for when you turn it back on.
