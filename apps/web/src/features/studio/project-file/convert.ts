@@ -13,6 +13,19 @@ type Samples = { audio: Map<string, string>; midi: Map<string, MidiSample> };
 
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 const toDb = (gain: number) => clamp(gainToDb(gain), -60, 24);
+const glidePoints = 5;
+
+function rounded(points: { position: number; value: number }[]) {
+  const sorted = [...points].sort((a, b) => a.position - b.position);
+  return sorted.flatMap((point, i) => {
+    const next = sorted[i + 1];
+    const [from, to] = [Math.sqrt(Math.max(0, point.value)), Math.sqrt(Math.max(0, next?.value ?? 0))];
+    if (!next || next.position - point.position < 0.1 || Math.abs(from - to) < 0.08) return [point];
+    const steps = Array.from({ length: glidePoints - 1 }, (_, k) => (k + 1) / glidePoints);
+    return [point, ...steps.map((s) => ({ position: point.position + (next.position - point.position) * s, value: (from + (to - from) * s) ** 2 }))];
+  });
+}
+
 const rgb = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
 function nearestColor(hex: string) {
@@ -90,7 +103,7 @@ function readTune(tune: SourceTune | null) {
   });
 }
 
-const looks: [RegExp, string][] = [[/fire|bassboost/, "loud"], [/clar|bright/, "bright"], [/tape/, "warm"], [/natural/, "gentle"], [/spatial|wide/, "wide"], [/cinema/, "deep"], [/punch/, "tight"]];
+const looks: [RegExp, string][] = [[/cdmaster|universal/, "polished"], [/fire|bassboost/, "loud"], [/clar|bright/, "bright"], [/tape/, "warm"], [/natural/, "gentle"], [/spatial|wide/, "wide"], [/cinema/, "deep"], [/punch/, "tight"]];
 
 function readMaster({ mastering, volume }: SourceProject["settings"]): Partial<StudioMaster> {
   const base = toDb(volume);
@@ -127,7 +140,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
   const doc = StudioDoc.parse({ bpm, beatsPerBar: clamp(Number.isFinite(bar) ? bar : 4, 1, 16), ...readKey(settings.key) });
   const beat = (seconds: number) => clamp(seconds / spb, 0, 100_000);
   const ride = (points: { position: number; value: number }[], map: (v: number) => number): StudioPoint[] => points.map((p) => ({ id: uid(), beat: beat(p.position), value: map(p.value) })).sort((a, b) => a.beat - b.beat);
-  const lost = { audio: new Set<string>(), effects: new Set<string>(), swapped: new Set<string>(), pitch: new Set<string>(), patterns: new Set<string>(), tune: new Set<string>(), played: new Set<string>(), sampler: new Set<string>() };
+  const lost = { audio: new Set<string>(), echo: new Set<string>(), effects: new Set<string>(), swapped: new Set<string>(), pitch: new Set<string>(), patterns: new Set<string>(), tune: new Set<string>(), played: new Set<string>(), sampler: new Set<string>() };
 
   const timing = (r: SourceRegion) => {
     const early = Math.max(0, r.loopLength > 0 ? 0 : -r.sampleOffset, -r.startPosition);
@@ -201,10 +214,11 @@ export function convertProject(source: SourceProject, samples: Samples) {
       const made = matchEffect(effect, bpm, beat);
       if (made.fit === "none") lost.effects.add(words(effect.slug));
       if (made.fit === "plain") lost.swapped.add(words(effect.slug));
+      if (made.silent) lost.echo.add(name);
       effects.push(...made.effects);
       Object.assign(automation, made.automation);
     }
-    if (t.automation.volume.length > 0) automation.volume = ride(t.automation.volume, toDb);
+    if (t.automation.volume.length > 0) automation.volume = ride(rounded(t.automation.volume), toDb);
     if (t.automation.pan.length > 0) automation.pan = ride(t.automation.pan, (v) => clamp(v, -1, 1));
     if (t.automation.fxMix.length > 0 && effects.length > 0) automation.blend = ride(t.automation.fxMix, (v) => clamp(v, 0, 1));
     const send = t.auxSends[0];
@@ -252,6 +266,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
     lost.audio.size > 0 && `The file had no audio for some clips on: ${list(lost.audio)}.`,
     lost.effects.size > 0 && `Effects left out because Studio has nothing like them: ${list(lost.effects)}.`,
     lost.swapped.size > 0 && `Effects swapped for a similar one at its normal settings: ${list(lost.swapped)}.`,
+    lost.echo.size > 0 && `An echo longer than 2 seconds made no sound in the original, so it is switched off on: ${list(lost.echo)}.`,
     lost.played.size > 0 && `Instruments and drums play Runo's own sounds, so check them on: ${list(lost.played)}.`,
     lost.sampler.size > 0 && `Sampler sounds are loaded in the order they were in the file, so check the pads on: ${list(lost.sampler)}.`,
     lost.tune.size > 0 && `Tuning uses the Classic style on: ${list(lost.tune)}.`,
