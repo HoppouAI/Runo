@@ -142,14 +142,14 @@ export const spaceFx: FxDef[] = [
     name: "Delay",
     blurb: "Repeats in time with the song.",
     category: "Delay",
-    params: [choice("time", "Time", divisions, 4), pct("feedback", "Feedback", 35), hz("tone", "Tone", 400, 16000, 6000), pct("mix", "Mix", 30)],
+    params: [choice("time", "Time", [...divisions, "Free"], 4), { key: "free", label: "Free Time", min: 20, max: 2000, value: 350, unit: "ms", log: true }, pct("feedback", "Feedback", 35), hz("tone", "Tone", 400, 16000, 6000), pct("mix", "Mix", 30)],
     build: (env) => {
       const e = echo(env, false);
       return {
         input: e.mix.input,
         output: e.mix.output,
         update: (p, now) => {
-          const time = divisionSeconds(v(p, "time"), env.bpm());
+          const time = v(p, "time") > divisions.length - 0.5 ? v(p, "free") / 1000 : divisionSeconds(v(p, "time"), env.bpm());
           e.time(time, time, now);
           setParam(e.feedback.gain, (v(p, "feedback") / 100) * 0.95, now);
           setParam(e.tone.frequency, v(p, "tone"), now);

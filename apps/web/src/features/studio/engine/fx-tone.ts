@@ -285,20 +285,21 @@ export const toneFx: FxDef[] = [
   {
     type: "filter",
     name: "Filter",
-    blurb: "Low pass, high pass or band pass.",
+    blurb: "Cuts, or boosts one spot with Bell and the shelves.",
     category: "EQ",
-    params: [choice("mode", "Mode", ["Low Pass", "High Pass", "Band Pass", "Notch"], 0), hz("cutoff", "Cutoff", 40, 18000, 2000), { key: "resonance", label: "Resonance", min: 0.3, max: 18, value: 1, log: true }],
+    params: [choice("mode", "Mode", ["Low Pass", "High Pass", "Band Pass", "Notch", "Bell", "Low Shelf", "High Shelf"], 0), hz("cutoff", "Cutoff", 40, 18000, 2000), { key: "resonance", label: "Resonance", min: 0.3, max: 18, value: 1, log: true }, decibels("gain", "Bell and Shelf Gain", -24, 24, 0)],
     build: ({ ctx }) => {
       const a = filterNode(ctx, "lowpass", 2000);
       const b = filterNode(ctx, "lowpass", 2000);
       return {
         ...chain(a, b),
         update: (p, now) => {
-          const type = (["lowpass", "highpass", "bandpass", "notch"] as const)[Math.round(v(p, "mode"))] ?? "lowpass";
-          for (const f of [a, b]) {
-            f.type = type;
-            setParam(f.frequency, v(p, "cutoff"), now);
-          }
+          const mode = Math.round(v(p, "mode"));
+          const type = (["lowpass", "highpass", "bandpass", "notch", "peaking", "lowshelf", "highshelf"] as const)[mode] ?? "lowpass";
+          a.type = type;
+          b.type = mode > 3 ? "peaking" : type;
+          for (const f of [a, b]) setParam(f.frequency, v(p, "cutoff"), now);
+          setParam(a.gain, mode > 3 ? v(p, "gain") : 0, now);
           setParam(a.Q, v(p, "resonance"), now);
           setParam(b.Q, 0.6, now);
         },
