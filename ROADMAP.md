@@ -187,3 +187,4 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] each invite picks which parts of the site it opens (Create, Library, Studio, Voice Conversion, Notes, Guide, Connector), checked on the server and in the connector, can be changed later
 - [x] Discord component embeds for shared songs, invites and site pages, Open Graph tags stay as the fallback
 - [x] shared songs play inside the Discord preview, made into a small video with the cover and kept two weeks
+- [x] style and lyrics in the Discord preview are pictures in Discord's colors, so long ones are never cut off

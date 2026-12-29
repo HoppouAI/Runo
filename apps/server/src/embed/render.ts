@@ -62,12 +62,12 @@ const fallbackFamilies: Record<string, string[]> = {
 
 const fetched = new Map<string, Promise<ArrayBuffer | null>>();
 
-function remember<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<T>) {
+export function remember<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<T>, most = 200) {
   let hit = map.get(key);
   if (!hit) {
     hit = make();
     map.set(key, hit);
-    while (map.size > 200) map.delete(map.keys().next().value as string);
+    while (map.size > most) map.delete(map.keys().next().value as string);
   }
   return hit;
 }
@@ -103,15 +103,29 @@ function emoji(segment: string) {
 
 async function missingGlyphs(code: string, segment: string) {
   if (code === "emoji") return emoji(segment);
-  const families = code.split("|").map((c) => fallbackFamilies[c]).find(Boolean) ?? fallbackFamilies.unknown!;
+  const known = code.split("|").flatMap((c) => fallbackFamilies[c] ?? []).slice(0, 3);
+  const families = known.length > 0 ? known : fallbackFamilies.unknown!;
   const fonts = await Promise.all(families.map(async (family) => ({ family, data: await googleFont(family, segment) })));
-  return fonts.filter((f): f is { family: string; data: ArrayBuffer } => !!f.data).map((f) => ({ name: f.family, data: f.data, weight: 400 as const, style: "normal" as const }));
+  return fonts.filter((f): f is { family: string; data: ArrayBuffer } => !!f.data).map((f) => ({ name: `${f.family} ${segment}`, data: f.data, weight: 400 as const, style: "normal" as const }));
 }
 
 export async function renderPng(build: () => El, size: { width: number; height: number }) {
   const fonts = await setup();
   const svg = await satori(build() as never, { ...size, fonts, loadAdditionalAsset: missingGlyphs });
   return Buffer.from(new Resvg(svg, { fitTo: { mode: "width", value: size.width } }).render().asPng());
+}
+
+export type Tall = { svg: string; width: number; height: number };
+
+export async function renderTall(build: () => El, width: number): Promise<Tall> {
+  const fonts = await setup();
+  const svg = await satori(build() as never, { width, fonts, loadAdditionalAsset: missingGlyphs });
+  return { svg, width, height: Number(/^<svg[^>]* height="([\d.]+)"/.exec(svg)?.[1] ?? 0) };
+}
+
+export function sliceToPng({ svg, width }: Tall, top: number, height: number) {
+  const part = svg.replace(/^<svg[^>]*>/, `<svg width="${width}" height="${height}" viewBox="0 ${top} ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`);
+  return Buffer.from(new Resvg(part, { fitTo: { mode: "width", value: width } }).render().asPng());
 }
 
 const arts = new Map<string, string>();
@@ -146,7 +160,7 @@ export function cached(key: string, make: () => Promise<Buffer>) {
   const task = make();
   cache.set(key, task);
   task.catch(() => cache.delete(key));
-  while (cache.size > 60) cache.delete(cache.keys().next().value as string);
+  while (cache.size > 150) cache.delete(cache.keys().next().value as string);
   return task;
 }
 
