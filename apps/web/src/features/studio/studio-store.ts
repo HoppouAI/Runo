@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { StudioDoc, StudioNote, StudioRegion, StudioSungNote, StudioTrack } from "@runo/shared";
-import { remapKnobs } from "./engine/automation";
+import { copyTrack } from "./copy-track";
 import { moveTrack, tidyGroups } from "./groups";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
@@ -234,8 +234,7 @@ export const useStudio = create<StudioState>((set, get) => ({
     const track = get().doc.tracks.find((t) => t.id === id);
     if (!track) return;
     set({ trackId: id });
-    const ids = new Map(track.effects.map((e) => [e.id, uid()]));
-    get().addTrack({ ...track, id: uid(), effects: track.effects.map((e) => ({ ...e, id: ids.get(e.id) ?? uid() })), automation: remapKnobs(track, ids), regions: track.regions.map((r) => ({ ...r, id: uid() })) });
+    get().addTrack(copyTrack(track));
   },
 
   moveTrack: (id, by) => get().edit((doc) => moveTrack(doc, id, by)),

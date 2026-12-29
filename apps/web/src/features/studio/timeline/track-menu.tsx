@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX } from "lucide-react";
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
@@ -8,6 +8,7 @@ import { groupTrack, setGroup } from "../groups";
 import { newRegion } from "../model";
 import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
+import { convertible, openVoiceDialog } from "../voice-dialog";
 
 const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
 
@@ -49,6 +50,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
       ? [
           { label: "Import from Disk", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id }) },
           { label: "Split Into Stems", icon: <Layers />, disabled: splittable(track).length === 0, onClick: () => useSplitDialog.setState({ ids: splittable(track).map((r) => r.id) }) },
+          { label: "Convert Voice", icon: <MicVocal />, disabled: convertible(track).length === 0, onClick: () => openVoiceDialog(track) },
         ]
       : []),
     { label: "Export as Audio", icon: <Download />, disabled: track.regions.length === 0, onClick: () => void exportTrack(track.id) },

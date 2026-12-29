@@ -105,7 +105,7 @@ export function VoiceForm({ onSent }: { onSent: () => void }) {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="flex flex-col gap-4">
           <VoiceSetupNotice />
-          <VoiceField voiceId={s.voiceId} onChange={(voiceId) => s.set({ voiceId })} />
+          <VoiceField voiceId={voice?.id ?? null} onChange={(voiceId) => s.set({ voiceId })} />
           <SourceCard />
           <PitchCard pitch={s.settings.pitch} onChange={(pitch) => s.tweak({ pitch })} fine={advanced} />
           {advanced && <MoreOptions />}

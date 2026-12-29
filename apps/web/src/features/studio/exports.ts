@@ -95,7 +95,7 @@ export function exportStems() {
       const { doc, title } = useStudio.getState();
       const tracks = doc.tracks.filter((t) => t.regions.length > 0);
       if (tracks.length === 0) throw new Error("There is nothing to export yet");
-      if (tracks.some((t) => t.regions.some(splitOf))) throw new Error("Some stems are still being split, export once they are in");
+      if (tracks.some((t) => t.regions.some(splitOf))) throw new Error("Some tracks are not ready yet, export once they are in");
       const to = docLength(doc);
       return { doc, parts: tracks.map((t, i) => ({ name: `${title} ${String(i + 1).padStart(2, "0")} ${t.name}`, trackIds: [t.id], master: false, from: 0, to, tail: 2, trim: false })) };
     },
@@ -110,7 +110,7 @@ export function exportTrack(trackId: string) {
       const { doc, title } = useStudio.getState();
       const track = doc.tracks.find((t) => t.id === trackId);
       if (!track?.regions.length) throw new Error("That track is empty");
-      if (track.regions.some(splitOf)) throw new Error("That track is still being split");
+      if (track.regions.some(splitOf)) throw new Error("That track is not ready yet");
       return { doc, parts: [{ name: `${title} ${track.name}`, trackIds: [trackId], master: false, from: 0, to: Math.max(...track.regions.map(regionEnd)), tail: 2, trim: false }] };
     },
     download,

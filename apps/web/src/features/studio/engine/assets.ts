@@ -85,7 +85,7 @@ function track(key: string, make: () => Promise<AudioBuffer>) {
 }
 
 export const splitOf = (region: Look) => (region.assetId ? useAssets.getState().splitting[region.assetId] : undefined);
-const stillSplitting = () => Promise.reject(new Error("That part is still being split"));
+const stillSplitting = () => Promise.reject(new Error("That part is not ready yet"));
 
 export function holdStems(jobId: string, ids: string[]) {
   useAssets.setState((s) => ({ splitting: { ...s.splitting, ...Object.fromEntries(ids.map((id) => [id, jobId])) } }));
@@ -115,11 +115,13 @@ export const loadAsset = (id: string) => (useAssets.getState().splitting[id] ? s
 
 const fetchAsset = (id: string) => track(id, () => readAsset(id));
 
-export function loadReading(id: string): Promise<VoiceReading> {
+export const loadReading = (id: string): Promise<VoiceReading> => (useAssets.getState().splitting[id] ? stillSplitting() : listen(id));
+
+function listen(id: string): Promise<VoiceReading> {
   const running = reading.get(id);
   if (running) return running;
   const promise = (async () => {
-    const source = await loadAsset(id);
+    const source = await fetchAsset(id);
     const done = await audioJob(() => ({ kind: "listen", channels: copyOf(source), sampleRate: source.sampleRate }));
     if (!done.reading) throw new Error("The notes could not be read");
     readings.set(id, done.reading);
@@ -137,7 +139,7 @@ function changedRegion(region: Look, id: string, key: string) {
   return track(key, async () => {
     const source = await fetchAsset(id);
     const sung = (region.sung?.some((s) => s.lane || retimed(s)) ? region.sung : region.sung?.filter(touched)) ?? [];
-    const voice = sung.length > 0 ? { reading: await loadReading(id), sung } : null;
+    const voice = sung.length > 0 ? { reading: await listen(id), sung } : null;
     const { rate, semitones, reversed } = region;
     const outdated = () => current.size > 0 && !current.has(key) && !needed.has(key);
     const done = await audioJob(() => (outdated() ? null : { kind: "change", channels: copyOf(source), sampleRate: source.sampleRate, rate, semitones, reversed, voice }));

@@ -65,11 +65,12 @@ export async function checkSplit(jobId: string, announced = false) {
     const { rewrite } = useStudio.getState();
     rewrite((d) => settleSplit(d, jobId,endings.get(jobId) as Ending));
     releaseStems(jobId);
-    if (state.stage === "failed" && !announced) toast.error(state.error || "The split failed");
+    if (state.stage === "failed" && !announced) toast.error(state.error || (split?.kind === "voice" ? "The conversion failed" : "The split failed"));
     if (landed && split) {
       const silent = split.assets.length - state.ready.length;
       const count = state.ready.length;
-      if (count === 0) toast.info("Every part was silent, so no tracks were added");
+      if (split.kind === "voice") toast.success(`The new voice is in${split.muteTrack ? ". The original track is muted" : ""}`);
+      else if (count === 0) toast.info("Every part was silent, so no tracks were added");
       else toast.success(`${count} ${count === 1 ? "stem is" : "stems are"} in${silent > 0 ? `, ${silent} silent ${silent === 1 ? "one was" : "ones were"} left out` : ""}${split.muteTrack ? ". The original track is muted" : ""}`);
     }
   } catch {

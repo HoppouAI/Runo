@@ -11,9 +11,11 @@ export const useRegionSplit = (region: StudioRegion | undefined) => useAssets((s
 
 export function useSplitText(jobId: string) {
   const eta = useJobEta(jobId, true);
-  if (!eta) return { fraction: 0, short: "Splitting", long: "Splitting", detail: "" };
-  if (eta.state === "queued") return { fraction: 0, short: "In line", long: `In line, ${waitText(eta.startsIn)}`, detail: "Other work is ahead of this split" };
-  const percent = `Splitting ${Math.round(eta.fraction * 100)}%`;
+  const voice = useStudio((s) => s.doc.splits.some((x) => x.jobId === jobId && x.kind === "voice"));
+  const doing = voice ? "Converting" : "Splitting";
+  if (!eta) return { fraction: 0, short: doing, long: doing, detail: "" };
+  if (eta.state === "queued") return { fraction: 0, short: "In line", long: `In line, ${waitText(eta.startsIn)}`, detail: "Other work is ahead of this" };
+  const percent = `${doing} ${Math.round(eta.fraction * 100)}%`;
   return { fraction: eta.fraction, short: percent, long: `${percent}, ${etaText(eta.remaining)}`, detail: eta.progress?.detail ?? "" };
 }
 

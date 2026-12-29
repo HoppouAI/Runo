@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { connectorTool, type StudioDoc, type StudioEffect, type StudioHost, type StudioPoint, type StudioTrack } from "@runo/shared";
+import { copyTrack } from "../copy-track";
 import { tuneKnobs, tuneLane } from "../engine/tune-knobs";
-import { knobKey, powerKey, powerOver, remapKnobs } from "../engine/automation";
+import { knobKey, powerKey, powerOver } from "../engine/automation";
 import { effectDef } from "../engine/effects";
 import { groupTrack, setGroup } from "../groups";
 import { clamp, uid } from "../model";
@@ -12,11 +13,6 @@ import { applied } from "./view";
 
 const maxEffects = 24;
 const maxPoints = 5000;
-
-export function copyTrack(track: StudioTrack, name?: string): StudioTrack {
-  const ids = new Map(track.effects.map((e) => [e.id, uid()]));
-  return { ...track, id: uid(), name: name ?? track.name, effects: track.effects.map((e) => ({ ...e, id: ids.get(e.id) ?? uid() })), automation: remapKnobs(track, ids), regions: track.regions.map((r) => ({ ...r, id: uid() })) };
-}
 
 export function placeTracks(doc: StudioDoc, added: StudioTrack[], at?: number): StudioDoc {
   if (doc.tracks.length + added.length > maxTracks) return fail(`A project can have ${maxTracks} tracks`);

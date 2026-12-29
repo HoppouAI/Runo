@@ -25,6 +25,7 @@ import { SamplerPanel } from "./panels/sampler-panel";
 import { TunePanel } from "./panels/tune-panel";
 import { SidePanel } from "./side-panels";
 import { StudioSplits } from "./split-dialog";
+import { StudioVoiceDialog } from "./voice-dialog";
 import { tabsFor, useSelectedTrack, useStudio, type BottomTab, type SideTab } from "./studio-store";
 import { Timeline } from "./timeline/timeline";
 import { trackIcons } from "./timeline/track-head";
@@ -156,6 +157,7 @@ function Editor({ id }: { id: string }) {
       <StarterDialog />
       <StudioDialogs open={dialog} close={() => setDialog(null)} />
       <StudioSplits />
+      <StudioVoiceDialog />
       <EffectPicker />
     </div>
   );

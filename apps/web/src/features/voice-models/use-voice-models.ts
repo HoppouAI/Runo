@@ -23,7 +23,8 @@ export function useVoiceModels() {
 
 export function useVoiceModel(id: string | null) {
   const list = useVoiceModels();
-  return list.data?.voices.find((v) => v.id === id) ?? null;
+  const voices = list.data?.voices ?? [];
+  return voices.find((v) => v.id === id) ?? (voices.length === 1 ? voices[0] : null) ?? null;
 }
 
 async function uploadVoice({ file, onProgress }: { file: File; onProgress?: (t: Transfer) => void }) {

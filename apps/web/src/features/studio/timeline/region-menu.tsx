@@ -12,6 +12,7 @@ import { useEffectPicker } from "../keyframes";
 import { gridBeats, regionEnd, secondsPerBeat, snapTo } from "../model";
 import { cancelSplit, clipsWith, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
+import { openVoiceDialog } from "../voice-dialog";
 import { useEditorLook } from "../sung-edits";
 import { makeMidi } from "../sung-midi";
 import { onlyTake, removeTake, switchTake, takeName } from "../takes";
@@ -45,7 +46,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
   const jobId = splitOf(region);
   if (jobId) {
     return [
-      { label: "Cancel Split", icon: <X />, onClick: () => void cancelSplit(jobId) },
+      { label: s().doc.splits.some((x) => x.jobId === jobId && x.kind === "voice") ? "Cancel Conversion" : "Cancel Split", icon: <X />, onClick: () => void cancelSplit(jobId) },
       { type: "separator" },
       { label: "Rename", icon: <Pencil />, onClick: on.rename },
       { label: "Delete", icon: <Trash2 />, danger: true, onClick: () => s().removeRegions() },
@@ -108,6 +109,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
       ],
     },
     { label: "Split Into Stems", icon: <Layers />, onClick: () => useSplitDialog.setState({ ids: clipsWith(track, region) }) },
+    { label: "Convert Voice", icon: <MicVocal />, onClick: () => openVoiceDialog(track, region.id) },
     { label: "Turn Into MIDI Notes", icon: <FileMusic />, onClick: () => void makeMidi(region.id) },
     { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
     { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },

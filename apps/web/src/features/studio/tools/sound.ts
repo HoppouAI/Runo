@@ -10,7 +10,7 @@ import { beatField, clipField, fail, findClip, findTrack, keyText, projectField,
 const partName = (text: string) => text.replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").trim().slice(0, 200) || "Audio";
 
 function notWaiting(doc: StudioDoc) {
-  if (doc.tracks.some((t) => t.regions.some((r) => r.assetId && doc.splits.some((s) => s.assets.includes(r.assetId as string))))) fail("Some stems are still being split, wait for them first");
+  if (doc.tracks.some((t) => t.regions.some((r) => r.assetId && doc.splits.some((s) => s.assets.includes(r.assetId as string))))) fail("Some tracks are still being made, wait for them first");
 }
 
 function span(doc: StudioDoc, from?: number, until?: number): [number, number] {
@@ -74,7 +74,7 @@ export const soundTools = [
       const { doc } = host.project(a.project);
       const first = a.clip ? findClip(doc, a.clip).region : findTrack(doc, a.track ?? fail("Say a clip or a track")).regions.find((r) => r.assetId);
       const assetId = first?.assetId ?? fail("There is no audio there to split");
-      if (doc.splits.some((s) => s.assets.includes(assetId))) return fail("That audio is still being split");
+      if (doc.splits.some((s) => s.assets.includes(assetId))) return fail("That audio is still being made");
       if (doc.tracks.length >= 100) return fail("A project can have 100 tracks, remove some first");
       if (a.split === "one" && !a.target) return fail("Say the target to take out");
       const ids = a.clip ? [first?.id as string] : findTrack(doc, a.track as string).regions.filter((r) => r.assetId === assetId).map((r) => r.id);
