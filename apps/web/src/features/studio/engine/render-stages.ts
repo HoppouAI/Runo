@@ -2,7 +2,7 @@ import type { StudioDoc, StudioEffect, StudioTrack } from "@runo/shared";
 import { knobKey, ridesKnobs } from "./automation";
 import { StandIn, StandInContext, stepRunner, type Step } from "./direct";
 import { effectDef, effectValues } from "./effects";
-import { gainNode } from "./fx-core";
+import { gainNode, measureLags } from "./fx-core";
 import { activeEffects, buildFx, effectLag, isBlended, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
 import { scheduleTrack } from "./schedule";
 import { tuneOptions } from "./tune-styles";
@@ -59,16 +59,16 @@ function stagesOf(track: StudioTrack, doc: StudioDoc) {
   return stages;
 }
 
-export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Progress) {
+export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Progress, wet = false) {
   const run = stepRunner();
   const delay = trackDelay(track, false, sampleRate);
-  if (!run || isBlended(track)) return renderStage(track, shot, { delay, after: 0, audio: null, last: true, onProgress });
+  if (!run || isBlended(track)) return renderStage(track, shot, { delay, after: 0, audio: null, last: !wet, onProgress });
   const stages = stagesOf(track, shot.doc);
   let audio: AudioBuffer | null = null;
   for (const [i, stage] of stages.entries()) {
-    const last = i === stages.length - 1;
+    const last = !wet && i === stages.length - 1;
     if ("steps" in stage && audio) audio = await run(stage.steps, audio);
-    if ("steps" in stage) continue;
+    if ("steps" in stage || (wet && audio && stage.effects.length === 0)) continue;
     const knobs = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:")));
     const part: StudioTrack = { ...track, effects: stage.effects, tune: { ...track.tune, on: false }, ...(last ? {} : { volume: 0, pan: 0, automation: knobs }) };
     const after = stages.slice(i + 1).reduce((sum, s) => sum + s.lag, 0);
@@ -77,12 +77,35 @@ export async function renderTrack(track: StudioTrack, shot: Shot, onProgress: Pr
   return audio as AudioBuffer;
 }
 
+export const wetStart = lead;
+
+export function renderWet(track: StudioTrack, shot: Shot) {
+  const automation = Object.fromEntries(Object.entries(track.automation).filter(([key]) => key.startsWith("fx:") || key === "blend"));
+  return renderTrack({ ...track, volume: 0, pan: 0, automation }, shot, () => undefined, true);
+}
+
+const plain = new Map<string, boolean>();
+
+function needsWorklets(type: string) {
+  const known = plain.get(type);
+  if (known !== undefined) return known;
+  let needs = false;
+  try {
+    buildFx(type, new OfflineAudioContext(2, 128, sampleRate));
+  } catch {
+    needs = true;
+  }
+  plain.set(type, needs);
+  return needs;
+}
+
 type StageOptions = { delay: number; after: number; audio: AudioBuffer | null; last: boolean; onProgress: Progress };
 
 async function renderStage(track: StudioTrack, shot: Shot, { delay, after, audio, last, onProgress }: StageOptions) {
   const { doc, from, to, spb, seconds } = shot;
   const ctx = openContext(shot);
-  if (activeEffects(track).length > 0 || isTuned(track)) await loadWorklets(ctx);
+  if (activeEffects(track).some((e) => last || needsWorklets(e.type)) || isTuned(track)) await loadWorklets(ctx);
+  else if (!last) await measureLags();
   const timeOf = (beat: number) => lead + (beat - from) * spb;
   const strip = new TrackStrip(ctx, () => doc.bpm, ctx.destination, gainNode(ctx, 0));
   if (!last) strip.skipPanner(ctx.destination);

@@ -3,7 +3,7 @@ import { groupOf, isHeard } from "../groups";
 import { automationAt, clamp, dbToGain, faderScale, panScale } from "../model";
 import { poweredAt, powerKey, ridesKnobs, valuesAt } from "./automation";
 import { effectDef, effectValues } from "./effects";
-import { chain, convolver, filterNode, gainNode, impulse, limiterLag, measureLags, setParam, shaperLag, worklet, workletParam, type FxNode } from "./fx-core";
+import { chain, convolver, endWorker, filterNode, gainNode, impulse, limiterLag, measureLags, setParam, shaperLag, withWorkers, worklet, workletParam, type FxNode } from "./fx-core";
 import { tuneLatency, tuneOptions } from "./tune-styles";
 
 export type WorkletFiles = { effects: string; chaser: string; tune: string };
@@ -26,7 +26,7 @@ export function loadWorklets(ctx: BaseAudioContext) {
 
 type Gate = { wet: GainNode; dry: GainNode; wait: DelayNode };
 type Blend = { wet: GainNode; dry: GainNode; wait: DelayNode };
-type Slot = { id: string; type: string; node: FxNode; output: AudioNode; gate: Gate | null; last: string };
+type Slot = { id: string; type: string; node: FxNode; workers: AudioWorkletNode[]; output: AudioNode; gate: Gate | null; last: string };
 const fade = 0.005;
 
 export const activeEffects = (track: StudioTrack) => (track.effectsOn ? track.effects.filter((e) => e.on && effectDef(e.type)) : []);
@@ -46,9 +46,13 @@ export function trackDelay(track: StudioTrack, monitored: boolean, sampleRate: n
 
 export class TrackStrip {
   readonly input: GainNode;
+  readonly wet: GainNode;
   delay = 0;
   monitored = false;
   after = 0;
+  asleep = false;
+  woke = false;
+  busyAt = 0;
   private readonly fader: GainNode;
   private readonly panner: StereoPannerNode;
   private readonly send: GainNode;
@@ -82,6 +86,8 @@ export class TrackStrip {
     this.audible.connect(this.send).connect(reverb);
     this.audible.connect(this.meter);
     this.input.connect(this.fader);
+    this.wet = gainNode(ctx);
+    this.wet.connect(this.fader);
   }
 
   skipPanner(destination: AudioNode) {
@@ -94,7 +100,7 @@ export class TrackStrip {
     const effects = activeEffects(track);
     this.delay = trackDelay(track, this.monitored, this.ctx.sampleRate);
     const shape = `${isTuned(track) ? `tune${tuneLatency(track.tune, this.monitored, this.ctx.sampleRate)}|` : ""}${isBlended(track) ? "blend|" : ""}${effects.map((e) => `${e.id}:${e.type}${isGated(track, e) ? "~" : ""}`).join("|")}`;
-    if (shape !== this.shape) this.rebuild(track, doc, effects, shape);
+    if (!this.asleep && shape !== this.shape) this.rebuild(track, doc, effects, shape);
     else if (this.track !== track || !live) {
       effects.forEach((effect, i) => {
         const slot = this.slots[i];
@@ -127,7 +133,7 @@ export class TrackStrip {
     setParam(this.blend.dry.gain, 1 - wet, now);
   }
 
-  private rebuild(track: StudioTrack, doc: StudioDoc, effects: StudioEffect[], shape: string) {
+  private clear() {
     this.input.disconnect();
     this.blend?.wet.disconnect();
     this.blend?.dry.disconnect();
@@ -136,8 +142,16 @@ export class TrackStrip {
       slot.node.stop?.();
       slot.node.output.disconnect();
       slot.output.disconnect();
+      slot.workers.forEach(endWorker);
     }
-    this.dropTune();
+    this.slots = [];
+    if (this.tune) endWorker(this.tune);
+    this.tune = null;
+  }
+
+  private rebuild(track: StudioTrack, doc: StudioDoc, effects: StudioEffect[], shape: string) {
+    this.clear();
+    const from = this.lastSync && Math.max(this.lastSync.time, this.ctx.currentTime + 0.01);
     let tail: AudioNode = this.input;
     if (shape.startsWith("tune")) {
       const options = tuneOptions(track, doc, this.monitored);
@@ -154,9 +168,9 @@ export class TrackStrip {
       tail.connect(wait).connect(this.blend.dry).connect(this.fader);
     }
     this.slots = effects.map((effect) => {
-      const node = (effectDef(effect.type) as NonNullable<ReturnType<typeof effectDef>>).build({ ctx: this.ctx, bpm: this.bpm });
+      const { made: node, used: workers } = withWorkers(() => (effectDef(effect.type) as NonNullable<ReturnType<typeof effectDef>>).build({ ctx: this.ctx, bpm: this.bpm }));
       node.update(valuesAt(track, effect, this.ridden), null);
-      if (this.lastSync) node.sync?.(this.lastSync.time, this.lastSync.beat);
+      if (this.lastSync && from !== null) node.sync?.(from, this.lastSync.beat + ((from - this.lastSync.time) * this.bpm()) / 60);
       const gate = isGated(track, effect) ? this.buildGate(track, effect) : null;
       const output = gate ? gainNode(this.ctx) : node.output;
       if (gate) {
@@ -165,7 +179,7 @@ export class TrackStrip {
         node.output.connect(output);
       } else tail.connect(node.input);
       tail = output;
-      return { id: effect.id, type: effect.type, node, output, gate, last: "" };
+      return { id: effect.id, type: effect.type, node, workers, output, gate, last: "" };
     });
     if (this.blend) tail.connect(this.blend.wet).connect(this.fader);
     else tail.connect(this.fader);
@@ -210,12 +224,6 @@ export class TrackStrip {
         on = next;
       }
     }
-  }
-
-  private dropTune() {
-    this.tune?.disconnect();
-    this.tune?.port.postMessage("stop");
-    this.tune = null;
   }
 
   sync(time: number, beat: number) {
@@ -307,10 +315,23 @@ export class TrackStrip {
     return peak;
   }
 
+  sleep() {
+    this.clear();
+    this.shape = "asleep";
+    this.asleep = true;
+  }
+
+  wake(track: StudioTrack, doc: StudioDoc, beat: number) {
+    if (!this.asleep) return;
+    this.asleep = false;
+    this.woke = true;
+    this.spot = beat;
+    this.ridden = ridesKnobs(track) ? beat : null;
+    this.update(track, doc, true);
+  }
+
   dispose() {
-    for (const slot of this.slots) slot.node.stop?.();
-    this.dropTune();
-    this.input.disconnect();
+    this.clear();
     this.audible.disconnect();
   }
 }

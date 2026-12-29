@@ -4,7 +4,17 @@ const toLog = Math.LN10 / 20;
 const coef = (seconds) => Math.exp(-1 / (Math.max(0.0001, seconds) * sampleRate));
 const param = (name, defaultValue, minValue, maxValue) => ({ name, defaultValue, minValue, maxValue, automationRate: "k-rate" });
 
-class Dynamics extends AudioWorkletProcessor {
+class Part extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.gone = false;
+    this.port.onmessage = () => {
+      this.gone = true;
+    };
+  }
+}
+
+class Dynamics extends Part {
   static get parameterDescriptors() {
     return [param("threshold", -20, -80, 0), param("ratio", 3, 1, 40), param("knee", 6, 0, 24), param("attack", 0.01, 0.0001, 1), param("release", 0.15, 0.005, 3), param("makeup", 0, -24, 36), param("mix", 1, 0, 1), param("gate", 0, 0, 1)];
   }
@@ -32,7 +42,7 @@ class Dynamics extends AudioWorkletProcessor {
       const target = gate && env < edge ? -80 : 0;
       this.env = env;
       this.gain = target + (gain - target) * Math.pow(target > gain === gate ? attack : release, frames);
-      return true;
+      return !this.gone;
     }
     const [a, b] = output;
     for (let i = 0; i < frames; i++) {
@@ -54,11 +64,11 @@ class Dynamics extends AudioWorkletProcessor {
     }
     this.env = env;
     this.gain = gain;
-    return true;
+    return !this.gone;
   }
 }
 
-class Limiter extends AudioWorkletProcessor {
+class Limiter extends Part {
   static get parameterDescriptors() {
     return [param("ceiling", -1, -24, 0), param("drive", 0, -12, 36), param("release", 0.08, 0.005, 1)];
   }
@@ -84,7 +94,7 @@ class Limiter extends AudioWorkletProcessor {
     this.quiet = left ? 0 : this.quiet + frames;
     if (this.quiet > size * 2) {
       this.gain = 1 + (this.gain - 1) * Math.pow(release, frames);
-      return true;
+      return !this.gone;
     }
     const [first, second] = this.lines;
     const [a, b] = output;
@@ -119,11 +129,11 @@ class Limiter extends AudioWorkletProcessor {
       at = next;
     }
     Object.assign(this, { at, gain, held, heldAt });
-    return true;
+    return !this.gone;
   }
 }
 
-class Crush extends AudioWorkletProcessor {
+class Crush extends Part {
   static get parameterDescriptors() {
     return [param("bits", 8, 1, 16), param("rate", 0.3, 0.01, 1), param("mix", 1, 0, 1)];
   }
@@ -146,11 +156,11 @@ class Crush extends AudioWorkletProcessor {
         output[c][i] = x * (1 - mix) + this.hold[c] * mix;
       }
     }
-    return true;
+    return !this.gone;
   }
 }
 
-class DeEss extends AudioWorkletProcessor {
+class DeEss extends Part {
   static get parameterDescriptors() {
     return [param("frequency", 5500, 2000, 12000), param("threshold", -30, -60, 0), param("amount", 0.6, 0, 1)];
   }
@@ -171,7 +181,7 @@ class DeEss extends AudioWorkletProcessor {
       this.env *= Math.pow(release, frames);
       this.low.fill(0);
       this.low2.fill(0);
-      return true;
+      return !this.gone;
     }
     const [outL, outR] = output;
     let { env } = this;
@@ -194,11 +204,11 @@ class DeEss extends AudioWorkletProcessor {
     this.env = env;
     this.low = [lowL, lowR];
     this.low2 = [deepL, deepR];
-    return true;
+    return !this.gone;
   }
 }
 
-class Transient extends AudioWorkletProcessor {
+class Transient extends Part {
   static get parameterDescriptors() {
     return [param("attack", 0, -1, 1), param("sustain", 0, -1, 1), param("gain", 0, -24, 24)];
   }
@@ -222,7 +232,7 @@ class Transient extends AudioWorkletProcessor {
       this.fast = Math.max(1e-5, fast * Math.pow(fastDown, frames));
       this.slow = 1e-5 + (slow - 1e-5) * Math.pow(slowDown, frames);
       this.smooth = 1 + (smooth - 1) * Math.pow(0.98, frames);
-      return true;
+      return !this.gone;
     }
     const [a, b] = output;
     for (let i = 0; i < frames; i++) {
@@ -237,7 +247,7 @@ class Transient extends AudioWorkletProcessor {
       if (b) b[i] = r * smooth * gain;
     }
     Object.assign(this, { fast, slow, smooth });
-    return true;
+    return !this.gone;
   }
 }
 
@@ -275,7 +285,7 @@ class Shifter {
   }
 }
 
-class Shift extends AudioWorkletProcessor {
+class Shift extends Part {
   static get parameterDescriptors() {
     return [param("semitonesA", 0, -24, 24), param("semitonesB", 0, -24, 24), param("gainA", 1, 0, 1), param("gainB", 0, 0, 1), param("dry", 0, 0, 1)];
   }
@@ -295,7 +305,7 @@ class Shift extends AudioWorkletProcessor {
     const window = sampleRate * 0.05;
     const frames = output[0].length;
     this.quiet = input.length > 0 ? 0 : this.quiet + frames;
-    if (this.quiet > 20000) return true;
+    if (this.quiet > 20000) return !this.gone;
     for (let c = 0; c < output.length; c++) {
       const from = input[c] ?? input[0];
       const out = output[c];
@@ -310,21 +320,14 @@ class Shift extends AudioWorkletProcessor {
         out[i] = y;
       }
     }
-    return true;
+    return !this.gone;
   }
 }
 
-class Capture extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.on = true;
-    this.port.onmessage = () => {
-      this.on = false;
-    };
-  }
+class Capture extends Part {
   process([input]) {
     if (input.length > 0) this.port.postMessage({ frame: currentFrame, channels: input.map((c) => c.slice()) });
-    return this.on;
+    return !this.gone;
   }
 }
 

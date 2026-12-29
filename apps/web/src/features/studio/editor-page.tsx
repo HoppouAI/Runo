@@ -13,6 +13,7 @@ import { StarterDialog } from "./add-track";
 import { IconButton } from "./controls";
 import { StudioDialogs } from "./dialogs";
 import { EffectPicker } from "./effect-picker";
+import { watchTracks } from "./engine/freeze";
 import { dragPointer } from "./frames";
 import { clamp } from "./model";
 import { AudioEditor } from "./panels/audio-editor";
@@ -125,6 +126,7 @@ function Editor({ id }: { id: string }) {
   useStudioShortcuts(useCallback((what) => setDialog(what), []));
   useEffect(() => {
     usePlayer.setState({ playing: false });
+    return watchTracks();
   }, []);
   if (status !== "ready") {
     return (

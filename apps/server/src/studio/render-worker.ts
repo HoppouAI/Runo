@@ -3,12 +3,11 @@ import { writeFile } from "node:fs/promises";
 import { availableParallelism, constants, freemem, setPriority } from "node:os";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { StudioDoc, StudioExportPart } from "@runo/shared";
+import type { StepJob, StudioDoc, StudioExportPart } from "@runo/shared";
 import { toFloatWav } from "../audio/ffmpeg";
 import { config } from "../config";
 import { parseFloatWav } from "./float-wav";
 import { stepPool } from "./step-pool";
-import type { StepJob } from "./step-thread";
 
 export type RenderJob = { doc: StudioDoc; parts: StudioExportPart[]; assets: Record<string, string>; files: string[] };
 export type RenderNews = { ready: true } | { progress: number } | { done: true } | { error: string };

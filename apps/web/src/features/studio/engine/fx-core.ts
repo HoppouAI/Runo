@@ -110,9 +110,26 @@ export function filterNode(ctx: BaseAudioContext, type: BiquadFilterType, freque
   return node;
 }
 
+let workers: AudioWorkletNode[] = [];
+
 export function worklet(ctx: BaseAudioContext, name: string, options?: AudioWorkletNodeOptions) {
   if (ctx instanceof StandInContext) return new StandIn(name) as unknown as AudioWorkletNode;
-  return new AudioWorkletNode(ctx, name, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], ...options });
+  const node = new AudioWorkletNode(ctx, name, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], ...options });
+  workers.push(node);
+  return node;
+}
+
+export function withWorkers<T>(build: () => T) {
+  workers = [];
+  const made = build();
+  const used = workers;
+  workers = [];
+  return { made, used };
+}
+
+export function endWorker(node: AudioWorkletNode) {
+  node.disconnect();
+  node.port.postMessage("stop");
 }
 
 export function workletParam(node: AudioWorkletNode, name: string, value: number, now: number | null) {

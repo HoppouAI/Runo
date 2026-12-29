@@ -3,9 +3,11 @@ import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { almostReady, liveRegion, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
 import { sameTimed } from "./automation";
+import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, outdated, playPieces, type Choice } from "./freeze";
 import { gainNode } from "./fx-core";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
 import { playNote, scheduleTrack, type Handle } from "./schedule";
+import { canSleep, quietSeconds, silent, soundsIn } from "./sleep";
 import "./worklet-files";
 
 type Anchor = { time: number; beat: number };
@@ -18,6 +20,7 @@ class Player {
   private master: MasterStrip | null = null;
   private strips = new Map<string, TrackStrip>();
   private handles = new Map<string, Handle[]>();
+  private choices = new Map<string, Choice>();
   private live = new Map<string, Handle>();
   private down = new Set<string>();
   private clicks: AudioScheduledSourceNode[] = [];
@@ -61,6 +64,8 @@ class Player {
           if (s.version !== p.version && this.playing) this.refreshMissing();
         }),
       );
+      const settling = setInterval(() => this.settle(), 400);
+      this.stopWatching.push(() => clearInterval(settling));
     }
     return ctx;
   }
@@ -94,6 +99,7 @@ class Player {
       let strip = this.strips.get(track.id);
       if (!strip) {
         strip = new TrackStrip(ctx, () => useStudio.getState().doc.bpm, master.input, master.reverb);
+        strip.sleep();
         strip.update(track, doc, false);
         this.strips.set(track.id, strip);
         if (this.playing) strip.sync(ctx.currentTime, this.position());
@@ -108,13 +114,53 @@ class Player {
       }
       const old = before?.tracks.find((t) => t.id === track.id);
       const parts = old && sounding(old);
-      if (!parts || sounding(track).some((x, i) => x !== parts[i])) this.stale.add(track.id);
+      if (outdated(track, doc, this.choice(track.id))) this.stale.add(track.id);
+      else if (!parts || sounding(track).some((x, i) => x !== parts[i])) this.stale.add(track.id);
       else if (!sameTimed(old, track)) this.stale.add(track.id);
     }
     if (!this.playing) return;
     if (before && (before.bpm !== doc.bpm || before.beatsPerBar !== doc.beatsPerBar)) this.jump(this.position());
     else if (before && before.cycle !== doc.cycle && (before.cycle.on || doc.cycle.on)) this.jump(this.position());
     else if (this.stale.size > 0 && !this.restarting) this.restarting = setTimeout(() => this.refreshStale(), 60);
+  }
+
+  private rouse(track: StudioTrack, strip: TrackStrip, doc: StudioDoc, from: number, to: number) {
+    const lead = (document.hidden ? 3 : 1.2) / secondsPerBeat(doc.bpm);
+    const past = doc.cycle.on && from >= doc.cycle.end;
+    if (soundsIn(past ? track : liveOnly(track, doc, this.choice(track.id)), doc, from, to + lead)) this.open(track, strip, doc, from);
+  }
+
+  private open(track: StudioTrack, strip: TrackStrip, doc: StudioDoc, beat: number) {
+    const slept = strip.asleep;
+    strip.busyAt = this.ctx?.currentTime ?? 0;
+    strip.wake(track, doc, beat);
+    return slept && canSleep(track) ? 0.06 : 0;
+  }
+
+  private wanted(track: StudioTrack, strip: TrackStrip) {
+    const { trackId } = useStudio.getState();
+    return strip.monitored || (track.id === trackId && track.type !== "audio") || [...this.live.keys()].some((key) => key.startsWith(`${track.id}:`));
+  }
+
+  private choice(id: string, fresh = false) {
+    const hit = fresh ? undefined : this.choices.get(id);
+    const choice = hit ?? newChoice();
+    if (!hit) this.choices.set(id, choice);
+    return choice;
+  }
+
+  private settle() {
+    const { ctx } = this;
+    if (!ctx) return;
+    const { doc } = useStudio.getState();
+    for (const track of doc.tracks) {
+      const strip = this.strips.get(track.id);
+      if (!strip) continue;
+      const rendered = this.playing && this.choice(track.id).until > ctx.currentTime;
+      if (this.wanted(track, strip)) this.open(track, strip, doc, this.position());
+      else if (!rendered && !strip.asleep && strip.level() > silent) strip.busyAt = ctx.currentTime;
+      else if (!strip.asleep && canSleep(track) && ctx.currentTime - strip.busyAt > quietSeconds(track, doc) + (rendered ? 2 : 0)) strip.sleep();
+    }
   }
 
   private refreshMissing() {
@@ -157,9 +203,15 @@ class Player {
     const timeOf = (beat: number) => anchor.time + (beat - anchor.beat) * spb;
     const { cycle } = doc;
     const until = cycle.on && from < cycle.end ? cycle.end : Infinity;
-    strip.automate(track, from, to, timeOf, fresh);
+    const choice = this.choice(track.id, fresh);
+    const { pieces, track: live } = cycle.on && from >= cycle.end ? { pieces: [], track } : divide(track, doc, choice, to);
+    this.rouse(track, strip, doc, from, to);
+    strip.automate(track, from, to, timeOf, fresh || strip.woke);
+    strip.woke = false;
     if (track.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !liveRegion(r))) this.missing.add(track.id);
-    const made = scheduleTrack(ctx, strip.input, track, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay });
+    const rendered = playPieces(ctx, strip.wet, pieces, spb, from, to, fresh, timeOf);
+    choice.until = Math.max(choice.until, ...rendered.map((h) => h.end));
+    const made = [...rendered, ...scheduleTrack(ctx, strip.input, live, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay })];
     if (made.length > 0) this.handles.set(track.id, [...(this.handles.get(track.id) ?? []).filter((h) => h.end > ctx.currentTime), ...made]);
   }
 
@@ -239,6 +291,12 @@ class Player {
       await loadDoc(doc);
       useStudio.getState().set({ busy: "" });
     }
+    focusOn(this.parked - countInBars * doc.beatsPerBar);
+    if (token === this.starting && mustWait()) {
+      useStudio.getState().set({ busy: "Getting effects ready" });
+      await lightEnough();
+      useStudio.getState().set({ busy: "" });
+    }
     if (token !== this.starting) return null;
     return this.begin(this.parked, countInBars);
   }
@@ -247,15 +305,24 @@ class Player {
     const { ctx } = this;
     if (!ctx) return null;
     this.silence();
-    const { doc, set } = useStudio.getState();
+    const { doc, set, metronome } = useStudio.getState();
+    const { cycle, beatsPerBar } = doc;
     const spb = this.spb();
-    const lead = countInBars * doc.beatsPerBar;
+    const lead = countInBars * beatsPerBar;
+    const from = Math.max(0, beat - lead, cycle.on && beat >= cycle.end ? cycle.end : 0);
+    for (const track of doc.tracks) {
+      const strip = this.strips.get(track.id);
+      if (!strip) continue;
+      this.choice(track.id, true);
+      this.rouse(track, strip, doc, from, from);
+    }
     const time = ctx.currentTime + 0.06 + Math.max(0, ...[...this.strips.values()].map((s) => s.delay)) + lead * spb;
-    for (let i = 0; i < lead; i++) this.click(time - (lead - i) * spb, i % doc.beatsPerBar === 0);
-    this.anchors = [{ time, beat }];
-    this.cursor = { time, beat };
+    for (let b = Math.ceil(beat - lead - 1e-6); b < beat - 1e-6; b++) if (b < from || !metronome) this.click(time + (b - beat) * spb, b % beatsPerBar === 0);
+    const begins = { time: time - (beat - from) * spb, beat: from };
+    this.anchors = [begins];
+    this.cursor = begins;
     this.fresh = true;
-    for (const strip of this.strips.values()) strip.sync(time, beat);
+    for (const strip of this.strips.values()) strip.sync(begins.time, from);
     this.timer = setInterval(() => this.tick(), 40);
     this.tick();
     set({ playing: true });
@@ -322,6 +389,7 @@ class Player {
       if (!track || strip.monitored === (key === id)) continue;
       const { delay } = strip;
       strip.monitored = key === id;
+      if (strip.monitored) this.open(track, strip, doc, this.position());
       strip.update(track, doc, true);
       if (this.playing && delay !== strip.delay) this.stale.add(key);
     }
@@ -343,13 +411,15 @@ class Player {
     const key = `${trackId}:${pitch}`;
     this.down.add(key);
     const ctx = await this.prepare();
-    const track = useStudio.getState().doc.tracks.find((t) => t.id === trackId);
+    const { doc } = useStudio.getState();
+    const track = doc.tracks.find((t) => t.id === trackId);
     const strip = this.strips.get(trackId);
     if (!track || !strip) return;
     this.live.get(key)?.stop(ctx.currentTime);
-    const handle = playNote(ctx, strip.input, track, pitch, velocity, ctx.currentTime);
+    const time = this.open(track, strip, doc, this.position()) + ctx.currentTime;
+    const handle = playNote(ctx, strip.input, track, pitch, velocity, time);
     if (handle && this.down.has(key)) this.live.set(key, handle);
-    else handle?.stop(ctx.currentTime + 0.15);
+    else handle?.stop(time + 0.15);
     for (const l of this.listeners) l({ trackId, pitch, velocity, time: ctx.currentTime, on: true });
   }
 
@@ -369,12 +439,14 @@ class Player {
 
   async listen(trackId: string, buffer: AudioBuffer, from: number, seconds: number, level: number) {
     const ctx = await this.prepare();
+    const { doc } = useStudio.getState();
+    const track = doc.tracks.find((t) => t.id === trackId);
     const strip = this.strips.get(trackId);
-    if (!strip || this.playing) return;
+    if (!track || !strip || this.playing) return;
     this.sample?.stop();
     const source = ctx.createBufferSource();
     const g = gainNode(ctx, 0);
-    const now = ctx.currentTime + 0.005;
+    const now = this.open(track, strip, doc, this.parked) + ctx.currentTime + 0.005;
     source.buffer = buffer;
     g.gain.setValueAtTime(0, now);
     g.gain.linearRampToValueAtTime(level, now + 0.01);
@@ -393,6 +465,7 @@ class Player {
     for (const strip of this.strips.values()) strip.dispose();
     this.strips.clear();
     this.live.clear();
+    this.choices.clear();
     this.master = null;
     this.applied = null;
     this.parked = 0;

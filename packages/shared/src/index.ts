@@ -33,4 +33,5 @@ export * from "./runo-models";
 export * from "./studio";
 export * from "./studio-merge";
 export * from "./studio-host";
+export * from "./studio-steps";
 export * from "./connector";

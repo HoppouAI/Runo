@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { Worker } from "node:worker_threads";
-import type { StepDone, StepJob, StepSetup } from "./step-thread";
+import type { StepDone, StepJob } from "@runo/shared";
+import type { StepSetup } from "./step-thread";
 
 type Task = { job: StepJob; resolve: (done: { left: Float32Array; right: Float32Array }) => void; reject: (err: Error) => void };
 
