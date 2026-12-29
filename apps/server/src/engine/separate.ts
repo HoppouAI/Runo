@@ -5,7 +5,7 @@ import { config } from "../config";
 
 export type SepStep = { model: SepModel; input: string; keep: Record<string, string> };
 export type SepOutput = { track: string; label: string; from: string[] };
-export type SeparationPlan = { steps: SepStep[]; outputs: SepOutput[]; dropSilent: boolean; models: SepModel[]; summary: string };
+export type SeparationPlan = { steps: SepStep[]; outputs: SepOutput[]; dropSilent: boolean; models: SepModel[]; summary: string; vocalsFrom?: string };
 
 export function missingSepModels(models: SepModel[]) {
   return models.filter((m) => !sepFiles(m).some((f) => existsSync(resolve(config.modelsDir, f))));
@@ -22,6 +22,7 @@ class Chain {
   constructor(
     private fission: SepModel | null,
     private dereverb: SepModel,
+    private sung: boolean,
   ) {}
 
   run(model: SepModel, input: string, keep: Record<string, string>) {
@@ -35,6 +36,7 @@ class Chain {
   }
 
   vocals() {
+    if (this.sung) return "mix";
     if (this.fission) return this.multi("vocals");
     this.run("vocals", "mix", { Vocals: "v" });
     return "v";
@@ -84,9 +86,14 @@ function partBuffer(c: Chain, part: SepPart, vocalSource: () => string): string[
   return [c.multi(multiStems[part] ?? "other")];
 }
 
-export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true): SeparationPlan {
+export function needsOnlyVocals(req: SeparateChoice) {
+  if (req.mode === "split") return ["lead_vocal", "backing_vocals", "reverb", "dry_vocals"].includes(req.target);
+  return req.mode === "advanced" && req.parts.every((p) => p === "lead_vocal" || p === "backing_vocals" || (p === "vocals" && req.dry));
+}
+
+export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true, sung = false): SeparationPlan {
   const fission = req.separator === "fission" ? fissionSizeInfo[req.size].model : null;
-  const c = new Chain(fission, fission && has("fissionDereverb") ? "fissionDereverb" : "dereverb");
+  const c = new Chain(fission, fission && has("fissionDereverb") ? "fissionDereverb" : "dereverb", sung && needsOnlyVocals(req));
   if (req.mode === "dereverb") {
     c.outputs.push({ track: "dry", label: "Dry", from: [c.dry("mix")] }, { track: "reverb", label: "Reverb", from: [c.reverb("mix")] });
     return { steps: c.steps, outputs: c.outputs, dropSilent: false, models: [...c.models], summary: "Remove Reverb" };
@@ -105,12 +112,16 @@ export function planSeparation(req: SeparateChoice, has: (model: SepModel) => bo
   }
 
   const parts = req.mode === "auto" ? autoParts[req.separator] : [...new Set(req.parts)];
-  const vocalSource = req.mode === "auto" ? () => c.multi("vocals") : () => c.vocals();
-  const firstVocal = parts.find((p) => p === "vocals" || p === "lead_vocal" || p === "backing_vocals");
+  const sings = (p: SepPart) => p === "vocals" || p === "lead_vocal" || p === "backing_vocals";
+  const dryFirst = req.dry && parts.filter(sings).length > 1;
+  const vocalSource = req.mode === "auto" ? () => c.multi("vocals") : () => (dryFirst ? c.dry(c.vocals()) : c.vocals());
+  const firstVocal = parts.find(sings);
   for (const part of parts) {
     const from = partBuffer(c, part, vocalSource);
-    const vocal = part === "vocals" || part === "lead_vocal" || part === "backing_vocals";
-    if (req.dry && vocal) {
+    if (dryFirst && sings(part)) {
+      c.out(dryTrack(part), from);
+      if (part === firstVocal) c.out("reverb", [c.reverb(c.vocals())]);
+    } else if (req.dry && sings(part)) {
       const buf = from[0] as string;
       c.out(dryTrack(part), [c.dry(buf)]);
       if (part === firstVocal) c.out("reverb", [c.reverb(buf)]);

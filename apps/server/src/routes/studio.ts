@@ -9,7 +9,7 @@ import type { AppContext } from "../context";
 import { hasSongAudio, songSourcePath } from "../audio/files";
 import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
-import { assetPath, cancelStudioSplits, chooseSplit, startStudioSplit, studioSplitState } from "../engine/studio-split";
+import { assetPath, cancelStudioSplits, chooseSplit, soundsSung, startStudioSplit, studioSplitState } from "../engine/studio-split";
 import { startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
 import { soundFontRoutes } from "./soundfonts";
@@ -121,7 +121,7 @@ export function studioRoutes(ctx: AppContext) {
     const asset = ctx.studio.asset(c.req.param("id"));
     if (!asset || !existsSync(assetPath(asset))) return notFound("audio");
     if (body.seconds > maxSplitSeconds) return badRequest("That clip is too long to split, the limit is 20 minutes");
-    const split = chooseSplit(ctx, body);
+    const split = chooseSplit(ctx, body, { sung: soundsSung(asset.name) });
     if ("problem" in split) return badRequest(split.problem);
     return c.json(startStudioSplit(ctx, asset, split.plan, { ...body, ...split.choice }), 201);
   });

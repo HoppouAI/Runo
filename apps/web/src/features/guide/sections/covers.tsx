@@ -273,6 +273,7 @@ export function CoversSection() {
             <>
               <Ui>Separate with</Ui> picks what does the splitting. <Ui>Stem Fission</Ui> is Meta's model for vocals, drums, bass and other, <Ui>UVR models</Ui> know the most parts. The default, the model size and Fast splitting are under <Path parts={["Settings", "Models", "Stem splitting"]} />.
             </>,
+            <>Splitting Lead Vocal, Backing Vocals or Dry Vocals is quicker when the song already has a vocal stem from the same splitter and size. Runo starts from that one instead of splitting the song again.</>,
             <>On a stem, <Path parts={["Edit", "Remove Reverb"]} /> takes the room and echo off in one click. You get a dry copy and the reverb by itself, both next to the song's other stems. It is made for vocals.</>,
             <>In Studio the stems play while they are still being split, and the original track mutes itself once they are ahead of the playhead.</>,
             <>Both take the stems out of the real audio instead of generating them, so they line up sample for sample and add back up to the original.</>,

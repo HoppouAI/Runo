@@ -1,15 +1,16 @@
 import { statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
-import { CreateRequest, fissionModels, isFission, separateProblem, StudioSplitRequest, type FissionSize, type SeparateChoice, type SeparateRequest, type Separator, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
+import { CreateRequest, fissionModels, isFission, separateProblem, separatorNames, StudioSplitRequest, type FissionSize, type SeparateChoice, type SeparateRequest, type Separator, type StudioSplitStart, type StudioSplitState } from "@runo/shared";
 import type { z } from "zod";
 import type { AppContext } from "../context";
+import { hasSongAudio } from "../audio/files";
 import { toWav48k, writeFlac } from "../audio/ffmpeg";
 import { checkQueueLimit } from "../auth/limits";
 import { userDir } from "../auth/folders";
 import { newId } from "../db/database";
 import type { StoredAsset } from "../db/repos/studio";
-import { planSeparation, type SeparationPlan } from "./separate";
+import { needsOnlyVocals, planSeparation, type SeparationPlan } from "./separate";
 
 export type KeptStem = { index: number; wav: Buffer; label: string };
 
@@ -35,7 +36,19 @@ export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
   return `${file || "A stem model this needs"} is not installed, download it in Settings under Stem splitting`;
 }
 
-export function chooseSplit(ctx: AppContext, body: SeparateRequest): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
+export const soundsSung = (name: string) => /\((vocals|dry vocals|vocals \(dry\))\)$/i.test(name.trim());
+
+function finishedVocals(ctx: AppContext, songId: string, choice: SeparateChoice) {
+  const same = (json: string) => {
+    const made = (JSON.parse(json || "{}") as { separate?: Partial<SeparateChoice> }).separate;
+    return choice.separator === "uvr" ? made?.mode !== "auto" : made?.size === choice.size;
+  };
+  return ctx.songs.children(songId).find((s) => s.kind === "stem" && s.track === "vocals" && s.status === "done" && s.modelName === separatorNames[choice.separator] && hasSongAudio(s.id) && same(s.requestJson))?.id;
+}
+
+export type SplitSource = { sung?: boolean; songId?: string };
+
+export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: SplitSource = {}): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
   const picked = ctx.settings.server().stems;
   const separator = body.separator ?? (body.mode === "dereverb" ? "uvr" : picked.separator);
   const size = body.size ?? picked.size;
@@ -46,7 +59,8 @@ export function chooseSplit(ctx: AppContext, body: SeparateRequest): { choice: S
   for (const t of tries) {
     const choice = { ...body, ...t };
     const wrong = separateProblem(choice);
-    const plan = wrong ? null : planSeparation(choice, (m) => ctx.engine.hasSep(m));
+    const reused = !wrong && !source.sung && source.songId && needsOnlyVocals(choice) ? finishedVocals(ctx, source.songId, choice) : undefined;
+    const plan = wrong ? null : { ...planSeparation(choice, (m) => ctx.engine.hasSep(m), !!source.sung || !!reused), vocalsFrom: reused };
     const problem = plan ? splitBlocked(ctx, plan) : wrong;
     if (plan && !problem) return { choice, plan };
     first ||= problem;

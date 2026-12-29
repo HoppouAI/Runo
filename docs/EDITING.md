@@ -82,6 +82,8 @@ Splits a song into parts like vocals, drums and bass.
 - **UVR models** know the most parts, with lead and backing vocals, guitar and piano.
 - **Studio model** plays each part again instead of pulling it out of the audio, and needs an ACE-Step Studio model.
 
+A vocal stem you already have saves time. When you split Lead Vocal, Backing Vocals or Dry Vocals from a song that has one, Runo starts from that stem instead of splitting the song again. It has to come from the same splitter and size. You can also split the vocal stem itself.
+
 Which one it starts on, Stem Fission **Small** or **Large**, and **Fast splitting** are under Settings, **Models**, **Stem splitting**, see [Settings](SETTINGS.md#stem-splitting).
 
 In Studio the stems play while they are still being split. The original track mutes itself once the stems are ahead of the playhead, so the song keeps going. Staff can turn on the same thing for Create and the Library.

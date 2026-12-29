@@ -9,12 +9,19 @@ import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import type { QueuedJob } from "./pipeline";
 import { latentDuration, songMasterPath, writeSongFiles } from "../audio/files";
-import { toMp3, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
+import { f32ToWav, toMp3, toWav48k, wavDuration, wavToF32, writeFlac } from "../audio/ffmpeg";
 import { bestSongAudio } from "../audio/wav";
 import { needsModelList, sepEngineRequest } from "./separate";
+import { bytes, floats } from "./pull-stem";
 import { StemFeed, wavFrames } from "./stem-feed";
 
 const silentPeak = 0.03;
+
+async function wavWithout(song: Buffer, stem: Buffer) {
+  const [all, part] = await Promise.all([wavToF32(song).then(floats), wavToF32(stem).then(floats)]);
+  const left = all.map((v, i) => v - (part[i] ?? 0));
+  return f32ToWav(bytes(left));
+}
 
 export type SeparationHelpers = {
   engine: EngineSupervisor;
@@ -64,13 +71,15 @@ export class SeparationJob {
     const jobId = item.job.id;
     this.h.stage(item, "synth");
     for (const songId of songIds) this.h.setSongStatus(songId, "generating");
-    const wav = sink ? await sink.read() : await toWav48k(await bestSongAudio(this.h.engine, this.h.songs.get(sourceId), sourceId));
+    const audioOf = async (id: string) => toWav48k(await bestSongAudio(this.h.engine, this.h.songs.get(id), id));
+    const wav = sink ? await sink.read() : await audioOf(plan.vocalsFrom ?? sourceId);
+    const asked = plan.vocalsFrom ? { ...plan, outputs: plan.outputs.filter((o) => o.from[0] !== "mix") } : plan;
     const passes = plan.steps.length;
     const have = needsModelList(plan) ? (await client.props(signal)).models.sep : [];
     const { fast, stream } = this.h.settings.server().stems;
     const live = !!sink || stream;
-    const id = await client.submitSeparate(wav, sepEngineRequest(plan, have, { fast, stream: live }));
-    const feed = live ? new StemFeed(client, id, sink?.ids ?? songIds, wavFrames(wav), this.h.engine.streams, this.h.events) : null;
+    const id = await client.submitSeparate(wav, sepEngineRequest(asked, have, { fast, stream: live }));
+    const feed = live ? new StemFeed(client, id, (sink?.ids ?? songIds).slice(0, asked.outputs.length), wavFrames(wav), this.h.engine.streams, this.h.events) : null;
     const waiting = client.wait(id, {
       signal,
       onProgress: (s) => {
@@ -88,6 +97,9 @@ export class SeparationJob {
     await feed?.close(status === "done");
     if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "Stem separation failed, check the engine logs");
     const parts = await client.resultParts(id);
+    const rest = plan.vocalsFrom ? plan.outputs.find((o) => o.from[0] === "mix") : undefined;
+    const taken = parts.find((p) => p.name === asked.outputs[0]?.track);
+    if (rest && taken) parts.push({ headers: {}, name: rest.track, contentType: "audio/wav", body: await wavWithout(await audioOf(sourceId), Buffer.from(taken.body)) });
     const levels = JSON.parse(parts.find((p) => p.contentType.includes("json"))?.body.toString("utf8") ?? "{}") as { stems?: { name: string; peak: number }[] };
     const peaks = new Map((levels.stems ?? []).map((l) => [l.name, l.peak]));
     const quietPart = (track: string) => plan.dropSilent && (peaks.get(track) ?? 1) < silentPeak;

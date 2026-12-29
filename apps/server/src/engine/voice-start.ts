@@ -28,7 +28,7 @@ export function vocalSplit(ctx: AppContext, body: Pick<SongBody, "source" | "lea
   else if (body.source === "song") want = { ...plain, target: body.dry ? "dry_vocals" : "vocals" };
   else if (body.dry) want = { ...plain, mode: "dereverb" };
   if (!want) return { plan: null };
-  const split = chooseSplit(ctx, want);
+  const split = chooseSplit(ctx, want, { sung: body.source !== "song" });
   return "problem" in split ? split : { plan: { ...split.plan, dropSilent: false } };
 }
 

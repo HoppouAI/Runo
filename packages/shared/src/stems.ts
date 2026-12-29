@@ -152,6 +152,8 @@ export const canDereverb = (song: { kind: string; track?: string | null }) => so
 
 export const isVocalStem = (track: string) => ["vocals", "lead_vocal", "backing_vocals", "dry_vocals"].includes(wetTrack(track));
 
+export const isWholeVocal = (track: string) => ["vocals", "dry_vocals"].includes(wetTrack(track));
+
 export function stemHasVocals(named: string) {
   const track = partOf(named);
   return vocalTracks.has(track) || track.startsWith(restPrefix);
