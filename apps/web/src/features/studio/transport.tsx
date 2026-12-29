@@ -239,7 +239,7 @@ export function Transport() {
   const canUndo = useStudio((s) => s.past.length > 0);
   const canRedo = useStudio((s) => s.future.length > 0);
   return (
-    <div className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border-primary bg-background-secondary px-3">
+    <div data-spot="transport" className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border-primary bg-background-secondary px-3">
       <div className="flex min-w-0 items-center gap-1">
         <IconButton label="Undo" keys="Ctrl+Z" disabled={!canUndo} onClick={() => useStudio.getState().undo()}>
           <Undo2 size={17} />

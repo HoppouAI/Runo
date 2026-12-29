@@ -21,6 +21,7 @@ export function StudioSection() {
         <P>
           Click <Ui>Invite</Ui> at the top of a project and send the link. Whoever opens it signs in, joins and finds the project on their own Studio page. You see who is there, and changes show up for everyone as they happen.
         </P>
+        <P>Everyone's mouse shows with their name, on the same beat and track even if you scrolled or zoomed somewhere else. When someone records audio, the take grows on their track while they sing, and turns into the finished clip when they stop.</P>
         <P>The owner picks what the link allows, and can change it for each person at any time:</P>
         <Terms
           rows={[

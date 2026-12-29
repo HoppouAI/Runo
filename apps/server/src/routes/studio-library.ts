@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioPlace, StudioRights, StudioSpot, type StudioInvite, type StudioSharing } from "@runo/shared";
+import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioPlace, StudioRights, StudioSpot, type StudioInvite, type StudioSharing } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUserId } from "../auth/scope";
 import { StudioPresence } from "../studio/here";
@@ -120,6 +120,15 @@ export function studioLibraryRoutes(ctx: AppContext) {
     const id = reach(c.req.param("id"));
     presence.note(id, people.person(currentUserId()), spot);
     return c.json(presence.here(id));
+  });
+
+  app.post("/projects/:id/live", async (c) => {
+    const live = await parseBody(c, StudioLive);
+    const id = reach(c.req.param("id"));
+    if (live.take) studio.need(id, "edit");
+    const to = presence.others(id, currentUserId(), live.clientId);
+    if (to && to.length > 0) ctx.events.emit({ type: "studioLive", projectId: id, ...live }, to);
+    return c.json({ ok: true });
   });
 
   app.get("/join/:token", (c) => {

@@ -14,6 +14,8 @@ import { EffectPicker } from "./effect-picker";
 import { watchTracks } from "./engine/freeze";
 import { watchMidi } from "./engine/midi-input";
 import { MobileSettings, MobileTransport } from "./mobile-bars";
+import { useLive } from "./people/live";
+import { OthersMice } from "./people/mice";
 import { usePluginNews } from "./panels/plugin-news";
 import { SidePanel } from "./side-panels";
 import { StudioSplits } from "./split-dialog";
@@ -39,6 +41,7 @@ function Editor({ id }: { id: string }) {
     return watchTracks();
   }, []);
   useEffect(watchMidi, []);
+  useLive(id);
   if (status !== "ready") {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-background-primary text-foreground-primary">
@@ -70,6 +73,7 @@ function Editor({ id }: { id: string }) {
       <StudioSplits />
       <StudioVoiceDialog />
       <EffectPicker />
+      <OthersMice />
     </div>
   );
 }

@@ -58,6 +58,7 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
       <ContextMenu.Trigger
         render={
           <div
+            data-spot={`head ${track.id}`}
             onPointerDown={(e) => {
               useStudio.getState().selectTrack(track.id);
               dragRow(e, track.id);

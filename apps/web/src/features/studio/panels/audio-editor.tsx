@@ -159,8 +159,8 @@ function WaveEditor({ track, views }: { track: StudioTrack; views: ReactNode }) 
         </div>
       </div>
       <div className="relative min-w-0 flex-1 max-md:order-first max-md:h-72 max-md:flex-none">
-        <div ref={ref} className="relative size-full overflow-x-auto overflow-y-hidden border-l border-border-primary bg-background-base">
-          <div className="relative h-full" style={{ width: Math.max(1, inner) }} onPointerDown={(e) => player.seek(audio.start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / px)}>
+        <div ref={ref} data-mouse-view className="relative size-full overflow-x-auto overflow-y-hidden border-l border-border-primary bg-background-base">
+          <div data-spot={`sound ${region?.id}`} className="relative h-full" style={{ width: Math.max(1, inner) }} onPointerDown={(e) => player.seek(audio.start + (e.clientX - e.currentTarget.getBoundingClientRect().left) / px)}>
             <canvas ref={canvas} className="absolute top-0 left-0" />
             <div ref={head} className="pointer-events-none absolute top-0 bottom-0 left-0 w-px bg-foreground-primary" />
           </div>

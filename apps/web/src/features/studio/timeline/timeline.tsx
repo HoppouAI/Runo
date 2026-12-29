@@ -13,6 +13,7 @@ import { dragPointer, useFrame, watchPinch } from "../frames";
 import { rowsOf } from "../groups";
 import { clamp, regionEnd, tint } from "../model";
 import { OthersPlayheads } from "../people/on-timeline";
+import { OthersTakes } from "../people/others-take";
 import { useStudio } from "../studio-store";
 import { addTrackItems } from "../add-track";
 import { AutomationLane } from "./automation";
@@ -120,12 +121,13 @@ function Lane({ track, selected, pxPerBeat, width, automation, quiet }: { track:
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        render={<div data-lane={track.id} onDoubleClick={add} onContextMenu={openMenu} className="relative z-1 shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }} />}
+        render={<div data-lane={track.id} data-spot={`lane ${track.id}`} data-beats="1" onDoubleClick={add} onContextMenu={openMenu} className="relative z-1 shrink-0 border-b border-border-primary" style={{ width, height: rowHeight(track.collapsed), background: selected ? `color-mix(in srgb, ${track.color} 9%, transparent)` : undefined }} />}
       >
         {track.regions.filter((r) => inView(r, left, view, pxPerBeat)).map((r) => (
           <RegionView key={r.id} track={track} region={r} selected={picked.includes(r.id)} pxPerBeat={pxPerBeat} dim={automation || quiet} />
         ))}
         {recording && <LiveTake height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />}
+        <OthersTakes trackId={track.id} height={rowHeight(track.collapsed)} color={track.color} pxPerBeat={pxPerBeat} />
         {automation && <AutomationLane track={track} pxPerBeat={pxPerBeat} width={width} />}
       </ContextMenu.Trigger>
       <ContextMenuPopup items={() => laneMenu(track, menuAt.beat)} />
@@ -309,7 +311,7 @@ export function Timeline() {
           )}
           <div className="relative flex min-h-24 flex-1">
             <div className="sticky left-0 z-10 shrink-0 border-r border-border-primary bg-background-secondary" style={{ width: headWidth }} />
-            <div data-empty="1" className="flex-1" />
+            <div data-empty="1" data-spot="below" data-beats="1" className="flex-1" />
           </div>
           <LoopShade pxPerBeat={pxPerBeat} style={{ top: rulerHeight, bottom: 0 }} />
           <DropLine />

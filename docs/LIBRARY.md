@@ -84,6 +84,8 @@ Check what came back, then **Save**.
 
 Click **Invite** at the top of a project and send the link. Whoever opens it signs in, joins, and finds the project on their own Studio page. Everyone sees the changes as they happen.
 
+You also see everyone's mouse with their name. It points at the same beat and track for everyone, even if you scrolled or zoomed somewhere else, and hides when that part is not on your screen. When someone records audio, the take grows on their track while they record. You see it but don't hear it until they stop, then the finished clip takes its place.
+
 The owner picks what people can do, for the link and for each person:
 
 | Allowed to | What it means |

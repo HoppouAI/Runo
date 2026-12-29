@@ -53,7 +53,7 @@ export function BottomPanel() {
     dragPointer(e, (_dx, dy) => setHeight(clamp(height - dy, 240, Math.max(260, window.innerHeight - 320))));
   };
   return (
-    <section aria-label={tabLooks[tab].label} className="relative flex shrink-0 flex-col border-t border-border-secondary bg-background-secondary max-md:absolute max-md:inset-0 max-md:z-30 max-md:border-t-0" style={mobile ? undefined : { height }}>
+    <section data-spot={`${tab} ${track.id}`} aria-label={tabLooks[tab].label} className="relative flex shrink-0 flex-col border-t border-border-secondary bg-background-secondary max-md:absolute max-md:inset-0 max-md:z-30 max-md:border-t-0" style={mobile ? undefined : { height }}>
       <div onPointerDown={resize} className="absolute inset-x-0 -top-1 z-10 h-2 cursor-ns-resize touch-none max-md:hidden" />
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border-primary px-3">
         <IconButton label="Close the panel" className="size-8 rounded-full bg-background-glass-thick p-0" onClick={() => useStudio.getState().set({ bottom: null })}>
@@ -83,7 +83,7 @@ export function Footer() {
   const pill = "flex rounded-full bg-background-tertiary max-md:contents";
   const words = (look: { label: string; short: string }) => (mobile ? look.short : look.label);
   return (
-    <div className="flex h-13 shrink-0 items-center gap-1 bg-background-secondary px-3 max-md:h-14 max-md:gap-0 max-md:border-t max-md:border-border-primary max-md:px-1">
+    <div data-spot={mobile ? undefined : "footer"} className="flex h-13 shrink-0 items-center gap-1 bg-background-secondary px-3 max-md:h-14 max-md:gap-0 max-md:border-t max-md:border-border-primary max-md:px-1">
       {track && (
         <div className={pill}>
           {tabsFor(track).map((tab) => {

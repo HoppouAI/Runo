@@ -8,7 +8,7 @@ import { onServerEvent } from "@/lib/use-server-events";
 import { player } from "../engine/player";
 import { useStudio } from "../studio-store";
 
-const clientId = crypto.randomUUID();
+export const clientId = crypto.randomUUID();
 const stillMs = 10_000;
 const rollingMs = 1000;
 
