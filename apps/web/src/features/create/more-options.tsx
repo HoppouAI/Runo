@@ -7,11 +7,12 @@ import { TickSlider } from "@/components/ui/tick-slider";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
 import { LoraRows } from "@/features/loras/lora-rows";
-import { useModelEngine, useSettings } from "@/features/setup/use-setup";
+import { useSettings } from "@/features/setup/use-setup";
 import { useFlashStatus, useYue2Status } from "@/features/engine/use-engine";
 import { useAudioMode } from "./audio-mode";
-import { advancedDirty, optionsDirty, useCreateStore, type OptionsView } from "./create-store";
+import { advancedDirty, optionsDirty, type OptionsView } from "./create-store";
 import { EditableValue } from "./editable-value";
+import { useForm, useFormEngine, useFormScope } from "./form-scope";
 import { ChoiceRow, Row, SeedRow, SliderRow } from "./option-rows";
 import { CoverSliderRows, CoverToggleRows, SourceRetentionRow } from "./cover-options";
 import { ResizableCard } from "./resizable-card";
@@ -201,9 +202,10 @@ function ExcludeBox({ value, onChange, hint }: { value: string; onChange: (v: st
 }
 
 export function MoreOptionsCard() {
-  const s = useCreateStore();
+  const s = useForm((all) => all);
+  const { hidden } = useFormScope();
   const settings = useSettings().data;
-  const engine = useModelEngine();
+  const engine = useFormEngine();
   const audioMode = useAudioMode();
   const yue2 = engine === "yue2";
   const flash = engine === "flash";
@@ -225,14 +227,15 @@ export function MoreOptionsCard() {
   const yue2Cover = yue2 && audioMode === "cover" && !writing && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe) && settings?.yue2.referenceClip !== false;
   const dual = yue2 && !!settings?.yue2.dualGuidance && !s.instrumental && audioMode !== "continue" && !(yue2Cover && s.audioInfluence > 0);
   const flashCover = flash && (audioMode === "cover" || audioMode === "mashup");
-  const flashCoverMeta = flash && audioMode === "cover";
+  const ownTempo = !hidden.includes("tempo");
+  const flashCoverMeta = flash && audioMode === "cover" && ownTempo;
   const remixCover = flashCoverMeta && s.flashRemix;
   const flashHears = flash && audioMode === "cover" && settings?.flash.audioInfluence !== false && !!(yue2Status.data?.installed.tokenizer || yue2Status.data?.installed.tokenizerWannabe || yue2Status.data?.installed.tokenizerFlash);
   const flashOwnRender = !settings?.flash.yue2Render || (s.audio ? audioMode === "extend" || audioMode === "sample" || audioMode === "replace" : !!s.reference);
   const flashHiss = flash && flashOwnRender && !!flashStatus.data?.installed.hissy;
   const flashKeeps = flash && settings?.flash.audioInfluence !== false && (s.audio ? audioMode === "extend" || audioMode === "sample" : !!s.reference && !!settings?.flash.voicePick);
   const showDuration =((!s.audio || audioMode === "sample" || coverV3 || mashup || composerRemix) && !yue2) || flashCover;  const showPlanning = yue2 && !s.audio && !s.yue2Abc.trim() && !writing;
-  const showMeta = !s.audio && !yue2;
+  const showMeta = !s.audio && !yue2 && ownTempo;
   const clips = s.clips ?? settings?.clipsPerCreate ?? 2;
   const cot = s.yue2Cot ?? settings?.yue2.cot ?? "full";
   const steps = s.yue2Steps ?? settings?.yue2.steps ?? yue2Steps.fast;
@@ -375,7 +378,7 @@ export function MoreOptionsCard() {
             {writer}
             {showPlanning && <ChoiceRow label="Planning" hint="What YuE2 writes down before it sings. Full score (melody and chords) is the most coherent, Melody plans just the vocal line, None goes straight to audio, fastest and loosest. Covers always plan from the transcribed melody" value={cot} options={cotOptions} onChange={(v) => s.set({ yue2Cot: v })} />}
             {flash && !s.audio && !s.yue2Abc.trim() && <ChoiceRow label="Score" hint="Flash writes a lead sheet (melody and chords in ABC) before the music, which is the recipe it scored best with. Off goes straight from the plan to the music, a little faster and looser. Covers always follow the source's score" value={flashScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashScore: v === "on" })} />}
-            {flash && audioMode === "cover" && !s.yue2Abc.trim() && <ChoiceRow label="Use Score" hint={`On transcribes the original into a lead sheet and Flash follows it note for note, at the original's tempo and key unless you set BPM or Key above. Remix hands Flash the original's score and lyrics as a song it already wrote, then it writes a new plan and score in your style, so it picks its own arrangement, and its own tempo and key unless you set them and reworks the melody while keeping the hooks. Score Influence sets how close the remix stays.${flashHears ? " Off skips the transcription and Flash hears the whole original instead, then Audio Influence sets how closely it follows: low writes something inspired by it, high keeps the tune, tempo and key. Off is faster to start and keeps more of the song's feel" : ""}`} value={s.flashRemix ? "remix" : s.flashSkipScore && flashHears ? "off" : "on"} options={flashHears ? useScoreChoices : useScoreChoices.slice(0, 2)} onChange={(v) => s.set(v === "off" ? { flashSkipScore: true, flashRemix: false, audioInfluence: Math.max(s.audioInfluence, 75) } : { flashSkipScore: false, flashRemix: v === "remix" })} />}
+            {flash && audioMode === "cover" && !hidden.includes("follow") && !s.yue2Abc.trim() && <ChoiceRow label="Use Score" hint={`On transcribes the original into a lead sheet and Flash follows it note for note, at the original's tempo and key unless you set BPM or Key above. Remix hands Flash the original's score and lyrics as a song it already wrote, then it writes a new plan and score in your style, so it picks its own arrangement, and its own tempo and key unless you set them and reworks the melody while keeping the hooks. Score Influence sets how close the remix stays.${flashHears ? " Off skips the transcription and Flash hears the whole original instead, then Audio Influence sets how closely it follows: low writes something inspired by it, high keeps the tune, tempo and key. Off is faster to start and keeps more of the song's feel" : ""}`} value={s.flashRemix ? "remix" : s.flashSkipScore && flashHears ? "off" : "on"} options={flashHears ? useScoreChoices : useScoreChoices.slice(0, 2)} onChange={(v) => s.set(v === "off" ? { flashSkipScore: true, flashRemix: false, audioInfluence: Math.max(s.audioInfluence, 75) } : { flashSkipScore: false, flashRemix: v === "remix" })} />}
             {remixing && <ChoiceRow label="Original Lyrics" hint="Whether Flash sees the original's words next to its score in the song it already wrote. Off gives it your lyrics there too, so with edited lyrics it sings yours instead of drifting back to the old ones. On shows it the old words on their notes, which can help it line new lines up with the melody but can pull the old words back in. Only matters when you changed the lyrics" value={s.flashRemixLyrics ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashRemixLyrics: v === "on" })} />}
             {remixing && audioMode === "mashup" && <ChoiceRow label="Write Score" hint="Off, Flash goes straight from its plan to the music, reading both songs' tunes off the combined score as it goes, so it is freer with them. On, it writes its own new score for the mashup first and then makes the music from it. Off starts sooner, but the new song has no sheet music" value={s.flashMashupScore ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashMashupScore: v === "on" })} />}
             {remixing && audioMode === "cover" && flashHears && <ChoiceRow label="Keep Singer (experimental)" hint="On also plays Flash the original's first verse and chorus as part of the song it already wrote, so the remix can carry the same singer into your new style. Some of the old band can come along with the voice. Leaves less room for very long songs. Only copy voices you have the okay to use" value={s.flashRemixSinger ? "on" : "off"} options={onOff} onChange={(v) => s.set({ flashRemixSinger: v === "on" })} />}
@@ -384,7 +387,7 @@ export function MoreOptionsCard() {
             {flashHiss && <ChoiceRow label="Hiss Filter" hint="Cleans the crunchy hiss off the high end of the finished song, the raspy vocals and crackly reverb tails. 1 is how it was trained, 1.5 is the top of its normal range and 2 is only for stubborn robotic sounds. Adds a few seconds per song" value={s.flashDehiss ?? settings?.flash.dehiss ?? 0} options={hissChoices} onChange={(v) => s.set({ flashDehiss: v })} />}
             {flash && <ChoiceRow label="Rewrite Style" hint="On lets Flash restate your style in its own words before it writes the song, which is how it normally works. Off hands it your style text word for word, so nothing gets added or reinterpreted and the detail you want has to be in what you wrote" value={s.flashKeepStyle ? "off" : "on"} options={onOff} onChange={(v) => s.set({ flashKeepStyle: v === "off" })} />}
             {yue2 && <ChoiceRow label="Render Quality" hint={`Fast renders in ${yue2Steps.fast} steps, good for auditioning. Quality is ${yue2Steps.quality}, the model's default. Composing takes the same time either way`} value={steps} options={renderOptions} onChange={(v) => s.set({ yue2Steps: v })} />}
-            <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />
+            {!hidden.includes("clips") && <ChoiceRow label="Songs" hint="How many versions each Create makes. The default lives under Settings, General" value={clips} options={clipOptions} onChange={(v) => s.set({ clips: v })} />}
             <SeedRow value={s.seed} onChange={(v) => s.set({ seed: v })} />
           </Group>
           {!yue2 && (

@@ -13,7 +13,8 @@ import { IconButton } from "../controls";
 import { player } from "../engine/player";
 import { useStudio } from "../studio-store";
 import { songDrag } from "../timeline/timeline";
-import { addVersion } from "./add-version";
+import { streamText, useStreams } from "@/features/player/stream-store";
+import { addVersion, hearVersion, trackOf } from "./add-version";
 import { useMake, type Run } from "./make-store";
 import { coverSong } from "./source";
 
@@ -59,8 +60,11 @@ function Version({ run, id, number, playing, onPreview }: RowProps) {
   const drop = useMake((s) => s.dropSong);
   const [added, setAdded] = useState(false);
   const [adding, setAdding] = useState(false);
+  const stream = useStreams((s) => s.streams[id]);
+  const track = useStudio((s) => trackOf(s.doc, id));
+  const several = useStudio((s) => run.songIds.filter((x) => trackOf(s.doc, x)).length > 1);
   if (detail.isError || song?.deletedAt) return null;
-  if (!song) return <div className="h-15 animate-pulse rounded-xl bg-background-tertiary" />;
+  if (!song) return <div className="h-15 animate-pulse rounded-2xl bg-background-fog-thin" />;
 
   const add = async () => {
     setAdding(true);
@@ -71,7 +75,8 @@ function Version({ run, id, number, playing, onPreview }: RowProps) {
   const full = statusLine(song, eta) ?? "Starting";
   const facts = [formatDuration(song.duration), song.bpm ? `${song.bpm} bpm` : "", song.keyscale].filter(Boolean).join(", ");
   const short = eta?.state === "running" && eta.progress ? `${stages[eta.progress.phase]}, ${etaText(eta.clip?.remaining ?? eta.remaining)}` : full;
-  const line = done ? facts : song.status === "cancelled" ? "Stopped" : over ? song.error || "It didn't work" : short;
+  const line = done ? facts : song.status === "cancelled" ? "Stopped" : over ? song.error || "It didn't work" : stream && stream.seconds > 0 ? streamText(stream) : short;
+  const heard = !!track && !track.mute;
 
   return (
     <article
@@ -81,7 +86,7 @@ function Version({ run, id, number, playing, onPreview }: RowProps) {
         e.dataTransfer.setData(songDrag, JSON.stringify([{ id: song.id, title: song.title }]));
         e.dataTransfer.effectAllowed = "copy";
       }}
-      className={cn("relative flex items-center gap-2.5 overflow-hidden rounded-xl bg-background-tertiary p-2", done && "cursor-grab")}
+      className={cn("relative flex items-center gap-2.5 overflow-hidden rounded-2xl bg-background-fog-thin p-2", done && "cursor-grab")}
     >
       <button type="button" disabled={!done} aria-label={`${playing ? "Stop" : "Play"} ${song.title}`} onClick={onPreview} className="relative size-11 shrink-0 overflow-hidden rounded-lg">
         <img src={songArtUrl(song.artSeed)} alt="" draggable={false} className={cn("size-full object-cover", !done && "opacity-40")} />
@@ -96,7 +101,12 @@ function Version({ run, id, number, playing, onPreview }: RowProps) {
           {line}
         </span>
       </span>
-      {done && (
+      {track && several && !over && (
+        <Button variant={heard ? "standard" : "primary"} size="xs" className="px-2.5" aria-pressed={heard} title={heard ? "This version plays in the project" : "Play this version in the project and mute the others"} onClick={() => hearVersion(run, id)}>
+          {heard && <Check size={14} />} {heard ? "In use" : "Use"}
+        </Button>
+      )}
+      {done && !track && (
         <Button variant={added ? "standard" : "primary"} size="xs" className="px-2.5" disabled={adding} title={added ? "Add it once more" : "Add it to the project on its own track"} onClick={() => void add()}>
           {added ? <Check size={14} /> : <Plus size={14} />} {added ? "Added" : "Add"}
         </Button>
@@ -148,7 +158,7 @@ export function Results() {
         </section>
       ))}
       <p className="px-1 text-xs text-foreground-tertiary">
-        Add puts it on a new track.<span className="max-md:hidden"> You can also drag one to the spot where it should start.</span>
+        Each version has its own track and you can play it while it is still being made.<span className="max-md:hidden"> You can also drag a finished one to another spot.</span>
       </p>
     </div>
   );

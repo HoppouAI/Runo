@@ -1,6 +1,8 @@
 import { bpmLimits, keyRoots, type CreateRequestInput, type StudioDoc } from "@runo/shared";
+import { createBody } from "@/features/create/create-body";
+import type { CreateState } from "@/features/create/create-store";
 import { minorish } from "../model";
-import type { Draft, MakeKind } from "./make-store";
+import type { MakeKind } from "./make-store";
 
 const meters = [2, 3, 4, 6];
 
@@ -17,49 +19,17 @@ export function projectFit(doc: StudioDoc) {
 
 export const hasClips = (doc: StudioDoc) => doc.tracks.some((t) => t.regions.length > 0);
 
-export const matches = (kind: MakeKind, draft: Draft, doc: StudioDoc) => draft.match ?? (kind === "song" && hasClips(doc));
+export const matches = (kind: MakeKind, chosen: boolean | null, doc: StudioDoc) => chosen ?? (kind === "song" && hasClips(doc));
 
-export function lacking(kind: MakeKind, draft: Draft) {
-  if (kind === "song" && draft.easy) return draft.idea.trim() ? "" : "Describe the song first";
-  return draft.styles.trim() ? "" : "Add a style first";
+export function lacking(form: Pick<CreateState, "mode" | "description" | "styles">) {
+  if (form.mode === "simple") return form.description.trim() ? "" : "Describe the song first";
+  return form.styles.trim() ? "" : "Add a style first";
 }
 
-type Extras = { doc: StudioDoc; workspaceId: string; sourceId: string | null; hears: boolean };
+type Extras = { doc: StudioDoc; projectId: string; match: boolean; clips: number; voicePick: boolean };
 
-export function makeRequest(kind: MakeKind, draft: Draft, { doc, workspaceId, sourceId, hears }: Extras): CreateRequestInput {
-  const cover = kind === "cover";
-  const easy = !cover && draft.easy;
-  const fit = matches(kind, draft, doc) ? projectFit(doc) : null;
-  const remix = cover && draft.follow === "remix";
-  return {
-    modelTier: "flash",
-    mode: easy ? "simple" : "advanced",
-    description: easy ? draft.idea : "",
-    styles: easy ? "" : draft.styles,
-    lyrics: easy || draft.instrumental ? "" : draft.lyrics,
-    instrumental: draft.instrumental,
-    workspaceId,
-    vocalGender: draft.instrumental ? "any" : draft.gender,
-    weirdness: draft.weird,
-    styleInfluence: draft.push,
-    audioInfluence: cover && hears ? draft.hears : 0,
-    duration: draft.duration,
-    bpm: fit?.bpm ?? 0,
-    keyscale: fit?.keyscale ?? "",
-    timesignature: cover ? "" : (fit?.timesignature ?? ""),
-    excludeStyles: draft.exclude,
-    clips: draft.clips || undefined,
-    seed: draft.seed,
-    lora: draft.lora,
-    ditLora: draft.ditLora,
-    flash: {
-      keepStyle: draft.keepStyle,
-      melodyOnly: cover && draft.follow !== "free" && draft.melodyOnly,
-      skipScore: cover && draft.follow === "free",
-      remix,
-      remixInfluence: draft.close,
-      remixSinger: remix && hears && draft.singer,
-    },
-    audio: cover ? { source: { songId: sourceId, uploadId: null }, mode: "cover" } : null,
-  };
+export function makeRequest(kind: MakeKind, form: CreateState, { doc, projectId, match, clips, voicePick }: Extras): CreateRequestInput {
+  const body = createBody(form, { engine: "flash", audioMode: kind === "cover" ? "cover" : null, voicePick });
+  const { timesignature, ...fit } = projectFit(doc);
+  return { ...body, modelTier: "flash", studioId: projectId, clips, ...(match ? { ...fit, timesignature: kind === "cover" ? "" : timesignature } : {}) };
 }

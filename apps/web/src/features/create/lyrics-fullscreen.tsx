@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
 import { lyricsEditIdeas, lyricsPresets, type LyricsPreset, type LyricsRequestInput } from "@runo/shared";
-import { useCreateStore } from "./create-store";
+import { useForm, useFormStore } from "./form-scope";
 import { lyricsIdeas, sayTitle, writtenPatch } from "./lyrics-writer";
 import { LyricsField } from "./lyrics-field";
 import { useWriteLyrics } from "./use-assist";
@@ -49,9 +49,10 @@ function useHistory(value: string, apply: (v: string) => void) {
 }
 
 export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const lyrics = useCreateStore((s) => s.lyrics);
-  const styles = useCreateStore((s) => s.styles);
-  const set = useCreateStore((s) => s.set);
+  const form = useFormStore();
+  const lyrics = useForm((s) => s.lyrics);
+  const styles = useForm((s) => s.styles);
+  const set = useForm((s) => s.set);
   const provider = useSettings().data?.lyricsProvider ?? "engine";
   const write = useWriteLyrics();
   const history = useHistory(lyrics, (v) => set({ lyrics: v }));
@@ -102,7 +103,7 @@ export function LyricsFullscreen({ open, onOpenChange }: { open: boolean; onOpen
       body,
       {
         onSuccess: (r) => {
-          const { patch, instrumental } = writtenPatch(r, body);
+          const { patch, instrumental } = writtenPatch(form.getState(), r, body);
           const { lyrics: next, ...rest } = patch;
           history.change(next, false);
           set(rest);

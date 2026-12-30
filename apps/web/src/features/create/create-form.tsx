@@ -1,16 +1,17 @@
 import { navigate } from "@/lib/navigate";
-import { Folder, Sparkles, Tag, Trash2 } from "lucide-react";
-import { bakedLoraClash, joinLimits, mashupCuts, tierInfo, type CreateMode, type CreateRequestInput } from "@runo/shared";
+import { Sparkles, Trash2 } from "lucide-react";
+import { bakedLoraClash, tierInfo } from "@runo/shared";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/app/ui-store";
 import { useEngineStatus } from "@/features/engine/use-engine";
 import { useSettings } from "@/features/setup/use-setup";
-import { useCreate, useSong, useWorkspaces } from "@/features/songs/use-songs";
-import { isDirty, useCreateStore } from "./create-store";
+import { useCreate, useSong } from "@/features/songs/use-songs";
+import { createBody } from "./create-body";
+import { isDirty, modeTabs, useCreateStore } from "./create-store";
+import { TitleRows } from "./title-rows";
 import { useActiveCustomModel } from "./use-custom-models";
 import { AddAudioRow } from "./add-audio";
 import { AudioCard, sourceReady } from "./audio-card";
@@ -23,12 +24,6 @@ import { ModelPicker } from "./model-picker";
 import { VoiceSlot } from "@/features/voices/voice-slot";
 import { useIsStaff } from "@/features/auth/use-auth";
 import { ScoreCard } from "@/features/score/score-card";
-import { hasChords } from "@/features/score/use-score";
-
-const modeTabs: { value: CreateMode; label: string }[] = [
-  { value: "simple", label: "Simple" },
-  { value: "advanced", label: "Advanced" },
-];
 
 export function CreateForm() {
   const s = useCreateStore();
@@ -36,7 +31,6 @@ export function CreateForm() {
   const staff = useIsStaff();
   const settings = useSettings();
   const engine = useEngineStatus();
-  const workspaces = useWorkspaces();
   const create = useCreate();
   const custom = useActiveCustomModel();
   const source = useSong(s.audio?.songId ?? null);
@@ -45,9 +39,6 @@ export function CreateForm() {
   const tier = settings.data?.modelTier ?? "fast";
   const flash = tierInfo[tier].engine === "flash";
   const yue2 = tierInfo[tier].engine === "yue2" || flash;
-  const wsList = (workspaces.data ?? []).filter((w) => !w.archived);
-  const workspaceOptions = wsList.map((w) => ({ value: w.id, label: w.name }));
-  const workspaceName = wsList.find((w) => w.id === s.workspaceId)?.name ?? "My Workspace";
 
   const hasText = s.mode === "simple" ? s.description.trim().length > 0 : s.styles.trim().length > 0;
   const mashupShort = audioMode === "mashup" && (s.audio?.mashup?.length ?? 0) < 2;
@@ -66,41 +57,7 @@ export function CreateForm() {
       else toast.error("That model is not installed on this server yet, ask staff to set it up");
       return;
     }
-    const yue2Score = yue2 ? s.yue2Abc.trim() : "";
-    const body: CreateRequestInput = {
-      mode: s.mode,
-      description: s.description,
-      styles: s.styles,
-      lyrics: s.lyrics,
-      instrumental: s.instrumental,
-      title: s.title,
-      workspaceId: s.workspaceId,
-      voiceId: yue2 ? null : s.voiceId,
-      referenceSongId: (flash ? !s.audio && !!settings.data?.flash.voicePick : !yue2) ? (s.reference?.songId ?? null) : null,
-      vocalGender: s.vocalGender,
-      weirdness: s.weirdness,
-      styleInfluence: s.styleInfluence,
-      audioInfluence: !flash ? s.audioInfluence : audioMode === "extend" || audioMode === "sample" || !s.audio ? s.keepInfluence : s.flashInfluence,
-      duration: s.duration,
-      bpm: s.bpm,
-      keyscale: s.keyscale,
-      timesignature: s.timesignature,
-      excludeStyles: s.excludeStyles,
-      lora: yue2 && !flash ? null : s.lora,
-      ditLora: flash ? s.ditLora : null,
-      clips: s.clips ?? undefined,
-      seed: s.seed,
-      maxMode: s.maxMode,
-      guidance: s.audio || yue2 ? null : s.guidance,
-      yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, writer: s.yue2Writer, scoreInfluence: s.yue2ScoreInfluence, arrange: s.yue2Arrange, lyricFit: s.yue2Fit, evenBars: s.yue2EvenBars, keepSections: s.yue2Keep, musicGuidance: s.yue2MusicGuidance, lyricsGuidance: s.yue2LyricsGuidance },
-      flash: { sampler: null, score: s.flashScore, melodyOnly: s.flashMelodyOnly, keepStyle: s.flashKeepStyle, skipScore: s.flashSkipScore, remix: s.flashRemix, remixInfluence: s.flashRemixInfluence, remixLyrics: s.flashRemixLyrics, remixNoScore: audioMode === "mashup" ? !s.flashMashupScore : s.flashRemixNoScore, remixSinger: s.flashRemixSinger, dehiss: s.flashDehiss },
-      cover: !yue2 && (audioMode === "cover" || audioMode === "cover-v2") ? s.cover : undefined,
-      audio:
-        s.audio && audioMode
-          ? { source: { songId: s.audio.songId, uploadId: null }, mode: audioMode, rangeStart: s.audio.rangeStart, rangeEnd: s.audio.rangeEnd, extendBy: s.audio.extendBy, placement: s.audio.placement ?? "loop", order: s.audio.order ?? "after", influence: s.audio.influence ?? 100, joinSongId: yue2 ? null : (s.audio.joinSongId ?? null), bridge: s.audio.bridge ?? joinLimits.bridgeDefault, parts: audioMode === "mashup" ? mashupCuts(s.audio.mashup ?? [], s.duration).map((c) => ({ songId: c.song.songId, start: c.start, end: c.end })) : [] }
-          : null,
-    };
-    create.mutate(body, {
+    create.mutate(createBody(s, { engine: tierInfo[tier].engine, audioMode, voicePick: !!settings.data?.flash.voicePick }), {
       onSuccess: () => {
         s.set({ title: "" });
         if (useUi.getState().createTabbed) useUi.getState().setCreateView("songs");
@@ -129,29 +86,7 @@ export function CreateForm() {
             </>
           )}
           <MoreOptionsCard />
-          <div className="flex flex-col gap-px overflow-hidden rounded-2xl">
-            <label className="flex h-14 items-center gap-2 bg-background-fog-thin px-4 text-sm">
-              <Tag size={16} strokeWidth={1.75} className="shrink-0 text-foreground-tertiary" />
-              <input
-                value={s.title}
-                maxLength={120}
-                onChange={(e) => s.set({ title: e.target.value })}
-                placeholder="Song Title (Optional)"
-                className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-background-fog-dense"
-              />
-            </label>
-            <div className="flex h-14 items-center justify-between gap-2 bg-background-fog-thin px-4 text-sm">
-              <span className="flex items-center gap-2 text-foreground-tertiary">
-                <Folder size={16} strokeWidth={1.75} />
-                Save to...
-              </span>
-              {workspaceOptions.length > 1 ? (
-                <Select ariaLabel="Workspace" size="sm" variant="standard" value={s.workspaceId} onChange={(v) => s.set({ workspaceId: v })} options={workspaceOptions} className="h-9" />
-              ) : (
-                <span className="rounded-full bg-background-tertiary px-4 py-2 text-xs font-medium">{workspaceName}</span>
-              )}
-            </div>
-          </div>
+          <TitleRows />
         </div>
       </div>
 

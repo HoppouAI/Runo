@@ -1,6 +1,6 @@
-import type { SongStream } from "@runo/shared";
+import type { SongPlan, SongStream } from "@runo/shared";
 
-type Entry = { owner: string; chunks: Buffer[]; seconds: number; total?: number; final: boolean; timer: NodeJS.Timeout | null };
+type Entry = { owner: string; chunks: Buffer[]; seconds: number; total?: number; final: boolean; plan?: SongPlan; timer: NodeJS.Timeout | null };
 
 const keepMs = 5 * 60_000;
 
@@ -19,6 +19,13 @@ export class StreamCache {
     if (!entry || entry.final) return null;
     entry.chunks.push(chunk);
     entry.seconds = seconds;
+    return this.view(songId, entry);
+  }
+
+  planned(songId: string, plan: SongPlan) {
+    const entry = this.entries.get(songId);
+    if (!entry || entry.final) return null;
+    entry.plan = plan;
     return this.view(songId, entry);
   }
 
@@ -56,6 +63,6 @@ export class StreamCache {
   }
 
   private view(songId: string, entry: Entry): SongStream {
-    return { songId, chunks: entry.chunks.length, seconds: entry.seconds, total: entry.total, final: entry.final };
+    return { songId, chunks: entry.chunks.length, seconds: entry.seconds, total: entry.total, final: entry.final, plan: entry.plan };
   }
 }

@@ -84,7 +84,13 @@ export function StudioSection() {
         <Bullets
           items={[
             <>
-              <Ui>New song</Ui> takes a style and lyrics like the Create page, or just a description. <Ui>Match the project</Ui> writes it at your tempo and key.
+              <Ui>New song</Ui> has the same boxes as the Create page: lyrics, styles, the lyrics helper, the enhance button, notes and saved styles. <Ui>Simple</Ui> only needs a description.
+            </>,
+            <>
+              The tracks show up as soon as you press <Ui>Create</Ui> and you can play the song while it is still being made. Everyone in a shared project hears it too.
+            </>,
+            <>
+              <Ui>Match Project</Ui> asks for your tempo and key. The result can still be 1 or 2 bpm off, so check it in <Ui>Results</Ui>. In an empty project the project takes the tempo and key of the song.
             </>,
             <>
               <Ui>Cover</Ui> starts from a track, the whole mix, a song in your library, a file or a YouTube link. You can also right click a track or a clip and pick <Ui>Cover This Track</Ui> or <Ui>Cover This Clip</Ui>.
@@ -93,9 +99,11 @@ export function StudioSection() {
               <Ui>Keep it</Ui> follows the original melody and chords, <Ui>Remix</Ui> writes a new arrangement and <Ui>Loose</Ui> only listens to it.
             </>,
             <>
-              <Ui>Results</Ui> has every version. Play it there, then press <Ui>Add</Ui> or drag it onto the timeline. A cover of a track lands where the original starts and can mute it.
+              A cover of a track lands where the original starts. <Ui>Mute Original</Ui> mutes the old one when the cover can be heard, and <Ui>Original Length</Ui> asks for the same length.
             </>,
-            <>A cover picks its own length. Set one under Length if it has to fit.</>,
+            <>
+              Every version gets its own track, and only the first one plays. Press <Ui>Use</Ui> in <Ui>Results</Ui> to switch to another, or the X to stop one you do not want.
+            </>,
           ]}
         />
         <P>Everything you generate is saved to your library too.</P>

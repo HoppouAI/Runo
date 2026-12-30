@@ -34,7 +34,7 @@ class Player {
   private sample: AudioBufferSourceNode | null = null;
   private starting = 0;
   private parked = 0;
-  private origin = 0;
+  origin = 0;
   seeks = 0;
   headStart = 0;
   moved: (() => void) | null = null;

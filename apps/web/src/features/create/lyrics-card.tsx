@@ -4,7 +4,8 @@ import type { LyricsRequestInput, LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
-import { typedTitle, useCreateStore } from "./create-store";
+import { typedTitle } from "./create-store";
+import { useForm, useFormStore } from "./form-scope";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 import { InstrumentalToggle } from "./text-cards";
 import { LyricsWriter, sayTitle, writtenPatch, type WriteKind } from "./lyrics-writer";
@@ -16,13 +17,14 @@ import { useWriteLyrics } from "./use-assist";
 import { WandStatus, type WandPhase } from "./wand-status";
 
 export function LyricsCard() {
-  const lyrics = useCreateStore((s) => s.lyrics);
-  const instrumental = useCreateStore((s) => s.instrumental);
-  const set = useCreateStore((s) => s.set);
-  const height = useCreateStore((s) => s.heights.lyrics);
-  const collapsed = useCreateStore((s) => s.collapsed.lyrics);
-  const setHeight = useCreateStore((s) => s.setHeight);
-  const toggleCard = useCreateStore((s) => s.toggleCard);
+  const form = useFormStore();
+  const lyrics = useForm((s) => s.lyrics);
+  const instrumental = useForm((s) => s.instrumental);
+  const set = useForm((s) => s.set);
+  const height = useForm((s) => s.heights.lyrics);
+  const collapsed = useForm((s) => s.collapsed.lyrics);
+  const setHeight = useForm((s) => s.setHeight);
+  const toggleCard = useForm((s) => s.toggleCard);
   const [focused, setFocused] = useState(false);
   const [writerOpen, setWriterOpen] = useState(false);
   const [fullOpen, setFullOpen] = useState(false);
@@ -43,20 +45,20 @@ export function LyricsCard() {
   };
 
   const clear = () => {
-    set({ title: typedTitle(useCreateStore.getState()) });
+    set({ title: typedTitle(form.getState()) });
     edit("");
   };
 
   const undo = () => {
     if (!before) return;
-    if (!typedTitle(useCreateStore.getState())) set({ title: before.title, writtenTitle: before.writtenTitle });
+    if (!typedTitle(form.getState())) set({ title: before.title, writtenTitle: before.writtenTitle });
     edit(before.lyrics);
   };
 
   const onWritten = (r: LyricsResult, asked: LyricsRequestInput) => {
-    const { lyrics: old, title, writtenTitle } = useCreateStore.getState();
+    const { lyrics: old, title, writtenTitle } = form.getState();
     setBefore({ lyrics: old, title, writtenTitle });
-    const { patch, instrumental } = writtenPatch(r, asked);
+    const { patch, instrumental } = writtenPatch(form.getState(), r, asked);
     set(patch);
     sayTitle(patch);
     if (instrumental) toast.success("That one is an instrumental, no lyrics needed");

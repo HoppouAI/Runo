@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { bakedLoraClash, CreateRequest, latentReady, mashupLength, mashupLimits, songCodes, tierInfo, type Song } from "@runo/shared";
 import type { AppContext } from "../context";
-import { badRequest, parseBody, songLatent } from "./validate";
+import { badRequest, notFound, parseBody, songLatent } from "./validate";
+import { shareStreams } from "../studio/songs";
 import { newId, nowIso } from "../db/database";
 import { planCreate, stemTitle, PlanError, type LoraRef, type Plan } from "../engine/mapping";
 import { hasSongAudio, latentDuration, readVoiceRef } from "../audio/files";
@@ -58,6 +59,10 @@ export function createRoutes(ctx: AppContext) {
   app.post("/", async (c) => {
     const req = await parseBody(c, CreateRequest);
     checkQueueLimit(ctx);
+    if (req.studioId) {
+      if (!ctx.studio.can(req.studioId)) return notFound("project");
+      ctx.studio.need(req.studioId, "edit");
+    }
     const settings = ctx.settings.get();
     const engineName = tierInfo[req.modelTier ?? settings.modelTier].engine;
     const yue2 = engineName === "yue2";
@@ -187,6 +192,7 @@ export function createRoutes(ctx: AppContext) {
       ctx.songs.insert(song, jobId);
       ctx.events.emit({ type: "song", song });
     }
+    if (req.studioId) shareStreams(ctx, songs.map((s) => s.id), req.studioId);
     if (revisionId && songs[0]) ctx.revisions.attach(revisionId, songs[0].id);
     const fullJob = ctx.jobs.get(jobId) ?? job;
     ctx.events.emit({ type: "job", job: fullJob });

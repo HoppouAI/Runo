@@ -162,11 +162,13 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 
 **Generate** at the bottom of a project makes songs and covers with ACE Music Flash without leaving Studio.
 
-- **New song** takes a style and lyrics, or just a description. Turn on **Instrumental** for no singing. **Match the project** writes it at your tempo and key.
+- **New song** has the same boxes as the Create page: lyrics, styles, the lyrics helper, the enhance button, notes and saved styles. **Simple** only needs a description. Turn on **Instrumental** for no singing.
+- The tracks show up as soon as you press **Create**, and you can play the song while it is still being made. Everyone in a shared project hears it too.
+- **Match Project** asks for your tempo and key. The result can still be 1 or 2 bpm off, so check it in **Results**. In an empty project the project takes the tempo and key of the song.
 - **Cover** starts from a track, the whole mix, a song in your library, a file or a YouTube link. You can also right click a track or a clip and pick **Cover This Track** or **Cover This Clip**.
 - **Keep it** follows the original melody and chords, **Remix** writes a new arrangement, and **Loose** only listens to the original.
-- A cover picks its own length. Set one under **Length** if it has to fit.
-- **Results** has every version. Play it there, then press **Add** or drag it onto the timeline. A cover of a track lands where the original starts and can mute it.
+- A cover of a track lands where the original starts. **Mute Original** mutes the old one when the cover can be heard, and **Original Length** asks for the same length.
+- Every version gets its own track, and only the first one plays. Press **Use** in **Results** to switch to another, or the X to stop one you do not want.
 
 Everything you generate is saved to your library too.
 

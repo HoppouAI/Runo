@@ -1,19 +1,19 @@
 import { useState, type ReactElement } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Loader2, Sparkles, X } from "lucide-react";
-import { lyricsPresets, tierInfo, type AssistProvider, type LyricsPreset, type LyricsRequestInput, type LyricsResult } from "@runo/shared";
+import { lyricsPresets, type AssistProvider, type LyricsPreset, type LyricsRequestInput, type LyricsResult } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { cn } from "@/lib/cn";
 import { useSettings } from "@/features/setup/use-setup";
-import { typedTitle, useCreateStore } from "./create-store";
+import { typedTitle, type CreateState } from "./create-store";
+import { useForm, useFormEngine } from "./form-scope";
 
 export const lyricsIdeas = ["Write a blues song about love", "Write an emo song about leaving home", "Write a spoken word poem", "Write a jazz standard", "Write a punk anthem", "Write a lullaby for a robot"];
 
 type Written = { lyrics: string; instrumental: boolean; styles?: string; title?: string; writtenTitle?: string };
 
-export function writtenPatch(r: LyricsResult, asked: LyricsRequestInput): { patch: Written; instrumental: boolean } {
-  const s = useCreateStore.getState();
+export function writtenPatch(s: CreateState, r: LyricsResult, asked: LyricsRequestInput): { patch: Written; instrumental: boolean } {
   if (r.lyrics.trim() === "[Instrumental]") return { patch: { instrumental: true, lyrics: "" }, instrumental: true };
   const patch: Written = { lyrics: r.lyrics.slice(0, 5000), instrumental: false };
   if (!s.styles.trim() && r.styles) patch.styles = r.styles.slice(0, 1000);
@@ -34,15 +34,15 @@ export type WriteKind = LyricsPreset | "prompt";
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; trigger: ReactElement; running: WriteKind | null; onRun: (body: LyricsRequestInput, kind: WriteKind) => Promise<boolean> };
 
 export function LyricsWriter({ open, onOpenChange, trigger, running, onRun }: Props) {
-  const styles = useCreateStore((s) => s.styles);
-  const lyrics = useCreateStore((s) => s.lyrics);
-  const instrumental = useCreateStore((s) => s.instrumental);
+  const styles = useForm((s) => s.styles);
+  const lyrics = useForm((s) => s.lyrics);
+  const instrumental = useForm((s) => s.instrumental);
   const settings = useSettings();
   const [prompt, setPrompt] = useState("");
   const [fresh, setFresh] = useState(false);
   const busy = running !== null;
   const provider = settings.data?.lyricsProvider ?? "engine";
-  const flashTier = tierInfo[settings.data?.modelTier ?? "fast"].engine === "flash";
+  const flashTier = useFormEngine() === "flash";
   const has = !!lyrics.trim() && !instrumental;
   const editing = has && !fresh;
   const canEdit = provider !== "engine";

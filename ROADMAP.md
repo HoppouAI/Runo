@@ -183,6 +183,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] audio takes show up for the others while they are being recorded
 - [x] Sync button in shared projects, everyone who has it on hears the same playback at the same time
 - [x] Generate panel in Studio: new songs and covers with Flash, from tracks, clips, the mix, files, the library or YouTube
+- [x] songs made in Studio get their tracks right away and stream for everyone in the project
 - [ ] MIDI pitch and mod wheels, knobs mapped to settings
 - [ ] add VST plugins through the connector
 - [x] Tape Stop effect with its own on and off lane, a button that places a stop at the playhead, stop and start times that follow the tempo

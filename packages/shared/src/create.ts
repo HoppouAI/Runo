@@ -252,6 +252,7 @@ export const CreateRequest = z.object({
   audio: AudioCondition.nullable().default(null),
   lora: LoraPick.nullable().default(null),
   ditLora: LoraPick.nullable().default(null),
+  studioId: z.string().max(64).optional(),
 });
 export type CreateRequest= z.infer<typeof CreateRequest>;
 export type CreateRequestInput = z.input<typeof CreateRequest>;

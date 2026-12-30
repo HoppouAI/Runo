@@ -4,6 +4,7 @@ import { decode, liveRegion, noteLive, useAssets } from "./engine/assets";
 import { addPiece, liveStem } from "./engine/live-stems";
 import { player } from "./engine/player";
 import { regionEnd, secondsPerBeat } from "./model";
+import { followStream } from "./song-tracks";
 import { muteEarly } from "./split-doc";
 import { useStudio } from "./studio-store";
 
@@ -35,20 +36,33 @@ function handOver(jobId: string) {
   if (caught) rewrite((d) => muteEarly(d, jobId));
 }
 
+const newSong = (id: string) => useStudio.getState().doc.splits.find((s) => s.jobId === id)?.song;
+
+function followSongs() {
+  const { doc, rewrite } = useStudio.getState();
+  const { streams } = useStreams.getState();
+  for (const { jobId, song } of doc.splits) {
+    const stream = song && streams[jobId];
+    if (stream && followStream(useStudio.getState().doc, stream) !== useStudio.getState().doc) rewrite((d) => followStream(d, stream));
+  }
+}
+
 async function pull(id: string) {
   busy.add(id);
   try {
     for (;;) {
       const stream = useStreams.getState().streams[id];
       const next = liveStem(id)?.pieces.length ?? 0;
-      if (!stream?.total || next >= stream.chunks || !wanted(id)) return;
+      const song = newSong(id);
+      const total = song?.seconds ?? stream?.total;
+      if (!stream || !total || next >= stream.chunks || !wanted(id)) return;
       const res = await fetch(`/media/stream/${encodeURIComponent(id)}/${next}.flac`);
       if (!res.ok) throw new Error(`piece ${next} ${res.status}`);
       const buffer = await decode(await res.arrayBuffer());
       const job = wanted(id);
       if (!job) return;
       misses.delete(id);
-      if (addPiece(id, stream.total, buffer)) noteLive();
+      if (addPiece(id, total, buffer, !!song)) noteLive();
       handOver(job);
     }
   } catch {
@@ -61,10 +75,11 @@ async function pull(id: string) {
 }
 
 export function pumpStems() {
+  followSongs();
   const { streams } = useStreams.getState();
   for (const id of Object.keys(useAssets.getState().splitting)) {
     const stream = streams[id];
-    if (!stream?.total || busy.has(id) || (misses.get(id) ?? 0) > mostMisses) continue;
+    if (!stream || (!stream.total && !newSong(id)) || busy.has(id) || (misses.get(id) ?? 0) > mostMisses) continue;
     if (stream.chunks > (liveStem(id)?.pieces.length ?? 0)) void pull(id);
   }
 }

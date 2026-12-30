@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SongPlan, SongStream } from "./events";
 import type { JobStage } from "./song";
 import { SeparateRequest } from "./stems";
 import type { StudioPerson, StudioRights } from "./studio-library";
@@ -186,14 +187,17 @@ export const StudioMaster = z.object({
 });
 export type StudioMaster = z.infer<typeof StudioMaster>;
 
-export const StudioSplit = z.object({ jobId: id, kind: z.enum(["split", "voice", "dry"]).default("split"), muteTrack: z.string().max(64).default(""), muted: z.boolean().default(false), assets: z.array(id).max(40) });
+export const StudioNewSong = z.object({ job: id, name: z.string().max(200), number: z.number().int().min(0).max(100).default(0), seconds: z.number().min(0).max(100_000), tempo: z.number().min(0).max(400).default(0) });
+export type StudioNewSong = z.infer<typeof StudioNewSong>;
+
+export const StudioSplit = z.object({ jobId: id, kind: z.enum(["split", "voice", "dry", "song"]).default("split"), muteTrack: z.string().max(64).default(""), muted: z.boolean().default(false), assets: z.array(id).max(40), song: StudioNewSong.nullable().default(null) });
 export type StudioSplit = z.infer<typeof StudioSplit>;
 
 export const StudioSplitRequest = SeparateRequest.extend({ projectId: id, name: z.string().trim().max(160).default(""), seconds: z.number().min(0).max(100_000).default(0) });
 export type StudioSplitRequest = z.input<typeof StudioSplitRequest>;
 
 export type StudioSplitStart = { jobId: string; stems: { assetId: string; label: string }[] };
-export type StudioSplitState = { stage: JobStage; error: string; ready: string[] };
+export type StudioSplitState = { stage: JobStage; error: string; ready: string[]; stream?: SongStream | null; made?: SongPlan & { title: string } };
 
 export const StudioDoc = z.object({
   version: z.literal(1).default(1),

@@ -4,7 +4,8 @@ import { NotebookPen, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toaster";
-import { typedTitle, useCreateStore } from "@/features/create/create-store";
+import { typedTitle } from "@/features/create/create-store";
+import { useForm, useFormStore } from "@/features/create/form-scope";
 import { cn } from "@/lib/cn";
 import { navigate } from "@/lib/navigate";
 import { useIsMobile } from "@/lib/use-mobile";
@@ -47,8 +48,9 @@ export function NotesButton() {
 
 function PickNote({ onDone, className }: { onDone: () => void; className?: string }) {
   const { data: notes = [], isLoading, error } = useNotes();
-  const lyrics = useCreateStore((s) => s.lyrics);
-  const styles = useCreateStore((s) => s.styles);
+  const form = useFormStore();
+  const lyrics = useForm((s) => s.lyrics);
+  const styles = useForm((s) => s.styles);
   const [saving, setSaving] = useState(false);
   const usable = notes.filter((n) => hasKind(n, "lyrics") || hasKind(n, "style"));
   const words = lyrics.trim();
@@ -57,7 +59,7 @@ function PickNote({ onDone, className }: { onDone: () => void; className?: strin
   const what = words && style ? "lyrics and styles" : style ? "styles" : "lyrics";
 
   const save = () => {
-    const s = useCreateStore.getState();
+    const s = form.getState();
     setSaving(true);
     createNote(noteFrom({ title: typedTitle(s) || s.title || s.audio?.title || "", lyrics, style: styles }))
       .then(
@@ -88,7 +90,7 @@ function PickNote({ onDone, className }: { onDone: () => void; className?: strin
               type="button"
               onClick={() => {
                 onDone();
-                fillCreate({ title: n.title.trim(), lyrics: firstOf(n, "lyrics"), style: firstOf(n, "style") });
+                fillCreate({ title: n.title.trim(), lyrics: firstOf(n, "lyrics"), style: firstOf(n, "style") }, form);
               }}
               className="flex w-full flex-col gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-background-glass-thin"
             >

@@ -5,15 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { songArtUrl } from "@/lib/format";
 import { useAudioMode } from "@/features/create/audio-mode";
-import { useCreateStore } from "@/features/create/create-store";
+import { useForm } from "@/features/create/form-scope";
 import { LibraryPicker } from "@/features/create/library-picker";
 import { useSong } from "@/features/songs/use-songs";
 
 export const pillClass = "flex h-14 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-background-fog-thin p-3 text-sm font-medium text-foreground-primary transition-colors hover:bg-background-fog-thick";
 
 export function SoundReferencePill() {
-  const audio = useCreateStore((s) => s.audio);
-  const set = useCreateStore((s) => s.set);
+  const audio = useForm((s) => s.audio);
+  const set = useForm((s) => s.set);
   const source = useSong(audio?.songId ?? null).data?.song;
   const [open, setOpen] = useState(false);
   const mode = useAudioMode();
@@ -43,7 +43,7 @@ const carryTitle = "Borrow a voice and sound";
 const carryDescription = "Flash listens to about half a minute of the loudest part of the song you pick and writes your new song on from it, so the singer and the sound carry over. That part is cut off afterwards and only the new song is kept. Flash has to know the words sung in that part to start on yours, so it reads them from the song's synced lyrics or listens for them with the lyric transcription set up under Settings.";
 
 export function CarryOverPill() {
-  const set = useCreateStore((s) => s.set);
+  const set = useForm((s) => s.set);
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -57,9 +57,9 @@ export function CarryOverPill() {
 }
 
 export function SoundReferenceCard({ carry = false }: { carry?: boolean }) {
-  const reference = useCreateStore((s) => s.reference);
-  const audio = useCreateStore((s) => s.audio);
-  const set = useCreateStore((s) => s.set);
+  const reference = useForm((s) => s.reference);
+  const audio = useForm((s) => s.audio);
+  const set = useForm((s) => s.set);
   const [open, setOpen] = useState(false);
   if (!reference) return null;
   const isSource = !carry && audio?.songId === reference.songId;

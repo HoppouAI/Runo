@@ -205,6 +205,11 @@ export class StudioRepo {
     return job ? str(job.user_id) : "";
   }
 
+  songMaker(songId: string) {
+    const row = this.db.prepare("SELECT s.user_id, json_extract(j.payload_json, '$.studioId') AS project_id FROM songs s JOIN jobs j ON j.id = s.job_id WHERE s.id = $songId").get({ songId }) as Row | undefined;
+    return row?.project_id == null ? null : { userId: str(row.user_id), projectId: str(row.project_id) };
+  }
+
   addAsset(asset: { id: string; name: string; ext: string; bytes: number; songId?: string }): StudioAsset {
     const createdAt = nowIso();
     this.db

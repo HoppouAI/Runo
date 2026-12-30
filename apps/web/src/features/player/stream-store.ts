@@ -16,7 +16,7 @@ export const useStreams = create<StreamState>((set) => ({
     set((s) => {
       const fresh = list.filter((l) => {
         const had = s.streams[l.songId];
-        return !had || l.chunks > had.chunks || (l.final && !had.final);
+        return !had || l.chunks > had.chunks || (l.final && !had.final) || (!!l.plan && !had.plan);
       });
       return fresh.length ? { streams: { ...s.streams, ...Object.fromEntries(fresh.map((l) => [l.songId, l])) } } : {};
     }),

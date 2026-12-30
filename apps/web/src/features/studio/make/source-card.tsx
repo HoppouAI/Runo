@@ -6,15 +6,13 @@ import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useDebounced } from "@/lib/use-debounced";
 import { LibraryPicker } from "@/features/create/library-picker";
-import { useCreateStore } from "@/features/create/create-store";
+import { useForm } from "@/features/create/form-scope";
 import { YoutubePopover } from "@/features/uploads/youtube-popover";
 import { useSong } from "@/features/songs/use-songs";
 import { pickFiles } from "../actions";
 import { IconButton } from "../controls";
-import { LabeledSwitch } from "../pop";
 import { useStudio } from "../studio-store";
-import { useMake } from "./make-store";
-import { coverable, coverFile, coverPart, coverSong, dropSource, fillWords, sourceChanged, sourceGone, useSource, type Source } from "./source";
+import { coverable, coverFile, coverPart, coverSong, dropSource, fillForm, holdSource, sourceChanged, sourceGone, useSource, type Source } from "./source";
 
 const stages: Partial<Record<Song["status"], string>> = { queued: "Waiting to be read", planning: "Converting the audio", generating: "Reading the audio", finishing: "Listening for the words" };
 
@@ -30,10 +28,10 @@ function partItems(): MenuItemSpec[] {
   ];
 }
 
-const row = "flex h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-medium outline-none hover:bg-background-glass-thick focus-visible:bg-background-glass-thick [&>svg]:size-4.5 [&>svg]:text-foreground-tertiary";
+const row = "flex h-12 w-full items-center gap-3 px-4 text-left text-sm font-medium outline-none hover:bg-background-glass-thick focus-visible:bg-background-glass-thick [&>svg]:size-4.5 [&>svg]:text-foreground-tertiary";
 
 function PickSource() {
-  const workspaceId = useCreateStore((s) => s.workspaceId);
+  const workspaceId = useForm((s) => s.workspaceId);
   const [browse, setBrowse] = useState(false);
   const [youtube, setYoutube] = useState(false);
   const [over, setOver] = useState(false);
@@ -52,7 +50,7 @@ function PickSource() {
     void coverFile(file);
   };
   return (
-    <section aria-label="What to cover" onDragOver={(e) => drag(e, true)} onDragLeave={() => setOver(false)} onDrop={drop} className={cn("flex flex-col divide-y divide-border-primary overflow-hidden rounded-xl bg-background-tertiary", over && "ring-2 ring-accent-brand")}>
+    <section aria-label="What to cover" onDragOver={(e) => drag(e, true)} onDragLeave={() => setOver(false)} onDrop={drop} className={cn("flex flex-col divide-y divide-border-primary overflow-hidden rounded-2xl bg-background-fog-thin", over && "ring-2 ring-accent-brand")}>
       <Menu
         align="start"
         items={partItems}
@@ -104,19 +102,18 @@ export function useSourceSong() {
 }
 
 export function SourceCard() {
-  const { source, song, problem, stage } = useSourceSong();
-  const muteOld = useMake((s) => s.cover.muteOld);
-  const change = useMake((s) => s.change);
+  const { source, song, ready, problem, stage } = useSourceSong();
   useEffect(() => {
-    if (song) fillWords(song);
+    if (song) fillForm(song);
   }, [song, source?.key]);
+  useEffect(() => holdSource(ready ? song : null), [ready, song]);
   if (!source) return <PickSource />;
   return (
-    <section aria-label="What to cover" className="flex flex-col rounded-xl bg-background-tertiary">
-      <div className="flex items-center gap-3 p-2.5">
-        <img src={songArtUrl(song?.artSeed ?? source.songId ?? source.key)} alt="" className={cn("size-11 rounded-lg object-cover", stage && "opacity-50")} />
+    <section aria-label="What to cover" className="flex flex-col rounded-2xl bg-background-fog-thin">
+      <div className="flex items-center gap-3 p-3">
+        <img src={songArtUrl(song?.artSeed ?? source.songId ?? source.key)} alt="" className={cn("size-11 rounded-xl object-cover", stage && "opacity-50")} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold">{source.title}</span>
+          <span className="truncate text-sm font-medium">{source.title}</span>
           <span className={cn("flex items-center gap-1.5 truncate text-xs", problem ? "text-accent-error" : "text-foreground-tertiary")}>
             {stage && !problem && <LoaderCircle size={12} className="shrink-0 animate-spin" />}
             {problem || stage || [formatDuration(song?.duration ?? 0), song?.bpm ? `${song.bpm} bpm` : "", song?.keyscale].filter(Boolean).join(", ")}
@@ -127,11 +124,6 @@ export function SourceCard() {
         </IconButton>
       </div>
       {source.kind !== "song" && <Changed source={source} />}
-      {source.muteTrack && (
-        <div className="px-3 pb-3">
-          <LabeledSwitch label="Mute the original when I add a version" checked={muteOld} onChange={(on) => change("cover", { muteOld: on })} />
-        </div>
-      )}
     </section>
   );
 }

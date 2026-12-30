@@ -79,7 +79,7 @@ type Layout = {
   optionsView: OptionsView;
 };
 
-type CreateState = Fields &
+export type CreateState = Fields &
   Layout & {
     set: (patch: Partial<Fields>) => void;
     setHeight: (key: CardKey, height: number) => void;
@@ -183,11 +183,12 @@ const defaultLayout: Layout = {
   optionsView: "simple",
 };
 
-export const useCreateStore = create<CreateState>()(
+export const makeCreateStore = (name: string, heights: Partial<Layout["heights"]> = {}) => create<CreateState>()(
   persist(
     (set) => ({
       ...blankFields,
       ...defaultLayout,
+      heights: { ...defaultLayout.heights, ...heights },
       set: (patch) => set(patch),
       setHeight: (key, height) => set((s) => ({ heights: { ...s.heights, [key]: height } })),
       toggleCard: (key) => set((s) => ({ collapsed: { ...s.collapsed, [key]: !s.collapsed[key] } })),
@@ -217,7 +218,7 @@ export const useCreateStore = create<CreateState>()(
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
-      name: "runo-create",
+      name,
       storage: quietStorage(),
       version: 2,
       migrate: (saved, version) => (version < 1 ? { ...(saved as object), yue2Cover: "full" } : saved) as CreateState,
@@ -228,6 +229,13 @@ export const useCreateStore = create<CreateState>()(
     },
   ),
 );
+
+export const useCreateStore = makeCreateStore("runo-create");
+
+export const modeTabs: { value: CreateMode; label: string }[] = [
+  { value: "simple", label: "Simple" },
+  { value: "advanced", label: "Advanced" },
+];
 
 export function isDirty(s: Fields) {
   return (

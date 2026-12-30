@@ -10,7 +10,7 @@ import { assetBuffer, splitOf } from "../engine/assets";
 import { partToSong, type ProjectPart } from "../exports";
 import { findRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { useMake } from "./make-store";
+import { forms, useMake } from "./make-store";
 
 export type Source = {
   key: string;
@@ -94,7 +94,7 @@ function begin(source: Omit<Source, "key" | "projectId" | "filled" | "mark">, wo
   const { doc, projectId, side, set } = useStudio.getState();
   const key = token();
   useSource.setState({ source: { ...source, key, projectId, filled: false, mark: markOf(doc, source.kind, source.id) }, working });
-  useMake.getState().change("cover", { duration: 0 });
+  forms.cover.getState().set({ duration: 0 });
   useMake.setState({ tab: "cover" });
   if (side !== "make") set({ side: "make", ...(matchMedia("(max-width: 767px)").matches ? { bottom: null } : {}) });
   return key;
@@ -146,16 +146,28 @@ export async function coverFile(file: File) {
   }
 }
 
-export function fillWords(song: Song) {
+export function fillForm(song: Song) {
   const { source } = useSource.getState();
   if (!source || source.filled || source.songId !== song.id || song.status !== "done") return;
   useSource.setState({ source: { ...source, filled: true } });
-  const { cover, filledWords, change } = useMake.getState();
-  if (cover.lyrics.trim() && cover.lyrics !== filledWords) return;
-  const lyrics = source.words ?? song.lyrics;
-  const words = (song.instrumental && !source.words) || lyrics.trim() === "[Instrumental]" ? "" : lyrics.slice(0, 5000);
-  change("cover", { lyrics: words, instrumental: song.instrumental && !source.words });
+  const { filledWords, filledStyle } = useMake.getState();
+  const { lyrics, styles, set } = forms.cover.getState();
+  if (!styles.trim() || styles === filledStyle) {
+    const style = song.caption.slice(0, 1000);
+    set({ styles: style });
+    useMake.setState({ filledStyle: style });
+  }
+  if (lyrics.trim() && lyrics !== filledWords) return;
+  const known = source.words ?? song.lyrics;
+  const words = (song.instrumental && !source.words) || known.trim() === "[Instrumental]" ? "" : known.slice(0, 5000);
+  set({ lyrics: words, instrumental: song.instrumental && !source.words });
   useMake.setState({ filledWords: words });
+}
+
+export function holdSource(song: Song | null) {
+  const form = forms.cover.getState();
+  if (song && form.audio?.songId !== song.id) form.attachAudio(song, "cover", true);
+  else if (!song && form.audio) form.set({ audio: null });
 }
 
 export const coverable = (track: StudioTrack) => track.regions.length > 0 && !track.regions.some((r) => !!splitOf(r));

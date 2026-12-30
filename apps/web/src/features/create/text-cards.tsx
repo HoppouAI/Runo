@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dices, Music2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { useCreateStore } from "./create-store";
+import { useForm } from "./form-scope";
 import { CardCounter, ResizableCard, cardTextarea } from "./resizable-card";
 
 export const styleSuggestions = ["synthwave", "lo-fi hip hop", "indie folk", "drum and bass", "acoustic ballad", "k-pop", "cinematic orchestral", "80s pop", "trap", "bossa nova", "shoegaze", "gospel choir", "hyper techno", "piano solo", "japanese pop"];
@@ -46,8 +46,8 @@ export function appendStyle(current: string, chip: string) {
 }
 
 export function InstrumentalToggle({ compact }: { compact?: boolean }) {
-  const instrumental = useCreateStore((s) => s.instrumental);
-  const set = useCreateStore((s) => s.set);
+  const instrumental = useForm((s) => s.instrumental);
+  const set = useForm((s) => s.set);
   return (
     <Button
       variant={instrumental ? "primary" : "secondary"}
@@ -63,11 +63,11 @@ export function InstrumentalToggle({ compact }: { compact?: boolean }) {
 }
 
 export function DescriptionCard() {
-  const description = useCreateStore((s) => s.description);
-  const lyrics = useCreateStore((s) => s.lyrics);
-  const set = useCreateStore((s) => s.set);
-  const height = useCreateStore((s) => s.heights.description);
-  const setHeight = useCreateStore((s) => s.setHeight);
+  const description = useForm((s) => s.description);
+  const lyrics = useForm((s) => s.lyrics);
+  const set = useForm((s) => s.set);
+  const height = useForm((s) => s.heights.description);
+  const setHeight = useForm((s) => s.setHeight);
   const [focused, setFocused] = useState(false);
   const [showLyrics, setShowLyrics] = useState(lyrics.length > 0);
 

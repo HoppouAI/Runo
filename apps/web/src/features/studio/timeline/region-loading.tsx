@@ -11,12 +11,12 @@ import { headWidth } from "./view";
 export const useRegionSplit = (region: StudioRegion | undefined) => useAssets((s) => (region?.assetId ? s.splitting[region.assetId] : undefined));
 
 export function useSplitText(jobId: string) {
-  const eta = useJobEta(jobId, true);
-  const kind = useStudio((s) => s.doc.splits.find((x) => x.jobId === jobId)?.kind ?? "split");
-  const { doing } = splitWords[kind];
+  const split = useStudio((s) => s.doc.splits.find((x) => x.jobId === jobId));
+  const eta = useJobEta(split?.song?.job ?? jobId, true);
+  const { doing } = splitWords[split?.kind ?? "split"];
   if (!eta) return { fraction: 0, short: doing, long: doing, detail: "" };
   if (eta.state === "queued") return { fraction: 0, short: "In line", long: `In line, ${waitText(eta.startsIn)}`, detail: "Other work is ahead of this" };
-  const percent = `${doing} ${Math.round(eta.fraction * 100)}%`;
+  const percent = split?.song ? doing : `${doing} ${Math.round(eta.fraction * 100)}%`;
   return { fraction: eta.fraction, short: percent, long: `${percent}, ${etaText(eta.remaining)}`, detail: eta.progress?.detail ?? "" };
 }
 

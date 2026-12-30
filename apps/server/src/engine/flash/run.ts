@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashReferenceLora, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { abcSeconds, clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashReferenceLora, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -265,6 +265,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
           signal: stop,
           onProgress: (job) => {
             report(job);
+            feed?.plan(job, ask.duration ?? 0);
             feed?.pull(job.stream?.chunks ?? 0);
           },
         })
@@ -373,8 +374,18 @@ function streamFeed(deps: PipelineDeps, client: FlashClient, songId: string, eng
       })
       .catch(() => undefined);
   };
+  let told = false;
+  const plan = ({ abc, progress }: Yue2JobStatus, wanted: number) => {
+    if (kept || (progress.stage !== "music" && progress.stage !== "render")) return;
+    const length = Math.round((wanted || (abc && abcSeconds(abc)) || 0) * 100) / 100;
+    if (told || (!length && !abc)) return;
+    told = true;
+    const stream = streams.planned(songId, { ...(abc ? abcMetadata(abc) : { bpm: 0, keyscale: "", timesignature: "" }), seconds: length });
+    if (stream) deps.events.emit({ type: "songStream", stream });
+  };
   return {
     pull,
+    plan,
     async close(done: boolean) {
       if (!done) {
         await chain;
@@ -395,7 +406,7 @@ async function saveSong(deps: PipelineDeps, songId: string, request: NonNullable
     const r = tracks.result;
     const abc = r.abc || request.score || "";
     const meta = abc ? abcMetadata(abc) : { bpm: 0, keyscale: "", timesignature: "" };
-    const bpm = Number(r.metadata.bpm) || meta.bpm;
+    const bpm = meta.bpm || Number(r.metadata.bpm);
     const mp3 = await toMp3(tracks.audio, bitrate);
     if (isDropped(songId)) return null;
     await writeSongFiles(songId, mp3, null);

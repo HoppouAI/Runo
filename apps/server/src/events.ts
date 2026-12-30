@@ -6,10 +6,12 @@ type Envelope = { event: ServerEvent; owner: string | null; to?: string[] };
 type Listener = (event: ServerEvent) => void;
 
 const maxOwners = 5000;
+const maxCrowds = 500;
 
 export class EventBus {
   private emitter = new EventEmitter();
   private jobOwners = new Map<string, string>();
+  private crowds = new Map<string, () => string[]>();
 
   constructor() {
     this.emitter.setMaxListeners(100);
@@ -19,6 +21,16 @@ export class EventBus {
     this.jobOwners.delete(jobId);
     this.jobOwners.set(jobId, userId);
     if (this.jobOwners.size > maxOwners) this.jobOwners.delete(this.jobOwners.keys().next().value as string);
+  }
+
+  gather(songId: string, crowd: () => string[]) {
+    this.crowds.delete(songId);
+    this.crowds.set(songId, crowd);
+    if (this.crowds.size > maxCrowds) this.crowds.delete(this.crowds.keys().next().value as string);
+  }
+
+  hears(songId: string, userId: string) {
+    return !!this.crowds.get(songId)?.().includes(userId);
   }
 
   emit(event: ServerEvent, to?: string[]) {
@@ -79,6 +91,8 @@ export class EventBus {
         const jobId = event.progress?.jobId ?? event.jobId;
         return jobId && this.jobOwners.get(jobId) === user.id ? event : null;
       }
+      case "songStream":
+        return owner === user.id || this.hears(event.stream.songId, user.id) ? event : null;
       case "toast":
         return owner === user.id || (owner === null && staff) ? event : null;
       default:

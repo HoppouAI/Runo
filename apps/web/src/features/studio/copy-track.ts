@@ -23,6 +23,6 @@ export function withCopies(doc: StudioDoc, { jobId, kind, trackId, regionIds, co
   if (made.length === 0) return doc;
   const tracks = [...doc.tracks];
   tracks.splice(at, 0, ...made);
-  const split: StudioSplit = { jobId, kind, muteTrack: mute ? source.id : "", muted: false, assets: copies.flatMap((c) => [...c.assets.values()]) };
+  const split: StudioSplit = { jobId, kind, muteTrack: mute ? source.id : "", muted: false, assets: copies.flatMap((c) => [...c.assets.values()]), song: null };
   return { ...doc, tracks, splits: [...doc.splits, split] };
 }

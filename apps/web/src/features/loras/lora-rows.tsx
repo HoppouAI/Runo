@@ -5,10 +5,8 @@ import { bakedLoraClash, loraFamilyLabels, loraScaleDefault, loraScaleMax, tierI
 import { Button, buttonClass } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
-import { useCreateStore } from "@/features/create/create-store";
+import { useForm, useFormCustomModel, useFormTier } from "@/features/create/form-scope";
 import { Row, SliderRow } from "@/features/create/option-rows";
-import { useActiveCustomModel } from "@/features/create/use-custom-models";
-import { useSettings } from "@/features/setup/use-setup";
 import { FamilyBadge } from "./lora-card";
 import { LoraBrowser } from "./lora-browser";
 import { useLoras } from "./use-loras";
@@ -30,8 +28,7 @@ function strengthLabel(v: number) {
 }
 
 export function LoraRows({ ditHeard }: { ditHeard: boolean }) {
-  const settings = useSettings();
-  const flash = tierInfo[settings.data?.modelTier ?? "fast"].family === "flash";
+  const flash = tierInfo[useFormTier()].family === "flash";
   return (
     <>
       <LoraRow slot="lora" />
@@ -41,15 +38,15 @@ export function LoraRows({ ditHeard }: { ditHeard: boolean }) {
 }
 
 function LoraRow({ slot, silent = false }: { slot: Slot; silent?: boolean }) {
-  const lora = useCreateStore((s) => s[slot]);
-  const set = useCreateStore((s) => s.set);
-  const settings = useSettings();
+  const lora = useForm((s) => s[slot]);
+  const set = useForm((s) => s.set);
+  const tier = useFormTier();
   const list = useLoras();
   const [open, setOpen] = useState(false);
-  const custom = useActiveCustomModel();
+  const custom = useFormCustomModel();
   const baked = bakedLoraClash(lora?.id, custom);
   const text = slotText[slot];
-  const tierFamily = tierInfo[settings.data?.modelTier ?? "fast"].family;
+  const tierFamily = tierInfo[tier].family;
   const family: LoraFamily | "none" = slot === "ditLora" ? "flash-dit" : tierFamily;
   const picked = lora ? (list.data?.loras ?? []).find((l) => l.id === lora.id) ?? null : null;
   const missing = !!lora && !!list.data && !picked;
@@ -124,7 +121,7 @@ function LoraRow({ slot, silent = false }: { slot: Slot; silent?: boolean }) {
             <DialogClose />
           </div>
         </div>
-        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} onlyFitting tierLabel={tierInfo[settings.data?.modelTier ?? "fast"].label} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
+        <LoraBrowser selectedId={lora?.id ?? null} onSelect={choose} family={family === "none" ? undefined : family} baked={custom} onlyFitting tierLabel={tierInfo[tier].label} columns="grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]" className="min-h-0 flex-1" />
       </DialogShell>
     </>
   );

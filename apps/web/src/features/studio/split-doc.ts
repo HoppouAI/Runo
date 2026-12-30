@@ -1,8 +1,9 @@
 import type { StudioDoc, StudioSplit, StudioSplitStart } from "@runo/shared";
 import { newTrack, uid } from "./model";
+import { finishSong, type MadeSong } from "./song-tracks";
 
 export const maxTracks = 100;
-export type Ending = { landed: boolean; ready: Set<string> };
+export type Ending = { landed: boolean; ready: Set<string>; made?: MadeSong };
 
 export const uses = (doc: StudioDoc, ids: string[]) => doc.tracks.some((t) => t.regions.some((r) => r.assetId && ids.includes(r.assetId)));
 
@@ -16,7 +17,7 @@ export function withStems(doc: StudioDoc, regionIds: string[], { jobId, stems }:
     const regions = clips.map((r) => ({ ...r, id: uid(), name: `${r.name} (${stem.label})`.slice(0, 200), assetId: stem.assetId, sung: null, takes: [], take: "" }));
     tracks.splice(at + 1 + i, 0, newTrack({ ...doc, tracks }, "audio", { name: stem.label, volume: source.volume, pan: source.pan, solo: source.solo, groupId: source.groupId, regions }));
   }
-  const split: StudioSplit = { jobId, kind: "split", muteTrack: mute ? source.id : "", muted: false, assets: stems.map((s) => s.assetId) };
+  const split: StudioSplit = { jobId, kind: "split", muteTrack: mute ? source.id : "", muted: false, assets: stems.map((s) => s.assetId), song: null };
   return { ...doc, tracks, splits: [...doc.splits, split] };
 }
 
@@ -27,7 +28,8 @@ export function muteEarly(doc: StudioDoc, jobId: string): StudioDoc {
   return { ...doc, tracks, splits: doc.splits.map((s) => (s === split ? { ...s, muted: true } : s)) };
 }
 
-export function settleSplit(doc: StudioDoc, jobId: string, { landed, ready }: Ending): StudioDoc {
+export function settleSplit(old: StudioDoc, jobId: string, { landed, ready, made }: Ending): StudioDoc {
+  const doc = made ? finishSong(old, jobId, made) : old;
   const split = doc.splits.find((s) => s.jobId === jobId);
   if (!split) return doc;
   const lost = split.assets.filter((id) => !ready.has(id));

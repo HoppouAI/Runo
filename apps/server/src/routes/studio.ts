@@ -15,6 +15,7 @@ import { assetPath, chooseSplit, soundsSung, startStudioSplit, studioSplitState 
 import { startStudioDry, startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
 import { copyProject, throwAway } from "../studio/keep";
+import { studioSongState } from "../studio/songs";
 import { soundFontRoutes } from "./soundfonts";
 import { studioFileRoutes } from "./studio-files";
 import { studioPresetRoutes } from "./studio-presets";
@@ -206,6 +207,8 @@ export function studioRoutes(ctx: AppContext) {
   });
 
   app.get("/splits/:jobId", (c) => c.json(studioSplitState(ctx, c.req.param("jobId"))));
+
+  app.get("/songs/:id", async (c) => c.json((await studioSongState(ctx, c.req.param("id"))) ?? notFound("song")));
 
   app.get("/assets/:id/audio", (c) => {
     const asset = ctx.studio.asset(c.req.param("id"));

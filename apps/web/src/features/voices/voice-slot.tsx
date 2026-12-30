@@ -2,17 +2,17 @@ import { useState } from "react";
 import { Mic2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
-import { useCreateStore } from "@/features/create/create-store";
+import { useForm, useFormEngine } from "@/features/create/form-scope";
 import { useFlashStatus } from "@/features/engine/use-engine";
-import { useModelEngine, useScoreEngine, useSettings } from "@/features/setup/use-setup";
+import { useSettings } from "@/features/setup/use-setup";
 import { useVoice } from "./use-voices";
 import { VoiceArt } from "./voice-art";
 import { VoiceBrowser } from "./voice-browser";
 import { CarryOverPill, pillClass, SoundReferenceCard, SoundReferencePill } from "./sound-reference";
 
 export function VoicePickerDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const voiceId = useCreateStore((s) => s.voiceId);
-  const set = useCreateStore((s) => s.set);
+  const voiceId = useForm((s) => s.voiceId);
+  const set = useForm((s) => s.set);
   return (
     <DialogShell open={open} onOpenChange={onOpenChange} label="Voice" className="max-w-lg rounded-4xl">
       <div className="relative px-5 pt-5 pb-4">
@@ -32,12 +32,13 @@ export function VoicePickerDialog({ open, onOpenChange }: { open: boolean; onOpe
 }
 
 export function VoiceSlot() {
-  const voiceId = useCreateStore((s) => s.voiceId);
-  const reference = useCreateStore((s) => s.reference);
-  const hasAudio = useCreateStore((s) => !!s.audio);
-  const set = useCreateStore((s) => s.set);
-  const yue2 = useScoreEngine();
-  const flash = useModelEngine() === "flash";
+  const voiceId = useForm((s) => s.voiceId);
+  const reference = useForm((s) => s.reference);
+  const hasAudio = useForm((s) => !!s.audio);
+  const set = useForm((s) => s.set);
+  const engine = useFormEngine();
+  const yue2 = engine === "yue2";
+  const flash = engine === "flash";
   const installed = useFlashStatus().data?.installed;
   const translator = !!(installed?.translator || installed?.encoder);
   const allowed = useSettings().data?.flash.voicePick ?? false;

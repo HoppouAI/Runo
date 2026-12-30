@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { tierInfo, type AssistTarget, type EnhanceRequestInput, type EnhanceResult, type LyricsRequestInput, type LyricsResult } from "@runo/shared";
+import { type AssistTarget, type EnhanceRequestInput, type EnhanceResult, type LyricsRequestInput, type LyricsResult } from "@runo/shared";
 import { api } from "@/lib/api";
-import { useSettings } from "@/features/setup/use-setup";
+import { useFormEngine } from "./form-scope";
 
 function useAssistTarget(): AssistTarget {
-  const engine = tierInfo[useSettings().data?.modelTier ?? "fast"].engine;
+  const engine = useFormEngine();
   return engine === "yue2" ? "yue2" : engine === "flash" ? "flash" : "ace";
 }
 

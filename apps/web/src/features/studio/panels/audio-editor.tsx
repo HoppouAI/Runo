@@ -37,7 +37,7 @@ export function AudioEditor({ track }: { track: StudioTrack }) {
   const region = useSelectedRegion();
   const look = useEditorLook();
   const splitting = useRegionSplit(region);
-  if (splitting) return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">You can edit this part once the split is done</div>;
+  if (splitting) return <div className="flex h-full items-center justify-center text-sm text-foreground-tertiary">You can edit this part once it is finished</div>;
   if (region?.kind !== "audio") return <div className="flex h-full items-center justify-center px-6 text-center text-sm text-foreground-tertiary">Pick an audio region on the timeline to edit it here</div>;
   const views = (
     <SlideTabs<EditorLook["view"]>
