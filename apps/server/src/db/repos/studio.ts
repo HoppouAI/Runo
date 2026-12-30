@@ -250,6 +250,13 @@ export class StudioRepo {
     const row = this.db.prepare(`SELECT song_id FROM studio_assets WHERE id = $id AND ${readable}`).get({ id, uid: currentUserId() }) as Row | undefined;
     return row ? str(row.song_id) : "";
   }
+
+  songCopy(songId: string, bytes: number, changedAt: string): StoredAsset | null {
+    const row = this.db
+      .prepare("SELECT * FROM studio_assets WHERE song_id = $songId AND id <> $songId AND user_id = $uid AND bytes = $bytes AND created_at > $changedAt ORDER BY created_at DESC LIMIT 1")
+      .get({ songId, uid: currentUserId(), bytes, changedAt }) as Row | undefined;
+    return row ? toAsset(row) : null;
+  }
 }
 
 const toAsset = (row: Row): StoredAsset => ({ id: str(row.id), userId: str(row.user_id), name: str(row.name), ext: str(row.ext), bytes: num(row.bytes), createdAt: str(row.created_at) });

@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { StudioConvertRequest, StudioDoc, StudioDryRequest, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioRight } from "@runo/shared";
+import { StudioConvertRequest, StudioDoc, StudioDryRequest, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioAsset, type StudioRight } from "@runo/shared";
 import type { AppContext } from "../context";
 import { toShareFile } from "../audio/ffmpeg";
 import { hasSongAudio, songSourcePath } from "../audio/files";
@@ -16,6 +16,7 @@ import { startStudioDry, startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
 import { copyProject, throwAway } from "../studio/keep";
 import { studioSongState } from "../studio/songs";
+import { streamFile } from "./media";
 import { soundFontRoutes } from "./soundfonts";
 import { studioFileRoutes } from "./studio-files";
 import { studioPresetRoutes } from "./studio-presets";
@@ -114,6 +115,9 @@ export function studioRoutes(ctx: AppContext) {
     const song = ctx.songs.get(songId);
     if (!song || !hasSongAudio(songId)) return notFound("song");
     const source = songSourcePath(songId);
+    const { size, mtime } = statSync(source);
+    const kept = ctx.studio.songCopy(songId, size, mtime.toISOString());
+    if (kept && existsSync(assetPath(kept))) return c.json({ id: kept.id, name: kept.name, bytes: kept.bytes, createdAt: kept.createdAt } satisfies StudioAsset);
     const asset = { id: newId(), ext: extname(source).toLowerCase() };
     await copyFile(source, assetPath(asset));
     return c.json(ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size, songId }), 201);
@@ -213,11 +217,8 @@ export function studioRoutes(ctx: AppContext) {
   app.get("/assets/:id/audio", (c) => {
     const asset = ctx.studio.asset(c.req.param("id"));
     const path = asset && assetPath(asset);
-    const size = path ? statSync(path, { throwIfNoEntry: false })?.size : undefined;
-    if (!asset || !path || size === undefined) return notFound("audio");
-    return new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, {
-      headers: { "content-type": types[asset.ext] ?? "application/octet-stream", "content-length": String(size), "cache-control": "private, max-age=31536000, immutable" },
-    });
+    if (!asset || !path || !existsSync(path)) return notFound("audio");
+    return streamFile(path, c.req.header("range"), { "content-type": types[asset.ext] ?? "application/octet-stream", etag: `"${asset.id}"`, "cache-control": "private, max-age=31536000, immutable" });
   });
 
   return app;
