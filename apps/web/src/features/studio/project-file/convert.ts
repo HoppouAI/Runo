@@ -181,8 +181,8 @@ export function convertProject(source: SourceProject, samples: Samples) {
       return null;
     }
     if (r.pitchTimeCorrection || r.takeList.some((t) => t.pitchTimeCorrection)) lost.pitch.add(track.name || "Unnamed track");
-    const rate = clamp(r.playbackRate, 0.25, 4);
-    return newRegion({ kind: "audio", name, start, length, loop, assetId, offset: offset / rate, gain: toDb(r.gain), fadeIn, fadeOut, rate, semitones: clamp(r.pitchShift, -24, 24), ...takesOf(r, offset, rate) });
+    const rate = clamp(Math.abs(r.playbackRate) || 1, 0.25, 4);
+    return newRegion({ kind: "audio", name, start, length, loop, assetId, reversed: r.playbackRate < 0, offset: offset / rate, gain: toDb(r.gain), fadeIn, fadeOut, rate, semitones: clamp(r.pitchShift, -24, 24), ...takesOf(r, offset, rate) });
   };
 
   const groups = new Map(settings.trackGroups.slice(0, 100).map((g, i) => [g.id, StudioGroup.parse({ id: uid(), name: (g.name.trim() || `Group ${i + 1}`).slice(0, 200), volume: toDb(g.volume), mute: g.isMuted, solo: g.isSolo })]));

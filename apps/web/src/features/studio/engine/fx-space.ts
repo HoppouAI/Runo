@@ -1,4 +1,4 @@
-import { chain, choice, convolver, divisionLength, divisions, divisionSeconds, dryWet, filterNode, gainNode, hz, impulse, lfo, loopLag, pct, quantum, setParam, shaperCurve, syncedShape, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxValues } from "./fx-core";
+import { chain, choice, convolver, divisionLength, divisions, divisionSeconds, dryWet, filterNode, gainNode, hz, impulse, lfo, loopLag, pct, quantum, setParam, shaperCurve, syncedShape, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxParam, type FxValues } from "./fx-core";
 
 const v = (values: FxValues, key: string) => values[key] ?? 0;
 
@@ -86,13 +86,16 @@ function wobble(env: FxEnv, voices: { base: number; phase: number }[], loops = f
   return { input, output, parts, stop: () => parts.forEach((p) => p.osc.stop()) };
 }
 
+const freeSpeed = (value: number): FxParam => ({ key: "rate", label: "Free Speed", min: 0.05, max: 24, value, unit: "Hz", log: true });
+const cycleBeats = ({ bpm }: FxEnv, p: FxValues) => (v(p, "time") > divisions.length - 0.5 ? bpm() / 60 / (p.rate ?? 1) : divisionLength(v(p, "time")));
+
 function pulse<T extends AudioNode>(env: FxEnv, node: T, target: (node: T) => AudioParam, curve: (phase: number) => number): FxNode {
   const shape = syncedShape(env, [{ param: target(node) }], curve);
   return {
     input: node,
     output: node,
     update: (p, now) => {
-      shape.setBeats(divisionLength(v(p, "time")));
+      shape.setBeats(cycleBeats(env, p));
       setParam(shape.depth, v(p, "depth") / 100, now);
     },
     sync: shape.sync,
@@ -379,7 +382,7 @@ export const spaceFx: FxDef[] = [
     name: "Tremolo",
     blurb: "Volume that pulses in time.",
     category: "Rhythmic",
-    params: [choice("time", "Time", divisions, 2), pct("depth", "Depth", 60)],
+    params: [choice("time", "Time", [...divisions, "Free"], 2), pct("depth", "Depth", 60), freeSpeed(4)],
     build: (env) => pulse(env, gainNode(env.ctx), (n) => n.gain, (x) => Math.cos(x * 2 * Math.PI) / 2 - 0.5),
   },
   {
@@ -387,7 +390,7 @@ export const spaceFx: FxDef[] = [
     name: "Auto Filter",
     blurb: "A filter that opens and closes in time.",
     category: "Rhythmic",
-    params: [choice("time", "Time", divisions, 7), hz("cutoff", "Cutoff", 100, 8000, 900), pct("depth", "Depth", 60), { key: "resonance", label: "Resonance", min: 0.5, max: 14, value: 3, log: true }],
+    params: [choice("time", "Time", [...divisions, "Free"], 7), hz("cutoff", "Cutoff", 100, 8000, 900), pct("depth", "Depth", 60), { key: "resonance", label: "Resonance", min: 0.5, max: 14, value: 3, log: true }, choice("mode", "Mode", ["Low Pass", "High Pass", "Band Pass"], 0), freeSpeed(0.5)],
     build: (env) => {
       const node = filterNode(env.ctx, "lowpass", 900, 3);
       const shape = syncedShape(env, [{ param: node.detune }], (x) => Math.sin(x * 2 * Math.PI));
@@ -395,7 +398,8 @@ export const spaceFx: FxDef[] = [
         input: node,
         output: node,
         update: (p, now) => {
-          shape.setBeats(divisionLength(v(p, "time")));
+          node.type = (["lowpass", "highpass", "bandpass"] as const)[Math.round(v(p, "mode"))] ?? "lowpass";
+          shape.setBeats(cycleBeats(env, p));
           setParam(node.frequency, v(p, "cutoff"), now);
           setParam(node.Q, v(p, "resonance"), now);
           setParam(shape.depth, v(p, "depth") * 30, now);

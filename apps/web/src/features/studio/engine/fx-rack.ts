@@ -42,12 +42,19 @@ export const rackFx: FxDef[] = [
     params: [decibels("drive", "Drive", 0, 18, 4), pct("bias", "Bias", 80), { key: "speed", label: "Speed", min: 3.75, max: 30, value: 13, log: true }, decibels("level", "Level", -15, 15, 0)],
     build: (env) =>
       rack(env, "runo-tape", (p) => {
-        const bias = v(p, "bias") / 80;
+        const bias = v(p, "bias") / 100;
+        const speed = v(p, "speed");
+        const drop = -1.645 * Math.pow(Math.max(0, 30 / speed - 1), 0.674);
+        const dip = 1.094 * drop * Math.pow(bias, 0.227);
         return {
-          push: v(p, "drive") - 4.2 + 3.7 * (1 - Math.pow(bias, 1.42)),
-          roof: 0.43 * Math.pow(10, 0.45 * (1 - Math.pow(bias, 1.73))),
-          level: v(p, "level") + 1 + 11.2 * Math.log10(v(p, "speed") / 13),
-          body: 2 + 4.3 * Math.pow(bias, 1.7) + 2.4 * Math.log2(13 / v(p, "speed")),
+          push: v(p, "drive"),
+          roof: 0.84 * Math.pow(10, -0.461 * Math.pow(bias, 2.265)),
+          level: v(p, "level"),
+          body: 3.4 * Math.pow(bias, 5.4) * Math.pow(10, (Math.min(12, v(p, "drive")) - 8) / 10),
+          knee: (1234 * Math.pow(speed / 8, 0.789)) / (1 + 7.1 * Math.pow(bias, 1.64)),
+          drop: drop + dip,
+          rise: 2792 * Math.pow(speed / 8, 0.089),
+          lift: -dip,
         };
       }),
   },

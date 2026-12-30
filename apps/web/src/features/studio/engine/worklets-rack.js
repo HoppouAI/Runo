@@ -207,32 +207,57 @@ class Echo extends Part {
   }
 }
 
+class Tilt {
+  constructor() {
+    this.s = new Float64Array(4);
+    this.high = 1;
+    this.in = 0.5;
+    this.back = 0;
+  }
+  set(frequency, gain) {
+    const k = Math.tan((Math.PI * frequency) / sampleRate);
+    this.high = lin(gain);
+    this.in = k / (1 + k);
+    this.back = (1 - k) / (1 + k);
+  }
+  clear() {
+    this.s.fill(0);
+  }
+  run(x, side) {
+    const { s, high } = this;
+    const low = this.in * (x + s[side]) + this.back * s[side + 2];
+    s[side] = x;
+    s[side + 2] = low;
+    return high * x + (1 - high) * low;
+  }
+}
+
 class Tape extends Part {
   static get parameterDescriptors() {
-    return [param("push", 0, -24, 36), param("roof", 0.43, 0.05, 2), param("level", 0, -40, 24), param("body", 0, 0, 24)];
+    return [param("push", 0, -24, 36), param("roof", 0.6, 0.05, 2), param("level", 0, -40, 24), param("body", 0, 0, 24), param("knee", 400, 20, 8000), param("drop", -3, -24, 0), param("rise", 2900, 20, 12000), param("lift", 1, 0, 24)];
   }
   constructor() {
     super();
-    this.low = [0, 0];
+    this.tilts = [new Tilt(), new Tilt(), new Tilt()];
   }
   process([input], [output], p) {
     if (input.length === 0) {
-      this.low.fill(0);
+      for (const tilt of this.tilts) tilt.clear();
       return !this.gone;
     }
-    const body = lin(p.body[0]) - 1;
-    const slow = 1 - Math.exp((-2 * Math.PI * 110) / sampleRate);
+    const [warm, down, up] = this.tilts;
+    warm.set(300, -p.body[0]);
+    down.set(p.knee[0], p.drop[0]);
+    up.set(p.rise[0], p.lift[0]);
     const push = lin(p.push[0]) / p.roof[0];
-    const level = lin(p.level[0]) * p.roof[0];
+    const level = lin(p.level[0] + p.body[0]) * p.roof[0];
     for (let c = 0; c < output.length; c++) {
       const from = input[c] ?? input[0];
       const out = output[c];
       for (let k = 0; k < out.length; k++) {
         const x = from[k] * push;
         const size = Math.abs(x);
-        const y = (size < 0.05 ? x : x / Math.pow(1 + size * size * Math.sqrt(size), 0.4)) * level;
-        this.low[c] += slow * (y - this.low[c]);
-        out[k] = y + this.low[c] * body;
+        out[k] = up.run(down.run(warm.run((size < 0.05 ? x : x / Math.cbrt(1 + size * size * size)) * level, c), c), c);
       }
     }
     return !this.gone;
@@ -241,7 +266,7 @@ class Tape extends Part {
 
 class Hush extends Part {
   static get parameterDescriptors() {
-    return [param("threshold", -20, -60, 0), param("frequency", 9000, 1000, 16000), param("range", 0.78, 0, 0.95)];
+    return [param("threshold", -20, -60, 0), param("frequency", 9000, 1000, 16000), param("range", 0.75, 0, 0.95)];
   }
   constructor() {
     super();
@@ -250,12 +275,12 @@ class Hush extends Part {
     this.gain = 1;
   }
   process([input], [output], p) {
-    this.edge.set("high", p.frequency[0], 0.6);
-    const threshold = lin(p.threshold[0] - 15);
+    this.edge.set("high", p.frequency[0] - 0.3 * Math.max(0, p.frequency[0] - 9000), 1.1);
+    const threshold = lin(p.threshold[0] - 13.6);
     const range = p.range[0];
-    const fall = Math.exp(-1 / (0.01 * sampleRate));
-    const down = 1 - Math.exp(-1 / (0.001 * sampleRate));
-    const up = 1 - Math.exp(-1 / (0.03 * sampleRate));
+    const fall = Math.exp(-1 / (0.0019 * sampleRate));
+    const down = 1 - Math.exp(-1 / (0.0001 * sampleRate));
+    const up = 1 - Math.exp(-1 / (0.057 * sampleRate));
     const [left, right = left] = input;
     if (!left) {
       this.env = 0;
@@ -265,7 +290,7 @@ class Hush extends Part {
     for (let k = 0; k < a.length; k++) {
       const l = left[k];
       const r = right[k];
-      const heard = Math.abs(this.edge.run((l + r) * 0.5, 0)) + Math.abs(l + r) * 0.014;
+      const heard = Math.abs(this.edge.run((l + r) * 0.5, 0)) + Math.abs(l + r) * 0.008;
       this.env = Math.max(heard, this.env * fall);
       const goal = this.env > threshold ? 1 - range * (1 - threshold / this.env) : 1;
       this.gain += (goal - this.gain) * (goal < this.gain ? down : up);

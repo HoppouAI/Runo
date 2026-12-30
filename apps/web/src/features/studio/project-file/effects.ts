@@ -21,11 +21,6 @@ function echoTime(seconds: number, bpm: number): Record<string, number> {
   return hit >= 0 ? { time: hit } : { time: freeTime, free: seconds * 1000 };
 }
 
-function nearest(seconds: number, bpm: number) {
-  const far = (i: number) => Math.abs(Math.log(divisionSeconds(i, bpm) / seconds));
-  return divisions.reduce((best, _, i) => (far(i) < far(best) ? i : best), 0);
-}
-
 function noteSeconds(name: unknown, bpm: number) {
   const key = String(name).toLowerCase().replace(/[^a-z]/g, "");
   const beats = noteWords.find(([word]) => word.test(key))?.[1] ?? 1;
@@ -39,9 +34,29 @@ const loop = (share: number) => (share / 0.95) * 100;
 const echoRoom = 1.45;
 const longestEcho = 2;
 
-function leveler(p: Knob, top: number, slope: number, attack: number, release: number): Made {
+function leveler(p: Knob, top: number, slope: number, attack: number, release: number, knee = 24): Made {
   const push = clamp(p("threshold", 15), -10, 40);
-  return [["compressor", { threshold: top - 2 * push, ratio: 1 / (1 - slope), attack: attack * 1000, release: release * 1000, knee: 6, makeup: push * 0.3 + p("makeupGain"), feel: 1 }]];
+  return [["compressor", { threshold: top - 2 * push, ratio: 1 / (1 - slope), attack: attack * 1000, release: release * 1000, knee, makeup: push * 0.3 + p("makeupGain"), feel: 1 }]];
+}
+
+function looped(p: Knob): Made {
+  const hold = 1 - 1 / Math.max(1, p("ratio", 6));
+  return leveler(p, -2.5 - 7.5 * hold, 0.375 + 0.035 * hold, p("attack", 0.05) * 0.06, p("release", 0.4) * 0.095, 24 - 6 * hold);
+}
+
+function shifted(p: Knob, mix: number): Made {
+  const angle = (clamp(mix, 0, 1) * Math.PI) / 2;
+  const [dry, wet] = [Math.cos(angle), Math.sin(angle)];
+  return [["pitch", { semitones: p("shift", -5), mix: percent(wet / (dry + wet)) }], ["gain", { gain: 20 * Math.log10(dry + wet) + 0.7 * wet * wet }]];
+}
+
+const wahShapes: Record<string, [mode: number, sharp: number, level: number]> = { lpf: [0, 14, -3], hpf: [1, 14, -3.9], bpf: [2, 5, 9.7] };
+
+function wah(p: Knob, raw: SourceParams): Made {
+  const [mode, resonance, level] = wahShapes[String(raw.mode ?? "lpf")] ?? [0, 14, -3];
+  const reach = p("sensitivity", 35);
+  const open = raw.polarity === "negative" ? p("filter", 50) + reach * 1.8 : Math.max(0, p("filter", 50) - reach);
+  return [["autofilter", { mode, resonance, cutoff: 290 * Math.pow(5.1, open / 100), depth: p("depth", 35) * 0.3, time: freeTime, rate: p("speed", 9.9) }], ["gain", { gain: level + p("outLevel") }]];
 }
 
 const fetSettings: Record<string, [threshold: number, ratio: number]> = { 4: [-9, 5.9], 8: [-8.3, 9], 12: [-7.9, 11], 20: [-7.1, 16] };
@@ -55,6 +70,7 @@ function fet(p: Knob, raw: SourceParams): Made {
 function filterOf(p: Knob, raw: SourceParams): Made {
   const kind = String(raw.filterType ?? "lowpass").toLowerCase();
   const q = p("q", 2);
+  if (kind === "allpass") return [];
   if (kind === "peaking" && q < 0.05) return [["gain", { gain: p("gain") }]];
   return [["filter", { mode: Math.max(0, filterModes.indexOf(kind)), cutoff: p("frequency", 8000), resonance: q, gain: p("gain"), slope: 0 }]];
 }
@@ -97,8 +113,10 @@ function band(kind: unknown, hz: number, gain: number, q: number): Made {
 }
 
 function blendedRoom(share: number, size: number, level = 0): Made {
-  const angle = (Math.min(0.97, share) * Math.PI) / 2;
-  return [["reverb", { size, mix: Math.tan(angle) * 18 }], ...plusLevel(20 * Math.log10(Math.cos(angle)) + level)];
+  const angle = (clamp(share, 0, 1) * Math.PI) / 2;
+  const mix = Math.min(100, Math.tan(Math.min(angle, 1.57)) * 18);
+  const trim = Math.max(0.38, Math.cos(angle));
+  return [["reverb", { size, mix }], ["gain", { gain: 20 * Math.log10(trim) + level }]];
 }
 
 const matches: Record<string, Match> = {
@@ -110,8 +128,8 @@ const matches: Record<string, Match> = {
     ["filter", { mode: 0, cutoff: p("lpfFreq", 7000), slope: 0 }],
   ],
   bossge7: (p) => [["pedaleq", { ...Object.fromEntries(pedalBands.map((hz) => [`b${hz}`, p(`gainAt${hz}Hz`)])), level: p("level") }]],
-  la2acompr: (p, raw) => leveler(p, -4, raw.mode === "limit" ? 0.44 : 0.39, 0.002, 0.08),
-  backcompr: (p) => leveler(p, -9, 0.41 * (1 - 1 / p("ratio", 6)), p("attack", 0.05) * 0.05, p("release", 0.4) * 0.1),
+  la2acompr: (p, raw) => (raw.mode === "limit" ? leveler(p, -6, 0.43, 0.002, 0.09) : leveler(p, -4, 0.387, 0.0015, 0.084)),
+  backcompr: looped,
   compressor: (p) => [["press", { threshold: p("threshold", -17.5), ratio: p("ratio", 12.1), attack: p("attack", 0.018) * 1000, release: p("release", 0.222) * 1000, knee: p("knee", 6) }]],
   compr1176: fet,
   tapesimulator: (p) => [["tape", { drive: p("drive", 8.1), level: p("level", -1), speed: p("speed", 13), bias: p("bias", 80) }]],
@@ -128,8 +146,10 @@ const matches: Record<string, Match> = {
   gain2: (p) => [["gain", { gain: p("gain") }]],
   autopan: sidesOf,
   multishifter: (p) => [["harmony", { ...Object.fromEntries(harmonyVoices.map(([key]) => [key, percent(p(key, { fifthDown: 0.6, fourthUp: 0.3, octaveDown: 0.3 }[key] ?? 0))])), dry: percent(p("dry", 0.7)) }]],
-  pitchshifter: (p) => [["pitch", { semitones: p("shift", -5), mix: percent(p("mix", 1)) }], ...plusLevel(1.2)],
-  pitchshifterfc: (p) => [["pitch", { semitones: p("shift", -5), mix: 100 }], ...plusLevel(1.2)],
+  pitchshifter: (p) => shifted(p, p("mix", 1)),
+  pitchshifterfc: (p) => shifted(p, 1),
+  autowah: wah,
+  bossvb2: (p) => [["eq3", { cut: 168, low: -13.2, under: 304, high: -6.5, over: 5935 }], ["filter", { mode: 0, cutoff: 8975, resonance: 0.3, slope: 0 }], ["vibrato", { depth: p("amount", 30), speed: p("speed", 3.17) }], ["gain", { gain: -0.6 }]],
   chorus: (p) => [["chorus", { depth: percent(p("depth", 1)), speed: p("rate", 0.46) }], ...plusLevel(-1.1)],
   phaser: (p) => [["phaser", { speed: p("rate", 0.4) }], ...plusLevel(-3.3)],
   fivebandparameq: (p, raw) => [...[1, 2, 3, 4, 5].flatMap((n) => band(raw[`p${n}Mode`], p(`p${n}Freq`, 400), p(`p${n}Gain`), p(`p${n}Q`, 0.2))), ...plusLevel(p("outLevel"))],
@@ -139,6 +159,7 @@ const matches: Record<string, Match> = {
   reverbhybrid: (p) => blendedRoom(p("dryWetMix", 0.1), 40),
   univerb: (p) => blendedRoom(p("dryWetMix", 0.35), 50),
   springreverb: (p) => blendedRoom(p("dryWetMix", 0.15), 35),
+  springreverb2: (p) => [["reverb", { size: 40, mix: p("intensity", 20) * 0.3 }]],
   vocalverb2: (p) => blendedRoom(p("dryWetMix", 0.5), 20 + p("size", 0.19) * 80, -1),
   oneknobbassy: (p) => [["weight", { amount: p("intensity") }], ...plusLevel(Math.min(1, p("intensity") / 50) * 3)],
   oneknobbrighter: (p) => [["air", { amount: p("intensity") }]],
@@ -149,11 +170,11 @@ const matches: Record<string, Match> = {
   oneknobdirty: (p) => [["drive", { drive: p("intensity") * 0.7, mix: Math.min(100, p("intensity") * 2) }], ...plusLevel(p("intensity") * -0.03)],
   oneknobecho: (p) => [["slap", { amount: p("intensity") * 0.5 }]],
   lofiv2: (p) => [["crush", { bits: p("bitDepth", 16), rate: percent(Math.pow(p("downsample", 4), -2 / 3)), mix: percent(p("dryWetMix", 0.7)) }]],
-  tremolo: (p, _raw, bpm) => [["tremolo", { time: nearest(1 / p("rate", 4), bpm), depth: percent(p("depth", 0.7)) }]],
+  tremolo: (p) => [["tremolo", { time: freeTime, rate: p("rate", 4), depth: percent(p("depth", 0.7)) }]],
   lofi: (p) => [["crush", { bits: p("bitDepth", 16), rate: percent(Math.pow(p("downsample", 13.4), -2 / 3)), mix: percent(p("dryWetMix", 0.7)) }], ...plusLevel(2.4 * p("dryWetMix", 0.7))],
 };
 
-const trims: Record<string, number> = { bigmuffpi: -7.6, cabinet: -6.7, cleanlimiter: 5.1, compander: 9.6, enhancer: -3.2, fuzzface: -4.6, genericamp: -5.7, masteringlimiter: -2.8, mxrdistortion: -8.7, rosscompr: 4, shimmer: 3.5, tubescreamer: -3.4, tubescreamer2: -6.2, vocaldoubler: -4.1, overdrive: 3.4, autowah: 4.5, bitbandit: 2.5, guitarcab: 2.1, flanger: -2.5, multibandcomp2: 3, multibandcompr: -2.2, bossbd2: -8.5, procorat: -9.5, bossmt2: -1.9, bossvb2: -2, ehsmallstone: 4.3, shaper: -1.6 };
+const trims: Record<string, number> = { bigmuffpi: -7.6, cabinet: -6.7, cleanlimiter: 5.1, compander: 9.6, enhancer: -3.2, fuzzface: -4.6, genericamp: -5.7, masteringlimiter: -2.8, mxrdistortion: -8.7, rosscompr: 4, shimmer: 3.5, tubescreamer: -3.4, tubescreamer2: -6.2, vocaldoubler: -4.1, overdrive: 3.4, bitbandit: 2.5, guitarcab: 2.1, flanger: -2.5, multibandcomp2: 3, multibandcompr: -2.2, bossbd2: -8.5, procorat: -9.5, bossmt2: -1.9,ehsmallstone: 4.3, shaper: -1.6 };
 
 const kinds: [RegExp, string][] = [
   [/shimmer/, "shimmer"],
