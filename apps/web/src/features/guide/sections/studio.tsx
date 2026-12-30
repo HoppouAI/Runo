@@ -25,6 +25,7 @@ export function StudioSection() {
         <P>
           Turn on <Ui>Sync</Ui> at the top of the project to listen together. It works between everyone who has it on: when one of you plays, stops or jumps somewhere, it happens for all of you, so you hear the same thing at the same time. The click of the metronome stays your own. While you record, nobody else can stop your playback.
         </P>
+        <P>Mute, solo, the loop and minimized tracks, folders and effects are your own in a shared project, so you can solo a track without changing what the others hear. When two or more of you have <Ui>Sync</Ui> on, those are shared between you too, and whoever comes in last gets what the others have.</P>
         <P>The owner picks what the link allows, and can change it for each person at any time:</P>
         <Terms
           rows={[

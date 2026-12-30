@@ -11,6 +11,7 @@ import { player } from "./engine/player";
 import { wakePlugins } from "./engine/plugin-host";
 import { stillSaving } from "./engine/uploads";
 import { joinSplits, resumeSplits } from "./splits";
+import { keepOwn } from "./own-view";
 import { useStudio } from "./studio-store";
 
 const listKey = ["studio", "projects"] as const;
@@ -40,7 +41,7 @@ let saving: Promise<void> | null = null;
 let known: Pick<StudioProject, "id" | "title" | "doc" | "rev"> | null = null;
 let held = false;
 let editing = "";
-let together = false;
+const together = () => useStudio.getState().shared;
 let lastSave = 0;
 
 for (const type of ["pointerdown", "pointerup", "pointercancel"]) window.addEventListener(type, () => (held = type === "pointerdown"), true);
@@ -55,13 +56,14 @@ async function takeIn(fresh: StudioProject) {
   if (!known || s.projectId !== fresh.id || fresh.rev <= known.rev) return;
   const from = known.doc;
   const theirs = { ...fresh, doc: shareValue(from, fresh.doc) };
-  together = theirs.people.length > 0;
-  const merged = mergeStudioDocs(from, s.doc, theirs.doc);
-  const doc = sameValue(merged, s.doc) ? s.doc : merged;
+  s.setShared(theirs.people.length > 0);
+  const mine = useStudio.getState().base;
+  const merged = mergeStudioDocs(from, mine, theirs.doc);
+  const doc = sameValue(merged, mine) ? mine : merged;
   const title = s.title === known.title ? theirs.title : s.title;
   known = theirs;
-  joinSplits(s.doc, doc);
-  s.takeIn(doc, title, title === theirs.title && sameValue(doc, theirs.doc), together ? (d) => mergeStudioDocs(from, d, theirs.doc) : undefined);
+  joinSplits(mine, doc);
+  s.takeIn(doc, title, title === theirs.title && sameValue(doc, theirs.doc), together() ? (d) => mergeStudioDocs(from, d, theirs.doc) : undefined);
   void loadDoc(doc);
 }
 
@@ -74,7 +76,9 @@ async function followProject(id: string, rev: number) {
 async function readRights(id: string) {
   const fresh = await api.get<StudioProject>(`/studio/projects/${id}`);
   const s = useStudio.getState();
-  if (s.projectId !== id || sameValue(s.rights, fresh.rights)) return;
+  if (s.projectId !== id) return;
+  s.setShared(fresh.people.length > 0);
+  if (sameValue(s.rights, fresh.rights)) return;
   const lost = s.rights.edit && !fresh.rights.edit;
   if (lost && s.recording) await stopRecording().catch(() => undefined);
   if (lost) known = fresh;
@@ -88,7 +92,7 @@ export async function saveProject(): Promise<void> {
     await saving;
     if (useStudio.getState().saveState !== "dirty") return;
   }
-  const { projectId, title, doc, revision, set, saveState, rights } = useStudio.getState();
+  const { projectId, title, base: doc, revision, set, saveState, rights } = useStudio.getState();
   if (!projectId || saveState === "saved" || !rights.edit) return;
   set({ saveState: "saving" });
   const began = performance.now();
@@ -100,9 +104,9 @@ export async function saveProject(): Promise<void> {
         const now = useStudio.getState();
         if (now.projectId !== projectId) return;
         known = { id: projectId, title, doc, rev: saved.rev };
-        together = saved.people.length > 0;
+        now.setShared(saved.people.length > 0);
         lastSave = performance.now() - began;
-        const same = now.revision === revision && now.title === title;
+        const same = useStudio.getState().revision === revision && now.title === title;
         set({ saveState: same ? "saved" : "dirty", savedAt: saved.updatedAt });
         void queryClient.invalidateQueries({ queryKey: listKey });
       },
@@ -131,7 +135,6 @@ export function useOpenProject(id: string) {
         if (gone) return;
         resumeSplits(project.doc);
         known = project;
-        together = project.people.length > 0;
         useStudio.getState().open(project);
         setState({ status: "ready", message: "" });
         void loadDoc(project.doc);
@@ -159,11 +162,12 @@ export function useOpenProject(id: string) {
         if (tidy) clearTimeout(tidy);
         tidy = setTimeout(dropSpares, 10_000);
       }
+      if (s.projectId === id && s.shared && s.own !== p.own && p.projectId === id) keepOwn(id, s);
       if (s.projectId !== id || s.saveState === "saving" || s.saveState === "saved") return;
       if (s.revision === p.revision && s.title === p.title && s.saveState === p.saveState) return;
-      if (together && timer && s.saveState !== "error") return;
+      if (together() && timer && s.saveState !== "error") return;
       if (timer) clearTimeout(timer);
-      const wait = s.saveState === "error" ? 8000 : together ? Math.min(1500, 300 + lastSave * 2) : 1500;
+      const wait = s.saveState === "error" ? 8000 : together() ? Math.min(1500, 300 + lastSave * 2) : 1500;
       timer = setTimeout(() => {
         timer = null;
         void saveProject();
@@ -180,7 +184,6 @@ export function useOpenProject(id: string) {
       if (event.type === "studioAsset" && event.projectId === id) return assetArrived(event.assetId, useStudio.getState().doc);
       if (event.type !== "studio" || event.projectId !== id) return;
       if (event.label === "People") {
-        together = true;
         void readRights(id).catch(() => undefined);
       }
       if (event.gone) setState({ status: "error", message: "This project is in the trash, or it isn't shared with you anymore" });

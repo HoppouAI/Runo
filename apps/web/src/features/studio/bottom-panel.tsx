@@ -14,7 +14,8 @@ import { InstrumentPanel } from "./panels/instrument-panel";
 import { PianoRoll } from "./panels/piano-roll";
 import { SamplerPanel } from "./panels/sampler-panel";
 import { TunePanel } from "./panels/tune-panel";
-import { tabsFor, useSelectedTrack, useStudio, type BottomTab, type SideTab } from "./studio-store";
+import { useSelectedTrack, useStudio, type BottomTab, type SideTab } from "./studio-store";
+import { tabsFor } from "./tabs";
 import { trackIcons } from "./timeline/track-head";
 
 const tabLooks: Record<BottomTab, { label: string; short: string; icon: typeof Drum }> = {

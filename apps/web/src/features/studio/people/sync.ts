@@ -9,6 +9,7 @@ import { player } from "../engine/player";
 import { secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { SharedClock } from "./clock";
+import { SameView } from "./same-view";
 import { clientId, useHere, useSync } from "./use-people";
 
 const headStart = 0.35;
@@ -27,7 +28,8 @@ class Together {
   private joining = false;
   private misses = 0;
   private sentAt = 0;
-  private known = new Set<string>();
+  private known: Set<string> | null = null;
+  private view: SameView | null = null;
   private clock = new SharedClock(() => this.start());
   private stops: (() => void)[] = [];
 
@@ -35,7 +37,9 @@ class Together {
 
   private start() {
     player.moved = () => this.claim();
+    this.view = new SameView(this.projectId, this.clock.shared(performance.now()), () => synced().length);
     this.meet();
+    this.view.tellAll();
     this.stops.push(
       useHere.subscribe(() => this.meet()),
       onServerEvent((event) => {
@@ -51,7 +55,8 @@ class Together {
 
   private meet() {
     const now = synced().map((h) => h.clientId);
-    const fresh = now.some((id) => !this.known.has(id));
+    const fresh = now.some((id) => !this.known?.has(id));
+    if (fresh && this.known) this.view?.tellAll();
     this.known = new Set(now);
     player.headStart = now.length > 0 ? headStart : 0;
     if (fresh && this.leads()) this.tell();
@@ -122,6 +127,7 @@ class Together {
 
   close() {
     this.clock.close();
+    this.view?.close();
     for (const stop of this.stops) stop();
     player.moved = null;
     player.headStart = 0;

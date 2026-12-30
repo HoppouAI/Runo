@@ -29,8 +29,9 @@ export function addRegionAt(track: StudioTrack, beat: number) {
 
 export function addFolder(where: { parentId?: string; around?: string } = {}) {
   const id = uid();
-  const { edit } = useStudio.getState();
-  edit((doc) => editGroup(newFolder(doc, { id, ...where }), where.parentId ?? "", { collapsed: false }));
+  const { edit, look } = useStudio.getState();
+  edit((doc) => newFolder(doc, { id, ...where }), `folder${id}`);
+  look((doc) => editGroup(doc, where.parentId ?? "", { collapsed: false }), `folder${id}`);
   if (useStudio.getState().doc.groups.some((g) => g.id === id)) setTimeout(() => useRenaming.setState({ id }), 60);
 }
 
@@ -52,8 +53,8 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
     { type: "submenu", label: "Change Color", icon: <Palette />, items: studioColors.map((color, i) => ({ label: colorNames[i] ?? color, icon: swatch(color), onClick: () => s().editTrack(track.id, { color }) })) },
     { label: "Effects", icon: <SlidersHorizontal />, onClick: () => (s().selectTrack(track.id), s().set({ bottom: "effects" })) },
     { type: "separator" },
-    { label: track.mute ? "Unmute" : "Mute", icon: <VolumeX />, onClick: () => s().editTrack(track.id, { mute: !track.mute }) },
-    { label: track.solo ? "Unsolo" : "Solo", icon: <Headphones />, onClick: () => s().editTrack(track.id, { solo: !track.solo }) },
+    { label: track.mute ? "Unmute" : "Mute", icon: <VolumeX />, onClick: () => s().lookTrack(track.id, { mute: !track.mute }) },
+    { label: track.solo ? "Unsolo" : "Solo", icon: <Headphones />, onClick: () => s().lookTrack(track.id, { solo: !track.solo }) },
     { label: "Move Up", icon: <ArrowUp />, onClick: () => s().moveTrack(track.id, -1) },
     { label: "Move Down", icon: <ArrowDown />, onClick: () => s().moveTrack(track.id, 1) },
     ...folderItems(track.id, track.groupId),

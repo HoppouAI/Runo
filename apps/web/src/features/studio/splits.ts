@@ -54,7 +54,7 @@ export async function splitRegions(ids: string[], choice: SplitChoice, mute: boo
   const { jobId, stems } = await api.post<StudioSplitStart>(`/studio/assets/${assetId}/separate`, { ...choice, projectId, name: name.slice(0, 160), seconds: assetBuffer(assetId)?.duration ?? 0 });
   if (useStudio.getState().projectId !== projectId) return void cancelSplit(jobId);
   holdStems(jobId, stems.map((s) => s.assetId));
-  useStudio.getState().edit((now) => withStems(now, ids, { jobId, stems }, mute));
+  useStudio.getState().growFrom(first.track.id, (now) => withStems(now, ids, { jobId, stems }, mute));
 }
 
 function settleAll() {

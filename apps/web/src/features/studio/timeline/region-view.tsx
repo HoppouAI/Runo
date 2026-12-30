@@ -49,7 +49,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
     store.selectRegion(region.id, only);
     const ids = useStudio.getState().regionIds;
     if (!ids.includes(region.id)) return;
-    const base = store.doc;
+    const { base } = store;
     const row = base.tracks.findIndex((t) => t.id === track.id);
     const key = `!move${uid()}`;
     const grabbed = beatAtPointer(e.clientX, pxPerBeat);

@@ -26,6 +26,7 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
   const target = useAutomationTargets((s) => automationTarget(track, s.targets));
   const Icon = trackIcons[track.type];
   const edit = (patch: Partial<StudioTrack>, key?: string) => useStudio.getState().editTrack(track.id, patch, key);
+  const look = (patch: Partial<StudioTrack>) => useStudio.getState().lookTrack(track.id, patch);
   const active = track.effects.length > 0;
   const mobile = useIsMobile();
   const levels = [() => player.strip(track.id)?.level() ?? 0];
@@ -35,13 +36,13 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
     set({ bottom: "effects" });
   };
   const collapse = (all: boolean) => {
-    if (!all) return edit({ collapsed: !track.collapsed });
-    useStudio.getState().edit((doc) => ({ ...doc, tracks: doc.tracks.map((t) => ({ ...t, collapsed: !track.collapsed })) }));
+    if (!all) return look({ collapsed: !track.collapsed });
+    useStudio.getState().look((doc) => ({ ...doc, tracks: doc.tracks.map((t) => ({ ...t, collapsed: !track.collapsed })) }));
   };
   const buttons = (
     <>
-      <Toggle on={track.mute} label="Mute" letter="M" tone="bg-accent-warning text-ink-50" onClick={() => edit({ mute: !track.mute })} />
-      <Toggle on={track.solo} label="Solo" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => edit({ solo: !track.solo })} />
+      <Toggle on={track.mute} label="Mute" letter="M" tone="bg-accent-warning text-ink-50" onClick={() => look({ mute: !track.mute })} />
+      <Toggle on={track.solo} label="Solo" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => look({ solo: !track.solo })} />
       <Menu
         align="start"
         trigger={

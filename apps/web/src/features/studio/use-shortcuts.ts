@@ -128,8 +128,8 @@ function plain(e: KeyboardEvent) {
     if (!track) return false;
     if (key === "d") return s.duplicateTrack(track.id), true;
     if (key === "delete" || key === "backspace") return s.removeTrack(track.id), true;
-    if (key === "m") return s.editTrack(track.id, { mute: !track.mute }), true;
-    if (key === "s") return s.editTrack(track.id, { solo: !track.solo }), true;
+    if (key === "m") return s.lookTrack(track.id, { mute: !track.mute }), true;
+    if (key === "s") return s.lookTrack(track.id, { solo: !track.solo }), true;
   }
   if (onNotes(e)) return true;
   if (key === "arrowleft" || key === "arrowright") {

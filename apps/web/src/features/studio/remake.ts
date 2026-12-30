@@ -56,5 +56,5 @@ export async function remake<Body extends StudioRemake>({ trackId, ids }: Clips,
       }),
     ),
   }));
-  useStudio.getState().edit((now) => withCopies(now, { jobId, kind, trackId, regionIds: ids, copies, pitch, mute }));
+  useStudio.getState().growFrom(trackId, (now) => withCopies(now, { jobId, kind, trackId, regionIds: ids, copies, pitch, mute }));
 }

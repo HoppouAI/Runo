@@ -88,6 +88,8 @@ You also see everyone's mouse with their name. It points at the same beat and tr
 
 Turn on **Sync** at the top of the project to listen together. It works between everyone who has it on. When one of you plays, stops or jumps somewhere, it happens for all of you, so you hear the same thing at the same time. If someone turns it on while you are already playing, they come in at the same spot. The metronome click stays your own. While you record, nobody else can stop your playback.
 
+Mute, solo, the loop and minimized tracks, folders and effects are your own in a shared project. You can solo a track without changing what the others hear, and Runo remembers it in your browser for the next time you open the project. When two or more people have **Sync** on, these are shared between them too, and whoever turns it on last gets what the others have. An export uses what you have muted and soloed yourself. Splitting a clip or picking a new version with the original muted still mutes it for everyone.
+
 The owner picks what people can do, for the link and for each person:
 
 | Allowed to | What it means |

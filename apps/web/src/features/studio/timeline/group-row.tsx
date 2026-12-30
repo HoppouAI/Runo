@@ -15,8 +15,8 @@ import { addFolder, folderItems, useRenaming } from "./track-menu";
 import { groupHeight, headWidth, indentOf, useView } from "./view";
 
 function groupMenu(group: StudioGroup): MenuItemSpec[] {
-  const { doc, edit } = useStudio.getState();
-  const patch = (next: Partial<StudioGroup>) => edit((doc) => editGroup(doc, group.id, next));
+  const { doc, edit, look } = useStudio.getState();
+  const patch = (next: Partial<StudioGroup>) => look((doc) => editGroup(doc, group.id, next));
   return [
     { label: "Rename", icon: <Pencil />, onClick: () => setTimeout(() => useRenaming.setState({ id: group.id }), 60) },
     { label: "Icon and Color", icon: <Shapes />, onClick: () => setTimeout(() => useFolderLook.setState({ id: group.id }), 60) },
@@ -38,6 +38,7 @@ export const GroupRow = memo(function GroupRow({ group, tracks, depth, pxPerBeat
   const mobile = useIsMobile();
   const renaming = useRenaming((s) => s.id === group.id);
   const patch = (next: Partial<StudioGroup>, key?: string) => useStudio.getState().edit((doc) => editGroup(doc, group.id, next), key && `${key}:${group.id}`);
+  const look = (next: Partial<StudioGroup>) => useStudio.getState().look((doc) => editGroup(doc, group.id, next));
   const head = useRef<HTMLDivElement>(null);
   const dragged = useRowDrag((s) => s.id === group.id);
   const into = useRowDrag((s) => s.mark?.into === group.id);
@@ -47,7 +48,7 @@ export const GroupRow = memo(function GroupRow({ group, tracks, depth, pxPerBeat
     <div className="relative flex">
       <ContextMenu.Root>
         <ContextMenu.Trigger render={<div ref={head} data-grip="1" data-spot={`head ${group.id}`} onPointerDown={(e) => dragRow(e, group.id)} className={cn("sticky left-0 z-10 flex shrink-0 items-center gap-1 border-r border-b border-border-primary bg-background-tertiary pr-2 max-md:gap-0.5 max-md:pr-1 data-popup-open:z-11 has-data-held:z-21", dragged && "opacity-50", into && "bg-background-quaternary ring-2 ring-accent-brand ring-inset")} style={{ width: headWidth, height: groupHeight, paddingLeft: indentOf(depth) + (mobile ? 2 : 8) }} />}>
-          <button type="button" aria-expanded={!group.collapsed} aria-label={group.collapsed ? "Show the tracks" : "Hide the tracks"} title={group.collapsed ? "Show the tracks" : "Hide the tracks"} onClick={() => patch({ collapsed: !group.collapsed })} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary max-md:w-7.5 max-md:gap-0.5">
+          <button type="button" aria-expanded={!group.collapsed} aria-label={group.collapsed ? "Show the tracks" : "Hide the tracks"} title={group.collapsed ? "Show the tracks" : "Hide the tracks"} onClick={() => look({ collapsed: !group.collapsed })} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary max-md:w-7.5 max-md:gap-0.5">
             <ChevronDown size={mobile ? 11 : 15} className={cn("shrink-0 transition-transform", group.collapsed && "-rotate-90")} />
             {mobile && <FolderIcon group={group} />}
           </button>
@@ -59,10 +60,10 @@ export const GroupRow = memo(function GroupRow({ group, tracks, depth, pxPerBeat
           <NameField name={group.name} renaming={renaming} className="font-semibold" setRenaming={(on) => useRenaming.setState({ id: on ? group.id : "" })} onName={(name) => patch({ name })} />
           <VolumeSlider label={`${group.name} volume`} value={group.volume} onChange={(volume) => patch({ volume }, "volume")} className="w-11 shrink-0 max-md:hidden" />
           <span className={cn("flex", !group.mute && "max-md:hidden")}>
-            <Toggle on={group.mute} label="Mute folder" letter="M" tone="bg-accent-warning text-ink-50" onClick={() => patch({ mute: !group.mute })} />
+            <Toggle on={group.mute} label="Mute folder" letter="M" tone="bg-accent-warning text-ink-50" onClick={() => look({ mute: !group.mute })} />
           </span>
           <span className="flex max-md:hidden">
-            <Toggle on={group.solo} label="Solo folder" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => patch({ solo: !group.solo })} />
+            <Toggle on={group.solo} label="Solo folder" letter="S" tone="bg-accent-blue text-ink-50" onClick={() => look({ solo: !group.solo })} />
           </span>
           <Menu
             align="start"
