@@ -16,7 +16,6 @@ import { needsOnlyVocals, planSeparation, type SeparationPlan } from "./separate
 export type KeptStem = { index: number; wav: Buffer; label: string };
 
 export type StemSink = {
-  count: number;
   ids: string[];
   read: () => Promise<Buffer>;
   save: (stems: KeptStem[], saving: (done: number, label: string) => void, signal: AbortSignal) => Promise<void>;
@@ -72,7 +71,6 @@ export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: Spli
 
 function stemSink(ctx: AppContext, source: StoredAsset, ids: string[], name: string): StemSink {
   return {
-    count: ids.length,
     ids,
     read: () => toWav48k(assetPath(source)),
     save: async (stems, saving, signal) => {

@@ -89,7 +89,7 @@ function perClipEta(run: Running, p: Progress, inPhase: number, clipElapsed: num
 
 function phaseShare(p: Progress) {
   const own = Math.min(1, p.step / p.total);
-  if (p.clips <= 1) return own;
+  if (p.clips <= 1 || p.phase === "analyze") return own;
   const others = Object.values(p.side ?? {}).reduce((sum, s) => sum + (s.total > 0 ? Math.min(1, s.step / s.total) : 0), 0);
   return Math.min(1, (Math.max(0, p.clip - 1) + own + others) / p.clips);
 }

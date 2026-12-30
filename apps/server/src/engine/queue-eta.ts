@@ -34,6 +34,7 @@ function units(phase: ProgressPhase, w: Workload) {
 
 function keys(phase: ProgressPhase, w: Workload) {
   if (phase === "compose") return [`compose|${w.lm}`, "compose"];
+  if (phase === "encode" && /^(separate|voice)\|/.test(w.model)) return [`encode|${w.kind}|${w.vae}`];
   if (phase === "encode") return [`encode|${w.kind}|${w.vae}`, `encode|${w.vae}`, "encode"];
   if (phase === "analyze") return [`analyze|${w.kind}|${w.analyzer}`, `analyze|${w.analyzer}`, "analyze"];
   if (phase === "render") return [`render|${w.model}|${w.steps}`, `render|${w.model}`, "render"];

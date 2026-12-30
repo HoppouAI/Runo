@@ -40,8 +40,12 @@ export function backingShift(pitch: number) {
   return ((((pitch % 12) + 18) % 12) - 6) || 0;
 }
 
-export function soundWork({ separation, conversion, sourceSeconds: seconds = 0 }: Pick<QueuedJob, "separation" | "conversion" | "sourceSeconds">): { phases: ProgressPhase[]; model: string; clips: number; seconds: number } | null {
-  if (separation) return { phases: ["render", "encode", "save"], model: `separate|${separation.plan.models.join("+")}`, clips: 1, seconds };
+export function soundWork({ separation, conversion, sourceSeconds: seconds = 0 }: Pick<QueuedJob, "separation" | "conversion" | "sourceSeconds">): { phases: ProgressPhase[]; model: string; clips: number; seconds: number; kind?: string } | null {
+  if (separation) {
+    const work = { model: `separate|${separation.plan.models.join("+")}`, clips: 1, seconds };
+    if (separation.drying) return { ...work, phases: ["render", "save"] };
+    return separation.sink ? { ...work, phases: ["render", "encode"], kind: "studio" } : { ...work, phases: ["render", "encode", "save"] };
+  }
   return conversion ? { phases: ["encode", "render", "save"], model: `voice|${conversion.split?.models.join("+") ?? ""}`, clips: 1, seconds } : null;
 }
 

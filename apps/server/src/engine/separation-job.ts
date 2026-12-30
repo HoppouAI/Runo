@@ -43,10 +43,10 @@ export class SeparationJob {
   constructor(private h: SeparationHelpers) {}
 
   async run(item: QueuedJob, signal: AbortSignal) {
-    const { plan, sink, drying } = item.separation as SeparationWork;
+    const { plan, drying, sink } = item.separation as SeparationWork;
     if (drying) return new DryJob(this.h).run(item, plan, drying, signal);
     const remote = this.h.engine.servers.pick("stems", { sep: plan.models });
-    this.h.progress.begin(item.job, ["render", "encode", "save"], sink?.count ?? item.songIds.length, remote ? `Sending it to ${remote.name()}` : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
+    this.h.progress.begin(item.job, sink ? ["render", "encode"] : ["render", "encode", "save"], 1, remote ? `Sending it to ${remote.name()}` : this.h.engine.isReady() ? "Reading the song" : "Starting the engine");
     await this.h.engine.servers.use("stems", { sep: plan.models }, (client) => this.separateOn(item, client, signal), async () => {
       await this.h.ensureEngine();
       return this.separateOn(item, this.h.engine.client, signal);

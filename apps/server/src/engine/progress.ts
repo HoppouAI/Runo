@@ -139,7 +139,7 @@ export class ProgressTracker {
 
   keepClips(jobId: string, songIds: string[]) {
     const p = this.jobs.get(jobId);
-    if (!p) return;
+    if (!p || p.clips < 2) return;
     const side = Object.fromEntries(Object.entries(p.side).filter(([id]) => songIds.includes(id)));
     this.put({ ...p, side, clips: songIds.length, clip: songIds.indexOf(p.songId) + 1 || Math.min(p.clip, songIds.length) });
   }
