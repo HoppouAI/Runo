@@ -23,6 +23,9 @@ export function StudioSection() {
         </P>
         <P>Everyone's mouse shows with their name, on the same beat and track even if you scrolled or zoomed somewhere else. When someone records audio, the take grows on their track while they sing, and turns into the finished clip when they stop.</P>
         <P>
+          In <Ui>Lyrics and Notes</Ui> you see everyone's cursor in their own color, with their name while they type, and what they select is marked too. You can write at the same time.
+        </P>
+        <P>
           Turn on <Ui>Sync</Ui> at the top of the project to listen together. It works between everyone who has it on: when one of you plays, stops or jumps somewhere, it happens for all of you, so you hear the same thing at the same time. The click of the metronome stays your own. While you record, nobody else can stop your playback.
         </P>
         <P>Mute, solo, the loop and minimized tracks, folders and effects are your own in a shared project, so you can solo a track without changing what the others hear. When two or more of you have <Ui>Sync</Ui> on, those are shared between you too, and whoever comes in last gets what the others have.</P>
@@ -153,6 +156,34 @@ export function StudioSection() {
           ]}
         />
         <Note>Throat works with the Clean and Natural algorithms, not with Live.</Note>
+      </GuideSection>
+
+      <GuideSection title="Voice, hyperpop and glitchcore effects" body="Click Add Effect in the Effects panel. The Hyperpop and Glitchcore presets are a quick way to hear them.">
+        <Bullets
+          items={[
+            <>
+              <Strong>Voice Chop</Strong> cuts a voice into pieces and plays them as a melody. <Strong>Glitchcore Chop</Strong> adds stutters, rolls, tape stops and pitch jumps on the beat. Variation gives you another version of anything random.
+            </>,
+            <>
+              <Strong>Vocoder</Strong> makes a synth talk. It follows your pitch, holds a chord, or plays the track you pick in Play Notes From, even when that track is muted. Drums play the held chord on every hit.
+            </>,
+            <>
+              <Strong>Synthesize</Strong> plays what you sing on a synth. <Strong>Harmonizer</Strong> adds up to four voices that stay in the key of the song.
+            </>,
+            <>
+              <Strong>Broken Doll</Strong> turns any voice into a small, flat robot that gets stuck on words. Pick Talking or Singing, and turn up Low Twin to make it sound possessed. Speak calmly and evenly for the best result.
+            </>,
+            <>
+              <Strong>Reverse Reverb Riser</Strong> swells up before every phrase and lands on the first word. Runo prepares it first, until then you hear the track without it.
+            </>,
+            <>
+              <Strong>Sidechain</Strong> turns a track down each time another one hits. Pick the track in Listens To, a muted one works too, or leave it empty to duck on the beat.
+            </>,
+            <>
+              <Strong>Hyper Voice</Strong> is the high, glossy hyperpop voice, <Strong>Blowout</Strong> breaks the sound up and can keep the bass, and <Strong>Over Squash</Strong> makes everything loud and close.
+            </>,
+          ]}
+        />
       </GuideSection>
 
       <GuideSection title="Automation" body="Press A to see it on the tracks.">

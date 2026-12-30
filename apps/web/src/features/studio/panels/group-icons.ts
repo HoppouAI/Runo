@@ -1,4 +1,4 @@
-import { Activity, AudioLines, AudioWaveform, Bookmark, CircleDot, Drum, FileMusic, Gauge, Guitar, Layers, LayoutGrid, type LucideIcon, MicVocal, Music, Piano, Plug, Repeat, SlidersHorizontal, Sparkles, SprayCan, Timer, Wand2, Waves, Wind, Wrench, Zap } from "lucide-react";
+import { Activity, AudioLines, AudioWaveform, Bookmark, CircleDot, Drum, FileMusic, Gauge, Ghost, Guitar, Layers, LayoutGrid, type LucideIcon, MicVocal, Music, Piano, Plug, Repeat, SlidersHorizontal, Sparkles, SprayCan, Timer, Wand2, Waves, Wind, Wrench, Zap } from "lucide-react";
 
 const icons: Record<string, LucideIcon> = {
   All: LayoutGrid,
@@ -16,6 +16,9 @@ const icons: Record<string, LucideIcon> = {
   "Rooms and Echoes": Waves,
   Mixing: SlidersHorizontal,
   Creative: Sparkles,
+  Voice: MicVocal,
+  "Hyperpop and Glitch": Ghost,
+  "Hyperpop and Glitchcore": Ghost,
   "One Knob": CircleDot,
   "Clean Up": SprayCan,
   Dynamics: Gauge,

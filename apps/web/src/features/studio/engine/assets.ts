@@ -133,6 +133,20 @@ function listen(id: string): Promise<VoiceReading> {
   return promise;
 }
 
+const heard = new WeakMap<AudioBuffer, Promise<VoiceReading | null>>();
+
+export function readBuffer(buffer: AudioBuffer) {
+  const running = heard.get(buffer);
+  if (running) return running;
+  const promise = audioJob(() => ({ kind: "listen", channels: copyOf(buffer), sampleRate: buffer.sampleRate })).then(
+    (done) => done.reading ?? null,
+    () => null,
+  );
+  heard.set(buffer, promise);
+  void promise.then(() => setTimeout(bump));
+  return promise;
+}
+
 export const voiceReading = (id: string) => readings.get(id) ?? null;
 
 function changedRegion(region: Look, id: string, key: string) {

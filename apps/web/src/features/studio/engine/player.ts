@@ -5,12 +5,14 @@ import { almostReady, liveRegion, regionBuffer, studioRate, useAssets } from "./
 import { Clicks } from "./clicks";
 import { sameTimed } from "./automation";
 import { divide, focusOn, liveOnly, newChoice, onArrival, outdated, playPieces, stayLive, type Choice } from "./freeze";
-import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
+import { loadWorklets, TrackStrip } from "./graph";
 import { Keys, playPart, type PlayedNote } from "./keys";
 import { along, anchorAt, heardLate, soundsReady, type Anchor, type Mark } from "./mark";
+import { masterLag, MasterStrip } from "./master";
 import { hasPlugin, pluginVoice } from "./plugins";
-import { scheduleTrack, type Handle } from "./schedule";
+import { scheduleTrack } from "./schedule";
 import { canSleep, quietSeconds, silent, soundsIn } from "./sleep";
+import { Sounding } from "./sounding";
 import "./worklet-files";
 
 const sounding = (t: StudioTrack) => [t.regions, t.patterns, t.pads, t.instrument, t.swing, t.samplerMode] as const;
@@ -19,7 +21,7 @@ class Player {
   ctx: AudioContext | null = null;
   private master: MasterStrip | null = null;
   private strips = new Map<string, TrackStrip>();
-  private handles = new Map<string, Handle[]>();
+  private sounding = new Sounding();
   private choices = new Map<string, Choice>();
   private keys = new Keys({ prepare: () => this.prepare(), ctx: () => this.ctx, strip: (id) => this.strips.get(id), open: (track, strip, doc) => this.open(track, strip, doc, this.position()) });
   private clicks: Clicks | null = null;
@@ -93,7 +95,7 @@ class Player {
     const ids = new Set(doc.tracks.map((t) => t.id));
     for (const [id, strip] of this.strips) {
       if (ids.has(id)) continue;
-      this.killTrack(id);
+      this.sounding.stop(id, ctx.currentTime);
       strip.dispose();
       this.strips.delete(id);
     }
@@ -109,6 +111,7 @@ class Player {
         const { delay } = strip;
         strip.update(track, doc, true);
         if (this.playing && delay !== strip.delay) this.stale.add(track.id);
+        if (this.playing && strip.asleep) this.rouse(track, strip, doc, this.position(), this.position());
       }
       if (!this.playing) {
         strip.park(track, this.parked);
@@ -135,6 +138,7 @@ class Player {
   private open(track: StudioTrack, strip: TrackStrip, doc: StudioDoc, beat: number) {
     const slept = strip.asleep;
     strip.busyAt = this.ctx?.currentTime ?? 0;
+    if (slept && this.playing && this.sounding.cutLive(track.id, strip.busyAt)) this.renewSoon(track.id, 0);
     strip.wake(track, doc, beat);
     return slept && canSleep(track) ? 0.06 : 0;
   }
@@ -155,8 +159,12 @@ class Player {
     const { doc } = useStudio.getState();
     const track = this.playing && doc.tracks.find((t) => t.id === id);
     if (!track || !outdated(track, doc, this.choice(id), this.position())) return;
+    this.renewSoon(id, 5);
+  }
+
+  private renewSoon(id: string, wait: number) {
     this.stale.add(id);
-    this.restarting ??= setTimeout(() => this.refreshStale(), 5);
+    this.restarting ??= setTimeout(() => this.refreshStale(), wait);
   }
 
   private settle() {
@@ -176,9 +184,9 @@ class Player {
   }
 
   private refreshMissing() {
+    for (const strip of this.strips.values()) strip.hear();
     if (this.missing.size === 0) return;
-    for (const id of this.missing) this.stale.add(id);
-    this.restarting ??= setTimeout(() => this.refreshStale(), 5);
+    for (const id of this.missing) this.renewSoon(id, 5);
   }
 
   private refreshStale() {
@@ -198,12 +206,12 @@ class Player {
       const strip = this.strips.get(id);
       this.missing.delete(id);
       if (!track || !strip) continue;
-      if (this.handles.has(id) && track.regions.some((r) => r.kind === "audio" && almostReady(r))) {
+      if (this.sounding.has(id) && track.regions.some((r) => r.kind === "audio" && almostReady(r))) {
         this.missing.add(id);
         continue;
       }
       const from = anchor.beat + (now + strip.delay - anchor.time) / this.spb();
-      this.killTrack(id);
+      this.sounding.stop(id, ctx.currentTime);
       if (this.cursor.beat > from) this.play1(track, strip, doc, from, this.cursor.beat, anchor, true);
     }
     this.stale.clear();
@@ -225,16 +233,7 @@ class Player {
     const rendered = playPieces(ctx, strip.wet, pieces, spb, from, to, fresh, timeOf);
     choice.until = Math.max(choice.until, ...rendered.map((h) => h.end));
     const made = [...rendered, ...scheduleTrack(ctx, strip.input, pluginVoice(live) ? { ...live, regions: [] } : live, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay })];
-    if (made.length > 0) this.handles.set(track.id, [...(this.handles.get(track.id) ?? []).filter((h) => h.end > ctx.currentTime), ...made]);
-  }
-
-  private killTrack(id: string) {
-    const now = this.ctx?.currentTime ?? 0;
-    for (const handle of this.handles.get(id) ?? []) {
-      if (handle.start > now) handle.kill();
-      else handle.stop(now);
-    }
-    this.handles.delete(id);
+    this.sounding.add(track.id, made, ctx.currentTime);
   }
 
   private tick() {
@@ -243,7 +242,7 @@ class Player {
     const state = useStudio.getState();
     const { doc } = state;
     const spb = this.spb();
-    const ahead = document.hidden ? 2.2 : 0.22;
+    const ahead = (document.hidden ? 2.2 : 0.22) + this.longestDelay();
     this.clicks?.level(dbToGain(state.metronomeDb));
     while (this.cursor.time < ctx.currentTime + ahead) {
       const { cycle } = doc;
@@ -303,8 +302,12 @@ class Player {
     return { beat: anchor.beat, at: performance.now() + (anchor.time + heardLate(ctx) - ctx.currentTime) * 1000 };
   }
 
+  private longestDelay() {
+    return Math.max(0, ...[...this.strips.values()].map((s) => s.delay));
+  }
+
   private soonest() {
-    return (this.ctx?.currentTime ?? 0) + 0.06 + Math.max(0, ...[...this.strips.values()].map((s) => s.delay));
+    return (this.ctx?.currentTime ?? 0) + 0.06 + this.longestDelay();
   }
 
   private meet({ beat, at }: Mark): Anchor {
@@ -354,7 +357,7 @@ class Player {
     if (this.restarting) clearTimeout(this.restarting);
     this.restarting = null;
     this.stale.clear();
-    for (const id of [...this.handles.keys()]) this.killTrack(id);
+    this.sounding.stopAll(this.ctx?.currentTime ?? 0);
     this.clicks?.clear();
     for (const strip of this.strips.values()) strip.unsync();
   }
@@ -435,8 +438,7 @@ class Player {
   watch(id: string) {
     stayLive(id);
     if (!this.playing || !this.choices.get(id)?.cold.size) return;
-    this.stale.add(id);
-    this.restarting ??= setTimeout(() => this.refreshStale(), 60);
+    this.renewSoon(id, 60);
   }
 
   sung(id: string) {

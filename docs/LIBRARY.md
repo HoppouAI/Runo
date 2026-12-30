@@ -86,6 +86,8 @@ Click **Invite** at the top of a project and send the link. Whoever opens it sig
 
 You also see everyone's mouse with their name. It points at the same beat and track for everyone, even if you scrolled or zoomed somewhere else, and hides when that part is not on your screen. When someone records audio, the take grows on their track while they record. You see it but don't hear it until they stop, then the finished clip takes its place.
 
+In **Lyrics and Notes** you see where the others are. Everyone has their own colored cursor, with their name next to it while they type, and what they select is marked in their color. You can write at the same time.
+
 Turn on **Sync** at the top of the project to listen together. It works between everyone who has it on. When one of you plays, stops or jumps somewhere, it happens for all of you, so you hear the same thing at the same time. If someone turns it on while you are already playing, they come in at the same spot. The metronome click stays your own. While you record, nobody else can stop your playback.
 
 Mute, solo, the loop and minimized tracks, folders and effects are your own in a shared project. You can solo a track without changing what the others hear, and Runo remembers it in your browser for the next time you open the project. When two or more people have **Sync** on, these are shared between them too, and whoever turns it on last gets what the others have. An export uses what you have muted and soloed yourself. Splitting a clip or picking a new version with the original muted still mutes it for everyone.
@@ -148,6 +150,22 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - Drag a clip straight up or down to another track and it keeps its exact time. Dragging sideways snaps to the grid, the edges of other clips, the playhead and the loop, and a line shows what it caught on. Hold **Ctrl** to place it freely.
 - **Record** plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets the count in to two bars or off.
 - Recording over an audio clip keeps the old one as a **take**. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
+
+## Voice, hyperpop and glitchcore effects in Studio
+
+All of these are under **Add Effect**, in **Voice**, **Hyperpop and Glitch** and **Rhythmic**. Every setting can be automated. The **Hyperpop and Glitchcore** presets are a quick way to hear them.
+
+- **Voice Chop** cuts a voice into pieces on the beat and plays them as a melody in the song key. Pick the chop size, the rhythm and the melody. **New Piece Every** sets how often it grabs a new bit of the voice, and **Variation** gives you another version of anything random.
+- **Glitchcore Chop** adds stutters, rolls, tape stops, crushed bits, gaps and pitch jumps. **How Often** sets how much happens, and each kind has its own knob. It sounds the same every time you play the song.
+- **Vocoder** makes a synth talk. It follows your pitch, holds one chord, or plays another track: pick any track in **Play Notes From**. From a recording it plays the notes it hears, one at a time, so a voice or a lead works best. Drums play the **Held Note** and **Chord** on every hit. You can mute that track and still use it.
+- **Synthesize** turns a voice into a synth that plays what you sing. **Snap** pulls it to the notes of the song key.
+- **Harmonizer** sings along in up to four voices that stay in the song key. The older effect with fixed fourths, fifths and octaves is now called **Interval Stacker**.
+- **Broken Doll** turns any voice into a small robot: flat words, a slide into each one, hard stops, and pieces that get stuck. **Talking** brings you to the **Talk Pitch** whatever your own voice is, and **Singing** keeps your melody. **Low Twin** adds the same voice an octave below, and with **Doubles** it sounds possessed. Speak calmly and evenly for the best result.
+- **Reverse Reverb Riser** swells up before every phrase and lands on the first word. It needs to know what comes next, so Runo prepares it first. Until that is done you hear the track without it, and you don't hear it while you record.
+- **Sidechain** turns a track down each time another one hits. Pick the track in **Listens To**, and what it reacts to, like only the kick. A muted track still works. Without a track it ducks on the beat.
+- **Hyper Voice** is the high, glossy hyperpop voice. **Blowout** breaks the sound up but can keep the bass, and **Over Squash** makes everything loud and close.
+
+The key comes from the project. Without one, the notes are not held to a scale.
 
 ## Tuning, loops and SoundFonts in Studio
 

@@ -5,6 +5,7 @@ import { measureLags } from "./fx-core";
 import { isHeard } from "../groups";
 import { sendAt } from "./graph";
 import { beatOf, headSeconds, renderMaster, renderTrack, sampleRate, type Progress, type Shot } from "./render-stages";
+import { loadSources } from "./sources";
 import { encodeWav } from "./wav";
 
 type Save = (index: number, wav: Uint8Array<ArrayBuffer>) => void | Promise<void>;
@@ -61,7 +62,7 @@ export async function renderPart(doc: StudioDoc, part: StudioExportPart, { onPro
   const tracks = heardTracks(doc, part.trackIds);
   const groups = doc.groups.map((g) => ({ ...g, solo: false, mute: false }));
   const used: StudioDoc = { ...doc, tracks, groups, master: part.master ? doc.master : { ...doc.master, preset: "", eqOn: false, volume: 0 } };
-  await Promise.all([loadDoc(used), measureLags()]);
+  await Promise.all([loadDoc(used), measureLags(), ...tracks.map((t) => loadSources(t, doc))]);
   const shot: Shot = { doc: used, whole: doc, from, to, spb, seconds: headSeconds() + (to - from) * spb + part.tail };
 
   const done = tracks.map(() => 0);

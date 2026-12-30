@@ -2,7 +2,7 @@ import { z } from "zod";
 import { StudioEffect } from "./studio";
 import type { StudioPerson } from "./studio-library";
 
-export const studioPresetGroups = ["Lead Vocals", "Rap", "Backing and Adlibs", "Voice Effects", "Guitar", "Bass", "Keys and Synths", "Drums", "Rooms and Echoes", "Mixing", "Creative"] as const;
+export const studioPresetGroups = ["Lead Vocals", "Rap", "Backing and Adlibs", "Voice Effects", "Hyperpop and Glitchcore", "Guitar", "Bass", "Keys and Synths", "Drums", "Rooms and Echoes", "Mixing", "Creative"] as const;
 export type StudioPresetGroup = (typeof studioPresetGroups)[number];
 
 const about = {

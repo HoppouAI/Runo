@@ -5,6 +5,8 @@ let next: { text: string; start: number; end: number; back: boolean; top: number
 
 export const holdNotesBox = (el: HTMLTextAreaElement | null) => void (box = el);
 
+export const notesBox = () => box;
+
 export const notesCaret = (text: string) => (box && box === document.activeElement && box.value === text ? box.selectionEnd : -1);
 
 export function keepNotesCaret({ text, at }: MergedText) {

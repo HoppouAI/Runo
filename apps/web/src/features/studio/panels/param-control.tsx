@@ -61,7 +61,7 @@ export function ParamControl({ track, effect, param, kind }: ControlProps) {
       log={param.log}
       reset={param.value}
       center={param.min < 0 && param.max > 0 ? 0 : undefined}
-      step={param.unit === "st" ? 1 : undefined}
+      step={param.step ?? (param.unit === "st" ? 1 : undefined)}
       size={kind === "big" ? 92 : 42}
       color={track.color}
       onChange={change}

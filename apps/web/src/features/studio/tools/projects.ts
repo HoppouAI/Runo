@@ -4,7 +4,7 @@ import { withSpeed } from "../edits";
 import { beatStarters, drumKits, drumRows } from "../engine/drums";
 import { effectDefs } from "../engine/effects";
 import { effectPresets } from "../engine/fx-presets";
-import { masterLooks } from "../engine/graph";
+import { masterLooks } from "../engine/master";
 import { instruments } from "../engine/instruments";
 import { tuneStyles } from "../engine/tune-styles";
 import { retempo } from "../model";
@@ -38,6 +38,7 @@ const catalog = {
       name: d.name,
       group: d.category,
       about: d.blurb,
+      ...(d.source ? { listen_to: `Another track, by name: ${d.source.label.toLowerCase()}. Set it with studio_edit_effects` } : {}),
       settings: Object.fromEntries(d.params.map((p) => [p.key, p.options ? `${p.options.join(" | ")} (starts at ${p.options[p.value] ?? p.value})` : `${p.min} to ${p.max}${p.unit ? ` ${p.unit}` : ""} (starts at ${p.value})`])),
     })),
   effect_presets: () => effectPresets.map((p) => ({ name: p.name, for: p.category, about: p.blurb, uses: p.effects.map(([type]) => type).join(", ") })),

@@ -7,7 +7,7 @@ import { startVoice, type Voice } from "./instruments";
 import type { LivePiece, LiveStem } from "./live-stems";
 
 export type NoteEvent = { beat: number; length: number; pitch: number; velocity: number; drum?: DrumKey };
-export type Handle = Voice & { start: number; end: number };
+export type Handle = Voice & { start: number; end: number; rendered?: boolean };
 
 export const padPitch = 36;
 export const stepsPerBeat = 4;

@@ -1,7 +1,8 @@
 import { pluginBlock, type StudioEffect, type StudioPluginRun, type StudioTrack } from "@runo/shared";
 import { regionEnd } from "../model";
 import { knobAt, knobKey, poweredAt, powerKey } from "./automation";
-import { mixInto, pluginDef, pluginSettings, rawOf, runPlugin } from "./plugins";
+import { mixInto, pluginDef, pluginSettings, rawOf, riserType, runPlugin } from "./plugins";
+import { applyRiser } from "./riser";
 import { regionEvents } from "./schedule";
 
 type Clock = { frames: number; sampleRate: number; beatAt: (sample: number) => number; signal?: AbortSignal };
@@ -16,7 +17,7 @@ function requestFor(track: StudioTrack, effect: StudioEffect, { frames, beatAt }
 }
 
 export async function applyPlugin(track: StudioTrack, effect: StudioEffect, audio: AudioBuffer, clock: Clock) {
-  const wet = await runPlugin(requestFor(track, effect, clock), audio, clock.signal);
+  const wet = effect.type === riserType ? await applyRiser(track, effect, audio, clock.beatAt, clock.signal) : await runPlugin(requestFor(track, effect, clock), audio, clock.signal);
   const switches = track.automation[powerKey(effect.id)];
   return switches?.length ? mixInto(audio, wet, (sample) => (poweredAt(switches, clock.beatAt(sample)) ? 1 : 0)) : wet;
 }

@@ -9,6 +9,7 @@ import { activeEffects, isTuned } from "./graph";
 import { hasPlugin } from "./plugins";
 import { renderWet, sampleRate, wetStart } from "./render-stages";
 import type { Handle } from "./schedule";
+import { loadSources } from "./sources";
 import { rooms, spansOf, splitting, tailOf, weigh, type Span } from "./spans";
 import { stepLanes } from "./step-jobs";
 import { followsNotes } from "./tune-knobs";
@@ -168,7 +169,7 @@ async function freezePart(job: Job, doc: StudioDoc, spb: number) {
   const ends = to === span.to;
   const regions = span.regions.filter((r) => r.start < to && regionEnd(r) > from);
   try {
-    await Promise.all(regions.filter((r) => r.kind === "audio" && r.assetId).map(loadRegion));
+    await Promise.all([loadSources(track, doc), ...regions.filter((r) => r.kind === "audio" && r.assetId).map(loadRegion)]);
     const buffer = await renderWet({ ...track, regions }, { doc, from, to, spb, seconds: wetStart + (to - from) * spb + (ends ? tail : 0) });
     if (!watching) return;
     quick.set(span.spot, { key: span.key, from, to: ends ? Infinity : to, buffer });
@@ -212,7 +213,7 @@ async function freeze(job: Job, doc: StudioDoc, signal?: AbortSignal) {
   const spb = secondsPerBeat(doc.bpm);
   const seconds = wetStart + (span.to - span.from) * spb;
   try {
-    await Promise.all(span.regions.filter((r) => r.kind === "audio" && r.assetId).map(loadRegion));
+    await Promise.all([loadSources(track, doc), ...span.regions.filter((r) => r.kind === "audio" && r.assetId).map(loadRegion)]);
     const buffer = await renderWet({ ...track, regions: span.regions }, { doc, from: span.from, to: span.to, spb, seconds: seconds + tail, signal });
     if (!watching) return;
     const piece = { from: span.from, buffer: trimmed(buffer, seconds) };
@@ -347,6 +348,6 @@ export function playPieces(ctx: BaseAudioContext, out: AudioNode, pieces: Piece[
       source.stop();
       level.disconnect();
     };
-    return [{ start: time, end: time + buffer.duration - into, stop, kill }];
+    return [{ start: time, end: time + buffer.duration - into, rendered: true, stop, kill }];
   });
 }
