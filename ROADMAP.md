@@ -190,6 +190,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] Tape Stop effect with its own on and off lane, a button that places a stop at the playhead, stop and start times that follow the tempo
 - [x] in shared projects you see where the others type and what they select in Lyrics and Notes
 - [x] voice effects: Voice Chop, Vocoder that can play the notes of another track, Synthesize, Harmonizer in the song key, Reverse Reverb Riser
+- [x] Broken Doll, a flat robot voice for talking and singing that gets stuck on words, with an octave below and its own presets
 - [x] Sidechain that listens to another track, also a muted one, or to the beat
 - [x] hyperpop and glitchcore effects: Glitchcore Chop, Hyper Voice, Blowout, Over Squash, with their own presets
 

@@ -3,16 +3,16 @@ import { noSource, noteStops, notesAt } from "./follow-notes";
 import { choice, hz, pct, worklet, workletParam, type FxDef, type FxEnv, type FxNode, type FxValues } from "./fx-core";
 import { transpose } from "./fx-chop";
 
-const tuneLag = 3888 / 48000;
+export const tuneLag = 3888 / 48000;
 const synthLag = 0.06;
 const v = (p: FxValues, key: string) => p[key] ?? 0;
 const share = (p: FxValues, key: string) => v(p, key) / 100;
-const shares = (p: FxValues, keys: string[]) => Object.fromEntries(keys.map((key) => [key, share(p, key)]));
-const ms = (key: string, label: string, min: number, max: number, value: number) => ({ key, label, min, max, value, unit: "ms" as const, log: min > 0 });
+export const shares = (p: FxValues, keys: string[]) => Object.fromEntries(keys.map((key) => [key, share(p, key)]));
+export const ms = (key: string, label: string, min: number, max: number, value: number) => ({ key, label, min, max, value, unit: "ms" as const, log: min > 0 });
 const intervals = ["Off", "Octave Down", "Sixth Down", "Fifth Down", "Fourth Down", "Third Down", "Same Note", "Third Up", "Fourth Up", "Fifth Up", "Sixth Up", "Octave Up", "Tenth Up"];
 const voices: [interval: number, level: number][] = [[7, 70], [9, 55], [0, 60], [0, 60]];
-const inKey = choice("notes", "Notes", ["In the song key", "Every semitone"], 0);
-const maskOf = (env: FxEnv, p: FxValues) => (v(p, "notes") === 0 ? env.key().mask : 4095);
+export const inKey = choice("notes", "Notes", ["In the song key", "Every semitone"], 0);
+export const maskOf = (env: FxEnv, p: FxValues) => (v(p, "notes") === 0 ? env.key().mask : 4095);
 
 function single({ ctx }: FxEnv, name: string, read: (p: FxValues) => Record<string, number>, follows: string[] = []): FxNode {
   const node = worklet(ctx, name);

@@ -171,6 +171,9 @@ export function StudioSection() {
               <Strong>Synthesize</Strong> plays what you sing on a synth. <Strong>Harmonizer</Strong> adds up to four voices that stay in the key of the song.
             </>,
             <>
+              <Strong>Broken Doll</Strong> turns any voice into a small, flat robot that gets stuck on words. Pick Talking or Singing, and turn up Low Twin to make it sound possessed. Speak calmly and evenly for the best result.
+            </>,
+            <>
               <Strong>Reverse Reverb Riser</Strong> swells up before every phrase and lands on the first word. Runo prepares it first, until then you hear the track without it.
             </>,
             <>

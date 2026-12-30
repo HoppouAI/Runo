@@ -18,6 +18,7 @@ class Lab extends globalThis.RunoTune {
     this.luckAt = 0;
     this.mask = -1;
     this.count = 12;
+    this.glide = glide;
   }
   scale(mask) {
     if (mask === this.mask) return;
@@ -56,7 +57,7 @@ class Lab extends globalThis.RunoTune {
     this.target = this.choose(note);
     for (let v = 0; v < this.voices.length; v++) {
       const move = this.wish(v, note);
-      this.moves[v] = onset ? move : this.moves[v] + (move - this.moves[v]) * glide;
+      this.moves[v] = onset ? move : this.moves[v] + (move - this.moves[v]) * this.glide;
       this.ratios[v][at] = semis(Math.max(-30, Math.min(30, this.moves[v])));
     }
   }
@@ -165,5 +166,6 @@ class Hyper extends Lab {
   }
 }
 
+globalThis.RunoLab = Lab;
 registerProcessor("runo-harmony", Harmony);
 registerProcessor("runo-hyper", Hyper);

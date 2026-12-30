@@ -19,6 +19,10 @@ const hyper = group("Hyperpop and Glitchcore", [
 ]);
 
 const voice = group("Voice Effects", [
+  ["Broken Doll", "Small, flat and polite. Too polite.", ["doll", {}], ["compressor", { threshold: -22, ratio: 3, makeup: 3 }], ["reverb", { size: 25, mix: 8 }]],
+  ["Possessed Doll", "The same voice with something much bigger under it.", ["doll", { twin: 80, double: 65, mood: 45, stutter: 45, metal: 20, digital: 18, low: 90 }], ["compressor", { threshold: -24, ratio: 4, makeup: 4 }], ["reverb", { size: 70, mix: 22 }], ["limiter", { drive: 0 }]],
+  ["Music Box Doll", "Sings your melody in the song key, dark and perfectly flat.", ["doll", { mode: 1, slide: 1.5, rise: 110, stutter: 0, cut: 40, tone: 3800, metal: 15 }], ["reverb", { size: 40, mix: 14 }]],
+  ["Doll Error", "Every word gets stuck.", ["doll", { stutter: 100, repeats: 5, every: 65, digital: 35, metal: 25, mood: 20 }], ["limiter", { drive: 0 }]],
   ["Vocal Chop Hook", "Chops that play a melody in your key.", ["chop", { melody: 9, rhythm: 0, fresh: 3, gate: 70 }], ["pingpong", { mix: 18 }], ["reverb", { size: 45, mix: 18 }]],
   ["Falling Chops", "Fast pieces that tumble down the scale.", ["chop", { size: 2, melody: 6, fresh: 3, gate: 85, spread: 60 }], ["reverb", { size: 60, mix: 24 }]],
   ["Classic Vocoder", "The robot voice, following your pitch.", ["vocoder", { notes: 0, chord: 1, bands: 20 }], ["compressor", { threshold: -22, ratio: 3, makeup: 4 }]],

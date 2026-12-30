@@ -4,6 +4,7 @@ import type { FxCategory, FxDef, FxParam } from "./fx-core";
 import { isPluginType, pluginDef, pluginText } from "./plugins";
 import { effectPresets, type FxPreset } from "./fx-presets";
 import { chopFx } from "./fx-chop";
+import { doll } from "./fx-doll";
 import { sidechain } from "./fx-duck";
 import { hyperFx } from "./fx-hyper";
 import { rackFx } from "./fx-rack";
@@ -15,7 +16,7 @@ import { voiceFx } from "./fx-voice";
 import { riser } from "./riser";
 
 const order: FxCategory[] = ["Voice", "Hyperpop and Glitch", "One Knob", "Clean Up", "Dynamics", "EQ", "Amp and Distortion", "Delay", "Reverb", "Modulation", "Pitch", "Rhythmic", "Utility"];
-export const effectDefs: FxDef[] = [...toneFx, ...spaceFx, ...rackFx, tapeStop, ...voiceFx, ...chopFx, ...singFx, ...hyperFx, sidechain, riser].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+export const effectDefs: FxDef[] = [...toneFx, ...spaceFx, ...rackFx, tapeStop, ...voiceFx, ...chopFx, ...singFx, doll, ...hyperFx, sidechain, riser].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 export const effectCategories = order;
 
 const byType = new Map(effectDefs.map((d) => [d.type, d]));
