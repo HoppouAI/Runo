@@ -23,3 +23,21 @@ export async function planCover(write: (lora: boolean) => Promise<Record<string,
   if (own && (own.duration ?? 0) >= shortest) return own;
   return planPins((await write(false)) ?? {}) ?? own;
 }
+
+export function planTogether(count: number) {
+  const planned = new Set<number>();
+  let open = () => {};
+  const everyone = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return {
+    arrive(clip: number) {
+      planned.add(clip);
+      if (planned.size >= count) open();
+    },
+    wait(stop: AbortSignal) {
+      if (stop.aborted) return Promise.resolve();
+      return Promise.race([everyone, new Promise<void>((resolve) => stop.addEventListener("abort", () => resolve(), { once: true }))]);
+    },
+  };
+}

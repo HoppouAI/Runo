@@ -14,7 +14,7 @@ import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
-import { planCover, shortestCover } from "./cover-plan";
+import { planCover, planTogether, shortestCover } from "./cover-plan";
 import { mashupTurn, priorPlan, priorTurn } from "./remix";
 import { retuneScore, scoreBpm } from "./retune";
 import { hearSinger } from "./singer";
@@ -231,6 +231,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const hearsClip = cover && !plan.extras?.reference_cover && clipSeconds !== 0 && !!request.reference_guidance && heard.length > 0;
   const ownLora = hearsClip && !request.lora && referenceLora && !!props?.loras.includes(flashReferenceLora);
   const together = songIds.length > 1 && parallel > 1;
+  const plans = planTogether(together ? songIds.length : 1);
   if (!server && parallel > 1) deps.flash.holdSlots(jobId, clipPlace(songIds, "").clips);
   const offset = !kept ? 0 : kept.mode === "voice" ? -flashKeepLimits.join : kept.end - kept.start - flashKeepLimits.join;
   const running = new Set<number>();
@@ -287,6 +288,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const start = async () => {
       if (!ownLora || !source) return sing(request);
       const pins = await planCover(writePlan, request.duration ? 0 : shortestCover(source, request.lyrics));
+      plans.arrive(i);
+      await plans.wait(stop);
+      if (stop.aborted) return { status: "cancelled", error: "", id: "", ask: request };
       return sing(pins ? { ...request, ...pins, ...withLora } : request);
     };
     const { status, error, id, ask } = await start()
@@ -308,7 +312,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const helped = ownLora && !!ask.lora;
     saves.push(saveSong(deps, songId, { ...request, seed, ...(helped ? withLora : {}) }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...(helped ? { reference_lora: true } : {}) }));
   };
-  if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId)));
+  if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId).finally(() => plans.arrive(i))));
   else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   return (await Promise.all(saves)).filter((s) => s !== null);
