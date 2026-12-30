@@ -12,6 +12,7 @@ import { say } from "../actions";
 import { useStudio } from "../studio-store";
 import { Face, Faces } from "./faces";
 import { RightsMenu } from "./rights";
+import { SyncButton } from "./sync-button";
 import { onlyHere, useHere, useLinkTo, usePresence, useSharing, useSharingActions } from "./use-people";
 
 const single = (here: StudioHere[]) => [...new Map(here.map((h) => [h.id, h])).values()];
@@ -25,6 +26,7 @@ export function PeopleButton() {
   usePresence(id);
   return (
     <>
+      {!mobile && <SyncButton />}
       {here.length > 0 && <Faces people={here} ring most={mobile ? 1 : 4} />}
       <Button variant="secondary" size="xs" onClick={() => setOpen(true)}>
         <UserPlus size={14} /> <span className="max-md:sr-only">{invites ? "Invite" : "People"}</span>

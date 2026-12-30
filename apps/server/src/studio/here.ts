@@ -14,20 +14,27 @@ export class StudioPresence {
     return [...(this.rooms.get(projectId)?.values() ?? [])].map(({ at: _, ...here }) => here);
   }
 
-  note(projectId: string, person: StudioPerson, { clientId, trackId = "", beat = 0, playing = false, gone = false }: StudioSpot) {
+  note(projectId: string, person: StudioPerson, { clientId, trackId = "", beat = 0, playing = false, sync = false, gone = false }: StudioSpot) {
     const room = this.rooms.get(projectId) ?? new Map<string, Seen>();
     const old = room.get(clientId);
     if (old && old.id !== person.id) return;
     if (gone) room.delete(clientId);
-    else room.set(clientId, { ...person, clientId, trackId, beat, playing, at: Date.now() });
+    else room.set(clientId, { ...person, clientId, trackId, beat, playing, sync, at: Date.now() });
     this.keep(projectId, room);
-    if (gone ? old : !old || old.trackId !== trackId || old.beat !== beat || old.playing !== playing) this.changed(projectId, this.here(projectId));
+    if (gone ? old : !old || old.trackId !== trackId || old.beat !== beat || old.playing !== playing || old.sync !== sync) this.changed(projectId, this.here(projectId));
   }
 
   others(projectId: string, personId: string, clientId: string): string[] | null {
     const room = this.rooms.get(projectId);
     if (room?.get(clientId)?.id !== personId) return null;
     return [...new Set([...room.values()].filter((seen) => seen.clientId !== clientId).map((seen) => seen.id))];
+  }
+
+  synced(projectId: string, personId: string, clientId: string): string[] {
+    const room = this.rooms.get(projectId);
+    const from = room?.get(clientId);
+    if (!room || from?.id !== personId || !from.sync) return [];
+    return [...new Set([...room.values()].filter((seen) => seen.sync && seen.clientId !== clientId).map((seen) => seen.id))];
   }
 
   drop(projectId: string, personId: string) {

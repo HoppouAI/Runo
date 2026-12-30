@@ -15,6 +15,7 @@ const rollingMs = 1000;
 const peopleKey = (id: string) => ["studio", "people", id] as const;
 
 export const useHere = create<{ here: StudioHere[] }>(() => ({ here: [] }));
+export const useSync = create<{ on: boolean }>(() => ({ on: false }));
 
 export const useSharing = (id: string) => useQuery({ queryKey: peopleKey(id), queryFn: () => api.get<StudioSharing>(`/studio/projects/${id}/people`), enabled: id !== "" });
 
@@ -61,11 +62,12 @@ export function usePresence(id: string) {
       timer = null;
       sentAt = performance.now();
       const { trackId, playing } = useStudio.getState();
-      const spot: StudioSpot = { clientId, trackId: trackId ?? "", beat: Math.round(player.position() * 100) / 100, playing };
+      const spot: StudioSpot = { clientId, trackId: trackId ?? "", beat: Math.round(player.position() * 100) / 100, playing, sync: useSync.getState().on };
       api.post<StudioHere[]>(path, spot).then((here) => useHere.setState({ here: here.filter((h) => h.clientId !== clientId) })).catch(() => undefined);
     };
     const soon = () => (timer ??= setTimeout(send, Math.max(60, 250 - (performance.now() - sentAt))));
     const off = useStudio.subscribe((s, p) => void ((s.trackId !== p.trackId || s.playing !== p.playing) && soon()));
+    const offSync = useSync.subscribe(soon);
     let seeks = player.seeks;
     const beat = setInterval(() => {
       const due = useStudio.getState().playing ? rollingMs : seeks !== player.seeks ? 0 : stillMs;
@@ -77,6 +79,8 @@ export function usePresence(id: string) {
     send();
     return () => {
       off();
+      offSync();
+      useSync.setState({ on: false });
       clearInterval(beat);
       if (timer) clearTimeout(timer);
       window.removeEventListener("pagehide", leave);

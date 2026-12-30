@@ -2,6 +2,7 @@ import { Activity, Magnet, Redo2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { IconButton } from "./controls";
 import { MidiMenu } from "./midi-menu";
 import { clamp } from "./model";
+import { SyncButton } from "./people/sync-button";
 import { useStudio } from "./studio-store";
 import { BeatsPicker, Clock, KeyPicker, MasteringButton, MetronomeButton, MetronomeMenu, PlayButtons, TempoBox } from "./transport";
 
@@ -10,6 +11,7 @@ export function MobileSettings() {
   const zoom = (by: number) => set({ pxPerBeat: clamp(pxPerBeat * by, 1.5, 400) });
   return (
     <div className="flex h-11 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-primary bg-background-secondary px-2 [scrollbar-width:none]">
+      <SyncButton />
       <TempoBox />
       <BeatsPicker />
       <KeyPicker />

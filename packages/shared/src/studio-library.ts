@@ -38,10 +38,13 @@ export type StudioMember = StudioPerson & { rights: StudioRights };
 export type StudioSharing = { owner: StudioPerson; members: StudioMember[]; mine: boolean; rights: StudioRights; token: string; linkRights: StudioRights };
 export type StudioInvite = { title: string; owner: StudioPerson; projectId: string; rights: StudioRights };
 
-export const StudioSpot = z.object({ clientId: z.string().min(1).max(64), trackId: id.default(""), beat: z.number().min(0).max(100_000).default(0), playing: z.boolean().default(false), gone: z.boolean().default(false) });
+export const StudioSpot = z.object({ clientId: z.string().min(1).max(64), trackId: id.default(""), beat: z.number().min(0).max(100_000).default(0), playing: z.boolean().default(false), sync: z.boolean().default(false), gone: z.boolean().default(false) });
 export type StudioSpot = z.input<typeof StudioSpot>;
-export const StudioHere = StudioPerson.extend({ clientId: z.string(), trackId: z.string(), beat: z.number(), playing: z.boolean() });
+export const StudioHere = StudioPerson.extend({ clientId: z.string(), trackId: z.string(), beat: z.number(), playing: z.boolean(), sync: z.boolean() });
 export type StudioHere = z.infer<typeof StudioHere>;
+
+export const StudioPlay = z.object({ clientId: z.string().min(1).max(64), stamp: z.number().min(0), playing: z.boolean(), beat: z.number().min(0).max(100_000), at: z.number().min(0) });
+export type StudioPlay = z.infer<typeof StudioPlay>;
 
 export const StudioMouse = z.object({ spot: z.string().min(1).max(160), x: z.number().min(-1).max(100_000), y: z.number().min(-1).max(2) });
 export type StudioMouse = z.infer<typeof StudioMouse>;

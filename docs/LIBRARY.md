@@ -86,6 +86,8 @@ Click **Invite** at the top of a project and send the link. Whoever opens it sig
 
 You also see everyone's mouse with their name. It points at the same beat and track for everyone, even if you scrolled or zoomed somewhere else, and hides when that part is not on your screen. When someone records audio, the take grows on their track while they record. You see it but don't hear it until they stop, then the finished clip takes its place.
 
+Turn on **Sync** at the top of the project to listen together. It works between everyone who has it on. When one of you plays, stops or jumps somewhere, it happens for all of you, so you hear the same thing at the same time. If someone turns it on while you are already playing, they come in at the same spot. The metronome click stays your own. While you record, nobody else can stop your playback.
+
 The owner picks what people can do, for the link and for each person:
 
 | Allowed to | What it means |

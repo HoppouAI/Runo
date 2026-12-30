@@ -22,6 +22,9 @@ export function StudioSection() {
           Click <Ui>Invite</Ui> at the top of a project and send the link. Whoever opens it signs in, joins and finds the project on their own Studio page. You see who is there, and changes show up for everyone as they happen.
         </P>
         <P>Everyone's mouse shows with their name, on the same beat and track even if you scrolled or zoomed somewhere else. When someone records audio, the take grows on their track while they sing, and turns into the finished clip when they stop.</P>
+        <P>
+          Turn on <Ui>Sync</Ui> at the top of the project to listen together. It works between everyone who has it on: when one of you plays, stops or jumps somewhere, it happens for all of you, so you hear the same thing at the same time. The click of the metronome stays your own. While you record, nobody else can stop your playback.
+        </P>
         <P>The owner picks what the link allows, and can change it for each person at any time:</P>
         <Terms
           rows={[

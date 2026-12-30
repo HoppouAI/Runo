@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioPlace, StudioRights, StudioSpot, type StudioInvite, type StudioSharing } from "@runo/shared";
+import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioPlace, StudioPlay, StudioRights, StudioSpot, type StudioInvite, type StudioSharing } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUserId } from "../auth/scope";
 import { StudioPresence } from "../studio/here";
@@ -8,6 +8,7 @@ import { purgeProject } from "../studio/keep";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const LinkRequest = z.object({ fresh: z.boolean().default(false) });
+const clock = () => performance.timeOrigin + performance.now();
 
 export function studioLibraryRoutes(ctx: AppContext) {
   const app = new Hono();
@@ -128,6 +129,19 @@ export function studioLibraryRoutes(ctx: AppContext) {
     if (live.take) studio.need(id, "edit");
     const to = presence.others(id, currentUserId(), live.clientId);
     if (to && to.length > 0) ctx.events.emit({ type: "studioLive", projectId: id, ...live }, to);
+    return c.json({ ok: true });
+  });
+
+  app.get("/clock", (c) => {
+    c.header("cache-control", "no-store");
+    return c.json({ now: clock() });
+  });
+
+  app.post("/projects/:id/play", async (c) => {
+    const play = await parseBody(c, StudioPlay);
+    const id = reach(c.req.param("id"));
+    const to = presence.synced(id, currentUserId(), play.clientId);
+    if (to.length > 0) ctx.events.emit({ type: "studioPlay", projectId: id, ...play, stamp: Math.min(play.stamp, clock()) }, to);
     return c.json({ ok: true });
   });
 

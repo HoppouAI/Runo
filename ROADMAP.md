@@ -181,6 +181,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] track folders with icons, colors and folders inside, drag tracks and folders to sort them
 - [x] everyone's mouse shows live in shared projects, on the same beat and track at any zoom
 - [x] audio takes show up for the others while they are being recorded
+- [x] Sync button in shared projects, everyone who has it on hears the same playback at the same time
 - [ ] MIDI pitch and mod wheels, knobs mapped to settings
 - [ ] add VST plugins through the connector
 

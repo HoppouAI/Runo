@@ -1,20 +1,17 @@
 import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { almostReady, liveRegion, loadDoc, regionBuffer, splitOf, studioRate, useAssets } from "./assets";
+import { almostReady, liveRegion, regionBuffer, studioRate, useAssets } from "./assets";
 import { Clicks } from "./clicks";
 import { sameTimed } from "./automation";
-import { divide, focusOn, lightEnough, liveOnly, mustWait, newChoice, onArrival, outdated, playPieces, stayLive, type Choice } from "./freeze";
-import { gainNode } from "./fx-core";
+import { divide, focusOn, liveOnly, newChoice, onArrival, outdated, playPieces, stayLive, type Choice } from "./freeze";
 import { loadWorklets, masterLag, MasterStrip, TrackStrip } from "./graph";
-import { pluginNote } from "./plugin-stages";
+import { Keys, playPart, type PlayedNote } from "./keys";
+import { along, anchorAt, heardLate, soundsReady, type Anchor, type Mark } from "./mark";
 import { hasPlugin, pluginVoice } from "./plugins";
-import { playNote, playSample, scheduleTrack, type Handle } from "./schedule";
+import { scheduleTrack, type Handle } from "./schedule";
 import { canSleep, quietSeconds, silent, soundsIn } from "./sleep";
 import "./worklet-files";
-
-type Anchor = { time: number; beat: number };
-export type PlayedNote = { trackId: string; pitch: number; velocity: number; time: number; on: boolean };
 
 const sounding = (t: StudioTrack) => [t.regions, t.patterns, t.pads, t.instrument, t.swing, t.samplerMode] as const;
 
@@ -24,8 +21,7 @@ class Player {
   private strips = new Map<string, TrackStrip>();
   private handles = new Map<string, Handle[]>();
   private choices = new Map<string, Choice>();
-  private live = new Map<string, Handle>();
-  private down = new Set<string>();
+  private keys = new Keys({ prepare: () => this.prepare(), ctx: () => this.ctx, strip: (id) => this.strips.get(id), open: (track, strip, doc) => this.open(track, strip, doc, this.position()) });
   private clicks: Clicks | null = null;
   private anchors: Anchor[] = [];
   private cursor: Anchor = { time: 0, beat: 0 };
@@ -40,7 +36,8 @@ class Player {
   private parked = 0;
   private origin = 0;
   seeks = 0;
-  private listeners = new Set<(note: PlayedNote) => void>();
+  headStart = 0;
+  moved: (() => void) | null = null;
   private stopWatching: (() => void)[] = [];
 
   async prepare() {
@@ -144,7 +141,7 @@ class Player {
 
   private wanted(track: StudioTrack, strip: TrackStrip) {
     const { trackId } = useStudio.getState();
-    return strip.monitored || (track.id === trackId && track.type !== "audio") || [...this.live.keys()].some((key) => key.startsWith(`${track.id}:`));
+    return strip.monitored || (track.id === trackId && track.type !== "audio") || this.keys.holds(track.id);
   }
 
   private choice(id: string, fresh = false) {
@@ -191,6 +188,7 @@ class Player {
     const doc = useStudio.getState().doc;
     const anchor = this.anchors[this.anchors.length - 1];
     const now = ctx.currentTime + 0.01;
+    if (anchor && this.anchors.length === 1 && anchor.time > now) return void (this.restarting = setTimeout(() => this.refreshStale(), (anchor.time - now) * 1000 + 5));
     if (!anchor || anchor.time > now) {
       this.stale.clear();
       return this.jump(this.position());
@@ -272,48 +270,71 @@ class Player {
     for (const track of doc.tracks) this.strips.get(track.id)?.ride(track, heard, ctx.currentTime);
     const end = docLength(doc);
     if (!state.recording && !doc.cycle.on && end > 0 && this.position() > end + doc.beatsPerBar * 2) {
-      this.stop();
-      this.seek(0);
+      this.halt();
+      this.place(0);
     }
   }
 
   async play(countInBars = 0) {
     const token = ++this.starting;
     await this.prepare();
-    const doc = useStudio.getState().doc;
-    const missing = doc.tracks.some((t) => t.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !splitOf(r)));
-    if (missing) {
-      useStudio.getState().set({ busy: "Loading audio" });
-      await loadDoc(doc);
-      useStudio.getState().set({ busy: "" });
-    }
-    focusOn(this.parked - countInBars * doc.beatsPerBar);
-    if (token === this.starting && mustWait()) {
-      useStudio.getState().set({ busy: "Getting effects ready" });
-      await lightEnough();
-      useStudio.getState().set({ busy: "" });
-    }
+    await soundsReady(this.parked - countInBars * useStudio.getState().doc.beatsPerBar, () => token === this.starting);
     if (token !== this.starting) return null;
     this.origin = this.parked;
-    return this.begin(this.parked, countInBars);
+    const started = this.begin(this.parked, countInBars, this.headStart);
+    this.moved?.();
+    return started;
   }
 
-  private begin(beat: number, countInBars: number) {
+  async follow(target: () => Mark | null) {
+    const token = ++this.starting;
+    await this.prepare();
+    await soundsReady(target()?.beat ?? 0, () => token === this.starting);
+    const mark = token === this.starting && target();
+    if (!mark) return;
+    this.origin = mark.beat;
+    this.begin(this.meet(mark).beat, 0, 0, mark);
+  }
+
+  mark(): Mark {
+    const { ctx } = this;
+    const anchor = this.playing && ctx ? anchorAt(this.anchors, ctx.currentTime - heardLate(ctx)) : undefined;
+    if (!ctx || !anchor) return { beat: this.parked, at: performance.now() };
+    return { beat: anchor.beat, at: performance.now() + (anchor.time + heardLate(ctx) - ctx.currentTime) * 1000 };
+  }
+
+  private soonest() {
+    return (this.ctx?.currentTime ?? 0) + 0.06 + Math.max(0, ...[...this.strips.values()].map((s) => s.delay));
+  }
+
+  private meet({ beat, at }: Mark): Anchor {
+    const { ctx } = this;
+    const soon = this.soonest();
+    const time = ctx ? ctx.currentTime + (at - performance.now()) / 1000 - heardLate(ctx) : soon;
+    return time >= soon ? { time, beat } : { time: soon, beat: along(useStudio.getState().doc, beat, (soon - time) / this.spb()) };
+  }
+
+  private begin(at: number, countInBars: number, wait = 0, mark?: Mark) {
     const { ctx } = this;
     if (!ctx) return null;
+    let beat = at;
     this.silence();
     const { doc, set, metronome } = useStudio.getState();
     const { cycle, beatsPerBar } = doc;
     const spb = this.spb();
     const lead = countInBars * beatsPerBar;
-    const from = Math.max(0, beat - lead, cycle.on && beat >= cycle.end ? cycle.end : 0);
+    let from = Math.max(0, beat - lead, cycle.on && beat >= cycle.end ? cycle.end : 0);
     for (const track of doc.tracks) {
       const strip = this.strips.get(track.id);
       if (!strip) continue;
       this.choice(track.id, true);
       this.rouse(track, strip, doc, from, from);
     }
-    const time = ctx.currentTime + 0.06 + Math.max(0, ...[...this.strips.values()].map((s) => s.delay)) + lead * spb;
+    let time = this.soonest() + wait + lead * spb;
+    if (mark) {
+      ({ time, beat } = this.meet(mark));
+      from = beat;
+    }
     for (let b = Math.ceil(beat - lead - 1e-6); b < beat - 1e-6; b++) if (b < from || !metronome) this.clicks?.add(time + (b - beat) * spb, b % beatsPerBar === 0);
     const begins = { time: time - (beat - from) * spb, beat: from };
     this.anchors = [begins];
@@ -322,8 +343,8 @@ class Player {
     this.fresh = true;
     for (const strip of this.strips.values()) strip.sync(begins.time, from);
     this.timer = setInterval(() => this.tick(), 40);
-    this.tick();
     set({ playing: true });
+    this.tick();
     return { time, beat };
   }
 
@@ -339,6 +360,12 @@ class Player {
   }
 
   stop() {
+    const { playing } = this;
+    this.halt();
+    if (playing) this.moved?.();
+  }
+
+  halt() {
     this.starting++;
     if (this.playing) this.parked = Math.max(0, this.position());
     this.silence();
@@ -348,8 +375,9 @@ class Player {
 
   pause() {
     if (!this.playing) return;
-    this.stop();
-    this.seek(this.origin);
+    this.halt();
+    this.place(this.origin);
+    this.moved?.();
   }
 
   private parkAll() {
@@ -361,6 +389,11 @@ class Player {
   }
 
   seek(beat: number) {
+    this.place(beat);
+    if (this.playing) this.moved?.();
+  }
+
+  place(beat: number) {
     this.seeks++;
     this.parked = Math.max(0, beat);
     this.origin = this.parked;
@@ -371,15 +404,13 @@ class Player {
   position() {
     const { ctx } = this;
     if (!this.playing || !ctx) return this.parked;
-    const now = ctx.currentTime - masterLag() - (ctx.outputLatency || ctx.baseLatency || 0);
-    let anchor = this.anchors[0] as Anchor;
-    for (const a of this.anchors) if (a.time <= now) anchor = a;
-    return Math.max(0, anchor.beat + (now - anchor.time) / this.spb());
+    const now = ctx.currentTime - heardLate(ctx);
+    const anchor = anchorAt(this.anchors, now) as Anchor;
+    return anchor.beat + Math.max(0, now - anchor.time) / this.spb();
   }
 
   beatAt(time: number) {
-    let anchor = this.anchors[0] ?? { time, beat: this.parked };
-    for (const a of this.anchors) if (a.time <= time) anchor = a;
+    const anchor = anchorAt(this.anchors, time) ?? { time, beat: this.parked };
     return anchor.beat + (time - anchor.time) / this.spb();
   }
 
@@ -412,7 +443,7 @@ class Player {
     const { ctx } = this;
     const strip = this.strips.get(id);
     if (!ctx || !strip || (!this.playing && !strip.monitored)) return null;
-    return strip.sung(ctx.currentTime - masterLag() - (ctx.outputLatency || ctx.baseLatency || 0));
+    return strip.sung(ctx.currentTime - heardLate(ctx));
   }
 
   levels(): [number, number] {
@@ -420,37 +451,15 @@ class Player {
   }
 
   onNote(listener: (note: PlayedNote) => void) {
-    this.listeners.add(listener);
-    return () => void this.listeners.delete(listener);
+    return this.keys.onNote(listener);
   }
 
-  async noteOn(trackId: string, pitch: number, velocity = 0.8) {
-    const key = `${trackId}:${pitch}`;
-    this.down.add(key);
-    const ctx = await this.prepare();
-    const { doc } = useStudio.getState();
-    const track = doc.tracks.find((t) => t.id === trackId);
-    const strip = this.strips.get(trackId);
-    if (!track || !strip) return;
-    for (const l of this.listeners) l({ trackId, pitch, velocity, time: ctx.currentTime, on: true });
-    if (!this.down.has(key)) for (const l of this.listeners) l({ trackId, pitch, velocity: 0, time: ctx.currentTime + 0.05, on: false });
-    this.live.get(key)?.stop(ctx.currentTime);
-    const voice = pluginVoice(track);
-    const sound = voice && (await pluginNote(voice, pitch, velocity));
-    if (this.ctx !== ctx) return;
-    const time = this.open(track, strip, doc, this.position()) + ctx.currentTime;
-    const handle = sound ? playSample(ctx, strip.input, sound, time, { gain: 1 }) : playNote(ctx, strip.input, track, pitch, velocity, time);
-    if (handle && this.down.has(key)) this.live.set(key, handle);
-    else handle?.stop(time + 0.15);
+  noteOn(trackId: string, pitch: number, velocity = 0.8) {
+    return this.keys.on(trackId, pitch, velocity);
   }
 
   noteOff(trackId: string, pitch: number) {
-    const key = `${trackId}:${pitch}`;
-    const time = this.ctx?.currentTime ?? 0;
-    this.down.delete(key);
-    this.live.get(key)?.stop(time);
-    this.live.delete(key);
-    for (const l of this.listeners) l({ trackId, pitch, velocity: 0, time, on: false });
+    this.keys.off(trackId, pitch);
   }
 
   async tap(trackId: string, pitch: number, velocity = 0.8, seconds = 0.25) {
@@ -465,27 +474,17 @@ class Player {
     const strip = this.strips.get(trackId);
     if (!track || !strip || this.playing) return;
     this.sample?.stop();
-    const source = ctx.createBufferSource();
-    const g = gainNode(ctx, 0);
     const now = this.open(track, strip, doc, this.parked) + ctx.currentTime + 0.005;
-    source.buffer = buffer;
-    g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(level, now + 0.01);
-    g.gain.setValueAtTime(level, now + Math.max(0.011, seconds - 0.02));
-    g.gain.linearRampToValueAtTime(0, now + Math.max(0.02, seconds));
-    source.connect(g).connect(strip.input);
-    source.start(now, Math.max(0, from), seconds + 0.02);
-    source.onended = () => g.disconnect();
-    this.sample = source;
+    this.sample = playPart(ctx, strip.input, buffer, now, from, seconds, level);
   }
 
   close() {
-    this.stop();
+    this.halt();
     for (const off of this.stopWatching) off();
     this.stopWatching = [];
     for (const strip of this.strips.values()) strip.dispose();
     this.strips.clear();
-    this.live.clear();
+    this.keys.clear();
     this.choices.clear();
     this.master = null;
     this.applied = null;
