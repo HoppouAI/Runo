@@ -16,7 +16,8 @@ import { FolderCard, GroupBlock, ProjectColumns, ProjectRow } from "./library/ro
 import { TrashView } from "./library/trash-view";
 import { countIn, pathTo, useFolders, useLibraryRefresh } from "./library/use-folders";
 import { useOpenedFile } from "./project-file/opened";
-import { useProjectActions, useProjects } from "./use-project";
+import { useProjects } from "./project-list";
+import { useProjectActions } from "./use-project";
 
 const small = "max-md:h-9 max-md:flex-1 max-md:bg-background-glass-thin max-md:px-2 max-md:text-[13px]";
 const folderLink = (id: string) => (id ? `/studio?folder=${id}` : "/studio");

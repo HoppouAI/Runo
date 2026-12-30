@@ -11,16 +11,25 @@ export function readKey(keyscale: string): Pick<StudioDoc, "key" | "scale"> {
   return { key: (letter + bend + 12) % 12, scale: m[3]?.toLowerCase() === "minor" ? "minor" : "major" };
 }
 
-export function songDoc(song: Pick<Song, "title" | "bpm" | "keyscale" | "timesignature" | "lyrics" | "instrumental">, assetId: string, seconds: number) {
-  const beats = parseInt(song.timesignature, 10);
+type SongPart = { song: Pick<Song, "title" | "bpm" | "keyscale" | "timesignature" | "lyrics" | "instrumental">; assetId: string; seconds: number };
+
+export function songsDoc(parts: SongPart[]) {
+  const songs = parts.map((p) => p.song);
+  const timed = songs.find((s) => s.bpm > 0) ?? songs[0];
+  const beats = parseInt(timed?.timesignature ?? "", 10);
   const doc = StudioDoc.parse({
-    bpm: song.bpm > 0 ? clamp(song.bpm, 20, 400) : 120,
+    bpm: timed && timed.bpm > 0 ? clamp(timed.bpm, 20, 400) : 120,
     beatsPerBar: beats >= 2 && beats <= 12 ? beats : 4,
-    ...readKey(song.keyscale),
-    notes: song.instrumental ? "" : song.lyrics,
+    ...readKey(timed?.keyscale ?? ""),
+    notes: songs.find((s) => !s.instrumental && s.lyrics.trim())?.lyrics ?? "",
   });
-  const title = song.title.trim().slice(0, 120) || "New Project";
-  const region = newRegion({ kind: "audio", name: title, start: 0, length: seconds / secondsPerBeat(doc.bpm), assetId });
-  doc.tracks = [newTrack(doc, "audio", { name: title, regions: [region] })];
-  return { title, doc };
+  for (const { song, assetId, seconds } of parts) {
+    const name = song.title.trim().slice(0, 120) || "Song";
+    const region = newRegion({ kind: "audio", name, start: 0, length: seconds / secondsPerBeat(doc.bpm), assetId });
+    doc.tracks = [...doc.tracks, newTrack(doc, "audio", { name, regions: [region] })];
+  }
+  const first = songs[0]?.title.trim() || "New Project";
+  return { title: songs.length > 1 ? `${first.slice(0, 100)} and ${songs.length - 1} more` : first.slice(0, 120), doc };
 }
+
+export const songDoc = (song: SongPart["song"], assetId: string, seconds: number) => songsDoc([{ song, assetId, seconds }]);

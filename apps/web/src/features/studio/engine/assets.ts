@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { studioFontIds, studioSoundIds, type StudioDoc, type StudioRegion, type StudioSungNote } from "@runo/shared";
 import { audioJob, Outdated } from "./audio-jobs";
+import { downloadParts } from "./download";
 import { forgetFonts, loadFont } from "./fonts";
 import { dropLive, liveStem, wholeStem } from "./live-stems";
 import { measurePeaks, peakStep, type Peaks } from "./peaks";
@@ -28,9 +29,7 @@ let decoder: OfflineAudioContext | null = null;
 export const decode = (data: ArrayBuffer) => (decoder ??= new OfflineAudioContext(2, 1, studioRate)).decodeAudioData(data);
 
 export async function downloadAsset(id: string) {
-  const res = await fetch(`/api/studio/assets/${id}/audio`);
-  if (!res.ok) throw new Error("That audio file is missing");
-  return decode(await res.arrayBuffer());
+  return decode(await downloadParts(id, `/api/studio/assets/${id}/audio`));
 }
 
 let readAsset = downloadAsset;
@@ -110,6 +109,8 @@ export async function loadStems(doc: StudioDoc, ids: string[]) {
   const looks = doc.tracks.flatMap((t) => t.regions).filter((r) => r.assetId && ids.includes(r.assetId) && !isPlain(r));
   await Promise.allSettled([...ids.map(fetchAsset), ...looks.map((r) => changedRegion(r, r.assetId as string, keyOf(r)))]);
 }
+
+export const assetReady = (id: string) => ready.has(id);
 
 export const loadAsset = (id: string) => (useAssets.getState().splitting[id] ? stillSplitting() : fetchAsset(id));
 

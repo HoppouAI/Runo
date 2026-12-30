@@ -69,7 +69,7 @@ type StudioState = {
   selectRegion: (id: string, add?: boolean) => void;
   editTrack: (id: string, change: Partial<StudioTrack> | ((t: StudioTrack) => StudioTrack), mergeKey?: string) => void;
   editRegion: (id: string, change: Partial<StudioRegion> | ((r: StudioRegion) => StudioRegion), mergeKey?: string) => void;
-  addTrack: (track: StudioTrack) => void;
+  addTrack: (...added: StudioTrack[]) => void;
   addRegion: (trackId: string, region: StudioRegion) => void;
   removeTrack: (id: string) => void;
   duplicateTrack: (id: string) => void;
@@ -269,16 +269,17 @@ export const useStudio = create<StudioState>((set, get) => ({
       return mapTrack(doc, found.track.id, (t) => ({ ...t, regions: t.regions.map((r) => (r.id === id ? (typeof change === "function" ? change(r) : { ...r, ...change }) : r)) }));
     }, mergeKey && `${mergeKey}:${id}`),
 
-  addTrack: (track) => {
+  addTrack: (...added) => {
     const { trackId } = get();
     get().edit((doc) => {
       const at = doc.tracks.findIndex((t) => t.id === trackId);
       const tracks = [...doc.tracks];
       const inside = doc.tracks[at]?.groupId;
-      tracks.splice(at < 0 ? tracks.length : at + 1, 0, inside ? { ...track, groupId: inside } : track);
+      tracks.splice(at < 0 ? tracks.length : at + 1, 0, ...(inside ? added.map((t) => ({ ...t, groupId: inside })) : added));
       return { ...doc, tracks };
     });
-    get().selectTrack(track.id);
+    const last = added.at(-1);
+    if (last) get().selectTrack(last.id);
   },
 
   addRegion: (trackId, region) => {

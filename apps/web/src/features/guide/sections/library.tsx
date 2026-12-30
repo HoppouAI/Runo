@@ -131,10 +131,13 @@ export function LibrarySection() {
 
       <GuideSection title="Selecting many songs">
         <P>
-          Tick the checkbox on a row (it appears on hover) and a bar floats up at the bottom: <Ui>Like</Ui>, <Ui>Add to playlist</Ui>, <Ui>Move to</Ui> a workspace and <Ui>Trash</Ui>. In the Trash view it offers <Ui>Restore</Ui> and <Ui>Delete forever</Ui>. The x clears the selection, and switching tabs clears it too.
+          Tick the checkbox on a row (it appears on hover) and a bar floats up at the bottom: <Ui>Like</Ui>, <Ui>Add to playlist</Ui>, <Ui>Studio</Ui>, <Ui>Download</Ui>, <Ui>Move to</Ui> a workspace and <Ui>Trash</Ui>. In the Trash view it offers <Ui>Restore</Ui> and <Ui>Delete forever</Ui>. The x clears the selection, and switching tabs clears it too.
         </P>
         <P>
           To grab a run of songs, tick one, then hold <Kbd>Shift</Kbd> and click another checkbox (or anywhere on its row) above or below. Everything in between gets ticked too. Untick a song and shift click again to clear a run the same way.
+        </P>
+        <P>
+          <Ui>Studio</Ui> brings up to 24 selected songs into a new project or one of yours, each on its own track from the start. It works in the Library and in the list on the Create page, and a right click on the selection has it as <Ui>Bring Into Studio</Ui>. A new project takes its tempo and key from the first song. Not shown on phones.
         </P>
       </GuideSection>
 

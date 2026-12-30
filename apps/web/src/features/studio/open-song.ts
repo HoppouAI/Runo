@@ -1,14 +1,23 @@
 import type { Song, StudioProject } from "@runo/shared";
 import { api } from "@/lib/api";
 import { navigate } from "@/lib/navigate";
-import { songAsset } from "./engine/uploads";
-import { songDoc } from "./song-doc";
-import { refreshProjects } from "./use-project";
+import { bringSongs } from "./bring-songs";
+import { songAsset, songSeconds } from "./engine/uploads";
+import { refreshProjects } from "./project-list";
+import { songsDoc } from "./song-doc";
 
-export async function openSongInStudio(song: Song) {
-  const { asset, buffer } = await songAsset(song.id);
-  const { title, doc } = songDoc(song, asset.id, buffer.duration);
-  const project = await api.post<StudioProject>("/studio/projects", { title, doc });
+export async function openSongsInStudio(songs: Song[], projectId?: string) {
+  if (projectId) {
+    bringSongs(projectId, songs);
+    return navigate(`/studio/${projectId}`);
+  }
+  const parts = await Promise.all(
+    songs.map(async (song) => {
+      const { id } = await songAsset(song.id);
+      return { song, assetId: id, seconds: await songSeconds(song, id) };
+    }),
+  );
+  const project = await api.post<StudioProject>("/studio/projects", songsDoc(parts));
   refreshProjects();
   await navigate(`/studio/${project.id}`);
 }

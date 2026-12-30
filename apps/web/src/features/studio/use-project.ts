@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { mergeStudioDocs, mergeText, nearestText, sameValue, shareValue, type StudioDoc, type StudioProject, type StudioProjectSummary } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { api, ApiError } from "@/lib/api";
@@ -10,16 +10,12 @@ import { closeInput, stopRecording } from "./engine/recorder";
 import { player } from "./engine/player";
 import { wakePlugins } from "./engine/plugin-host";
 import { stillSaving } from "./engine/uploads";
+import { takeSongs } from "./bring-songs";
 import { keepNotesCaret, notesCaret } from "./notes-box";
+import { listKey } from "./project-list";
 import { joinSplits, resumeSplits } from "./splits";
 import { keepOwn } from "./own-view";
 import { useStudio } from "./studio-store";
-
-const listKey = ["studio", "projects"] as const;
-
-export const refreshProjects = () => void queryClient.invalidateQueries({ queryKey: listKey });
-
-export const useProjects = () => useQuery({ queryKey: listKey, queryFn: () => api.get<StudioProjectSummary[]>("/studio/projects") });
 
 export function useProjectActions() {
   const client = useQueryClient();
@@ -156,6 +152,7 @@ export function useOpenProject(id: string) {
         setState({ status: "ready", message: "" });
         void loadDoc(project.doc);
         void wakePlugins();
+        takeSongs(id);
       },
       (err: unknown) => !gone && setState({ status: "error", message: err instanceof Error ? err.message : "The project could not be opened" }),
     );

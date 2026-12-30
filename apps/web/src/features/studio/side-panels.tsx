@@ -41,7 +41,7 @@ function SongLine({ song, playing, onPreview, inset }: { song: SongSummary; play
       <div
         draggable
         onDragStart={(e) => {
-          e.dataTransfer.setData(songDrag, JSON.stringify([{ id: song.id, title: song.title }]));
+          e.dataTransfer.setData(songDrag, JSON.stringify([{ id: song.id, title: song.title, duration: song.duration }]));
           e.dataTransfer.effectAllowed = "copy";
         }}
         className={cn("group flex cursor-grab items-center gap-1.5 rounded-lg py-1.5 pr-1.5 hover:bg-background-glass-thin", inset ? "pl-9" : "pl-1.5")}
@@ -58,7 +58,7 @@ function SongLine({ song, playing, onPreview, inset }: { song: SongSummary; play
           {inset ? (song.label ?? song.title) : song.title}
         </span>
         <span className="font-mono text-[11px] text-foreground-tertiary">{length(song.duration)}</span>
-        <IconButton label="Add at the playhead" onClick={() => void importSongs([{ id: song.id, title: song.title }])} className="size-7 min-w-7">
+        <IconButton label="Add at the playhead" onClick={() => void importSongs([song])} className="size-7 min-w-7">
           <Plus size={15} />
         </IconButton>
       </div>
@@ -67,7 +67,7 @@ function SongLine({ song, playing, onPreview, inset }: { song: SongSummary; play
           {loading && <span className="py-2 pl-9 text-xs text-foreground-tertiary">Looking for stems</span>}
           {stems?.length === 0 && <span className="py-2 pl-9 text-xs text-foreground-tertiary">No stems yet. Add the song, then right click its clip and pick Split Into Stems.</span>}
           {stems && stems.length > 0 && (
-            <button type="button" onClick={() => void importSongs(stems.map((s) => ({ id: s.id, title: s.label ?? s.title })), { beat: 0 })} className="py-1.5 pl-9 text-left text-xs font-medium text-accent-brand hover:underline">
+            <button type="button" onClick={() => void importSongs(stems.map((s) => ({ ...s, title: s.label ?? s.title })), { beat: 0 })} className="py-1.5 pl-9 text-left text-xs font-medium text-accent-brand hover:underline">
               Add all {stems.length} stems from the start
             </button>
           )}

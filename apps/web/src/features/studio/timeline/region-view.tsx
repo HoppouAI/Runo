@@ -9,7 +9,7 @@ import { dragPointer, dragScroll } from "../frames";
 import { clamp, findRegion, regionEnd, secondsPerBeat, tint, uid } from "../model";
 import { useStudio } from "../studio-store";
 import { RegionCanvas } from "./region-canvas";
-import { RegionLoading, useRegionSplit } from "./region-loading";
+import { AudioLoading, RegionLoading, useRegionSplit } from "./region-loading";
 import { regionMenu, takeItems } from "./region-menu";
 import { edgeSnapper, moveSnapper, showEdges, showLines } from "./snap";
 import { beatAtPointer, headWidth, rowHeight, rulerHeight, useView } from "./view";
@@ -185,6 +185,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
         </div>
         <RegionCanvas track={track} region={region} height={height - titleHeight} pxPerBeat={pxPerBeat} ink={tint(track.color, 0.32)} />
         {jobId && <RegionLoading jobId={jobId} region={region} color={track.color} top={titleHeight} width={width} pxPerBeat={pxPerBeat} />}
+        {region.kind === "audio" && !jobId && !failed && <AudioLoading region={region} color={track.color} top={titleHeight} width={width} />}
         {failed && !jobId && (
           <span className="absolute bottom-1 left-1.5 flex items-center gap-1 text-[11px] text-accent-error" title={failed}>
             <TriangleAlert size={12} /> Audio missing

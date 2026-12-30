@@ -244,7 +244,7 @@ export function Timeline() {
     const lane = (e.target as HTMLElement).closest<HTMLElement>("[data-lane]")?.dataset.lane ?? (e.target as HTMLElement).closest<HTMLElement>("[data-region]")?.parentElement?.dataset.lane;
     const where = { trackId: lane ?? null, beat: snapBeat(beatAtPointer(e.clientX, pxPerBeat)) };
     const songs = e.dataTransfer.getData(songDrag);
-    if (songs) void importSongs(JSON.parse(songs) as { id: string; title: string }[], where);
+    if (songs) void importSongs(JSON.parse(songs) as { id: string; title: string; duration?: number }[], where);
     else {
       const plugins = pluginDrops(e.dataTransfer);
       const files = Array.from(e.dataTransfer.files).filter((f) => !plugins.some((p) => p.name === f.name));

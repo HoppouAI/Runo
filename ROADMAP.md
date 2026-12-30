@@ -193,6 +193,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] Broken Doll, a flat robot voice for talking and singing that gets stuck on words, with an octave below and its own presets
 - [x] Sidechain that listens to another track, also a muted one, or to the beat
 - [x] hyperpop and glitchcore effects: Glitchcore Chop, Hyper Voice, Blowout, Over Squash, with their own presets
+- [x] songs and files show up in Studio right away and load in the background, bring several selected songs in at once from the Library or Create
 
 ## Phase 17: invites and link previews
 - [x] people can delete invites they made once nobody joined, everyone on it used all their songs, or nobody used it for 30 days, members keep their account and limits

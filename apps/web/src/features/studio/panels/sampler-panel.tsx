@@ -55,7 +55,7 @@ export function SamplerPanel({ track }: { track: StudioTrack }) {
     if (!song) return;
     set({ busy: `Adding ${song.title}` });
     try {
-      const { asset } = await songAsset(song.id);
+      const asset = await songAsset(song.id);
       edit(at, { assetId: asset.id, name: song.title, start: 0, end: 1 });
     } catch (err) {
       say(err);

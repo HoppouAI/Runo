@@ -1,13 +1,14 @@
-import type { StudioPattern, StudioRegion, StudioTrackType } from "@runo/shared";
+import type { StudioPattern, StudioRegion, StudioTrack, StudioTrackType } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { startingEffects } from "./engine/effects";
 import type { BeatStarter } from "./engine/drums";
 import { player } from "./engine/player";
 import { isVoiceEffect } from "./engine/plugins";
 import { startRecording, stopRecording } from "./engine/recorder";
-import { songAsset, uploadAsset, type LoadedAsset } from "./engine/uploads";
+import { addRecording, readFile, saveInLine, songAsset, songSeconds } from "./engine/uploads";
 import { gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
 import type { PresetChoice } from "./presets";
+import { maxTracks } from "./split-doc";
 import { mayEdit, useStudio } from "./studio-store";
 
 export const say = (err: unknown) => {
@@ -44,15 +45,33 @@ export function applyPreset(trackId: string, preset: PresetChoice | null) {
 
 type Placement = { trackId?: string | null; beat?: number };
 
-function place(loaded: LoadedAsset, name: string, where: Placement) {
-  const { doc, addRegion, bottom } = useStudio.getState();
-  const target = doc.tracks.find((t) => t.id === where.trackId && t.type === "audio");
+type Clip = { name: string; assetId: string; seconds: number };
+
+function place(clips: Clip[], where: Placement) {
+  const { doc, addRegion, addTrack: add, bottom, set } = useStudio.getState();
   const start = where.beat ?? player.position();
-  const length = loaded.buffer.duration / secondsPerBeat(doc.bpm);
-  const region = newRegion({ kind: "audio", name, start, length, assetId: loaded.asset.id });
-  if (target) return addRegion(target.id, region);
-  addTrack("audio", { name, regions: [region] });
-  useStudio.getState().set({ regionIds: [region.id], bottom: bottom ? "editor" : null });
+  const regions = clips.map(({ name, assetId, seconds }) => newRegion({ kind: "audio", name, start, length: seconds / secondsPerBeat(doc.bpm), assetId }));
+  const [first] = regions;
+  if (first && doc.tracks.some((t) => t.id === where.trackId && t.type === "audio")) {
+    addRegion(where.trackId as string, first);
+    regions.shift();
+  }
+  if (regions.length === 0) return;
+  if (doc.tracks.length + regions.length > maxTracks) throw new Error(`A project can have ${maxTracks} tracks, remove some first`);
+  const tracks: StudioTrack[] = [];
+  for (const region of regions) tracks.push(newTrack({ ...doc, tracks: [...doc.tracks, ...tracks] }, "audio", { name: region.name, regions: [region] }));
+  add(...tracks);
+  set({ regionIds: regions.slice(-1).map((r) => r.id), bottom: bottom ? "editor" : null });
+}
+
+function takeOut(assetId: string) {
+  useStudio.getState().rewrite((doc) => {
+    const tracks = doc.tracks.flatMap((t) => {
+      const regions = t.regions.filter((r) => r.assetId !== assetId);
+      return regions.length === t.regions.length ? [t] : regions.length > 0 ? [{ ...t, regions }] : [];
+    });
+    return tracks.every((t, i) => t === doc.tracks[i]) && tracks.length === doc.tracks.length ? doc : { ...doc, tracks };
+  });
 }
 
 export const audioFile = (file: File) => file.type.startsWith("audio/") || /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|webm|mp4)$/i.test(file.name);
@@ -83,6 +102,9 @@ export async function importFiles(files: File[], where: Placement = {}) {
   if (wanted.length < files.length) toast.error(wanted.length === 0 ? "That file type is not supported here" : "Some files were skipped, only audio and MIDI work here");
   await player.prepare().catch(() => undefined);
   const beat = where.beat ?? player.position();
+  const { projectId } = useStudio.getState();
+  const here = () => useStudio.getState().projectId === projectId;
+  const saves: Promise<void>[] = [];
   for (const [index, file] of wanted.entries()) {
     const name = file.name.replace(/\.[^.]+$/, "");
     try {
@@ -91,27 +113,48 @@ export async function importFiles(files: File[], where: Placement = {}) {
         addMidiFile(await file.arrayBuffer(), name, beat);
         continue;
       }
-      set({ busy: `Adding ${name}` });
-      const loaded = await uploadAsset(file, file.name, (ratio) => set({ busy: `Adding ${name}, ${Math.round(ratio * 100)}%` }));
-      place(loaded, name, { beat, trackId: index === 0 ? where.trackId : null });
+      set({ busy: `Reading ${name}` });
+      const buffer = await readFile(file, file.name);
+      if (!here()) return;
+      const assetId = addRecording(buffer);
+      place([{ name, assetId, seconds: buffer.duration }], { beat, trackId: index === 0 ? where.trackId : null });
+      const save = saveInLine(assetId, file, file.name, (ratio) => here() && set({ busy: `Saving ${name}, ${Math.round(ratio * 100)}%` })).then(
+        () => undefined,
+        (err: unknown) => {
+          if (here()) takeOut(assetId);
+          toast.error(`${name} could not be saved, so its clip was taken out. ${err instanceof Error ? err.message : ""}`.trim());
+        },
+      );
+      saves.push(save);
     } catch (err) {
       say(err);
     }
   }
-  set({ busy: "" });
+  await Promise.all(saves);
+  if (here()) set({ busy: "" });
 }
 
-export async function importSongs(songs: { id: string; title: string }[], where: Placement = {}) {
+export async function importSongs(songs: { id: string; title: string; duration?: number }[], where: Placement = {}) {
   if (!mayEdit()) return;
-  const { set } = useStudio.getState();
+  const { set, projectId } = useStudio.getState();
   const beat = where.beat ?? player.position();
-  for (const [index, song] of songs.entries()) {
-    set({ busy: `Adding ${song.title}` });
-    try {
-      place(await songAsset(song.id), song.title, { beat, trackId: index === 0 ? where.trackId : null });
-    } catch (err) {
-      say(err);
-    }
+  set({ busy: songs.length === 1 ? `Adding ${songs[0]?.title}` : `Adding ${songs.length} songs` });
+  const found = await Promise.all(
+    songs.map(async (song): Promise<Clip[]> => {
+      try {
+        const { id } = await songAsset(song.id);
+        return [{ name: song.title, assetId: id, seconds: await songSeconds(song, id) }];
+      } catch (err) {
+        say(err);
+        return [];
+      }
+    }),
+  );
+  if (useStudio.getState().projectId !== projectId) return;
+  try {
+    place(found.flat(), { ...where, beat });
+  } catch (err) {
+    say(err);
   }
   set({ busy: "" });
 }

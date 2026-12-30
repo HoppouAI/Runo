@@ -31,7 +31,7 @@ On a song row:
 - Click the title to open the song page.
 - The X on a song that is waiting or rendering cancels only that song. The others made in the same run keep going. To stop the whole run, use Cancel on the History tab.
 - The three dots, or a right click anywhere on the row, open the song menu.
-- Tick the checkbox that shows up on hover to select songs. Hold Shift and click another one to select everything in between. A bar shows up at the bottom to like, add to a playlist, move or trash all of them at once.
+- Tick the checkbox that shows up on hover to select songs. Hold Shift and click another one to select everything in between. A bar shows up at the bottom to like, add to a playlist, bring into Studio, download, move or trash all of them at once.
 
 **+ Audio** at the top uploads a file, and the button next to it imports from YouTube. The trash can switches to the songs you deleted, where you can restore them or delete them for good.
 
@@ -66,6 +66,8 @@ Click any song title to open its page. It has the big cover art, the styles, whe
 **Manage**, **Song Details** in the song menu edits the title, styles and lyrics of a song and whether it is an instrumental. Covers, remasters and extensions of the song start from these, so fix them if an import got something wrong.
 
 **Open in Studio** in the song menu starts a new Studio project with the song on its own track, its tempo and key filled in and its lyrics in the notes. The song in your library stays as it is.
+
+To bring several songs in at once, select them in the Library or the list on the Create page and click **Studio** in the bar at the bottom, or right click one of them and pick **Bring Into Studio**. Pick **New project** or one of your projects. Every song gets its own track from the start of the project, up to 24 songs at a time. A new project takes its tempo and key from the first song.
 
 - **Redescribe** listens again and rewrites the styles.
 - **Retranscribe** listens again and rewrites the lyrics.

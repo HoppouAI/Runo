@@ -13,8 +13,9 @@ import { useMayMake } from "./make/open";
 import { gridSizes } from "./model";
 import { saveProjectFile } from "./project-file/save";
 import { PeopleButton } from "./people/people-button";
+import { useProjects } from "./project-list";
 import { useStudio } from "./studio-store";
-import { saveProject, useProjectActions, useProjects } from "./use-project";
+import { saveProject, useProjectActions } from "./use-project";
 
 export type StudioDialog = "export" | "tuner" | "latency" | "shortcuts";
 

@@ -29,7 +29,7 @@ export async function addVersion(run: Run, song: Song) {
   if (fresh && doc.key === null) edit((d) => ({ ...d, ...readKey(song.keyscale) }));
   if (original) selectTrack(original.id);
   const before = new Set(useStudio.getState().doc.tracks.map((t) => t.id));
-  await importSongs([{ id: song.id, title: song.title }], { beat: fresh ? 0 : (run.start ?? player.position()) });
+  await importSongs([song], { beat: fresh ? 0 : (run.start ?? player.position()) });
   const now = useStudio.getState();
   if (now.projectId !== projectId || now.doc.tracks.every((t) => before.has(t.id))) return false;
   if (original && useMake.getState().muteOld) {

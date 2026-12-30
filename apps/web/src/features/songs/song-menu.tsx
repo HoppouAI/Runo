@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { navigate } from "@/lib/navigate";
-import { canDereverb, latentReady, songHasCodes, type Song, type SongSummary } from "@runo/shared";
+import { canDereverb, latentReady, songHasCodes, type Song, type SongSummary, type StudioProjectSummary } from "@runo/shared";
 import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MicVocal, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, Waves, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -31,20 +31,8 @@ import { canSyncLyrics, useLyricsDownload } from "@/features/song/synced-lyrics"
 import { useSaveShare, useShareUrl } from "@/features/share/use-share";
 import { noteFrom } from "@/features/notes/note-text";
 import { createNote } from "@/features/notes/use-notes";
-
-let openingStudio = false;
-
-function toStudio(song: Song) {
-  if (openingStudio) return;
-  openingStudio = true;
-  toast.info(`Opening "${song.title}" in Studio`);
-  void import("@/features/studio/open-song")
-    .then((m) => m.openSongInStudio(song))
-    .catch((err: Error) => toast.error(err.message))
-    .finally(() => {
-      openingStudio = false;
-    });
-}
+import { useProjects } from "@/features/studio/project-list";
+import { songToStudio, studioItems } from "./to-studio";
 
 const only = (when: boolean, ...items: MenuItemSpec[]) => (when ? items : []);
 
@@ -210,7 +198,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
             ),
           ],
         }),
-        ...only(!mobile && sees("studio"), { label: "Open in Studio", icon: <AudioLines />, disabled: !ready, onClick: withFull(toStudio) }),
+        ...only(!mobile && sees("studio"), { label: "Open in Studio", icon: <AudioLines />, disabled: !ready, onClick: () => songToStudio(song) }),
         { type: "separator" },
         {
           type: "submenu",
@@ -303,6 +291,8 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
 export function SongMenu({ song, onRename, contextMenu, defaultOpen }: { song: SongSummary | Song; onRename: () => void; contextMenu?: boolean; defaultOpen?: boolean }) {
   const { items, dialogs } = useSongMenu(song, onRename);
   const selectedIds = useSelection((s) => (contextMenu && s.ids.length > 1 && s.ids.includes(song.id) ? s.ids : null));
+  const studio = useSees()("studio") && !useIsMobile() && !song.deletedAt;
+  const projects = useProjects(studio && !!selectedIds).data ?? [];
   return (
     <>
       <Menu
@@ -314,14 +304,15 @@ export function SongMenu({ song, onRename, contextMenu, defaultOpen }: { song: S
           </Button>
         }
       />
-      {contextMenu && <ContextMenuPopup items={selectedIds ? selectionItems(selectedIds) : items} />}
+      {contextMenu && <ContextMenuPopup items={selectedIds ? selectionItems(selectedIds, studio ? projects : null) : items} />}
       {dialogs}
     </>
   );
 }
 
-export function selectionItems(ids: string[]): MenuItemSpec[] {
+function selectionItems(ids: string[], projects: StudioProjectSummary[] | null): MenuItemSpec[] {
   return [
+    ...(projects ? [{ type: "submenu", label: `Bring Into Studio (${ids.length})`, icon: <AudioLines />, items: studioItems(ids, projects) } as const] : []),
     { label: `Download Selected (${ids.length})`, icon: <FileArchive />, onClick: () => void downloadSongs(ids, "mp3") },
     { label: "Download Selected as WAV", icon: <FileAudio2 />, onClick: () => void downloadSongs(ids, "wav") },
     { type: "separator" },

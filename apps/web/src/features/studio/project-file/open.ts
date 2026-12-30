@@ -7,7 +7,7 @@ import { loadDoc } from "../engine/assets";
 import { listFonts, uploadFont } from "../engine/font-library";
 import { keepPresets } from "../presets";
 import { useStudio } from "../studio-store";
-import { refreshProjects } from "../use-project";
+import { refreshProjects } from "../project-list";
 import { readBandlab } from "./bandlab";
 import type { IncomingSound } from "./incoming";
 import { readRuno } from "./runo";
