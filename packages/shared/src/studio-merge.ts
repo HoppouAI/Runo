@@ -1,4 +1,5 @@
-import type { StudioDoc } from "./studio";
+import { maxStudioNotes, type StudioDoc } from "./studio";
+import { mergeText } from "./text-merge";
 
 type Plain = Record<string, unknown>;
 type Item = Plain & { id?: string; jobId?: string };
@@ -77,4 +78,8 @@ function merge(base: unknown, mine: unknown, theirs: unknown): unknown {
   return out;
 }
 
-export const mergeStudioDocs = (base: StudioDoc, mine: StudioDoc, theirs: StudioDoc) => merge(base, mine, theirs) as StudioDoc;
+export function mergeStudioDocs(base: StudioDoc, mine: StudioDoc, theirs: StudioDoc, run = -1) {
+  const doc = merge(base, mine, theirs) as StudioDoc;
+  const notes = mergeText(base.notes ?? "", mine.notes ?? "", theirs.notes ?? "", run).text.slice(0, maxStudioNotes);
+  return notes === (doc.notes ?? "") ? doc : { ...doc, notes };
+}

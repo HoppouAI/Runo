@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, LoaderCircle, Pause, Play, Plus, Search } from "lucide-react";
-import type { SongSummary } from "@runo/shared";
+import { maxStudioNotes, type SongSummary } from "@runo/shared";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useDebounced } from "@/lib/use-debounced";
@@ -11,6 +11,7 @@ import { masterLooks } from "./engine/graph";
 import { MakePanel } from "./make/make-panel";
 import { useMayMake } from "./make/open";
 import { formatDb } from "./model";
+import { holdNotesBox, settleNotesCaret } from "./notes-box";
 import { Shell } from "./side-shell";
 import { useStudio } from "./studio-store";
 import { songDrag } from "./timeline/timeline";
@@ -126,12 +127,14 @@ function LibraryPanel() {
 
 function NotesPanel() {
   const notes = useStudio((s) => s.doc.notes);
+  useLayoutEffect(settleNotesCaret, [notes]);
   return (
     <Shell title="Lyrics and Notes">
       <textarea
+        ref={holdNotesBox}
         aria-label="Lyrics and notes"
         value={notes}
-        maxLength={50_000}
+        maxLength={maxStudioNotes}
         onChange={(e) => useStudio.getState().edit((doc) => ({ ...doc, notes: e.target.value }), "notes")}
         placeholder="Write lyrics or anything you want to remember"
         className="min-h-0 flex-1 resize-none bg-transparent p-4 text-[15px] leading-7 outline-none placeholder:text-foreground-inactive"

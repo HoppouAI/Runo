@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { mergeStudioDocs, sameValue, shareValue, type StudioDoc, type StudioProject, type StudioProjectSummary } from "@runo/shared";
+import { mergeStudioDocs, mergeText, nearestText, sameValue, shareValue, type StudioDoc, type StudioProject, type StudioProjectSummary } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { api, ApiError } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
@@ -10,6 +10,7 @@ import { closeInput, stopRecording } from "./engine/recorder";
 import { player } from "./engine/player";
 import { wakePlugins } from "./engine/plugin-host";
 import { stillSaving } from "./engine/uploads";
+import { keepNotesCaret, notesCaret } from "./notes-box";
 import { joinSplits, resumeSplits } from "./splits";
 import { keepOwn } from "./own-view";
 import { useStudio } from "./studio-store";
@@ -39,29 +40,39 @@ export function useProjectActions() {
 
 let saving: Promise<void> | null = null;
 let known: Pick<StudioProject, "id" | "title" | "doc" | "rev"> | null = null;
+let run = -1;
+let unsure: { notes: string; run: number }[] = [];
 let held = false;
+let composing = false;
 let editing = "";
 const together = () => useStudio.getState().shared;
 let lastSave = 0;
 
 for (const type of ["pointerdown", "pointerup", "pointercancel"]) window.addEventListener(type, () => (held = type === "pointerdown"), true);
+for (const type of ["compositionstart", "compositionend"]) window.addEventListener(type, () => (composing = type === "compositionstart"), true);
 
 async function handsOff() {
-  while (held) await new Promise((r) => setTimeout(r, 120));
+  const late = performance.now() + 3000;
+  while (held || (composing && performance.now() < late)) await new Promise((r) => setTimeout(r, 120));
 }
 
 async function takeIn(fresh: StudioProject) {
   await handsOff();
   const s = useStudio.getState();
   if (!known || s.projectId !== fresh.id || fresh.rev <= known.rev) return;
-  const from = known.doc;
+  const notes = nearestText([known.doc.notes, ...unsure.map((u) => u.notes)], fresh.doc.notes);
+  if (notes !== known.doc.notes) run = unsure.find((u) => u.notes === notes)?.run ?? -1;
+  const from = notes === known.doc.notes ? known.doc : { ...known.doc, notes };
   const theirs = { ...fresh, doc: shareValue(from, fresh.doc) };
   s.setShared(theirs.people.length > 0);
   const mine = useStudio.getState().base;
-  const merged = mergeStudioDocs(from, mine, theirs.doc);
+  const merged = mergeStudioDocs(from, mine, theirs.doc, run);
+  if (merged.notes !== mine.notes) keepNotesCaret(mergeText(notes, mine.notes, theirs.doc.notes, run));
+  if (run >= 0) run = mergeText(notes, notes, theirs.doc.notes).at(run);
   const doc = sameValue(merged, mine) ? mine : merged;
   const title = s.title === known.title ? theirs.title : s.title;
   known = theirs;
+  unsure = [];
   joinSplits(mine, doc);
   s.takeIn(doc, title, title === theirs.title && sameValue(doc, theirs.doc), together() ? (d) => mergeStudioDocs(from, d, theirs.doc) : undefined);
   void loadDoc(doc);
@@ -97,6 +108,7 @@ export async function saveProject(): Promise<void> {
   set({ saveState: "saving" });
   const began = performance.now();
   const from = known?.id === projectId ? known : null;
+  const caret = notesCaret(doc.notes);
   saving = api
     .put<StudioProjectSummary>(`/studio/projects/${projectId}`, { title: title.trim() || "New Project", doc, base: from?.rev })
     .then(
@@ -104,6 +116,8 @@ export async function saveProject(): Promise<void> {
         const now = useStudio.getState();
         if (now.projectId !== projectId) return;
         known = { id: projectId, title, doc, rev: saved.rev };
+        unsure = [];
+        if (doc.notes !== from?.doc.notes) run = caret;
         now.setShared(saved.people.length > 0);
         lastSave = performance.now() - began;
         const same = useStudio.getState().revision === revision && now.title === title;
@@ -116,6 +130,7 @@ export async function saveProject(): Promise<void> {
         if (useStudio.getState().projectId !== projectId) return;
         set({ saveState: theirs ? "dirty" : "error" });
         if (theirs) await takeIn(theirs);
+        else unsure = [...unsure.slice(-9), { notes: doc.notes, run: caret }];
       },
     )
     .finally(() => {
@@ -135,6 +150,8 @@ export function useOpenProject(id: string) {
         if (gone) return;
         resumeSplits(project.doc);
         known = project;
+        run = -1;
+        unsure = [];
         useStudio.getState().open(project);
         setState({ status: "ready", message: "" });
         void loadDoc(project.doc);

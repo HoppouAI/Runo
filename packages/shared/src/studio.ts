@@ -199,6 +199,8 @@ export type StudioSplitRequest = z.input<typeof StudioSplitRequest>;
 export type StudioSplitStart = { jobId: string; stems: { assetId: string; label: string }[] };
 export type StudioSplitState = { stage: JobStage; error: string; ready: string[]; stream?: SongStream | null; made?: SongPlan & { title: string } };
 
+export const maxStudioNotes = 50_000;
+
 export const StudioDoc = z.object({
   version: z.literal(1).default(1),
   bpm: z.number().min(20).max(400).default(120),
@@ -209,7 +211,7 @@ export const StudioDoc = z.object({
   groups: z.array(StudioGroup).max(100).default([]),
   master: StudioMaster.prefault({}),
   cycle: z.object({ on: z.boolean(), start: beats, end: beats }).default({ on: false, start: 0, end: 4 }),
-  notes: z.string().max(50_000).default(""),
+  notes: z.string().max(maxStudioNotes).default(""),
   splits: z.array(StudioSplit).max(50).default([]),
 });
 export type StudioDoc = z.infer<typeof StudioDoc>;

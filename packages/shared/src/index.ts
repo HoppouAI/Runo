@@ -35,6 +35,7 @@ export * from "./studio";
 export * from "./studio-file";
 export * from "./studio-library";
 export * from "./studio-merge";
+export * from "./text-merge";
 export * from "./studio-plugins";
 export * from "./studio-presets";
 export * from "./studio-host";
