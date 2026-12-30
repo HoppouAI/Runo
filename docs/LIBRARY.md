@@ -155,7 +155,7 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - The button in the corner of Pitch Correction has the finer settings: voice type, tracking, humanize, flex, vibrato, transpose, detune, throat, and tuning to the notes of an instrument track.
 - Press **A** to automate them, or click the small diamond next to a knob. Click it again to close the automation. The **Voice Shaper** effect adds drift, vibrato, formant and gain you can automate.
 - The **Tape Stop** effect slows a track to a stop like a tape that gets switched off. Click **Stop at the playhead** on its card, and the sound comes back on the next bar line. While the song plays, the stop starts on the next beat. Drag the points on the track to change when it stops and starts.
-- Right click a clip and pick **Add Effect to This Part** to put a tape stop at the end of it. **Stop Time**, **Start Time** and **Curve** set how it slows down and gets going again. The Free knobs only count when the time is set to free time.
+- Right click a clip and pick **Add Effect to This Part** to put a tape stop at the end of it. **Stop Time**, **Start Time** and **Curve** set how it slows down and gets going again. The Free Stop and Free Start knobs only count when you pick Free Stop or Free Start in the menus above them.
 - **Load SoundFont** in the Instrument panel adds the sounds of an `.sf2` file, up to 500 MB. They stay in the list for every project. Compressed `.sf3` files do not work.
 
 ## Generating songs and covers in Studio

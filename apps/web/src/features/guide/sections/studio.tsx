@@ -158,7 +158,7 @@ export function StudioSection() {
               <Strong>Tape Stop</Strong> slows a track to a stop like a tape that gets switched off. Click <Strong>Stop at the playhead</Strong> on its card and the sound comes back on the next bar line. While the song plays, the stop starts on the next beat. Drag the points on the track to move the stop or its end.
             </>,
             <>
-              Right click a clip and pick <Strong>Add Effect to This Part</Strong> to have Tape Stop end that clip. The Free knobs only count when Stop Time or Start Time is set to free time.
+              Right click a clip and pick <Strong>Add Effect to This Part</Strong> to have Tape Stop end that clip. The Free Stop and Free Start knobs only count when you pick Free Stop or Free Start in the menus above them.
             </>,
           ]}
         />
