@@ -2,14 +2,15 @@ import type { StudioDoc, StudioEffect, StudioMaster, StudioTrack } from "@runo/s
 import { folderGain, isHeard } from "../groups";
 import { automationAt, clamp, dbToGain, faderScale, panScale } from "../model";
 import { poweredAt, powerKey, ridesKnobs, valuesAt } from "./automation";
+import { moveKnobs, scheduleCues, settleCue } from "./cues";
 import { effectDef, effectValues } from "./effects";
 import { chain, convolver, endWorker, filterNode, gainNode, impulse, limiterLag, measureLags, setParam, shaperLag, withWorkers, worklet, workletParam, type FxNode } from "./fx-core";
 import { Panner, sideGain } from "./panner";
 import { TuneNode } from "./tune-node";
 import { tuneLatency, type TuneCurve } from "./tune-knobs";
 
-export type WorkletFiles = { effects: string; rack: string; voice: string[] };
-let files: WorkletFiles = { effects: "", rack: "", voice: [] };
+export type WorkletFiles = { effects: string; rack: string; tape: string; voice: string[] };
+let files: WorkletFiles = { effects: "", rack: "", tape: "", voice: [] };
 export const setWorklets = (next: WorkletFiles) => {
   files = next;
 };
@@ -23,7 +24,7 @@ export function loadWorklets(ctx: BaseAudioContext) {
   const inOrder = async () => {
     for (const file of files.voice) await add(file);
   };
-  const promise = Promise.all([measureLags(), add(files.effects), add(files.rack), inOrder()]).then(() => undefined);
+  const promise = Promise.all([measureLags(), add(files.effects), add(files.rack), add(files.tape), inOrder()]).then(() => undefined);
   promise.catch(() => loaded.delete(ctx));
   loaded.set(ctx, promise);
   return promise;
@@ -110,7 +111,7 @@ export class TrackStrip {
     else if (this.track !== track || !live) {
       effects.forEach((effect, i) => {
         const slot = this.slots[i];
-        slot?.node.update(valuesAt(track, effect, this.ridden), now);
+        if (slot) moveKnobs(slot.node, track, effect, this.ridden, now);
         if (slot?.gate) setParam(slot.gate.wait.delayTime, effectLag(effect), now);
       });
     }
@@ -166,7 +167,8 @@ export class TrackStrip {
     }
     this.slots = effects.map((effect) => {
       const { made: node, used: workers } = withWorkers(() => (effectDef(effect.type) as NonNullable<ReturnType<typeof effectDef>>).build({ ctx: this.ctx, bpm: this.bpm }));
-      node.update(valuesAt(track, effect, this.ridden), null);
+      moveKnobs(node, track, effect, this.ridden, null);
+      settleCue(node, track, effect, this.spot, null);
       if (this.lastSync && from !== null) node.sync?.(from, this.lastSync.beat + ((from - this.lastSync.time) * this.bpm()) / 60);
       const gate = isGated(track, effect) ? this.buildGate(track, effect) : null;
       const output = gate ? gainNode(this.ctx) : node.output;
@@ -196,9 +198,10 @@ export class TrackStrip {
       const effect = track.effects.find((e) => e.id === slot.id);
       if (effect) left += effectLag(effect);
       const points = track.automation[powerKey(slot.id)];
-      if (!slot.gate || !points?.length) continue;
       const wait = left;
       const at = (beat: number) => Math.max(0, timeOf(beat) - wait);
+      if (effect) scheduleCues(slot.node, track, effect, fromBeat, toBeat, at, fresh);
+      if (!slot.gate || !points?.length) continue;
       let on = poweredAt(points, fresh ? fromBeat : fromBeat - 1e-6);
       const sides = [
         { param: slot.gate.wet.gain, level: (x: boolean) => (x ? 1 : 0) },
@@ -237,7 +240,8 @@ export class TrackStrip {
     this.send.gain.cancelScheduledValues(now);
     this.blend?.wet.gain.cancelScheduledValues(now);
     this.blend?.dry.gain.cancelScheduledValues(now);
-    for (const { gate } of this.slots) {
+    for (const { gate, node } of this.slots) {
+      if (node.cued) node.cue?.cancelScheduledValues(now);
       gate?.wet.gain.cancelScheduledValues(now);
       gate?.dry.gain.cancelScheduledValues(now);
     }
@@ -278,15 +282,16 @@ export class TrackStrip {
     return this.slots.flatMap((slot) => {
       const effect = track.effects.find((e) => e.id === slot.id);
       if (!effect) return [];
-      const values = valuesAt(track, effect, beat);
-      return [{ slot, values, key: Object.values(values).join() }];
+      return [{ slot, effect, key: Object.values(valuesAt(track, effect, beat)).join() }];
     });
   }
 
   park(track: StudioTrack, beat: number) {
     const now = this.ctx.currentTime;
     this.ride(track, beat, now);
-    for (const { id, gate } of this.slots) {
+    for (const { id, gate, node } of this.slots) {
+      const effect = track.effects.find((e) => e.id === id);
+      if (effect) settleCue(node, track, effect, beat, now);
       if (!gate) continue;
       const on = poweredAt(track.automation[powerKey(id)], beat);
       setParam(gate.wet.gain, on ? 1 : 0, now);
@@ -299,10 +304,10 @@ export class TrackStrip {
     this.tune?.ride(track, beat);
     if (!ridesKnobs(track)) return void (this.ridden = null);
     this.ridden = beat;
-    for (const { slot, values, key } of this.knobs(track, beat)) {
+    for (const { slot, effect, key } of this.knobs(track, beat)) {
       if (slot.last === key) continue;
       slot.last = key;
-      slot.node.update(values, now);
+      moveKnobs(slot.node, track, effect, beat, now);
     }
   }
 

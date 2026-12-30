@@ -185,6 +185,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] Generate panel in Studio: new songs and covers with Flash, from tracks, clips, the mix, files, the library or YouTube
 - [ ] MIDI pitch and mod wheels, knobs mapped to settings
 - [ ] add VST plugins through the connector
+- [x] Tape Stop effect with its own on and off lane, a button that places a stop at the playhead, stop and start times that follow the tempo
 
 ## Phase 17: invites and link previews
 - [x] people can delete invites they made once nobody joined, everyone on it used all their songs, or nobody used it for 30 days, members keep their account and limits

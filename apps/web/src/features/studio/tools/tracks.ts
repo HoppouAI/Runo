@@ -3,6 +3,7 @@ import { connectorTool, type StudioDoc, type StudioEffect, type StudioHost, type
 import { copyTrack } from "../copy-track";
 import { tuneKnobs, tuneLane } from "../engine/tune-knobs";
 import { knobKey, powerKey, powerOver } from "../engine/automation";
+import { cueKey, switchKey } from "../engine/cues";
 import { effectDef } from "../engine/effects";
 import { newFolder, place } from "../groups";
 import { clamp, uid } from "../model";
@@ -51,8 +52,8 @@ const EffectEdit = z.strictObject({
   settings: EffectSpec.shape.settings,
   on: z.boolean().optional(),
   position: z.number().int().min(1).max(maxEffects).optional().describe("Place in the chain, 1 is first"),
-  from: beatField("add or change: only switch the effect on from this beat").optional(),
-  until: beatField("add or change: until this beat").optional(),
+  from: beatField("add or change: only switch the effect on from this beat. For tapestop the beat the tape starts to slow down").optional(),
+  until: beatField("add or change: until this beat. For tapestop the beat the sound comes back").optional(),
 });
 
 function editEffect(track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTrack {
@@ -71,8 +72,8 @@ function editEffect(track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTr
   if (e.from === undefined && e.until === undefined) return next;
   const [from, until] = [e.from ?? 0, e.until ?? fail("Say until which beat the effect is on")];
   if (until <= from) return fail("until has to be after from");
-  const key = powerKey(effect.id);
-  return { ...next, automation: { ...next.automation, [key]: powerOver(next.automation[key] ?? [], from, until) } };
+  const key = switchKey(effect);
+  return { ...next, automation: { ...next.automation, [key]: powerOver(next.automation[key] ?? [], from, until, cueKey(effect) ? false : undefined) } };
 }
 
 const LaneSpec = z.strictObject({

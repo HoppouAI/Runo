@@ -2,12 +2,14 @@ import { useRef, useState } from "react";
 import { create } from "zustand";
 import type { StudioEffect, StudioPoint, StudioTrack } from "@runo/shared";
 import { isPower, knobKey, poweredAt, powerKey, powerOver } from "./engine/automation";
-import { effectDef, formatParam, newEffect } from "./engine/effects";
+import { cueKey, switchKey } from "./engine/cues";
+import { effectDef, effectValues, formatParam, newEffect } from "./engine/effects";
 import { player } from "./engine/player";
 import { formatKnob, tuneKnobOf } from "./engine/tune-knobs";
 import { useFrame } from "./frames";
-import { faderScale, formatDb, knobScale, panScale, uid, type PosScale } from "./model";
+import { faderScale, formatDb, knobScale, panScale, secondsPerBeat, uid, type PosScale } from "./model";
 import { useStudio } from "./studio-store";
+import { snapBeat } from "./actions";
 
 export const maxPoints = 5000;
 const close = 0.02;
@@ -20,7 +22,7 @@ export const useAutomationTargets = create<{ targets: Record<string, string>; ch
 export type EffectSpan = { trackId: string; from: number; to: number };
 export const useEffectPicker = create<{ trackId: string; spans: EffectSpan[] }>(() => ({ trackId: "", spans: [] }));
 
-export type Lane = PosScale & { base: number; stepped: boolean; format: (value: number) => string; options?: string[]; unit: string; shown: number; min: number; max: number };
+export type Lane = PosScale & { base: number; stepped: boolean; toggle?: boolean; format: (value: number) => string; options?: string[]; unit: string; shown: number; min: number; max: number };
 
 const pan = (v: number) => (Math.abs(v) < 0.02 ? "Center" : `${Math.round(Math.abs(v) * 100)} ${v < 0 ? "left" : "right"}`);
 const powerNames = ["Off", "On"];
@@ -31,15 +33,15 @@ export function laneOf(track: StudioTrack, key: string): Lane {
   if (key === "volume") return { ...faderScale, base: track.volume, stepped: false, format: formatDb, unit: "dB", shown: 1, min: -60, max: 6 };
   if (key === "pan") return { ...panScale, base: track.pan, stepped: false, format: pan, unit: "%", shown: 100, min: -1, max: 1 };
   if (key === "reverb" || key === "blend") return { ...knobScale({ min: 0, max: 1 }), base: track[key], stepped: false, format: (v) => `${Math.round(v * 100)}%`, unit: "%", shown: 100, min: 0, max: 1 };
-  if (isPower(key)) return { ...stepScale(1), base: 1, stepped: true, format: (v) => powerNames[Math.round(v)] ?? "", options: powerNames, unit: "", shown: 1, min: 0, max: 1 };
+  if (isPower(key)) return { ...stepScale(1), base: 1, stepped: true, toggle: true, format: (v) => powerNames[Math.round(v)] ?? "", options: powerNames, unit: "", shown: 1, min: 0, max: 1 };
   const tuned = tuneKnobOf(key);
   if (tuned) return { ...knobScale(tuned), base: track.tune[tuned.key], stepped: false, format: (v) => formatKnob(tuned, v), unit: tuned.unit, shown: tuned.shown, min: tuned.min, max: tuned.max };
   const [, id, name] = key.split(":");
   const effect = track.effects.find((e) => e.id === id);
   const param = effectDef(effect?.type ?? "")?.params.find((p) => p.key === name);
   if (!effect || !param) return { ...faderScale, base: 0, stepped: false, format: String, unit: "", shown: 1, min: -60, max: 6 };
-  const { min, max, options, unit = "" } = param;
-  return { ...(options ? stepScale(max) : knobScale(param)), base: effect.params[param.key] ?? param.value, stepped: !!options, format: (v) => formatParam(param, v), options, unit, shown: 1, min, max };
+  const { min, max, options, toggle, unit = "" } = param;
+  return { ...(options ? stepScale(max) : knobScale(param)), base: effect.params[param.key] ?? param.value, stepped: !!options, toggle, format: (v) => formatParam(param, v), options, unit, shown: 1, min, max };
 }
 
 export function savePoints(trackId: string, key: string, points: StudioPoint[], merge?: string) {
@@ -88,11 +90,23 @@ export function toggleLane(track: StudioTrack, key: string, value: number, shown
   hideLanes();
 }
 
-export function switchHere(track: StudioTrack, effect: StudioEffect, value: 0 | 1 | null) {
-  const key = powerKey(effect.id);
+export function switchHere(track: StudioTrack, key: string, value: 0 | 1 | null) {
   const beat = player.position();
   const points = (track.automation[key] ?? []).filter((p) => Math.abs(p.beat - beat) >= close);
   savePoints(track.id, key, value === null ? points : [...points, { id: uid(), beat, value }]);
+  showLane(track.id, key);
+}
+
+const stopBeats = (effect: StudioEffect, bpm: number) => (effectDef(effect.type)?.cue?.seconds(effectValues(effect), bpm) ?? 0) / secondsPerBeat(bpm);
+
+export function stopHere(track: StudioTrack, effect: StudioEffect) {
+  const key = cueKey(effect);
+  if (!key) return;
+  const { bpm, beatsPerBar } = useStudio.getState().doc;
+  const now = player.position();
+  const from = player.playing ? Math.ceil(now + 0.2 / secondsPerBeat(bpm)) : snapBeat(now);
+  const back = Math.ceil((from + stopBeats(effect, bpm)) / beatsPerBar - 0.001) * beatsPerBar;
+  savePoints(track.id, key, powerOver(track.automation[key] ?? [], from, back, false));
   showLane(track.id, key);
 }
 
@@ -141,12 +155,13 @@ export function addEffectOver(type: string, spans: EffectSpan[]) {
     tracks: doc.tracks.map((track) => {
       const mine = spans.filter((x) => x.trackId === track.id);
       if (mine.length === 0) return track;
-      const old = track.effects.find((e) => e.type === type && e.on && track.automation[powerKey(e.id)]?.length);
+      const old = track.effects.find((e) => e.type === type && e.on && (cueKey(e) || track.automation[powerKey(e.id)]?.length));
       if (!old && track.effects.length >= 24) return track;
       const effect = old ?? newEffect(type);
-      const key = powerKey(effect.id);
+      const key = switchKey(effect);
+      const cued = cueKey(effect) !== null;
       lanes.push([track.id, key]);
-      const points = mine.reduce((all, x) => powerOver(all, x.from, x.to), track.automation[key] ?? []);
+      const points = mine.reduce((all, x) => powerOver(all, cued ? Math.max(x.from, x.to - stopBeats(effect, doc.bpm)) : x.from, x.to, cued ? false : undefined), track.automation[key] ?? []);
       return { ...track, effectsOn: true, effects: old ? track.effects : [...track.effects, effect], automation: { ...track.automation, [key]: points } };
     }),
   }));
@@ -159,5 +174,5 @@ export function addEffectOver(type: string, spans: EffectSpan[]) {
 export function addEffectLane(trackId: string, type: string) {
   const effect = newEffect(type);
   useStudio.getState().editTrack(trackId, (t) => ({ ...t, effects: [...t.effects, effect], effectsOn: true }));
-  showLane(trackId, powerKey(effect.id));
+  showLane(trackId, switchKey(effect));
 }

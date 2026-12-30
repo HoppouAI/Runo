@@ -110,6 +110,7 @@ The `sampler` track type can also play a slice from notes.
 | Riser | automate volume or filter on a noisy or sustained part |
 | Drop out | mute drums or bass for the last bar with volume automation |
 | Echo out | delay with `from` on the last word, feedback 50 |
+| Tape stop | tapestop with `from` where it starts to slow down and `until` where the sound comes back, often the last 1 or 2 beats before a drop |
 | Drum fill | extra hits in the last bar with `studio_edit_drums` or a copy |
 | Reverse swell | reverse a copy of the next section's first sound |
 

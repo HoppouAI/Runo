@@ -59,7 +59,6 @@ export function AutomationLane({ track, pxPerBeat, width }: { track: StudioTrack
   const height = rowHeight(track.collapsed);
   const points = track.automation[key] ?? [];
   const lane = laneOf(track, key);
-  const power = isPower(key);
   const yOf = (value: number) => pad + (1 - clamp(lane.toPos(value), 0, 1)) * (height - pad * 2);
   const save = (next: StudioPoint[], merge?: string) => savePoints(track.id, key, next, merge);
 
@@ -82,10 +81,10 @@ export function AutomationLane({ track, pxPerBeat, width }: { track: StudioTrack
 
   const flat = points.length === 0;
   const first = points[0]?.value ?? lane.base;
-  const start = power && !flat ? (first < 0.5 ? 1 : 0) : first;
+  const start = !lane.toggle || flat ? first : isPower(key) ? (first < 0.5 ? 1 : 0) : 0;
   const jumps = (i: number) => lane.stepped || !!points[i - 1]?.hold;
   const line = `M 0 ${yOf(start)} ${points.map((p, i) => `${jumps(i) ? `H ${p.beat * pxPerBeat} V` : `L ${p.beat * pxPerBeat}`} ${yOf(p.value)}`).join(" ")} H ${width}`;
-  const spans = power ? [{ beat: 0, value: start }, ...points].map((p, i) => ({ on: p.value >= 0.5, x: p.beat * pxPerBeat, end: (points[i]?.beat ?? width / pxPerBeat) * pxPerBeat })).filter((s) => s.on && !flat) : [];
+  const spans = lane.toggle ? [{ beat: 0, value: start }, ...points].map((p, i) => ({ on: p.value >= 0.5, x: p.beat * pxPerBeat, end: (points[i]?.beat ?? width / pxPerBeat) * pxPerBeat })).filter((s) => s.on && !flat) : [];
   const ink = tint(track.color, 0.35);
   const shown = points.find((p) => p.id === active);
   return (
