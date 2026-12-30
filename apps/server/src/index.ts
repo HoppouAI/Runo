@@ -89,6 +89,7 @@ if (existsSync(config.webDist)) {
   app.get("/index.html", page);
   app.use("/assets/*", immutableAssets);
   app.use("/*", serveStatic({ root: config.webDist }));
+  app.get("/assets/*", (c) => c.notFound());
   app.get("/s/:token", async (c) => c.html(await withShareMeta(ctx, c, siteHtml())));
   app.get("/invite/:code", (c) => c.html(withInviteMeta(ctx, c, pageHtml(c))));
   app.get("/*", page);

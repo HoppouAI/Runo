@@ -1,4 +1,5 @@
 import "@/lib/legacy-storage";
+import "@/lib/load-errors";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
