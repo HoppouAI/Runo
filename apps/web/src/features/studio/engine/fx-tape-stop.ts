@@ -20,8 +20,8 @@ export const tapeStop: FxDef = {
   cue: { key: "stopped", on: "Stop the tape", off: "Start the tape", seconds: tapeStopSeconds },
   params: [
     { ...choice("stopped", "Tape", ["Tape is playing", "Tape is stopped"], 0), toggle: true },
-    choice("stop", "Stop Time", [...lengths.map(([name]) => `Stops in ${name}`), "Stops in free time"], 2),
-    choice("start", "Start Time", ["Starts at once", ...lengths.map(([name]) => `Starts in ${name}`), "Starts in free time"], 0),
+    choice("stop", "Stop Time", [...lengths.map(([name]) => `Stops in ${name}`), "Free Stop"], 2),
+    choice("start", "Start Time", ["Starts at once", ...lengths.map(([name]) => `Starts in ${name}`), "Free Start"], 0),
     pct("curve", "Curve", 50),
     { key: "stopFree", label: "Free Stop", min: 50, max: longest * 1000, value: 800, unit: "ms", log: true },
     { key: "startFree", label: "Free Start", min: 50, max: longest * 1000, value: 300, unit: "ms", log: true },
