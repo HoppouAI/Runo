@@ -16,6 +16,8 @@ export function soundsIn(track: StudioTrack, doc: StudioDoc, from: number, to: n
   return track.regions.some((r) => spans.some(([a, b]) => r.start < b && regionEnd(r) > a));
 }
 
+export const slowSeconds = (track: StudioTrack, doc: StudioDoc) => activeEffects(track).reduce((sum, e) => sum + (effectDef(e.type)?.cue?.seconds(effectValues(e), doc.bpm) ?? 0), 0);
+
 export function quietSeconds(track: StudioTrack, doc: StudioDoc) {
   const echoes = activeEffects(track)
     .filter((e) => effectDef(e.type)?.category === "Delay")
@@ -23,5 +25,5 @@ export function quietSeconds(track: StudioTrack, doc: StudioDoc) {
       const { time = 0, left = 0, right = 0, free = 0, gap = 0 } = effectValues(e);
       return gap / 1000 + Math.max(free / 1000, ...[time, left, right].map((at) => (at < divisions.length ? divisionSeconds(at, doc.bpm) : 0)));
     });
-  return 1.2 + Math.max(0, ...echoes);
+  return 1.2 + slowSeconds(track, doc) + Math.max(0, ...echoes);
 }

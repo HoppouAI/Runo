@@ -5,7 +5,7 @@ import { effectValues } from "./effects";
 import { hallTail } from "./fx-rack";
 import { activeEffects, isTuned } from "./graph";
 import { hasPlugin, pluginVoice } from "./plugins";
-import { quietSeconds } from "./sleep";
+import { quietSeconds, slowSeconds } from "./sleep";
 import { followsNotes, isTuneLane, tuneOptions } from "./tune-knobs";
 
 export type Span = { key: string; spot: string; from: number; to: number; regions: StudioRegion[] };
@@ -26,9 +26,10 @@ export const splitting = (track: StudioTrack) => track.regions.some((r) => split
 export function tailOf(track: StudioTrack, doc: StudioDoc) {
   const effects = activeEffects(track).map((e) => ({ type: e.type, values: effectValues(e) }));
   const space = effects.reduce((sum, e) => sum + (rooms[e.type]?.(e.values) ?? 0), 0);
-  const echo = Math.max(0, quietSeconds(track, doc) - 1.2);
+  const slow = slowSeconds(track, doc);
+  const echo = Math.max(0, quietSeconds(track, doc) - 1.2 - slow);
   const feedback = Math.max(0, ...effects.map((e) => (e.values.feedback ?? 0) / 100));
-  return Math.min(15, (hasPlugin(track) ? 4 : 0) + 0.5 + space * 1.2 + echo * (feedback > 0 ? Math.min(20, Math.ceil(-3 / Math.log10(Math.min(0.95, feedback)))) : 1));
+  return Math.min(15, (hasPlugin(track) ? 4 : 0) + 0.5 + slow + space * 1.2 + echo * (feedback > 0 ? Math.min(20, Math.ceil(-3 / Math.log10(Math.min(0.95, feedback)))) : 1));
 }
 
 const names = new WeakMap<object, number>();

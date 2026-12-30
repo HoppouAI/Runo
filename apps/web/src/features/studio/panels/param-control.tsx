@@ -2,13 +2,13 @@ import type { StudioEffect, StudioTrack } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { Knob } from "../controls";
 import { knobKey, valuesAt } from "../engine/automation";
-import { formatParam } from "../engine/effects";
+import { effectDef, formatParam } from "../engine/effects";
 import type { FxParam } from "../engine/fx-core";
 import { pluginValue } from "../engine/plugins";
 import { useAtPlayhead, writeKnob } from "../keyframes";
 import { useStudio } from "../studio-store";
 import { TypeIn } from "../type-in";
-import { KeyframeButton } from "./keyframe-button";
+import { KeyframeButton, SwitchKeyframes } from "./keyframe-button";
 
 type ControlProps = { track: StudioTrack; effect: StudioEffect; param: FxParam; kind: "knob" | "big" | "fader" | "menu" | "plugin" };
 
@@ -24,7 +24,8 @@ export function ParamControl({ track, effect, param, kind }: ControlProps) {
     const set = (e: StudioEffect) => (e.id === effect.id ? { ...e, params: { ...e.params, [param.key]: v } } : e);
     useStudio.getState().editTrack(track.id, (t) => ({ ...t, effects: t.effects.map(set) }), `fx${effect.id}${param.key}`);
   };
-  const button = <KeyframeButton track={track} lane={lane} label={param.label} value={value} hit={keyed && live.hit} />;
+  const cue = effectDef(effect.type)?.cue;
+  const button = param.toggle && cue ? <SwitchKeyframes track={track} lane={lane} label={`${cue.on} or ${cue.off.toLowerCase()} at the playhead`} on={cue.on} off={cue.off} hit={keyed && live.hit} /> : <KeyframeButton track={track} lane={lane} label={param.label} value={value} hit={keyed && live.hit} />;
   if (kind === "plugin" && param.options)
     return (
       <div className="flex min-w-0 flex-col gap-1.5">

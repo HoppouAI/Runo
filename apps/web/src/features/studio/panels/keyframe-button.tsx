@@ -1,8 +1,7 @@
 import { Diamond } from "lucide-react";
-import type { StudioEffect, StudioTrack } from "@runo/shared";
+import type { StudioTrack } from "@runo/shared";
 import { Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
-import { powerKey } from "../engine/automation";
 import { hideLanes, switchHere, toggleKeyframe, toggleLane, useLaneShown } from "../keyframes";
 
 const look = (used: boolean, shown: boolean) => cn("flex size-5 items-center justify-center rounded transition-colors hover:bg-background-glass-thick hover:text-foreground-primary", used ? "text-accent-brand" : "text-foreground-inactive", shown && "bg-accent-brand/20");
@@ -19,22 +18,22 @@ export function KeyframeButton({ track, lane, label, value, hit }: { track: Stud
   );
 }
 
-export function PowerKeyframes({ track, effect, name, hit }: { track: StudioTrack; effect: StudioEffect; name: string; hit: boolean }) {
-  const used = !!track.automation[powerKey(effect.id)]?.length;
-  const shown = useLaneShown(track.id, powerKey(effect.id));
+export function SwitchKeyframes({ track, lane, label, on, off, hit }: { track: StudioTrack; lane: string; label: string; on: string; off: string; hit: boolean }) {
+  const used = !!track.automation[lane]?.length;
+  const shown = useLaneShown(track.id, lane);
   return (
     <Menu
       align="start"
       trigger={
-        <button type="button" aria-label={`Switch ${name} on or off at the playhead`} title="Switch on or off at the playhead" className={look(used, shown)}>
+        <button type="button" aria-label={label} title={label} className={look(used, shown)}>
           <Diamond size={11} strokeWidth={2.5} fill={hit ? "currentColor" : "none"} />
         </button>
       }
       items={[
-        { label: "Turn on from the playhead", onClick: () => switchHere(track, effect, 1) },
-        { label: "Turn off from the playhead", onClick: () => switchHere(track, effect, 0) },
+        { label: `${on} from the playhead`, onClick: () => switchHere(track, lane, 1) },
+        { label: `${off} from the playhead`, onClick: () => switchHere(track, lane, 0) },
         ...(shown ? [{ label: "Close the automation", onClick: hideLanes }] : []),
-        ...(hit ? [{ label: "Remove this switch", danger: true, onClick: () => switchHere(track, effect, null) }] : []),
+        ...(hit ? [{ label: "Remove this switch", danger: true, onClick: () => switchHere(track, lane, null) }] : []),
       ]}
     />
   );

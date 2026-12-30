@@ -4,9 +4,9 @@ import { cn } from "@/lib/cn";
 import { powerKey } from "../engine/automation";
 import { effectDef } from "../engine/effects";
 import { isPluginType } from "../engine/plugins";
-import { effectPowered, useAtPlayhead } from "../keyframes";
+import { effectPowered, stopHere, useAtPlayhead } from "../keyframes";
 import { useStudio } from "../studio-store";
-import { PowerKeyframes } from "./keyframe-button";
+import { SwitchKeyframes } from "./keyframe-button";
 import { ParamControl } from "./param-control";
 import { missingName, PluginBody } from "./plugin-parts";
 
@@ -58,13 +58,13 @@ export function EffectCard({ track, effect, index }: { track: StudioTrack; effec
       onDragOver={(e) => e.dataTransfer.types.includes(effectDrag) && e.preventDefault()}
       onDrop={drop}
       className={cn("flex h-full shrink-0 flex-col rounded-xl bg-background-tertiary", effect.collapsed ? "w-11 items-center" : single && menus.length === 0 ? "w-40" : "")}
-      style={effect.collapsed || single ? undefined : { width: plugin ? Math.min(430, Math.max(230, def.params.length * 92 + 28)) : faders ? 340 : Math.max(200, Math.ceil(knobs.length / 2) * 74 + 28) }}
+      style={effect.collapsed || single ? undefined : { width: plugin ? Math.min(430, Math.max(230, def.params.length * 92 + 28)) : faders ? 340 : def.cue ? 270 : Math.max(200, Math.ceil(knobs.length / 2) * 74 + 28) }}
     >
       <div className={cn("flex items-center gap-1 px-2 py-2", effect.collapsed && "flex-col px-0")}>
         <button type="button" aria-label={effect.on ? "Turn off" : "Turn on"} title={effect.on ? "Turn off" : "Turn on"} onClick={() => patch({ on: !effect.on })} className={cn("flex size-6 items-center justify-center rounded-md", effect.on ? "text-ink-50" : "bg-background-glass-thick text-foreground-tertiary")} style={effect.on ? { background: track.color } : undefined}>
           <Power size={13} strokeWidth={2.5} />
         </button>
-        {!effect.collapsed && <PowerKeyframes track={track} effect={effect} name={def.name} hit={switched && live.hit} />}
+        {!effect.collapsed && <SwitchKeyframes track={track} lane={powerKey(effect.id)} label={`Switch ${def.name} on or off at the playhead`} on="Turn on" off="Turn off" hit={switched && live.hit} />}
         {!effect.collapsed && (
           <span draggable onDragStart={(e) => e.dataTransfer.setData(effectDrag, effect.id)} className="flex min-w-0 flex-1 cursor-grab items-center gap-0.5" title={`${def.blurb} Drag to reorder.`}>
             <GripVertical size={12} className="shrink-0 text-foreground-inactive" />
@@ -94,6 +94,11 @@ export function EffectCard({ track, effect, index }: { track: StudioTrack; effec
                   <ParamControl key={p.key} track={track} effect={effect} param={p} kind={faders ? "fader" : single ? "big" : "knob"} />
                 ))}
               </div>
+              {def.cue && (
+                <button type="button" title="Adds a stop to the automation, on the next beat while the song plays. The sound comes back on a bar line." onClick={() => stopHere(track, effect)} className="h-8 shrink-0 rounded-lg bg-background-quaternary text-[13px] font-semibold hover:bg-background-glass-thick">
+                  Stop at the playhead
+                </button>
+              )}
             </>
           )}
         </div>

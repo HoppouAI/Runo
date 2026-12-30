@@ -86,7 +86,7 @@ async function askPlugin(dir: string, run: StudioPluginRun, audio: Float32Array 
 }
 
 async function render({ doc, parts, assets, files, plugins, dir }: RenderJob, { library, engine }: Awaited<ReturnType<typeof load>>) {
-  const pool = stepPool({ files: ["worklets.js", "worklets-rack.js", "tune-parts.js", "tune-chaser.js", "tune-worklet.js", "voice-worklet.js"].map((name) => resolve(engineDir, name)), sampleRate: 48000 }, lanes);
+  const pool = stepPool({ files: ["worklets.js", "worklets-rack.js", "tape-stop-worklet.js", "tune-parts.js", "tune-chaser.js", "tune-worklet.js", "voice-worklet.js"].map((name) => resolve(engineDir, name)), sampleRate: 48000 }, lanes);
   engine.setUp({
     worklet: (name) => URL.createObjectURL(new Blob([readFileSync(resolve(engineDir, name))])),
     room: () => ({ lanes, bytes: freemem() * 0.5 }),
