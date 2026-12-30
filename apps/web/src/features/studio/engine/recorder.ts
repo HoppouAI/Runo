@@ -4,7 +4,7 @@ import { cutOut, newNote, newRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { recordedRegion, stackTakes } from "../takes";
 import { gainNode, worklet } from "./fx-core";
-import { masterLag } from "./graph";
+import { masterLag } from "./master";
 import { peakStep, type Peaks } from "./peaks";
 import { player } from "./player";
 import { saveBlob, wavBlob } from "./render";

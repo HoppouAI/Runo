@@ -188,6 +188,10 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [ ] MIDI pitch and mod wheels, knobs mapped to settings
 - [ ] add VST plugins through the connector
 - [x] Tape Stop effect with its own on and off lane, a button that places a stop at the playhead, stop and start times that follow the tempo
+- [x] in shared projects you see where the others type and what they select in Lyrics and Notes
+- [x] voice effects: Voice Chop, Vocoder that can play the notes of another track, Synthesize, Harmonizer in the song key, Reverse Reverb Riser
+- [x] Sidechain that listens to another track, also a muted one, or to the beat
+- [x] hyperpop and glitchcore effects: Glitchcore Chop, Hyper Voice, Blowout, Over Squash, with their own presets
 
 ## Phase 17: invites and link previews
 - [x] people can delete invites they made once nobody joined, everyone on it used all their songs, or nobody used it for 30 days, members keep their account and limits

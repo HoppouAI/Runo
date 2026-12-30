@@ -8,6 +8,7 @@ import { player } from "../engine/player";
 import { useInput } from "../engine/recorder";
 import { useStudio } from "../studio-store";
 import { clientId, useHere } from "./use-people";
+import { hearWriting, watchWriting } from "./writing";
 
 const mouseMs = 80;
 const takeMs = 200;
@@ -94,6 +95,7 @@ export function useLive(id: string) {
         if (event.type !== "studioLive" || event.projectId !== id || event.clientId === clientId) return;
         if (event.mouse !== undefined) noteMouse(event.clientId, event.mouse);
         if (event.take) noteTake(event.clientId, event.take);
+        if (event.writing !== undefined) hearWriting(event.clientId, event.writing);
       }),
     [id],
   );
@@ -112,17 +114,19 @@ export function useLive(id: string) {
       const mouse = moved ? point && mouseAt(point) : undefined;
       const fresh = mouse !== undefined && JSON.stringify(mouse) !== shown;
       moved = false;
-      if (!fresh && takes.length === 0) return;
+      const writing = writer.next();
+      if (!fresh && takes.length === 0 && writing === undefined) return;
       busy = true;
       sentAt = performance.now();
       if (fresh) shown = JSON.stringify(mouse);
-      const body: StudioLive = { clientId, mouse: fresh ? mouse : undefined, take: takes.shift() };
+      const body: StudioLive = { clientId, mouse: fresh ? mouse : undefined, take: takes.shift(), writing };
       void api.post(`/studio/projects/${id}/live`, body).catch(() => undefined).finally(() => {
         busy = false;
-        if (moved || takes.length > 0) soon();
+        if (moved || takes.length > 0 || writer.waiting()) soon();
       });
     };
     const soon = () => (timer ??= setTimeout(flush, Math.max(0, mouseMs - (performance.now() - sentAt))));
+    const writer = watchWriting(soon);
     const move = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       point = { x: e.clientX, y: e.clientY };
@@ -156,6 +160,7 @@ export function useLive(id: string) {
     window.addEventListener("blur", out);
     return () => {
       clearInterval(ticking);
+      writer.stop();
       if (timer) clearTimeout(timer);
       window.removeEventListener("pointermove", move, { capture: true });
       window.removeEventListener("scroll", scrolled, { capture: true });

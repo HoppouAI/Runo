@@ -4,7 +4,8 @@ import { knobKey, ridesKnobs } from "./automation";
 import { StandIn, StandInContext, stepRunner, type Step } from "./direct";
 import { effectDef, effectValues } from "./effects";
 import { gainNode, measureLags } from "./fx-core";
-import { activeEffects, buildFx, effectLag, isBlended, isTuned, loadWorklets, MasterFront, masterLag, masterSettings, MasterStrip, trackDelay, TrackStrip } from "./graph";
+import { activeEffects, effectLag, isBlended, isTuned, keyOf, loadWorklets, trackDelay, TrackStrip } from "./graph";
+import { buildFx, MasterFront, masterLag, masterSettings, MasterStrip } from "./master";
 import { applyPlugin, playPlugin } from "./plugin-stages";
 import { hasPlugin, isPluginType, mixInto, pluginEffect, pluginVoice } from "./plugins";
 import { scheduleTrack } from "./schedule";
@@ -15,7 +16,7 @@ export type Progress = (ratio: number) => void;
 type Stage = { effects: StudioEffect[]; lag: number } | { steps: Step[]; lag: number } | { plugin: StudioEffect; lag: number };
 
 export const sampleRate = 48000;
-const lead = 0.2;
+const lead = 0.7;
 const slice = 1;
 
 export const headSeconds = () => lead + masterLag();
@@ -31,11 +32,11 @@ function play(ctx: BaseAudioContext, audio: AudioBuffer, target: AudioNode) {
 
 const automated = (track: StudioTrack, effect: StudioEffect) => Object.entries(track.automation).some(([key, points]) => key.startsWith(knobKey(effect.id, "")) && points.length > 0);
 
-function stepsOf(effect: StudioEffect, bpm: number) {
+function stepsOf(effect: StudioEffect, doc: StudioDoc) {
   try {
-    const node = effectDef(effect.type)?.build({ ctx: new StandInContext() as unknown as BaseAudioContext, bpm: () => bpm });
+    const node = effectDef(effect.type)?.build({ ctx: new StandInContext() as unknown as BaseAudioContext, bpm: () => doc.bpm, key: () => keyOf(doc) });
     const first: unknown = node?.input;
-    if (!node || !(first instanceof StandIn) || node.sync || node.stop) return null;
+    if (!node || !(first instanceof StandIn) || node.sync || node.stop || node.follows?.length) return null;
     node.update(effectValues(effect), null);
     return first.steps();
   } catch {
@@ -62,7 +63,7 @@ function stagesOf(track: StudioTrack, shot: Shot, delay: number) {
   if (isTuned(track)) add([{ name: "runo-tune", options: { ...tuneOptions(track, doc, false), curve: curveOf(track, shot, delay) }, values: {} }], null);
   for (const effect of activeEffects(track)) {
     if (pluginEffect(effect)) stages.push({ plugin: effect, lag: 0 });
-    if (!isPluginType(effect.type)) add(automated(track, effect) ? null : stepsOf(effect, doc.bpm), effect);
+    else if (!isPluginType(effect.type)) add(automated(track, effect) ? null : stepsOf(effect, doc), effect);
   }
   if (!("effects" in (stages[stages.length - 1] as Stage))) stages.push({ effects: [], lag: 0 });
   return stages;
@@ -134,6 +135,7 @@ async function renderStage(track: StudioTrack, shot: Shot, { delay, after, audio
   const strip = new TrackStrip(ctx, () => doc.bpm, ctx.destination, gainNode(ctx, 0));
   if (!last) strip.skipPanner(ctx.destination);
   strip.after = after;
+  strip.whole = shot.whole ?? doc;
   strip.curve = isTuned(track) ? curveOf(track, shot, delay) : undefined;
   strip.ride(track, from, null);
   strip.update(track, doc, false);

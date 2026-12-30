@@ -1,4 +1,5 @@
-import type { StudioPresetGroup } from "@runo/shared";
+import { studioPresetGroups, type StudioPresetGroup } from "@runo/shared";
+import { hyperPresets } from "./fx-presets-hyper";
 
 export type FxPreset = {
   name: string;
@@ -218,4 +219,4 @@ const creative = group("Creative", [
   ["Half Asleep", "Soft, slow and blurry.", ["filter", { mode: 0, cutoff: 1500, resonance: 0.8 }], ["chorus", { depth: 55, speed: 0.25, mix: 45 }], ["tapeecho", { time: 4, feedback: 50, wear: 65, mix: 28 }], ["gain", { gain: -1 }]],
 ]);
 
-export const effectPresets: FxPreset[] = [...lead, ...rap, ...backing, ...voice, ...guitar, ...bass, ...keys, ...drums, ...spaces, ...mixing, ...creative];
+export const effectPresets: FxPreset[] = [...lead, ...rap, ...backing, ...voice, ...guitar, ...bass, ...keys, ...drums, ...spaces, ...mixing, ...creative, ...hyperPresets].sort((a, b) => studioPresetGroups.indexOf(a.category) - studioPresetGroups.indexOf(b.category));

@@ -69,7 +69,7 @@ export function trackView(doc: StudioDoc, track: StudioTrack, detail: Detail) {
         ? { style: track.tune.style, strength: round(track.tune.amount, 2), key: track.tune.custom ? "picked notes" : track.tune.useProjectKey ? "project" : keyText(track.tune), algorithm: track.tune.algorithm }
         : undefined,
       effects_off: !track.effectsOn,
-      effects: track.effects.map((e) => ({ id: e.id, type: e.type, ...(e.on ? {} : { on: false }), ...(detail === "full" ? { settings: Object.fromEntries((effectDef(e.type)?.params ?? []).map((p) => [p.key, p.options ? (p.options[Math.round(effectValues(e)[p.key] ?? 0)] ?? "") : round(effectValues(e)[p.key] ?? 0)])) } : {}) })),
+      effects: track.effects.map((e) => ({ id: e.id, type: e.type, ...(e.on ? {} : { on: false }), ...(effectDef(e.type)?.source && e.state ? { listen_to: doc.tracks.find((t) => t.id === e.state)?.name } : {}), ...(detail === "full" ? { settings: Object.fromEntries((effectDef(e.type)?.params ?? []).map((p) => [p.key, p.options ? (p.options[Math.round(effectValues(e)[p.key] ?? 0)] ?? "") : round(effectValues(e)[p.key] ?? 0)])) } : {}) })),
       automation: lanes.map(([key, points]) => (detail === "full" ? { of: laneName(track, key), points: points.map((p) => ({ beat: round(p.beat), value: round(p.value), ...(p.hold ? { hold: true } : {}) })) } : laneName(track, key))),
       patterns:
         track.type === "drums" && detail === "full"

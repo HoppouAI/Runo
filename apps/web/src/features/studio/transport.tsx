@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { isMobile } from "@/lib/use-mobile";
 import { toggleCycle, togglePlay, toggleRecord } from "./actions";
 import { IconButton, VolumeSlider } from "./controls";
-import { masterLooks } from "./engine/graph";
+import { masterLooks } from "./engine/master";
 import { player } from "./engine/player";
 import { useFrame } from "./frames";
 import { MidiMenu } from "./midi-menu";

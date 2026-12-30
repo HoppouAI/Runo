@@ -50,13 +50,23 @@ const EffectEdit = z.strictObject({
   action: z.enum(["add", "change", "remove", "move", "clear", "all_on", "all_off"]).describe("clear takes every effect off the track"),
   effect: z.string().max(60).optional().describe("add: the effect type. change, remove and move: its id, or its type if there is only one"),
   settings: EffectSpec.shape.settings,
+  listen_to: z.string().max(200).optional().describe("The track that a sidechain reacts to or a vocoder plays the notes of, empty for none"),
   on: z.boolean().optional(),
   position: z.number().int().min(1).max(maxEffects).optional().describe("Place in the chain, 1 is first"),
   from: beatField("add or change: only switch the effect on from this beat. For tapestop the beat the tape starts to slow down").optional(),
   until: beatField("add or change: until this beat. For tapestop the beat the sound comes back").optional(),
 });
 
-function editEffect(track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTrack {
+function listening(doc: StudioDoc, track: StudioTrack, effect: StudioEffect, name: string | undefined): StudioEffect {
+  if (name === undefined) return effect;
+  const source = effectDef(effect.type)?.source ?? fail(`${effectDef(effect.type)?.name ?? effect.type} can't listen to a track`);
+  if (!name) return { ...effect, state: "", params: { ...effect.params, ...source.cleared } };
+  const heard = findTrack(doc, name);
+  if (heard.id === track.id) return fail("An effect can't listen to its own track");
+  return { ...effect, state: heard.id, params: { ...effect.params, ...source.picked } };
+}
+
+function editEffect(doc: StudioDoc, track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTrack {
   if (e.action === "clear") return { ...track, effects: [], presetName: "", automation: withoutEffectLanes(track) };
   if (e.action === "all_on" || e.action === "all_off") return { ...track, effectsOn: e.action === "all_on" };
   if (!e.effect) return fail(`Say which effect to ${e.action}`);
@@ -65,7 +75,8 @@ function editEffect(track: StudioTrack, e: z.infer<typeof EffectEdit>): StudioTr
   const rest = track.effects.filter((x) => x.id !== old.id);
   if (e.action === "remove") return { ...track, effects: rest, automation: withoutEffectLanes(track, new Set(rest.map((x) => x.id))) };
   if (e.action === "move" && !e.position) return fail("Say the position to move the effect to");
-  const effect = e.action === "change" ? { ...old, on: e.on ?? old.on, params: { ...old.params, ...effectSettings(old.type, e.settings ?? {}) } } : old;
+  const changed = e.action === "change" ? { ...old, on: e.on ?? old.on, params: { ...old.params, ...effectSettings(old.type, e.settings ?? {}) } } : old;
+  const effect = listening(doc, track, changed, e.listen_to);
   const effects = [...rest];
   effects.splice(e.position ? e.position - 1 : e.action === "add" ? rest.length : track.effects.indexOf(old), 0, effect);
   const next = { ...track, effects, effectsOn: e.action === "add" ? true : track.effectsOn };
@@ -176,7 +187,7 @@ export const trackTools = [
     title: "Edit effects",
     description: "Add, change, reorder or remove effects on tracks, or have one only on for part of the song with from and until. Types, settings and ranges are in studio_catalog. Effects run in order, first to last.",
     input: { project: projectField, edits: z.array(EffectEdit).min(1).max(200) },
-    run: (a, host: StudioHost) => applied(host, a.project, "Edited effects", (doc) => a.edits.reduce((now, e) => withTrack(now, findTrack(now, e.track).id, (t) => editEffect(t, e)), doc)),
+    run: (a, host: StudioHost) => applied(host, a.project, "Edited effects", (doc) => a.edits.reduce((now, e) => withTrack(now, findTrack(now, e.track).id, (t) => editEffect(now, t, e)), doc)),
   }),
   connectorTool({
     name: "studio_automate",

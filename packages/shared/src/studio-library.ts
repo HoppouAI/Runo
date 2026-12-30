@@ -63,7 +63,11 @@ export const StudioTakePart = z.object({
   done: z.boolean(),
 });
 export type StudioTakePart = z.infer<typeof StudioTakePart>;
-export const StudioLive = z.object({ clientId: z.string().min(1).max(64), mouse: StudioMouse.nullable().optional(), take: StudioTakePart.optional() });
+export const writingContext = 32;
+const spot = z.number().int().min(0).max(1_000_000);
+export const StudioWriting = z.object({ start: spot, end: spot, before: z.string().max(writingContext), from: z.string().max(writingContext), typing: z.boolean() });
+export type StudioWriting = z.infer<typeof StudioWriting>;
+export const StudioLive = z.object({ clientId: z.string().min(1).max(64), mouse: StudioMouse.nullable().optional(), take: StudioTakePart.optional(), writing: StudioWriting.nullable().optional() });
 export type StudioLive = z.infer<typeof StudioLive>;
 
 export const trashDaysLeft = (deletedAt: string, now = Date.now()) => Math.max(0, Math.ceil(studioTrashDays - (now - Date.parse(deletedAt)) / 86_400_000));

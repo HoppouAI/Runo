@@ -10,6 +10,7 @@ export const setPluginRunner = (next: PluginRunner) => {
   runner = next;
 };
 
+export const riserType = "riser";
 export const pluginCategory = "VST Plugins";
 export const isPluginType = (type: string) => type.startsWith(pluginPrefix);
 export const pluginType = (id: string) => `${pluginPrefix}${id}`;
@@ -70,13 +71,13 @@ export function addPlugin({ id, name, maker, instrument, params }: StudioPlugin)
 export const rawOf = ({ options, max }: FxParam, value: number) => Math.max(0, Math.min(1, options ? value / Math.max(1, max) : value));
 export const shownOf = ({ options, max }: FxParam, raw: number) => (options ? Math.round(raw * max) : raw);
 
-const running = (track: StudioTrack) => (track.effectsOn ? track.effects.filter((e) => e.on && defs.has(e.type)) : []);
+const running = (track: StudioTrack) => (track.effectsOn ? track.effects.filter((e) => e.on && (defs.has(e.type) || e.type === riserType)) : []);
 const isVoice = (effect: StudioEffect) => !!defs.get(effect.type)?.instrument;
 
 export const isVoiceEffect = isVoice;
 export const pluginVoice = (track: StudioTrack) => (track.type === "instrument" ? track.effects.find((e) => e.on && isVoice(e)) : undefined);
 export const withVoice = (track: StudioTrack, voice: StudioEffect | null): StudioTrack => ({ ...track, effects: [...(voice ? [voice] : []), ...track.effects.filter((e) => !isVoice(e))] });
-export const pluginEffect = (effect: StudioEffect) => defs.has(effect.type) && !isVoice(effect);
+export const pluginEffect = (effect: StudioEffect) => effect.type === riserType || (defs.has(effect.type) && !isVoice(effect));
 export const hasPlugin = (track: StudioTrack) => !!pluginVoice(track) || running(track).some(pluginEffect);
 
 export function pluginSettings(effect: StudioEffect) {

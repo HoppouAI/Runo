@@ -141,7 +141,8 @@ export const rackFx: FxDef[] = [
     blurb: "Drifts from side to side in time.",
     category: "Rhythmic",
     params: [choice("time", "Time", [...divisions, "Free"], 7), pct("depth", "Depth", 70), { key: "rate", label: "Free Speed", min: 0.05, max: 12, value: 0.5, unit: "Hz", log: true }, choice("style", "Style", ["Sweep", "Duck Sides"], 0)],
-    build: ({ ctx, bpm }) => {
+    build: (env) => {
+      const { ctx } = env;
       const input = gainNode(ctx);
       const panner = ctx.createStereoPanner();
       const split = ctx.createChannelSplitter(2);
@@ -149,8 +150,8 @@ export const rackFx: FxDef[] = [
       const sides = [gainNode(ctx), gainNode(ctx)] as const;
       input.connect(panner).connect(split);
       sides.forEach((side, i) => split.connect(side, i).connect(merge, 0, i));
-      const sweep = syncedShape({ ctx, bpm }, [{ param: panner.pan }], (x) => Math.sin(x * 2 * Math.PI));
-      const ducks = sides.map((side, i) => syncedShape({ ctx, bpm }, [{ param: side.gain }], (x) => -Math.max(0, (i === 0 ? 1 : -1) * Math.cos(x * 2 * Math.PI))));
+      const sweep = syncedShape(env, [{ param: panner.pan }], (x) => Math.sin(x * 2 * Math.PI));
+      const ducks = sides.map((side, i) => syncedShape(env, [{ param: side.gain }], (x) => -Math.max(0, (i === 0 ? 1 : -1) * Math.cos(x * 2 * Math.PI))));
       const shapes = [sweep, ...ducks];
       return {
         input,
@@ -160,7 +161,7 @@ export const rackFx: FxDef[] = [
           const ducking = v(p, "style") > 0.5;
           input.channelCountMode = ducking ? "explicit" : "max";
           shapes.forEach((shape, i) => {
-            shape.setBeats(free ? bpm() / 60 / v(p, "rate") : divisionLength(v(p, "time")));
+            shape.setBeats(free ? env.bpm() / 60 / v(p, "rate") : divisionLength(v(p, "time")));
             setParam(shape.depth, ducking === i > 0 ? v(p, "depth") / 100 : 0, now);
           });
         },
@@ -171,7 +172,8 @@ export const rackFx: FxDef[] = [
   },
   {
     type: "harmony",
-    name: "Harmonizer",
+    name: "Interval Stacker",
+    words: "harmonizer harmony",
     blurb: "Stacks fourths, fifths and octaves on top.",
     category: "Pitch",
     params: [...harmonyVoices.map(([key, label]) => pct(key, label, key === "fifthDown" ? 40 : key === "octaveDown" ? 30 : 0)), pct("dry", "Original", 80)],

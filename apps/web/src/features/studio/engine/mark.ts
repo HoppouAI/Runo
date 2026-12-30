@@ -2,7 +2,7 @@ import type { StudioDoc } from "@runo/shared";
 import { useStudio } from "../studio-store";
 import { loadDoc, regionBuffer, splitOf } from "./assets";
 import { focusOn, lightEnough, mustWait } from "./freeze";
-import { masterLag } from "./graph";
+import { masterLag } from "./master";
 
 export type Mark = { beat: number; at: number };
 export type Anchor = { time: number; beat: number };

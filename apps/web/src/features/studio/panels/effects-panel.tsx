@@ -72,7 +72,7 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
           <LineSlider label="Effects blend" min={0} max={1} step={0.01} reset={1} value={track.blend} onChange={(blend) => editTrack(track.id, { blend }, "blend")} format={percent} />
         </div>
       </div>
-      <div className="my-3 flex min-w-0 flex-1 gap-2 overflow-x-auto rounded-lg max-md:mx-3 max-md:my-0 max-md:h-76 max-md:flex-none bg-background-glass-thin p-2.5">
+      <div className="my-3 flex min-w-0 flex-1 gap-2 overflow-x-auto rounded-lg max-md:mx-3 max-md:my-0 max-md:h-88 max-md:flex-none bg-background-glass-thin p-2.5">
         {track.effects.map((e, i) => (
           <EffectCard key={e.id} track={track} effect={e} index={i} />
         ))}

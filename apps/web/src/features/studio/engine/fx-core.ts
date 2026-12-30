@@ -1,4 +1,5 @@
 import { StandIn, StandInContext } from "./direct";
+import type { Follow } from "./follow-notes";
 
 export type FxParam = {
   key: string;
@@ -12,9 +13,10 @@ export type FxParam = {
   texts?: string[];
   suffix?: string;
   toggle?: boolean;
+  step?: number;
 };
 
-export type FxEnv = { ctx: BaseAudioContext; bpm: () => number };
+export type FxEnv = { ctx: BaseAudioContext; bpm: () => number; key: () => { root: number; mask: number } };
 export type FxValues = Record<string, number>;
 
 export type FxNode = {
@@ -25,9 +27,10 @@ export type FxNode = {
   stop?: () => void;
   cue?: AudioParam;
   cued?: boolean;
+  follows?: AudioParam[];
 };
 
-export type FxCategory = "One Knob" | "Clean Up" | "Dynamics" | "EQ" | "Amp and Distortion" | "Delay" | "Reverb" | "Modulation" | "Pitch" | "Rhythmic" | "Utility" | "VST Plugins";
+export type FxCategory = "Voice" | "Hyperpop and Glitch" | "One Knob" | "Clean Up" | "Dynamics" | "EQ" | "Amp and Distortion" | "Delay" | "Reverb" | "Modulation" | "Pitch" | "Rhythmic" | "Utility" | "VST Plugins";
 
 export type FxDef = {
   type: string;
@@ -39,6 +42,9 @@ export type FxDef = {
   params: FxParam[];
   lag?: (values: FxValues) => number;
   cue?: { key: string; on: string; off: string; seconds: (values: FxValues, bpm: number) => number };
+  wide?: boolean;
+  source?: { label: string; none: string; notes?: boolean; picked?: FxValues; cleared?: FxValues };
+  follow?: Follow;
   build: (env: FxEnv) => FxNode;
 };
 

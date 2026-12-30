@@ -5,7 +5,9 @@ import { effectValues } from "./effects";
 import { hallTail } from "./fx-rack";
 import { activeEffects, isTuned } from "./graph";
 import { hasPlugin, pluginVoice } from "./plugins";
+import { riserBeats } from "./riser";
 import { quietSeconds, slowSeconds } from "./sleep";
+import { sourcesOf } from "./sources";
 import { followsNotes, isTuneLane, tuneOptions } from "./tune-knobs";
 
 export type Span = { key: string; spot: string; from: number; to: number; regions: StudioRegion[] };
@@ -54,7 +56,8 @@ export function spansOf(track: StudioTrack, doc: StudioDoc) {
   const { cycle, bpm } = doc;
   const edge = cycle.on ? cycle.end : Infinity;
   const guide = isTuned(track) && followsNotes(track) ? doc.tracks.find((t) => t.id === track.tune.follow)?.regions : undefined;
-  const look = `${guide ? nameOf(guide) : ""}|${bpm}|${doc.beatsPerBar}|${doc.key}|${doc.scale}`;
+  const heard = sourcesOf(track, doc).map((t) => [t.regions, t.patterns, t.swing].map((x) => (typeof x === "object" ? nameOf(x) : x)).join());
+  const look = `${guide ? nameOf(guide) : ""}|${heard.join(";")}|${bpm}|${doc.beatsPerBar}|${doc.key}|${doc.scale}`;
   const seen = `${look}|${edge}`;
   const hit = memo.get(track);
   if (hit?.look === seen) return hit.spans;
@@ -86,6 +89,8 @@ export function spansOf(track: StudioTrack, doc: StudioDoc) {
       last.to = Math.max(last.to, to);
     } else spans.push({ key: "", spot: "", from, to, regions: [region] });
   }
+  const early = riserBeats(track, doc);
+  if (early > 0) for (const span of spans) span.from = Math.max(span.from >= edge ? edge : 0, span.from - early);
   for (const span of spans) span.spot = `${track.id}|${look}|${span.from}|${span.to}`;
   for (const span of spans) span.key = `${sound}${span.from}` + JSON.stringify(span.regions.map((r) => ({ ...r, id: "", name: "", takes: [], take: "" })));
   memo.set(track, { look: seen, spans });
