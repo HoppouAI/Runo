@@ -19,12 +19,12 @@ function Toggle({ id }: { id: string }) {
   useSyncPlayback(id);
   const names = [...new Set(others.map((h) => h.name))].join(", ");
   const count = others.length + (on ? 1 : 0);
-  const title = on ? (names ? `Playing in sync with ${names}` : "Sync is on. Waiting for someone else to turn theirs on") : names ? `${names} turned on Sync. Turn yours on to hear the same thing` : "Sync playback with everyone else who turns this on";
+  const title = on ? (names ? `Playing in sync with ${names}` : "Sync is on. Waiting for someone else to turn theirs on") : names ? `${names} turned on Sync. Turn yours on to hear and see the same thing` : "Share playback, mute, solo, the loop and minimizing with everyone else who turns this on";
   const toggle = () => {
     useSync.setState({ on: !on });
     if (on) return;
     void player.prepare().catch(say);
-    if (!names) toast.info("Sync is on. Playback is shared with everyone else who turns theirs on");
+    if (!names) toast.info("Sync is on. Playback, mute, solo and the loop are shared with everyone else who turns theirs on");
   };
   return (
     <button

@@ -1,9 +1,11 @@
 import { create } from "zustand";
-import { allStudioRights, sameValue, studioRefusals, type StudioDoc, type StudioNote, type StudioRegion, type StudioRights, type StudioSungNote, type StudioTrack } from "@runo/shared";
+import { allStudioRights, shareValue, studioRefusals, type StudioDoc, type StudioNote, type StudioRegion, type StudioRights, type StudioSungNote, type StudioTrack } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { copyTrack } from "./copy-track";
 import { dropRow, moveRow, tidyGroups } from "./groups";
+import { onBase, readOwn, viewChanges, withOwn, type OwnView } from "./own-view";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
+import { defaultTab } from "./tabs";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
 export type SideTab = "make" | "library" | "notes" | "master";
@@ -17,6 +19,9 @@ type StudioState = {
   title: string;
   rights: StudioRights;
   doc: StudioDoc;
+  base: StudioDoc;
+  own: OwnView;
+  shared: boolean;
   past: StudioDoc[];
   future: StudioDoc[];
   mergeKey: string;
@@ -47,10 +52,15 @@ type StudioState = {
   recording: boolean;
   busy: string;
   exporting: { label: string; ratio: number; stop: () => void } | null;
-  open: (project: { id: string; title: string; doc: StudioDoc; updatedAt: string; rights: StudioRights }) => void;
+  open: (project: { id: string; title: string; doc: StudioDoc; updatedAt: string; rights: StudioRights; people: unknown[] }) => void;
+  setShared: (shared: boolean) => void;
   setRights: (rights: StudioRights, doc?: StudioDoc) => void;
   set: (patch: Partial<Pick<StudioState, "title" | "pxPerBeat" | "snap" | "grid" | "follow" | "metronome" | "metronomeDb" | "countIn" | "timeMode" | "typing" | "octave" | "automation" | "bottom" | "side" | "playing" | "recording" | "busy" | "exporting" | "saveState" | "savedAt" | "regionIds" | "noteIds">>) => void;
   edit: (change: (doc: StudioDoc) => StudioDoc, mergeKey?: string) => void;
+  look: (change: (doc: StudioDoc) => StudioDoc, mergeKey?: string) => void;
+  lookTrack: (id: string, change: Partial<StudioTrack> | ((t: StudioTrack) => StudioTrack)) => void;
+  wear: (values: OwnView, whole: boolean) => void;
+  growFrom: (trackId: string, change: (doc: StudioDoc) => StudioDoc) => void;
   rewrite: (change: (doc: StudioDoc) => StudioDoc) => void;
   takeIn: (doc: StudioDoc, title: string, saved: boolean, carry?: (doc: StudioDoc) => StudioDoc) => void;
   undo: () => void;
@@ -75,9 +85,6 @@ const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "majo
 
 const mapTrack = (doc: StudioDoc, id: string, fn: (t: StudioTrack) => StudioTrack): StudioDoc => ({ ...doc, tracks: doc.tracks.map((t) => (t.id === id ? fn(t) : t)) });
 
-const quiet = { mute: false, solo: false, collapsed: false };
-const unheard = (doc: StudioDoc) => ({ ...doc, cycle: null, tracks: doc.tracks.map((t) => ({ ...t, ...quiet })), groups: doc.groups.map((g) => ({ ...g, ...quiet })) });
-
 let refusedAt = 0;
 function refuse() {
   if (Date.now() - refusedAt < 4000) return;
@@ -91,24 +98,14 @@ export function mayEdit() {
   return edit;
 }
 
-export const defaultTab = (track: StudioTrack | undefined, wanted: BottomTab | null): BottomTab | null => {
-  if (!wanted || !track) return null;
-  const tabs = tabsFor(track);
-  return tabs.includes(wanted) ? wanted : (tabs[0] ?? null);
-};
-
-export function tabsFor(track: StudioTrack): BottomTab[] {
-  if (track.type === "audio") return ["tune", "effects", "editor"];
-  if (track.type === "drums") return track.regions.some((r) => r.kind === "midi") ? ["drums", "effects", "midi"] : ["drums", "effects"];
-  if (track.type === "sampler") return ["sampler", "effects", "midi"];
-  return ["instrument", "effects", "midi"];
-}
-
 export const useStudio = create<StudioState>((set, get) => ({
   projectId: "",
   title: "",
   rights: allStudioRights,
   doc: emptyDoc,
+  base: emptyDoc,
+  own: {},
+  shared: false,
   past: [],
   future: [],
   mergeKey: "",
@@ -140,12 +137,15 @@ export const useStudio = create<StudioState>((set, get) => ({
   busy: "",
   exporting: null,
 
-  open: (project) =>
+  open: (project) => {
+    const base = tidyGroups(project.doc);
+    const shared = project.people.length > 0;
     set({
+      ...(shared ? readOwn(project.id, base) : { base, own: {}, doc: base }),
+      shared,
       projectId: project.id,
       title: project.title,
       rights: project.rights,
-      doc: tidyGroups(project.doc),
       past: [],
       future: [],
       sungClip: null,
@@ -160,52 +160,90 @@ export const useStudio = create<StudioState>((set, get) => ({
       playing: false,
       recording: false,
       busy: "",
+    });
+  },
+
+  setShared: (shared) =>
+    set((s) => {
+      if (shared === s.shared) return s;
+      if (shared || Object.keys(s.own).length === 0) return { shared };
+      return { shared, base: s.doc, own: {}, revision: s.revision + 1, saveState: s.rights.edit ? "dirty" : s.saveState };
     }),
 
   set: (patch) => set(patch),
 
-  setRights: (rights, doc) => set((s) => (doc ? { rights, doc: tidyGroups(doc), past: [], future: [], mergeKey: "", revision: s.revision + 1, saveState: "saved", ...keepSelection(s, doc) } : { rights })),
+  setRights: (rights, doc) =>
+    set((s) => {
+      if (!doc) return { rights };
+      const now = onBase(s, tidyGroups(doc));
+      return { rights, ...now, past: [], future: [], mergeKey: "", revision: s.revision + 1, saveState: "saved", ...keepSelection(s, now.doc) };
+    }),
 
   edit: (change, mergeKey = "") =>
     set((s) => {
-      const doc = tidyGroups(change(s.doc));
-      if (doc === s.doc) return s;
-      if (!s.rights.edit) return sameValue(unheard(doc), unheard(s.doc)) ? { doc } : (refuse(), s);
+      const base = tidyGroups(change(s.base));
+      if (base === s.base) return s;
+      if (!s.rights.edit) return refuse(), s;
       const now = Date.now();
       const merge = mergeKey !== "" && mergeKey === s.mergeKey && (mergeKey.startsWith("!") || now - s.mergeAt < 1200);
-      return { doc, past: merge ? s.past : [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey, mergeAt: now, revision: s.revision + 1, saveState: "dirty" };
+      return { ...onBase(s, base), past: merge ? s.past : [...s.past.slice(-historyLimit), s.base], future: [], mergeKey, mergeAt: now, revision: s.revision + 1, saveState: "dirty" };
     }),
+
+  look: (change, mergeKey) => {
+    const s = get();
+    const values = viewChanges(s.doc, change(s.doc));
+    if (Object.keys(values).length === 0) return;
+    if (s.shared) set(withOwn(s, values));
+    else s.edit(change, mergeKey);
+  },
+
+  lookTrack: (id, change) => get().look((doc) => mapTrack(doc, id, (t) => (typeof change === "function" ? change(t) : { ...t, ...change }))),
+
+  wear: (values, whole) =>
+    set((s) => {
+      if (!whole) return withOwn(s, values);
+      const fresh = withOwn({ base: s.base, own: {}, doc: s.base }, values);
+      return { ...fresh, doc: shareValue(s.doc, fresh.doc) };
+    }),
+
+  growFrom: (trackId, change) => {
+    const { doc: before, edit, look } = get();
+    const old = new Set(before.tracks.map((t) => t.id));
+    edit(change);
+    const source = before.tracks.find((t) => t.id === trackId);
+    if (source) look((doc) => ({ ...doc, tracks: doc.tracks.map((t) => (old.has(t.id) ? t : { ...t, solo: source.solo })) }));
+  },
 
   rewrite: (change) =>
     set((s) => {
       if (!s.rights.edit) return s;
-      const doc = change(s.doc);
+      const base = change(s.base);
       const history = { past: s.past.map(change), future: s.future.map(change) };
-      if (doc === s.doc) return history;
-      return { doc, ...history, revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
+      if (base === s.base) return history;
+      return { ...onBase(s, base), ...history, revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, base) };
     }),
 
   takeIn: (next, title, saved, carry) =>
     set((s) => {
-      const doc = tidyGroups(next);
+      const base = tidyGroups(next);
       const saveState = saved || !s.rights.edit ? "saved" : "dirty";
-      if (doc === s.doc && !carry) return { title, saveState };
-      const history = carry ? { past: s.past.map(carry), future: s.future.map(carry) } : { past: [...s.past.slice(-historyLimit), s.doc], future: [], mergeKey: "" };
-      return { doc, title, ...history, revision: s.revision + 1, saveState, ...keepSelection(s, doc) };
+      if (base === s.base && !carry) return { title, saveState };
+      const history = carry ? { past: s.past.map(carry), future: s.future.map(carry) } : { past: [...s.past.slice(-historyLimit), s.base], future: [], mergeKey: "" };
+      return { ...onBase(s, base), title, ...history, revision: s.revision + 1, saveState, ...keepSelection(s, base) };
     }),
 
   undo: () =>
     set((s) => {
-      const doc = s.past[s.past.length - 1];
-      if (!doc) return s;
-      return { doc, past: s.past.slice(0, -1), future: [s.doc, ...s.future], mergeKey: "", revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
+      const base = s.past[s.past.length - 1];
+      if (!base) return s;
+      return { ...onBase(s, base), past: s.past.slice(0, -1), future: [s.base, ...s.future], mergeKey: "", revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, base) };
     }),
 
   redo: () =>
     set((s) => {
-      const doc = s.future[0];
-      if (!doc) return s;
-      return { doc, past: [...s.past, s.doc], future: s.future.slice(1), mergeKey: "", revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, doc) };
+      const base = s.future[0];
+      if (!base) return s;
+      return { ...onBase(s, base), past: [...s.past, s.base], future: s.future.slice(1), mergeKey: "", revision: s.revision + 1, saveState: "dirty", ...keepSelection(s, base) };
     }),
 
   selectTrack: (id) =>
@@ -257,10 +295,14 @@ export const useStudio = create<StudioState>((set, get) => ({
   },
 
   duplicateTrack: (id) => {
-    const track = get().doc.tracks.find((t) => t.id === id);
-    if (!track) return;
+    const { base, doc, addTrack, lookTrack } = get();
+    const track = base.tracks.find((t) => t.id === id);
+    const shown = doc.tracks.find((t) => t.id === id);
+    if (!track || !shown) return;
     set({ trackId: id });
-    get().addTrack(copyTrack(track));
+    const copy = copyTrack(track);
+    addTrack(copy);
+    lookTrack(copy.id, { mute: shown.mute, solo: shown.solo, collapsed: shown.collapsed });
   },
 
   moveTrack: (id, by) => get().edit((doc) => moveRow(doc, id, by)),

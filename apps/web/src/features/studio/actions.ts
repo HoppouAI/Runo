@@ -131,11 +131,11 @@ export function pickFiles(accept: string, multiple: boolean, use: (files: File[]
 export const pickAudio = (where: Placement = {}) => pickFiles("audio/*,.mid,.midi,.flac,.wav,.mp3,.ogg,.m4a", true, (files) => void importFiles(files, where));
 
 export function setCycleTo(region: StudioRegion) {
-  useStudio.getState().edit((doc) => ({ ...doc, cycle: { on: true, start: region.start, end: regionEnd(region) } }));
+  useStudio.getState().look((doc) => ({ ...doc, cycle: { on: true, start: region.start, end: regionEnd(region) } }));
 }
 
 export function toggleCycle() {
-  useStudio.getState().edit((doc) => {
+  useStudio.getState().look((doc) => {
     const { cycle } = doc;
     const valid = cycle.end - cycle.start > 0.05;
     return { ...doc, cycle: valid ? { ...cycle, on: !cycle.on } : { on: true, start: 0, end: doc.beatsPerBar } };

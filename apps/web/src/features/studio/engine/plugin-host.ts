@@ -47,5 +47,9 @@ export async function wakePlugins() {
   await Promise.allSettled(wanted.map(loadPlugin));
   for (const id of wanted) if (!pluginDef(pluginType(id))) gone.add(pluginType(id));
   if (wanted.every((id) => gone.has(pluginType(id)))) return;
-  useStudio.setState(({ doc }) => ({ doc: { ...doc, tracks: doc.tracks.map((t) => (t.effects.some((e) => isPluginType(e.type)) ? { ...t } : t)) } }));
+  const fresh = (doc: StudioDoc) => ({ ...doc, tracks: doc.tracks.map((t) => (t.effects.some((e) => isPluginType(e.type)) ? { ...t } : t)) });
+  useStudio.setState((s) => {
+    const base = fresh(s.base);
+    return { base, doc: s.doc === s.base ? base : fresh(s.doc) };
+  });
 }

@@ -14,13 +14,13 @@ export const effectDrag = "application/x-runo-effect";
 
 export function EffectCard({ track, effect, index }: { track: StudioTrack; effect: StudioEffect; index: number }) {
   const def = effectDef(effect.type);
-  const { editTrack } = useStudio.getState();
+  const { editTrack, lookTrack } = useStudio.getState();
   const patch = (change: Partial<StudioEffect>) => editTrack(track.id, (t) => ({ ...t, effects: t.effects.map((e) => (e.id === effect.id ? { ...e, ...change } : e)) }));
   const switches = track.automation[powerKey(effect.id)];
   const switched = !!switches?.length;
   const live = useAtPlayhead(switched, (beat) => (effectPowered(track, effect, beat) ? 1 : 0), switches);
   const awake = effect.on && (!switched || live.value === 1);
-  const collapse = (all: boolean) => (all ? editTrack(track.id, (t) => ({ ...t, effects: t.effects.map((e) => ({ ...e, collapsed: !effect.collapsed })) })) : patch({ collapsed: !effect.collapsed }));
+  const collapse = (all: boolean) => lookTrack(track.id, (t) => ({ ...t, effects: t.effects.map((e) => (all || e.id === effect.id ? { ...e, collapsed: !effect.collapsed } : e)) }));
   const remove = () => editTrack(track.id, (t) => ({ ...t, effects: t.effects.filter((e) => e.id !== effect.id), automation: Object.fromEntries(Object.entries(t.automation).filter(([k]) => !k.startsWith(`fx:${effect.id}:`))) }));
   const drop = (e: React.DragEvent) => {
     const id = e.dataTransfer.getData(effectDrag);

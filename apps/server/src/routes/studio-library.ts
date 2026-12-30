@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioPlace, StudioPlay, StudioRights, StudioSpot, type StudioInvite, type StudioSharing } from "@runo/shared";
+import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioPlace, StudioPlay, StudioRights, StudioSpot, StudioView, type StudioInvite, type StudioSharing } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUserId } from "../auth/scope";
 import { StudioPresence } from "../studio/here";
@@ -142,6 +142,14 @@ export function studioLibraryRoutes(ctx: AppContext) {
     const id = reach(c.req.param("id"));
     const to = presence.synced(id, currentUserId(), play.clientId);
     if (to.length > 0) ctx.events.emit({ type: "studioPlay", projectId: id, ...play, stamp: Math.min(play.stamp, clock()) }, to);
+    return c.json({ ok: true });
+  });
+
+  app.post("/projects/:id/view", async (c) => {
+    const view = await parseBody(c, StudioView);
+    const id = reach(c.req.param("id"));
+    const to = presence.synced(id, currentUserId(), view.clientId);
+    if (to.length > 0) ctx.events.emit({ type: "studioView", projectId: id, ...view }, to);
     return c.json({ ok: true });
   });
 

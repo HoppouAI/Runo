@@ -46,6 +46,11 @@ export type StudioHere = z.infer<typeof StudioHere>;
 export const StudioPlay = z.object({ clientId: z.string().min(1).max(64), stamp: z.number().min(0), playing: z.boolean(), beat: z.number().min(0).max(100_000), at: z.number().min(0) });
 export type StudioPlay = z.infer<typeof StudioPlay>;
 
+export const StudioViewValue = z.union([z.boolean(), z.object({ on: z.boolean(), start: z.number().min(0).max(100_000), end: z.number().min(0).max(100_000) })]);
+export type StudioViewValue = z.infer<typeof StudioViewValue>;
+export const StudioView = z.object({ clientId: z.string().min(1).max(64), since: z.number().min(0), whole: z.boolean(), values: z.record(z.string().max(100), StudioViewValue).refine((all) => Object.keys(all).length <= 5000, "Too many tracks at once") });
+export type StudioView = z.infer<typeof StudioView>;
+
 export const StudioMouse = z.object({ spot: z.string().min(1).max(160), x: z.number().min(-1).max(100_000), y: z.number().min(-1).max(2) });
 export type StudioMouse = z.infer<typeof StudioMouse>;
 export const StudioTakePart = z.object({

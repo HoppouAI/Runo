@@ -19,7 +19,7 @@ function useLoop() {
   return { ...(draft ?? saved), dragging: draft !== null };
 }
 
-const keep = (range: Range) => useStudio.getState().edit((doc) => ({ ...doc, cycle: range }));
+const keep = (range: Range) => useStudio.getState().look((doc) => ({ ...doc, cycle: range }));
 
 function place(beat: number, beatsPerBar: number) {
   const bar = Math.floor(beat / beatsPerBar + 1e-6);
