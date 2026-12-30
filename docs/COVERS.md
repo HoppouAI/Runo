@@ -74,7 +74,7 @@ The cover rows in More Options:
 
 Audio Influence and the **Off** choice only show up when the server has the parts they need.
 
-When the server has the **Reference Flash** LoRA, covers with Audio Influence above 0 use it on their own. It was trained to follow the clip Flash hears, so the cover lands closer to the original. Picking another LoRA uses that one instead, and covers with Use Score off skip it. The song's details show it under LoRA, and staff can turn it off under **Hearing other songs** on the ACE Music Flash settings page.
+When the server has the **Reference Flash** LoRA (it's in the **Recommended** tab under **Flash**, see [LoRAs](LORAS.md#get-a-lora)), covers with Audio Influence above 0 use it on their own. It was trained to follow the clip Flash hears, so the cover lands closer to the original. Picking another LoRA uses that one instead, and covers with Use Score off skip it. The song's details show it under LoRA, and staff can turn it off under **Hearing other songs** on the ACE Music Flash settings page.
 
 ## Remix
 

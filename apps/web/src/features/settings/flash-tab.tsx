@@ -230,7 +230,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
             body={
               hasReferenceLora
                 ? "Adds the Reference Flash LoRA to every cover with Audio Influence above 0. It was trained to follow the clip it hears, so the singer, instruments and structure land closer to the original. Covers with Use Score off skip it, and picking another LoRA for a cover uses that one instead."
-                : `Needs the Reference Flash LoRA. Put ${flashReferenceLora} in the adapters folder and rescan on the LoRA Lab page.`
+                : "Needs the Reference Flash LoRA. Download it from the Recommended tab under Library, LoRAs, it's on the Flash shelf."
             }
             label="Flash covers use Reference Flash"
             checked={f.referenceLora && hasReferenceLora}
