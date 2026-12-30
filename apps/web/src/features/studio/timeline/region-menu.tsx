@@ -10,6 +10,7 @@ import { saveBlob } from "../engine/render";
 import { exportFormats } from "../export-format";
 import { exportRegion } from "../exports";
 import { useEffectPicker } from "../keyframes";
+import { coverItems } from "../make/open";
 import { gridBeats, regionEnd, secondsPerBeat, snapTo } from "../model";
 import { openReverbDialog } from "../reverb-dialog";
 import { cancelSplit, clipsWith, splitWords, useSplitDialog } from "../splits";
@@ -74,6 +75,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     ...(region.takes.length > 1 ? [{ type: "submenu" as const, label: "Takes", icon: <Layers />, items: takeItems(region) }] : []),
     { label: "Add Effect to This Part", icon: <SlidersHorizontal />, onClick: effectHere },
     { label: "Set Cycle to Region", icon: <Repeat />, onClick: () => setCycleTo(region) },
+    ...coverItems(track, region.id),
     { type: "submenu", label: "Export as", icon: <Download />, disabled: !s().rights.export, items: exportFormats.map(({ value, label }) => ({ label, onClick: () => void exportRegion(region.id, value) })) },
   ];
   if (region.kind === "pattern") {

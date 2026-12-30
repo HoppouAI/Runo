@@ -1,10 +1,11 @@
 import { useState, type PointerEvent } from "react";
-import { AudioWaveform, Drum, Grid3x3, Library, MicVocal, NotebookPen, Piano, SlidersHorizontal, SquarePen, X } from "lucide-react";
+import { AudioWaveform, Drum, Grid3x3, Library, MicVocal, NotebookPen, Piano, SlidersHorizontal, Sparkles, SquarePen, X } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
 import { cn } from "@/lib/cn";
 import { useIsMobile } from "@/lib/use-mobile";
 import { IconButton } from "./controls";
 import { dragPointer } from "./frames";
+import { useMayMake } from "./make/open";
 import { clamp } from "./model";
 import { AudioEditor } from "./panels/audio-editor";
 import { DrumPanel } from "./panels/drum-panel";
@@ -27,6 +28,7 @@ const tabLooks: Record<BottomTab, { label: string; short: string; icon: typeof D
 };
 
 const sideLooks: { tab: SideTab; label: string; short: string; icon: typeof Drum }[] = [
+  { tab: "make", label: "Generate", short: "Generate", icon: Sparkles },
   { tab: "notes", label: "Lyrics and Notes", short: "Lyrics", icon: NotebookPen },
   { tab: "library", label: "Library", short: "Library", icon: Library },
 ];
@@ -73,6 +75,7 @@ export function Footer() {
   const track = useSelectedTrack();
   const { bottom, side, set } = useStudio();
   const mobile = useIsMobile();
+  const mayMake = useMayMake();
   const openTab = (tab: BottomTab) => set({ bottom: bottom === tab ? null : tab, ...(mobile ? { side: null } : {}) });
   const openSide = (tab: SideTab) => set({ side: side === tab ? null : tab, ...(mobile ? { bottom: null } : {}) });
   const button = (active: boolean) =>
@@ -98,7 +101,7 @@ export function Footer() {
       )}
       <span className="flex-1 max-md:hidden" />
       <div className={pill}>
-        {sideLooks.map((look) => (
+        {sideLooks.filter((look) => look.tab !== "make" || mayMake).map((look) => (
           <button key={look.tab} type="button" aria-pressed={side === look.tab} onClick={() => openSide(look.tab)} className={button(side === look.tab)}>
             <look.icon size={mobile ? 19 : 16} /> {words(look)}
           </button>

@@ -5,12 +5,14 @@ import type { MenuItemSpec } from "@/components/ui/menu";
 import { DialogClose, DialogShell } from "@/components/ui/dialog";
 import { addTrack, starterTrack } from "./actions";
 import { beatStarters, drumRows } from "./engine/drums";
+import { makeItems } from "./make/open";
 
 export const useStarters = create<{ open: boolean }>(() => ({ open: false }));
 
 export function addTrackItems(): MenuItemSpec[] {
   const pads = Array.from({ length: 16 }, () => StudioPad.parse({}));
   return [
+    ...makeItems(),
     { label: "Voice or Audio", icon: <MicVocal />, onClick: () => addTrack("audio") },
     { label: "Instrument", icon: <Piano />, onClick: () => addTrack("instrument", { name: "Studio Piano" }) },
     { label: "Drum Machine", icon: <Drum />, onClick: () => useStarters.setState({ open: true }) },

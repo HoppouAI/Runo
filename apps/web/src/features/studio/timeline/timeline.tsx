@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
-import { Activity, FileMusic, FolderInput, FolderPlus, Magnet, Plus, ZoomIn, ZoomOut } from "lucide-react";
+import { Activity, FileMusic, FolderInput, FolderPlus, Magnet, Plus, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import type { StudioTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
@@ -11,6 +11,7 @@ import { useInput } from "../engine/recorder";
 import { player } from "../engine/player";
 import { dragPointer, useFrame, watchPinch } from "../frames";
 import { rowsOf } from "../groups";
+import { openMake, useMayMake } from "../make/open";
 import { clamp, regionEnd, tint } from "../model";
 import { OthersPlayheads } from "../people/on-timeline";
 import { OthersTakes } from "../people/others-take";
@@ -141,6 +142,7 @@ export function Timeline() {
   const { trackId, pxPerBeat, snap, automation } = useStudio();
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [dropping, setDropping] = useState(false);
+  const mayMake = useMayMake();
   const zoomFrom = useRef<{ beat: number; x: number } | null>(null);
   const width = timelineBeats(doc) * pxPerBeat;
   const lastZoom = useRef(pxPerBeat);
@@ -343,9 +345,16 @@ export function Timeline() {
               </button>
             )}
             {!dropping && (
-              <Button variant="tertiary" size="sm" className="pointer-events-auto mt-3" disabled={busy} onClick={() => pickProject(showBusy)} title="Opens a .runo or .bandlab file here">
-                <FolderInput size={15} /> Import project
-              </Button>
+              <span className="mt-3 flex flex-wrap justify-center gap-1">
+                {mayMake && (
+                  <Button variant="tertiary" size="sm" className="pointer-events-auto" onClick={openMake}>
+                    <Sparkles size={15} /> Generate a song
+                  </Button>
+                )}
+                <Button variant="tertiary" size="sm" className="pointer-events-auto" disabled={busy} onClick={() => pickProject(showBusy)} title="Opens a .runo or .bandlab file here">
+                  <FolderInput size={15} /> Import project
+                </Button>
+              </span>
             )}
           </div>
         </div>

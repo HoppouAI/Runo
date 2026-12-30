@@ -156,6 +156,18 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - Press **A** to automate them, or click the small diamond next to a knob. Click it again to close the automation. The **Voice Shaper** effect adds drift, vibrato, formant and gain you can automate.
 - **Load SoundFont** in the Instrument panel adds the sounds of an `.sf2` file, up to 500 MB. They stay in the list for every project. Compressed `.sf3` files do not work.
 
+## Generating songs and covers in Studio
+
+**Generate** at the bottom of a project makes songs and covers with ACE Music Flash without leaving Studio.
+
+- **New song** takes a style and lyrics, or just a description. Turn on **Instrumental** for no singing. **Match the project** writes it at your tempo and key.
+- **Cover** starts from a track, the whole mix, a song in your library, a file or a YouTube link. You can also right click a track or a clip and pick **Cover This Track** or **Cover This Clip**.
+- **Keep it** follows the original melody and chords, **Remix** writes a new arrangement, and **Loose** only listens to the original.
+- A cover picks its own length. Set one under **Length** if it has to fit.
+- **Results** has every version. Play it there, then press **Add** or drag it onto the timeline. A cover of a track lands where the original starts and can mute it.
+
+Everything you generate is saved to your library too.
+
 ## Changing the voice in Studio
 
 Right click a vocal track or a clip and pick **Convert Voice** to have it sung by one of your voices. It lands on a new track above with the same effects. See [Voice conversion](VOICES.md).

@@ -9,6 +9,7 @@ import { pickAudio, pickProject, say, showBusy, toggleCycle } from "./actions";
 import { player } from "./engine/player";
 import { useExportFormat } from "./export-format";
 import { exportMixdown, exportStems } from "./exports";
+import { useMayMake } from "./make/open";
 import { gridSizes } from "./model";
 import { saveProjectFile } from "./project-file/save";
 import { PeopleButton } from "./people/people-button";
@@ -27,6 +28,7 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
   const format = useExportFormat((s) => s.format);
   const { projectId, grid, snap, metronome, countIn, follow, side, set } = useStudio();
   const s = useStudio.getState;
+  const mayMake = useMayMake();
   return [
     {
       type: "submenu",
@@ -69,6 +71,7 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
       label: "View",
       items: [
         { type: "submenu", label: "Grid Size", items: gridSizes.map((g) => ({ label: g === "smart" ? "Smart" : g === "bar" ? "Bar" : g, icon: tick(g === grid), onClick: () => set({ grid: g }) })) },
+        ...(mayMake ? [{ label: "Generate", icon: tick(side === "make"), onClick: () => set({ side: side === "make" ? null : "make" }) }] : []),
         { label: "Library", icon: tick(side === "library"), onClick: () => set({ side: side === "library" ? null : "library" }) },
         { label: "Lyrics and Notes", icon: tick(side === "notes"), onClick: () => set({ side: side === "notes" ? null : "notes" }) },
         { label: "Full Screen", onClick: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) },

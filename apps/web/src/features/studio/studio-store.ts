@@ -6,7 +6,7 @@ import { dropRow, moveRow, tidyGroups } from "./groups";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 
 export type BottomTab = "tune" | "effects" | "editor" | "instrument" | "drums" | "sampler" | "midi";
-export type SideTab = "library" | "notes" | "master";
+export type SideTab = "make" | "library" | "notes" | "master";
 export type SaveState = "saved" | "dirty" | "saving" | "error";
 type Clip = { trackId: string; region: StudioRegion };
 

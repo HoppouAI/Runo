@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, LoaderCircle, Pause, Play, Plus, Search, X } from "lucide-react";
+import { ChevronRight, LoaderCircle, Pause, Play, Plus, Search } from "lucide-react";
 import type { SongSummary } from "@runo/shared";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -8,25 +8,14 @@ import { useSongs, type SongDetail } from "@/features/songs/use-songs";
 import { importSongs, pickAudio, say } from "./actions";
 import { IconButton, Knob, VolumeSlider } from "./controls";
 import { masterLooks } from "./engine/graph";
+import { MakePanel } from "./make/make-panel";
+import { useMayMake } from "./make/open";
 import { formatDb } from "./model";
+import { Shell } from "./side-shell";
 import { useStudio } from "./studio-store";
 import { songDrag } from "./timeline/timeline";
 import { LabeledSwitch } from "./pop";
 import { TypeIn } from "./type-in";
-
-function Shell({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
-  return (
-    <aside data-spot={`side ${title}`} aria-label={title} className={cn("flex w-88 shrink-0 flex-col border-l border-border-primary bg-background-secondary max-md:absolute max-md:inset-0 max-md:z-30 max-md:w-full max-md:border-l-0", className)}>
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border-primary pr-2 pl-4">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <IconButton label="Close" onClick={() => useStudio.getState().set({ side: null })}>
-          <X size={16} />
-        </IconButton>
-      </div>
-      {children}
-    </aside>
-  );
-}
 
 const length = (seconds: number | null | undefined) => (seconds ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}` : "");
 
@@ -190,8 +179,10 @@ function MasterPanel() {
 
 export function SidePanel() {
   const side = useStudio((s) => s.side);
+  const mayMake = useMayMake();
   if (side === "library") return <LibraryPanel />;
   if (side === "notes") return <NotesPanel />;
   if (side === "master") return <MasterPanel />;
+  if (side === "make" && mayMake) return <MakePanel />;
   return null;
 }

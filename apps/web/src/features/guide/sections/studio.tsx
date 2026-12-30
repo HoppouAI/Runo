@@ -80,6 +80,27 @@ export function StudioSection() {
         />
       </GuideSection>
 
+      <GuideSection title="Generating songs and covers" body="Open Generate at the bottom of a project. It uses ACE Music Flash.">
+        <Bullets
+          items={[
+            <>
+              <Ui>New song</Ui> takes a style and lyrics like the Create page, or just a description. <Ui>Match the project</Ui> writes it at your tempo and key.
+            </>,
+            <>
+              <Ui>Cover</Ui> starts from a track, the whole mix, a song in your library, a file or a YouTube link. You can also right click a track or a clip and pick <Ui>Cover This Track</Ui> or <Ui>Cover This Clip</Ui>.
+            </>,
+            <>
+              <Ui>Keep it</Ui> follows the original melody and chords, <Ui>Remix</Ui> writes a new arrangement and <Ui>Loose</Ui> only listens to it.
+            </>,
+            <>
+              <Ui>Results</Ui> has every version. Play it there, then press <Ui>Add</Ui> or drag it onto the timeline. A cover of a track lands where the original starts and can mute it.
+            </>,
+            <>A cover picks its own length. Set one under Length if it has to fit.</>,
+          ]}
+        />
+        <P>Everything you generate is saved to your library too.</P>
+      </GuideSection>
+
       <GuideSection title="Removing reverb" body="Right click a vocal track or a clip and pick Remove Reverb.">
         <Bullets
           items={[

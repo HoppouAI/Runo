@@ -1,4 +1,4 @@
-import type { StudioDoc, StudioExportFormat, StudioExportPart, StudioExportState } from "@runo/shared";
+import type { Song, StudioDoc, StudioExportFormat, StudioExportPart, StudioExportState } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { api, ApiError } from "@/lib/api";
 import { uploadChunked } from "@/lib/chunked-upload";
@@ -114,43 +114,50 @@ export function exportStems() {
   );
 }
 
-export function exportTrack(trackId: string, format?: StudioExportFormat) {
-  return exporting(
-    "Exporting the track",
-    () => {
-      const { doc, title } = useStudio.getState();
-      const track = doc.tracks.find((t) => t.id === trackId);
-      if (!track?.regions.length) throw new Error("That track is empty");
-      if (track.regions.some(splitOf)) throw new Error("That track is not ready yet");
-      return { doc, parts: [{ name: `${title} ${track.name}`, trackIds: [trackId], master: false, from: 0, to: Math.max(...track.regions.map(regionEnd)), tail: 2, trim: false }] };
-    },
-    download,
-    format,
-  );
+function trackPlan(trackId: string) {
+  const { doc, title } = useStudio.getState();
+  const track = doc.tracks.find((t) => t.id === trackId);
+  if (!track?.regions.length) throw new Error("That track is empty");
+  if (track.regions.some(splitOf)) throw new Error("That track is not ready yet");
+  return { doc, parts: [{ name: `${title} ${track.name}`, trackIds: [trackId], master: false, from: 0, to: Math.max(...track.regions.map(regionEnd)), tail: 2, trim: false }] };
 }
 
-export function exportRegion(regionId: string, format?: StudioExportFormat) {
-  return exporting(
-    "Exporting the region",
-    () => {
-      const { doc } = useStudio.getState();
-      const found = findRegion(doc, regionId);
-      if (!found) throw new Error("That region is gone");
-      const { track, region } = found;
-      const plain = { ...track, regions: [region], effects: [], reverb: 0, automation: {}, volume: 0, pan: 0, tune: { ...track.tune, on: false } };
-      return { doc: { ...doc, tracks: [plain] }, parts: [{ name: region.name || track.name, trackIds: [track.id], master: false, from: region.start, to: regionEnd(region), tail: region.kind === "audio" ? 0 : 1, trim: false }] };
-    },
-    download,
-    format,
-  );
+function regionPlan(regionId: string) {
+  const { doc } = useStudio.getState();
+  const found = findRegion(doc, regionId);
+  if (!found) throw new Error("That region is gone");
+  const { track, region } = found;
+  const plain = { ...track, regions: [region], effects: [], reverb: 0, automation: {}, volume: 0, pan: 0, tune: { ...track.tune, on: false } };
+  return { doc: { ...doc, tracks: [plain] }, parts: [{ name: region.name || track.name, trackIds: [track.id], master: false, from: region.start, to: regionEnd(region), tail: region.kind === "audio" ? 0 : 1, trim: false }] };
+}
+
+export const exportTrack = (trackId: string, format?: StudioExportFormat) => exporting("Exporting the track", () => trackPlan(trackId), download, format);
+
+export const exportRegion = (regionId: string, format?: StudioExportFormat) => exporting("Exporting the region", () => regionPlan(regionId), download, format);
+
+async function toLibrary({ id, wavs }: Made, title: string, skipAnalysis: boolean) {
+  const wav = wavs[0];
+  const chunkId = wav ? await uploadChunked(wav, `${title}.wav`) : (await api.post<{ chunkId: string }>(`/studio/exports/${id}/chunk`)).chunkId;
+  const { song } = await api.post<{ song: Song }>("/uploads/chunked", { chunkId, title, skipAnalysis, normalize: false });
+  if (id) drop(id);
+  return song;
 }
 
 export const sendToLibrary = () =>
-  exporting("Exporting the mix", mixPlan, async ({ id, wavs }, [part]) => {
+  exporting("Exporting the mix", mixPlan, async (made, [part]) => {
     const title = part?.name ?? "Mix";
-    const wav = wavs[0];
-    const chunkId = wav ? await uploadChunked(wav, `${title}.wav`) : (await api.post<{ chunkId: string }>(`/studio/exports/${id}/chunk`)).chunkId;
-    await api.post("/uploads/chunked", { chunkId, title, skipAnalysis: true, normalize: false });
-    if (id) drop(id);
+    await toLibrary(made, title, true);
     toast.success(`${title} is on its way to your library, look under Uploads`);
   }, "wav");
+
+export type ProjectPart = { kind: "track" | "clip" | "mix"; id: string; title: string; start: number };
+
+export async function partToSong({ kind, id, title, start }: ProjectPart, skipAnalysis: boolean) {
+  let song: Song | null = null;
+  const plan = () => {
+    const { doc, parts } = kind === "mix" ? mixPlan() : kind === "track" ? trackPlan(id) : regionPlan(id);
+    return { doc, parts: parts.map((p) => ({ ...p, from: start })) };
+  };
+  await exporting("Getting it ready to cover", plan, async (made) => void (song = await toLibrary(made, title.slice(0, 120), skipAnalysis)), "wav");
+  return song as Song | null;
+}

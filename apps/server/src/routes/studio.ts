@@ -115,7 +115,13 @@ export function studioRoutes(ctx: AppContext) {
     const source = songSourcePath(songId);
     const asset = { id: newId(), ext: extname(source).toLowerCase() };
     await copyFile(source, assetPath(asset));
-    return c.json(ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size }), 201);
+    return c.json(ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size, songId }), 201);
+  });
+
+  app.get("/assets/:id/song", (c) => {
+    const songId = ctx.studio.assetSong(c.req.param("id"));
+    const song = songId ? ctx.songs.get(songId) : null;
+    return c.json({ songId: song && !song.deletedAt && song.status === "done" && hasSongAudio(song.id) ? song.id : null });
   });
 
   app.post("/assets/:id/separate", async (c) => {

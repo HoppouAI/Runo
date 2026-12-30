@@ -205,11 +205,11 @@ export class StudioRepo {
     return job ? str(job.user_id) : "";
   }
 
-  addAsset(asset: { id: string; name: string; ext: string; bytes: number }): StudioAsset {
+  addAsset(asset: { id: string; name: string; ext: string; bytes: number; songId?: string }): StudioAsset {
     const createdAt = nowIso();
     this.db
-      .prepare("INSERT INTO studio_assets (id, user_id, name, ext, bytes, created_at) VALUES ($id, $uid, $name, $ext, $bytes, $createdAt)")
-      .run({ ...asset, uid: currentUserId(), createdAt });
+      .prepare("INSERT INTO studio_assets (id, user_id, name, ext, bytes, created_at, song_id) VALUES ($id, $uid, $name, $ext, $bytes, $createdAt, $songId)")
+      .run({ songId: "", ...asset, uid: currentUserId(), createdAt });
     const waiting = this.db.prepare(`SELECT id FROM studio_projects WHERE instr(doc_json, $assetId) > 0 AND ${reachable}`).all({ assetId: asset.id, uid: currentUserId() }) as Row[];
     for (const projectId of waiting.map((r) => str(r.id))) {
       if (!this.people.isShared(projectId)) continue;
@@ -239,6 +239,11 @@ export class StudioRepo {
   asset(id: string): StoredAsset | null {
     const row = this.db.prepare(`SELECT * FROM studio_assets WHERE id = $id AND ${readable}`).get({ id, uid: currentUserId() }) as Row | undefined;
     return row ? toAsset(row) : null;
+  }
+
+  assetSong(id: string) {
+    const row = this.db.prepare(`SELECT song_id FROM studio_assets WHERE id = $id AND ${readable}`).get({ id, uid: currentUserId() }) as Row | undefined;
+    return row ? str(row.song_id) : "";
   }
 }
 
