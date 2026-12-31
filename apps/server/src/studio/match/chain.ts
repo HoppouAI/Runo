@@ -76,10 +76,10 @@ export const uses = (settings: Settings, stage: Stage) => Object.entries(off[sta
 
 const round = (x: number, by = 10) => Math.round(x * by) / by;
 
-export type Setting = { loud: number; bpm: number; level?: number };
+export type Setting = { loud: number; bpm: number; level?: number; peaks?: boolean };
 const freeEcho = 8;
 
-export function effectsOf(settings: Settings, { loud, level = 0 }: Setting, everything = false): StudioMatchEffect[] {
+export function effectsOf(settings: Settings, { loud, level = 0, peaks = false }: Setting, everything = false): StudioMatchEffect[] {
   const s = (name: string) => settings[name] as number;
   const on = (stage: Stage) => everything || uses(settings, stage);
   const list: StudioMatchEffect[] = [];
@@ -100,6 +100,7 @@ export function effectsOf(settings: Settings, { loud, level = 0 }: Setting, ever
   if (on("plate")) add("plate", { decay: round(s("decay")), tone: Math.round(s("plateTone")), pre: Math.round(s("pre")), mix: Math.round(s("plate")) }, { mix: 0 });
   if (on("push")) add("limiter", { drive: round(s("push")), ceiling: -1, release: 80 }, { drive: 0 });
   if (Math.abs(level) >= 0.5) add("gain", { gain: round(Math.max(-36, Math.min(24, level))), phase: 0 }, { gain: 0 });
+  if (peaks) add("limiter", { drive: 0, ceiling: -1.5, release: 80 }, {});
   return list;
 }
 

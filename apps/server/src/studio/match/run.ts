@@ -7,6 +7,7 @@ import { average, clipSeconds, letGo, listenTo } from "./ears";
 import { helpers } from "./hands";
 import { bandCenters, measure, rate, usableBands, type Stereo } from "./measure";
 import { busiest, cutOut, lagBetween, lowPass } from "./pieces";
+import { quick } from "./quick";
 import { scoreFor, search, type Vectors } from "./search";
 
 type Piece = { path: string; from: number; seconds: number };
@@ -16,7 +17,10 @@ const pieceSeconds = 5.5;
 const shortest = 3;
 const sameTake = 0.5;
 const otherVoice = 0.3;
+const wholeSeconds = 240;
+const mostLimited = 6;
 const hands = Math.max(2, Math.min(10, Math.floor(availableParallelism() / 2)));
+const highest = (sound: Stereo) => sound.reduce((top, d) => d.reduce((most, x) => Math.max(most, Math.abs(x)), top), 0);
 
 async function read(pieces: Piece[]): Promise<Stereo> {
   const files = new Map<string, Stereo>();
@@ -68,9 +72,13 @@ export async function match({ reference, target, bpm, engine, models, rounds }: 
     const heard = measure(goal, bands);
     const want = together ? heard : { ...heard, tone: heard.tone.map((t, i) => (dry.tone[i] as number) + (t - (dry.tone[i] as number)) * otherVoice) };
     const { start, best } = await search({ want, loud: dry.loud, together, bpm, vectors, ...(rounds === undefined ? {} : { rounds }) }, { attempt: crew.attempt, say });
-    const level = Math.min(dry.loud - best.sound.loud, -1.5 - 20 * Math.log10(Math.max(1e-4, best.sound.peak)));
+    say("Setting the level", 0.97);
+    const chain = (level: number, peaks = false) => effectsOf(best.settings, { loud: dry.loud, bpm, level, peaks });
+    const peak = highest(quick(clipSeconds(all) > wholeSeconds ? cutOut(all, busiest(all, 30, wholeSeconds / 30)) : all, chain(0)));
+    const room = -1.5 - 20 * Math.log10(Math.max(1e-4, peak));
+    const level = Math.min(dry.loud - best.sound.loud, room + mostLimited);
     const result: StudioMatchResult = {
-      effects: effectsOf(best.settings, { loud: dry.loud, bpm, level }),
+      effects: chain(level, level > room),
       before: scoreFor(start),
       after: scoreFor(best),
       together,
