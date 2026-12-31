@@ -1,4 +1,4 @@
-import { maxFolderDepth, type HeardTrack, type StudioDoc, type StudioNote, type StudioRegion, type StudioTrack } from "@runo/shared";
+import { maxFolderDepth, museDrums, museGrand, museSound, type HeardTrack, type StudioDoc, type StudioNote, type StudioRegion, type StudioTrack } from "@runo/shared";
 import { instrumentById } from "./engine/instruments";
 import { foldersAbove, maxFolders, newFolder } from "./groups";
 import { clamp, newRegion, newTrack, uid } from "./model";
@@ -6,34 +6,28 @@ import { maxTracks } from "./split-doc";
 import { sungTimeOf } from "./sung-math";
 
 export type MidiKind = "voice" | "notes" | "drums" | "mix";
-export type HeardPart = { name: string; drums: boolean; notes: Map<string, StudioNote[]> };
+export type HeardPart = { name: string; program: number; drums: boolean; notes: Map<string, StudioNote[]> };
 
-const drumKit = "kit-band";
 const mixVolume = -6;
-
-const sounds: Record<string, string> = {
-  piano: "grand", electric_piano: "tines", harpsichord: "harpsi", clavinet: "clavi", harp: "nylon", celesta: "musicbox", glockenspiel: "bells", music_box: "musicbox", vibraphone: "vibes", marimba: "marimba", xylophone: "marimba",
-  tubular_bells: "bells", dulcimer: "steel", kalimba: "kalimba", tinkle_bell: "bells", steel_drums: "kalimba", organ: "drawbar", church_organ: "church", reed_organ: "church", accordion: "house", harmonica: "squarelead", acoustic_guitar: "steel",
-  electric_guitar: "cleangtr", sitar: "steel", banjo: "muted", shamisen: "muted", koto: "nylon", double_bass: "finger", electric_bass: "finger", synth_bass: "moogish", violin: "violin", viola: "violin", cello: "violin", string_ensemble: "synthstrings",
-  synth_strings: "synthstrings", voice: "choir", synth_voice: "choir", trumpet: "trumpet", trombone: "brass", tuba: "brass", french_horn: "brass", brass_section: "brass", synth_brass: "brass", soprano_sax: "trumpet", alto_sax: "trumpet", tenor_sax: "trumpet",
-  baritone_sax: "brass", oboe: "squarelead", english_horn: "squarelead", bassoon: "squarelead", clarinet: "squarelead", bagpipe: "squarelead", shanai: "squarelead", piccolo: "flute", flute: "flute", recorder: "flute", pan_flute: "flute", blown_bottle: "flute",
-  shakuhachi: "flute", whistle: "whistle", ocarina: "whistle", orchestra_hit: "stab", synth_lead: "sawlead", synth_pad: "warmpad", synth_fx: "airpad",
-};
 
 const byWord: [RegExp, string][] = [
   [/808/i, "808"],
-  [/synth.?bass/i, "moogish"],
-  [/bass/i, "finger"],
-  [/acoustic.?g|nylon|steel/i, "steel"],
-  [/guitar|\bgtr\b/i, "cleangtr"],
-  [/e.?piano|rhodes|electric piano/i, "tines"],
-  [/organ/i, "drawbar"],
-  [/string|violin|cello/i, "synthstrings"],
-  [/brass|horn|trumpet|sax/i, "brass"],
-  [/flute|wind/i, "flute"],
-  [/bell/i, "bells"],
-  [/pad\b/i, "warmpad"],
-  [/lead|synth/i, "sawlead"],
+  [/synth.?bass/i, museSound(38)],
+  [/bass/i, museSound(33)],
+  [/acoustic.?g|nylon|steel/i, museSound(25)],
+  [/guitar|\bgtr\b/i, museSound(27)],
+  [/e.?piano|rhodes|electric piano/i, museSound(4)],
+  [/organ/i, museSound(16)],
+  [/violin/i, museSound(40)],
+  [/cello/i, museSound(42)],
+  [/string/i, museSound(48)],
+  [/trumpet/i, museSound(56)],
+  [/sax/i, museSound(65)],
+  [/brass|horn/i, museSound(61)],
+  [/flute|wind/i, museSound(73)],
+  [/bell/i, museSound(9)],
+  [/pad\b/i, museSound(89)],
+  [/lead|synth/i, museSound(81)],
 ];
 
 const drumWords = /drum|\bbeat\b|percussion|snare|kick|\bhats?\b|cymbal/i;
@@ -51,10 +45,10 @@ const titled = (name: string) => name.replaceAll("_", " ").replace(/\b[a-z]/g, (
 const outOfTheBass = (instrument: string) => (instrumentById(instrument).category === "Bass" ? -(instrumentById(instrument).patch?.transpose ?? 0) : 0);
 
 function soundFor(part: HeardPart, kind: MidiKind, trackName: string) {
-  if (part.drums) return drumKit;
-  if (kind === "mix") return sounds[part.name] ?? "marimba";
-  if (kind === "voice") return "grand";
-  return byWord.find(([words]) => words.test(trackName))?.[1] ?? "grand";
+  if (part.drums) return museDrums;
+  if (kind === "mix") return museSound(clamp(part.program, 0, 127));
+  if (kind === "voice") return museGrand;
+  return byWord.find(([words]) => words.test(trackName))?.[1] ?? museGrand;
 }
 
 export function notesInClip(region: StudioRegion, { drums, notes }: HeardTrack, spb: number, seconds: number): StudioNote[] {
@@ -76,7 +70,7 @@ export function partsFrom(regions: StudioRegion[], heard: Map<string, HeardTrack
     for (const track of heard.get(id) ?? []) {
       const notes = notesInClip(region, track, spb, secondsOf(id));
       if (notes.length === 0) continue;
-      const part = parts.get(track.name) ?? { name: track.name, drums: track.drums, notes: new Map() };
+      const part = parts.get(track.name) ?? { name: track.name, program: track.program, drums: track.drums, notes: new Map() };
       part.notes.set(region.id, notes);
       parts.set(track.name, part);
     }

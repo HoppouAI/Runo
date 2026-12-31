@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { connectorTool, type StudioDoc, type StudioHeardVoice, type StudioHost, type StudioRegion, type StudioSungNote } from "@runo/shared";
+import { connectorTool, museGrand, type StudioDoc, type StudioHeardVoice, type StudioHost, type StudioRegion, type StudioSungNote } from "@runo/shared";
 import { endOf, placeOf } from "../engine/voice-time";
 import { clamp, newRegion, noteName, secondsPerBeat, uid } from "../model";
 import { asSung, boundsOf, centerOf, corrected, exact, inRegion, joinSung, midiNotes, moveAll, moveRoom, shiftNotes, sizeNote, sizeRoom, splitSung, sungTimeOf, timed, timeRoom, type SungTime } from "../sung-math";
@@ -162,7 +162,7 @@ export const vocalTools = [
     name: "studio_vocals_to_notes",
     title: "Turn a vocal into notes",
     description: "Listen to a vocal or solo clip and put its melody as notes on a new instrument track right below. Good for doubling a melody or finding out what is sung.",
-    input: { project: projectField, clip: clipField, instrument: z.string().max(60).default("grand").describe("Instrument id from studio_catalog"), name: z.string().min(1).max(200).optional() },
+    input: { project: projectField, clip: clipField, instrument: z.string().max(60).default(museGrand).describe("Instrument id from studio_catalog"), name: z.string().min(1).max(200).optional() },
     run: (a, host: StudioHost) => {
       const { region } = findClip(host.project(a.project).doc, a.clip);
       audioOnly(region);

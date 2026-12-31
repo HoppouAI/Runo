@@ -348,7 +348,19 @@ export function StudioSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Your own SoundFonts" body="Play any .sf2 file on an instrument track.">
+      <GuideSection title="Instruments" body="Instrument tracks play the MuseScore SoundFont.">
+        <Bullets
+          items={[
+            <>Click the name in the Instrument panel for all of them: pianos, organs, guitars, basses, strings, brass, winds, synths and drum kits.</>,
+            <>MIDI files and Turn Into MIDI pick the sound that fits each part.</>,
+            <>
+              Runo's own instruments are under <Strong>Runo Sounds</Strong>. Projects you made before keep the sounds they had.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Your own SoundFonts"body="Play any .sf2 file on an instrument track.">
         <Bullets
           items={[
             <>

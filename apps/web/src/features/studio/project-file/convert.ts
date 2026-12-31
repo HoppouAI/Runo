@@ -1,4 +1,4 @@
-import { StudioDoc, StudioGroup, StudioPad, StudioTake, StudioTune, studioColors, studioPatternNames, type StudioMaster, type StudioNote, type StudioPoint, type StudioPresetSave, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
+import { museGrand, museSound, StudioDoc, StudioGroup, StudioPad, StudioTake, StudioTune, studioColors, studioPatternNames, type StudioMaster, type StudioNote, type StudioPoint, type StudioPresetSave, type StudioRegion, type StudioScale, type StudioTrack } from "@runo/shared";
 import { padPitch } from "../engine/schedule";
 import { tidyGroups } from "../groups";
 import { clamp, gainToDb, newRegion, newTrack, scaleLabels, scaleNotes, uid } from "../model";
@@ -37,36 +37,46 @@ function nearestColor(hex: string) {
 
 const instrumentWords: [RegExp, string][] = [
   [/808/, "808"],
-  [/synthbass|bass.*synth/, "moogish"],
+  [/synthbass|bass.*synth/, museSound(38)],
   [/subbass/, "sub"],
-  [/bass/, "finger"],
-  [/electricpiano|epiano|rhodes/, "tines"],
-  [/wurl/, "reeds"],
-  [/clav/, "clavi"],
-  [/harpsi/, "harpsi"],
-  [/church|pipe/, "church"],
-  [/organ/, "drawbar"],
-  [/musicbox/, "musicbox"],
-  [/kalimba/, "kalimba"],
-  [/vibra|vibes/, "vibes"],
-  [/marimba|xylo|mallet/, "marimba"],
-  [/bell|glock|celesta/, "bells"],
-  [/ukulele/, "uke"],
-  [/overdrive|distort|heavy/, "overdrive"],
-  [/nylon|classicalguitar/, "nylon"],
-  [/electricguitar|cleanguitar/, "cleangtr"],
-  [/guitar/, "steel"],
-  [/pizz/, "pizz"],
-  [/synthstring/, "synthstrings"],
-  [/violin|cello|viola|string|orchestra/, "violin"],
-  [/trumpet/, "trumpet"],
-  [/brass|horn|trombone|tuba|sax/, "brass"],
-  [/flute|wind|clarinet|oboe|recorder/, "flute"],
-  [/choir|voice|vocal/, "choir"],
-  [/pad|ambient/, "warmpad"],
+  [/bass/, museSound(33)],
+  [/electricpiano|epiano|rhodes|wurl/, museSound(4)],
+  [/clav/, museSound(7)],
+  [/harpsi/, museSound(6)],
+  [/church|pipe/, museSound(19)],
+  [/organ/, museSound(16)],
+  [/musicbox/, museSound(10)],
+  [/kalimba/, museSound(108)],
+  [/vibra|vibes/, museSound(11)],
+  [/xylo/, museSound(13)],
+  [/marimba|mallet/, museSound(12)],
+  [/celesta/, museSound(8)],
+  [/bell|glock/, museSound(9)],
+  [/ukulele/, museSound(24, 8)],
+  [/overdrive/, museSound(29)],
+  [/distort|heavy/, museSound(30)],
+  [/nylon|classicalguitar/, museSound(24)],
+  [/electricguitar|cleanguitar/, museSound(27)],
+  [/guitar/, museSound(25)],
+  [/pizz/, museSound(45)],
+  [/synthstring/, museSound(50)],
+  [/violin/, museSound(40)],
+  [/viola/, museSound(41)],
+  [/cello/, museSound(42)],
+  [/string|orchestra/, museSound(48)],
+  [/trumpet/, museSound(56)],
+  [/trombone/, museSound(57)],
+  [/tuba/, museSound(58)],
+  [/sax/, museSound(65)],
+  [/brass|horn/, museSound(61)],
+  [/clarinet/, museSound(71)],
+  [/oboe/, museSound(68)],
+  [/flute|wind|recorder/, museSound(73)],
+  [/choir|voice|vocal/, museSound(52)],
+  [/pad|ambient/, museSound(89)],
   [/chip|8bit|game/, "chip"],
-  [/square/, "squarelead"],
-  [/lead|saw|synth|pluck/, "sawlead"],
+  [/square/, museSound(80)],
+  [/lead|saw|synth|pluck/, museSound(81)],
 ];
 
 const kitWords: [RegExp, string][] = [[/trap|808/, "kit-trap"], [/house|909|edm|techno/, "kit-house"], [/acoustic|rock|studio|live|jazz/, "kit-band"], [/lofi|dust|vinyl|boombap/, "kit-dusty"], [/chip|8bit/, "kit-chip"]];
@@ -246,7 +256,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
     });
     const color = nearestColor(t.color);
     if (color) made.color = color;
-    if (type === "instrument") made.instrument = instrumentWords.find(([word]) => word.test(look))?.[1] ?? "grand";
+    if (type === "instrument") made.instrument = instrumentWords.find(([word]) => word.test(look))?.[1] ?? museGrand;
     if (type === "drums") {
       made.instrument = kitWords.find(([word]) => word.test(look))?.[1] ?? "kit-boom";
       made.patterns = spareBeats(t);
@@ -267,7 +277,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
     lost.effects.size > 0 && `Effects left out because Studio has nothing like them: ${list(lost.effects)}.`,
     lost.swapped.size > 0 && `Effects swapped for a similar one at its normal settings: ${list(lost.swapped)}.`,
     lost.echo.size > 0 && `An echo longer than 2 seconds made no sound in the original, so it is switched off on: ${list(lost.echo)}.`,
-    lost.played.size > 0 && `Instruments and drums play Runo's own sounds, so check them on: ${list(lost.played)}.`,
+    lost.played.size > 0 && `Instruments and drums play the closest sounds Studio has, so check them on:${list(lost.played)}.`,
     lost.sampler.size > 0 && `Sampler sounds are loaded in the order they were in the file, so check the pads on: ${list(lost.sampler)}.`,
     lost.tune.size > 0 && `Tuning uses the Classic style on: ${list(lost.tune)}.`,
     lost.pitch.size > 0 && `Hand drawn pitch edits did not come along on: ${list(lost.pitch)}.`,

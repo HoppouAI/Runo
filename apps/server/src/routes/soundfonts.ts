@@ -9,9 +9,11 @@ import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { fontExt } from "../db/repos/studio";
 import { assetPath } from "../engine/studio-split";
+import { museSoundPath } from "../studio/muse-font";
 import { forgetSoundFont, soundFontSounds } from "../studio/soundfonts";
 import { moveFile } from "../uploads/chunks";
 import { takeChunk } from "./chunks";
+import { streamFile } from "./media";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const maxBytes = 500 * 1024 * 1024;
@@ -32,6 +34,12 @@ export function soundFontRoutes(ctx: AppContext) {
       }),
     );
     return c.json(fonts.filter((f) => f !== null));
+  });
+
+  app.get("/musescore/:bank/:program", async (c) => {
+    const path = await museSoundPath(Number(c.req.param("bank")), Number(c.req.param("program")));
+    if (!path) return notFound("sound");
+    return streamFile(path, c.req.header("range"), { "content-type": "application/octet-stream", "cache-control": "private, max-age=604800" });
   });
 
   app.post("/", async (c) => {

@@ -16,6 +16,7 @@ import { assetPath, chooseSplit, soundsSung, startStudioSplit, studioSplitState 
 import { startStudioDry, startStudioVoice } from "../engine/voice-start";
 import { studioExports } from "../studio/exports";
 import { copyProject, throwAway } from "../studio/keep";
+import { museAssets } from "../studio/muse-font";
 import { studioSongState } from "../studio/songs";
 import { streamFile } from "./media";
 import { soundFontRoutes } from "./soundfonts";
@@ -175,7 +176,7 @@ export function studioRoutes(ctx: AppContext) {
     if (exports.busy(currentUserId())) return c.json({ error: "Let your other exports finish first" }, 429);
     const total = body.parts.reduce((sum, p) => Math.max(sum, ((p.to - p.from) * 60) / body.doc.bpm), 0);
     if (total > maxExportSeconds) return badRequest("That is too long to export, the limit is an hour");
-    const assets: Record<string, string> = {};
+    const assets = await museAssets(body.doc);
     for (const id of studioAssetIds(body.doc)) {
       const asset = ctx.studio.asset(id);
       if (asset && existsSync(assetPath(asset))) assets[id] = assetPath(asset);

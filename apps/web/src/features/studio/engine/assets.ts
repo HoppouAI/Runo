@@ -4,6 +4,7 @@ import { audioJob, Outdated } from "./audio-jobs";
 import { downloadParts } from "./download";
 import { forgetFonts, loadFont } from "./fonts";
 import { dropLive, liveStem, wholeStem } from "./live-stems";
+import { loadMuses } from "./muse";
 import { measurePeaks, peakStep, type Peaks } from "./peaks";
 import type { VoiceReading } from "./voice-read";
 import { touched } from "./voice-render";
@@ -201,6 +202,7 @@ export function regionWave(region: StudioRegion): RegionWave | null {
 export const almostReady = (region: Look) => !!region.assetId && ready.has(region.assetId) && !regionBuffer(region) && loading.has(keyOf(region));
 
 export function keepAssets(doc: StudioDoc) {
+  void loadMuses(doc);
   current.clear();
   for (const t of doc.tracks) for (const r of t.regions) if (r.kind === "audio" && r.assetId) current.add(keyOf(r));
 }
@@ -223,7 +225,7 @@ export function assetArrived(id: string, doc: StudioDoc) {
 }
 
 export async function loadDoc(doc: StudioDoc) {
-  const work: Promise<unknown>[] = [...studioSoundIds(doc, false).map(loadAsset), ...studioFontIds(doc).map(loadFont)];
+  const work: Promise<unknown>[] = [...studioSoundIds(doc, false).map(loadAsset), ...studioFontIds(doc).map(loadFont), loadMuses(doc)];
   for (const t of doc.tracks) for (const r of t.regions) if (r.kind === "audio" && r.assetId) work.push(loadRegion(r));
   await Promise.allSettled(work);
 }

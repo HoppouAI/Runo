@@ -3,6 +3,7 @@ import { dbToGain, regionEnd, secondsPerBeat } from "../model";
 import { loadRegion, readBuffer, regionBuffer } from "./assets";
 import type { DrumKey } from "./drums";
 import { effectDef } from "./effects";
+import { loadMuse } from "./muse";
 import { regionEvents } from "./schedule";
 import { findNotes, loudOf } from "./voice-read";
 
@@ -126,6 +127,6 @@ export function sourcesReady(track: StudioTrack, doc: StudioDoc) {
 }
 
 export async function loadSources(track: StudioTrack, doc: StudioDoc) {
-  await Promise.allSettled(sourcesOf(track, doc).flatMap((t) => sounds(t).map(loadRegion)));
+  await Promise.allSettled([loadMuse(track), ...sourcesOf(track, doc).flatMap((t) => sounds(t).map(loadRegion))]);
   await Promise.allSettled(noteSources(track, doc).flatMap((t) => sounds(t).map((r) => loadRegion(r).then(readNotes))));
 }

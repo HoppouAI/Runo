@@ -4,8 +4,9 @@ import { assetBuffer, liveRegion, regionBuffer } from "./assets";
 import { drumBuffer, drumRows, type DrumKey } from "./drums";
 import { gainNode } from "./fx-core";
 import { startVoice, type Voice } from "./instruments";
-import { isKit, kitSample } from "./kit-notes";
+import { isOwnKit, kitSample } from "./kit-notes";
 import type { LivePiece, LiveStem } from "./live-stems";
+import { soundNow } from "./muse";
 
 export type NoteEvent = { beat: number; length: number; pitch: number; velocity: number; drum?: DrumKey };
 export type Handle = Voice & { start: number; end: number; rendered?: boolean };
@@ -83,7 +84,7 @@ export function playSample(ctx: BaseAudioContext, out: AudioNode, buffer: AudioB
   };
 }
 
-export const ringsOut = (track: StudioTrack) => track.type === "drums" || (track.type === "instrument" && isKit(track.instrument));
+export const ringsOut = (track: StudioTrack) => track.type === "drums" || (track.type === "instrument" && isOwnKit(soundNow(track.instrument)));
 
 export function playNote(ctx: BaseAudioContext, out: AudioNode, track: StudioTrack, pitch: number, velocity: number, time: number, drum?: DrumKey): Handle | null {
   if (track.type === "drums") {
@@ -101,11 +102,12 @@ export function playNote(ctx: BaseAudioContext, out: AudioNode, track: StudioTra
     const handle = playSample(ctx, out, buffer, time, { gain: dbToGain(pad.gain) * (0.3 + 0.7 * velocity), rate, from, length });
     return pad.oneShot && !keys ? { ...handle, stop: () => undefined } : handle;
   }
-  if (isKit(track.instrument)) {
-    const { buffer, ...sound } = kitSample(ctx, track.instrument, pitch, velocity);
+  const instrument = soundNow(track.instrument);
+  if (isOwnKit(instrument)) {
+    const { buffer, ...sound } = kitSample(ctx, instrument, pitch, velocity);
     return playSample(ctx, out, buffer, time, sound);
   }
-  return { ...startVoice(ctx, out, track.instrument, pitch, velocity, time), start: time, end: Infinity };
+  return { ...startVoice(ctx, out, instrument, pitch, velocity, time), start: time, end: Infinity };
 }
 
 function runsOn(a: StudioRegion, b: StudioRegion, spb: number) {

@@ -1,9 +1,9 @@
-import type { StudioNote } from "@runo/shared";
+import { museKit, museSound, type StudioNote } from "@runo/shared";
 import { newNote, newRegion } from "./model";
 import { addTrack } from "./actions";
 import { useStudio } from "./studio-store";
 
-type Part = { name: string; notes: StudioNote[]; drums: boolean };
+type Part = { name: string; notes: StudioNote[]; drums: boolean; program: number };
 
 export function readMidi(data: ArrayBuffer) {
   const view = new DataView(data);
@@ -14,7 +14,8 @@ export function readMidi(data: ArrayBuffer) {
   const division = view.getUint16(12);
   if (division & 0x8000) throw new Error("That MIDI file uses a timing format that is not supported");
   at = 8 + view.getUint32(4);
-  const parts: Part[] = [];
+  const parts: (Part & { channel: number })[] = [];
+  const spare = new Map<number, number>();
   let bpm = 0;
   for (let t = 0; t < tracks && at + 8 <= data.byteLength; t++) {
     const end = at + 8 + view.getUint32(at + 4);
@@ -22,6 +23,7 @@ export function readMidi(data: ArrayBuffer) {
     let tick = 0;
     let status = 0;
     let name = "";
+    const programs = new Map<number, number>();
     const channels = new Map<number, StudioNote[]>();
     const open = new Map<number, { tick: number; velocity: number }>();
     const varint = () => {
@@ -47,6 +49,7 @@ export function readMidi(data: ArrayBuffer) {
       else {
         const pitch = view.getUint8(at++);
         const value = kind === 0xc || kind === 0xd ? 0 : view.getUint8(at++);
+        if (kind === 0xc && !channels.has(channel)) programs.set(channel, pitch & 127);
         const key = channel * 128 + pitch;
         if (kind === 9 && value > 0) open.set(key, { tick, velocity: value / 127 });
         else if (kind === 8 || kind === 9) {
@@ -57,9 +60,10 @@ export function readMidi(data: ArrayBuffer) {
       }
     }
     at = end;
-    for (const [channel, notes] of channels) parts.push({ name, notes, drums: channel === 9 });
+    for (const [channel, program] of programs) if (!spare.has(channel)) spare.set(channel, program);
+    for (const [channel, notes] of channels) parts.push({ name, notes, channel, drums: channel === 9, program: programs.get(channel) ?? -1 });
   }
-  return { parts, bpm };
+  return { parts: parts.map(({ channel, ...part }): Part => ({ ...part, program: part.program >= 0 ? part.program : (spare.get(channel) ?? 0) })), bpm };
 }
 
 export function addMidiFile(data: ArrayBuffer, fallback: string, beat: number) {
@@ -70,7 +74,7 @@ export function addMidiFile(data: ArrayBuffer, fallback: string, beat: number) {
     const last = Math.max(...part.notes.map((n) => n.start + n.length));
     const name = part.name.trim() || fallback;
     const region = newRegion({ kind: "midi", name, start: beat, length: Math.max(beatsPerBar, Math.ceil(last / beatsPerBar) * beatsPerBar), notes: part.notes });
-    addTrack("instrument", { name, instrument: part.drums ? "kit-band" : "grand", regions: [region] });
+    addTrack("instrument", { name, instrument: part.drums ? museKit(part.program) : museSound(part.program), regions: [region] });
   }
 }
 

@@ -100,7 +100,7 @@ async function follow(clips: Clips, go: Go): Promise<HeardPart[]> {
     if (sung && sung.length > 0) notes.set(id, sung);
   }
   go("Finding notes", 1);
-  return notes.size > 0 ? [{ name: "voice", drums: false, notes }] : [];
+  return notes.size > 0 ? [{ name: "voice", program: 0, drums: false, notes }] : [];
 }
 
 const nothing: Record<MidiKind, string> = {

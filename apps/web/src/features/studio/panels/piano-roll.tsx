@@ -26,7 +26,7 @@ const onKit = (track: StudioTrack) => track.type === "instrument" && isKit(track
 function rowNames(track: StudioTrack, pitch: number) {
   if (track.type === "drums") return drumRows[drumRows.length - 1 - (pitch - padPitch)]?.label ?? "";
   if (track.type === "sampler" && track.samplerMode === "pads") return track.pads[pitch - padPitch]?.name || `Pad ${pitch - padPitch + 1}`;
-  if (onKit(track)) return kitPieceName(pitch);
+  if (onKit(track)) return kitPieceName(track.instrument, pitch);
   return pitch % 12 === 0 ? noteName(pitch) : "";
 }
 

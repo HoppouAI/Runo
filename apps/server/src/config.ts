@@ -69,6 +69,7 @@ export const paths = {
   peaksCache: resolve(config.dataDir, "cache", "peaks"),
   abcCache: resolve(config.dataDir, "cache", "abc"),
   stemCache: resolve(config.dataDir, "cache", "stems"),
+  fontCache: resolve(config.dataDir, "cache", "fonts"),
   lyricsCache: resolve(config.dataDir, "cache", "lyrics"),
   masterCache: resolve(config.dataDir, "cache", "master"),
   shareVideos: resolve(config.dataDir, "cache", "share"),

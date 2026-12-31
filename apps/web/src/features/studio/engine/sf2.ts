@@ -1,6 +1,8 @@
+import { joinMods, readMods, type FontMod, type ModList } from "./font-mods";
+
 export type FontSample = { start: number; end: number; loopStart: number; loopEnd: number; rate: number; root: number; cents: number };
-export type FontZone = { keys: [number, number]; velocities: [number, number]; gens: Int32Array; sample: FontSample };
-export type SoundFont = { data: Int16Array; zones: (bank: number, program: number) => FontZone[] };
+export type FontZone = { keys: [number, number]; velocities: [number, number]; gens: Int32Array; sample: FontSample; mods?: FontMod[]; quieter?: number };
+export type SoundFont = { data: Int16Array; packed: Uint8Array<ArrayBuffer> | null; zones: (bank: number, program: number) => FontZone[] };
 
 export const gen = {
   start: 0,
@@ -64,7 +66,7 @@ defaults[gen.velocity] = -1;
 defaults[gen.root] = -1;
 
 type Range = [number, number];
-type Zone = { keys: Range | null; velocities: Range | null; values: [number, number][]; link: number };
+type Zone = { keys: Range | null; velocities: Range | null; values: [number, number][]; mods: ModList; link: number };
 type Chunk = { at: number; size: number };
 
 const damaged = () => new Error("That SoundFont is damaged");
@@ -87,20 +89,23 @@ function chunksOf(view: DataView) {
   return chunks;
 }
 
-export function readSoundFont(file: ArrayBuffer): SoundFont {
+export function readSoundFont(file: ArrayBuffer, compressed = false): SoundFont {
   const view = new DataView(file);
   const chunks = chunksOf(view);
   const need = (id: string) => chunks.get(id) ?? (() => { throw damaged(); })();
   const [phdr, pbag, pgen, inst, ibag, igen, shdr, smpl] = ["phdr", "pbag", "pgen", "inst", "ibag", "igen", "shdr", "smpl"].map(need) as [Chunk, Chunk, Chunk, Chunk, Chunk, Chunk, Chunk, Chunk];
   const u16 = (at: number) => view.getUint16(at, true);
-  const data = smpl.at % 2 === 0 ? new Int16Array(file, smpl.at, smpl.size >> 1) : new Int16Array(file.slice(smpl.at, smpl.at + (smpl.size & ~1)));
+  const packed = compressed ? new Uint8Array(file, smpl.at, smpl.size) : null;
+  const data = packed ? new Int16Array() : smpl.at % 2 === 0 ? new Int16Array(file, smpl.at, smpl.size >> 1) : new Int16Array(file.slice(smpl.at, smpl.at + (smpl.size & ~1)));
+  const pmod = compressed ? need("pmod") : null;
+  const imod = compressed ? need("imod") : null;
 
-  const zonesIn = (bag: Chunk, gens: Chunk, from: number, to: number, linkAt: number) => {
+  const zonesIn = (bag: Chunk, gens: Chunk, mods: Chunk | null, from: number, to: number, linkAt: number) => {
     const zones: Zone[] = [];
     let shared: Zone | null = null;
     if ((to + 1) * 4 > bag.size) throw damaged();
     for (let b = from; b < to; b++) {
-      const zone: Zone = { keys: null, velocities: null, values: [], link: -1 };
+      const zone: Zone = { keys: null, velocities: null, values: [], mods: mods ? readMods(view, mods.at, u16(bag.at + b * 4 + 2), Math.min(u16(bag.at + b * 4 + 6), Math.floor(mods.size / 10))) : [], link: -1 };
       const last = Math.min(u16(bag.at + (b + 1) * 4), Math.floor(gens.size / 4));
       for (let g = u16(bag.at + b * 4); g < last; g++) {
         const at = gens.at + g * 4;
@@ -114,7 +119,7 @@ export function readSoundFont(file: ArrayBuffer): SoundFont {
         if (b === from) shared = zone;
         continue;
       }
-      zones.push(shared ? { ...zone, keys: zone.keys ?? shared.keys, velocities: zone.velocities ?? shared.velocities, values: [...shared.values, ...zone.values] } : zone);
+      zones.push(shared ? { ...zone, keys: zone.keys ?? shared.keys, velocities: zone.velocities ?? shared.velocities, values: [...shared.values, ...zone.values], mods: [...shared.mods, ...zone.mods] } : zone);
     }
     return zones;
   };
@@ -123,20 +128,21 @@ export function readSoundFont(file: ArrayBuffer): SoundFont {
     const at = shdr.at + index * 46;
     if ((index + 1) * 46 > shdr.size) return null;
     const type = u16(at + 44);
-    if (type & 0x10) throw new Error("Compressed SoundFonts (sf3) do not work here, use the sf2 version");
+    if (type & 0x10 && !packed) throw new Error("Compressed SoundFonts (sf3) do not work here, use the sf2 version");
     const [start, end, loopStart, loopEnd, rate] = [20, 24, 28, 32, 36].map((o) => view.getUint32(at + o, true)) as [number, number, number, number, number];
-    if (type & 0x8000 || end <= start || end > data.length || rate < 100) return null;
+    if (type & 0x8000 || end <= start || end > (packed ?? data).length || rate < 100) return null;
     const root = view.getUint8(at + 40);
-    return { start, end, loopStart, loopEnd, rate, root: root > 127 ? 60 : root, cents: view.getInt8(at + 41) };
+    const from = packed ? start : 0;
+    return { start, end, loopStart: loopStart + from, loopEnd: loopEnd + from, rate, root: root > 127 ? 60 : root, cents: view.getInt8(at + 41) };
   };
 
   const build = (preset: number) => {
     const at = phdr.at + preset * 38;
     const out: FontZone[] = [];
-    for (const outer of zonesIn(pbag, pgen, u16(at + 24), u16(at + 62), gen.instrument)) {
+    for (const outer of zonesIn(pbag, pgen, pmod, u16(at + 24), u16(at + 62), gen.instrument)) {
       if ((outer.link + 2) * 22 > inst.size) continue;
       const from = inst.at + outer.link * 22;
-      for (const inner of zonesIn(ibag, igen, u16(from + 20), u16(from + 42), gen.sample)) {
+      for (const inner of zonesIn(ibag, igen, imod, u16(from + 20), u16(from + 42), gen.sample)) {
         const keys = both(outer.keys, inner.keys);
         const velocities = both(outer.velocities, inner.velocities);
         const sample = sampleAt(inner.link);
@@ -145,7 +151,7 @@ export function readSoundFont(file: ArrayBuffer): SoundFont {
         for (const [kind, value] of inner.values) gens[kind] = value;
         const extra = new Map(outer.values.filter(([kind]) => !sampleOnly.has(kind)));
         for (const [kind, value] of extra) gens[kind] = (gens[kind] as number) + value;
-        out.push({ keys, velocities, gens, sample });
+        out.push({ keys, velocities, gens, sample, ...(packed && { mods: joinMods(inner.mods, outer.mods) }) });
       }
     }
     return out;
@@ -156,6 +162,7 @@ export function readSoundFont(file: ArrayBuffer): SoundFont {
   const built = new Map<number, FontZone[]>();
   return {
     data,
+    packed,
     zones: (bank, program) => {
       const preset = presets.get(`${bank}:${program}`);
       if (preset === undefined) return [];

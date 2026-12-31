@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fontInstrument, fontSound, StudioDoc } from "./studio";
+import { fontInstrument, fontSound, museFont, museSound, StudioDoc } from "./studio";
 
 export const studioFileExt = ".runo";
 export const studioFileType = "application/x-runo-project";
@@ -32,9 +32,9 @@ export function swapStudioAssets(doc: StudioDoc, ids: Map<string, string>): Stud
   const swap = (id: string | null) => (id && ids.get(id)) || null;
   const font = (instrument: string) => {
     const sound = fontSound(instrument);
-    if (!sound) return instrument;
+    if (!sound || sound.id === museFont) return instrument;
     const id = ids.get(sound.id);
-    return id ? fontInstrument(id, sound) : "grand";
+    return id ? fontInstrument(id, sound) : museSound(0);
   };
   return {
     ...doc,

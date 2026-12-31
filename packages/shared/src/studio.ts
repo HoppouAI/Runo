@@ -267,7 +267,13 @@ export function fontSound(instrument: string) {
   return m ? { id: m[1] as string, bank: Number(m[2]), program: Number(m[3]) } : null;
 }
 
-export const studioFontIds = (doc: StudioDoc) => [...new Set(doc.tracks.flatMap((t) => (t.type === "instrument" ? (fontSound(t.instrument)?.id ?? []) : [])))];
+export const museFont = "musescore";
+export const museSound = (program: number, bank = 0) => fontInstrument(museFont, { bank, program });
+export const fontKey = ({ id, bank, program }: { id: string; bank: number; program: number }) => (id === museFont ? `${museFont}-${bank}-${program}` : id);
+
+const fontSoundsIn = (doc: StudioDoc) => doc.tracks.flatMap((t) => (t.type === "instrument" ? (fontSound(t.instrument) ?? []) : []));
+export const studioFontIds = (doc: StudioDoc) => [...new Set(fontSoundsIn(doc).flatMap((s) => (s.id === museFont ? [] : s.id)))];
+export const studioMuseSounds = (doc: StudioDoc) => fontSoundsIn(doc).filter((s) => s.id === museFont);
 export const studioAssetIds = (doc: StudioDoc) => [...studioSoundIds(doc), ...studioFontIds(doc)];
 
 export function studioSoundIds(doc: StudioDoc, spareTakes = true) {

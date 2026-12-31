@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { sameValue, type StudioEffect, type StudioPreset, type StudioPresetGroup, type StudioPresetPatch, type StudioPresetSave, type StudioSharedPreset, type StudioTrack } from "@runo/shared";
+import { museSoundById, sameValue, type StudioEffect, type StudioPreset, type StudioPresetGroup, type StudioPresetPatch, type StudioPresetSave, type StudioSharedPreset, type StudioTrack } from "@runo/shared";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
 import { effectDef, newEffect, presetEffects } from "./engine/effects";
@@ -27,7 +27,7 @@ const named: [RegExp, StudioPresetGroup][] = [
 
 export function presetGroupFor(track: StudioTrack): StudioPresetGroup {
   if (track.type === "drums" || track.type === "sampler") return "Drums";
-  const sound = track.type === "instrument" ? (instruments.find((i) => i.id === track.instrument)?.category ?? "") : "";
+  const sound = track.type === "instrument" ? ((museSoundById(track.instrument) ?? instruments.find((i) => i.id === track.instrument))?.category ?? "") : "";
   return named.find(([words]) => words.test(`${track.name} ${sound}`))?.[1] ?? (track.type === "instrument" ? "Keys and Synths" : "Lead Vocals");
 }
 

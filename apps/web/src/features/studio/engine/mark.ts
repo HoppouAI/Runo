@@ -3,6 +3,7 @@ import { useStudio } from "../studio-store";
 import { loadDoc, regionBuffer, splitOf, studioRate } from "./assets";
 import { focusOn, lightEnough, mustWait } from "./freeze";
 import { masterLag } from "./master";
+import { museReady } from "./muse";
 
 export type Mark = { beat: number; at: number };
 export type Anchor = { time: number; beat: number };
@@ -29,7 +30,7 @@ export function anchorAt(anchors: Anchor[], time: number) {
 
 export async function soundsReady(from: number, wanted: () => boolean) {
   const { doc, set } = useStudio.getState();
-  if (doc.tracks.some((t) => t.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !splitOf(r)))) {
+  if (!museReady(doc) || doc.tracks.some((t) => t.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !splitOf(r)))) {
     set({ busy: "Loading audio" });
     await loadDoc(doc);
     set({ busy: "" });

@@ -1,3 +1,4 @@
+import { kitBank, museSoundById } from "@runo/shared";
 import { drumBuffer, drumKits, type DrumKey } from "./drums";
 
 type Piece = { name: string; key: DrumKey; semis: number; gain: number };
@@ -36,9 +37,12 @@ const pieces: Record<number, Piece> = {
 
 const other = (pitch: number) => piece("", "perc", Math.max(-12, Math.min(12, (pitch - 64) / 2)), 0.9);
 
-export const isKit = (instrument: string) => drumKits.some((k) => k.id === instrument);
+const midiNames: Record<number, string> = { 58: "Vibraslap", 60: "High Bongo", 61: "Low Bongo", 62: "Muted Conga", 63: "Open Conga", 64: "Low Conga", 65: "High Timbale", 66: "Low Timbale", 67: "High Agogo", 68: "Low Agogo", 71: "Short Whistle", 72: "Long Whistle", 73: "Short Guiro", 74: "Long Guiro", 75: "Claves", 76: "High Woodblock", 77: "Low Woodblock", 78: "Muted Cuica", 79: "Open Cuica", 80: "Muted Triangle", 81: "Triangle" };
+
+export const isOwnKit = (instrument: string) => drumKits.some((k) => k.id === instrument);
+export const isKit = (instrument: string) => isOwnKit(instrument) || museSoundById(instrument)?.bank === kitBank;
 export const firstKey = (instrument: string, octave: number) => (isKit(instrument) ? Math.max(0, octave - 1) : octave + 1) * 12;
-export const kitPieceName = (pitch: number) => pieces[pitch]?.name ?? "";
+export const kitPieceName = (instrument: string, pitch: number) => pieces[pitch]?.name ?? (isOwnKit(instrument) ? "" : (midiNames[pitch] ?? ""));
 
 export function kitSample(ctx: BaseAudioContext, kit: string, pitch: number, velocity: number) {
   const { key, semis, gain } = pieces[pitch] ?? other(pitch);

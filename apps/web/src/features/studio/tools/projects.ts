@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { connectorTool, idField, StudioDoc, type StudioHost } from "@runo/shared";
+import { connectorTool, idField, museSounds, StudioDoc, type StudioHost } from "@runo/shared";
 import { withSpeed } from "../edits";
 import { beatStarters, drumKits, drumRows } from "../engine/drums";
 import { effectDefs } from "../engine/effects";
@@ -42,7 +42,7 @@ const catalog = {
       settings: Object.fromEntries(d.params.map((p) => [p.key, p.options ? `${p.options.join(" | ")} (starts at ${p.options[p.value] ?? p.value})` : `${p.min} to ${p.max}${p.unit ? ` ${p.unit}` : ""} (starts at ${p.value})`])),
     })),
   effect_presets: () => effectPresets.map((p) => ({ name: p.name, for: p.category, about: p.blurb, uses: p.effects.map(([type]) => type).join(", ") })),
-  instruments: () => instruments.map((i) => ({ id: i.id, name: i.name, group: i.category })),
+  instruments: () => [...museSounds.map((i) => ({ id: i.id, name: i.name, group: i.category })), ...instruments.map((i) => ({ id: i.id, name: i.name, group: `Runo's own ${i.category}` }))],
   drum_kits: () => ({ kits: drumKits.map((k) => ({ id: k.id, name: k.name })), sounds: drumRows.map((r) => `${r.key}: ${r.label}`) }),
   drum_beats: () => beatStarters.map((b) => ({ name: b.name, bpm: b.bpm, kit: b.kit })),
   pitch_styles: () => tuneStyles.map((s) => ({ id: s.id, name: s.name, group: s.group, about: s.blurb })),

@@ -38,7 +38,7 @@ const words: [RegExp, LucideIcon][] = [
   [/bass|808/i, AudioWaveform],
   [/drum|perc/i, Drum],
   [/voice|choir|vocal/i, MicVocal],
-  [/wind|brass|flute/i, Wind],
+  [/wind|brass|flute|reed/i, Wind],
   [/pad|synth|lead/i, Activity],
 ];
 

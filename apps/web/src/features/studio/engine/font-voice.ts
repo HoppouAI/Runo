@@ -1,11 +1,13 @@
 import { filterNode, gainNode } from "./fx-core";
-import { fontBuffer, type LoadedFont } from "./fonts";
+import { bend } from "./font-mods";
+import { fontBuffer, isOpen, openSample, type LoadedFont } from "./fonts";
 import type { Voice } from "./instruments";
 import { gen, type FontZone } from "./sf2";
 
 type Point = { at: number; value: number; bend?: boolean };
 
 const loudness = 0.45;
+const museLoudness = 1.15;
 const silent = 1e-5;
 const longest = 20;
 const seconds = (cents: number) => Math.min(100, Math.pow(2, cents / 1200));
@@ -97,7 +99,7 @@ function startZone(ctx: BaseAudioContext, out: AudioNode, loaded: LoadedFont, zo
   }
 
   const amp = gainNode(ctx, 0);
-  const level = loudness * hit * hit * quiet(Math.max(0, get(gen.attenuation)) * 0.4);
+  const level = zone.quieter === undefined ? loudness * hit * hit * quiet(Math.max(0, get(gen.attenuation)) * 0.4) : museLoudness * quiet(Math.max(0, get(gen.attenuation) * 0.4 + zone.quieter));
   const volume = volumePoints(zone, pitch, Math.max(silent, level), time);
   shape(amp.gain, volume);
 
@@ -180,9 +182,35 @@ function startZone(ctx: BaseAudioContext, out: AudioNode, loaded: LoadedFont, zo
 
 const chokes = new WeakMap<AudioNode, Map<number, Voice>>();
 
+export const hitOf = (velocity: number) => Math.max(1, Math.min(127, Math.round(velocity * 127)));
+
+export function zonesFor({ font }: LoadedFont, bank: number, program: number, pitch: number, hit: number) {
+  return font.zones(bank, program).filter((z) => pitch >= z.keys[0] && pitch <= z.keys[1] && hit >= z.velocities[0] && hit <= z.velocities[1]);
+}
+
+export function startLater(ctx: BaseAudioContext, time: number, ready: Promise<unknown>, start: (time: number) => Voice): Voice {
+  let voice: Voice | null = null;
+  let stopAt = Infinity;
+  ready.then(
+    () => {
+      const at = Math.max(time, ctx.currentTime);
+      if (at >= stopAt) return;
+      voice = start(at);
+      if (Number.isFinite(stopAt)) voice.stop(stopAt);
+    },
+    () => undefined,
+  );
+  return {
+    stop: (at) => (voice ? voice.stop(at) : (stopAt = Math.min(stopAt, at))),
+    kill: () => (voice ? voice.kill() : (stopAt = -Infinity)),
+  };
+}
+
 export function startFontVoice(ctx: BaseAudioContext, out: AudioNode, loaded: LoadedFont, bank: number, program: number, pitch: number, velocity: number, time: number): Voice {
-  const hit = Math.max(1, Math.min(127, Math.round(velocity * 127)));
-  const zones = loaded.font.zones(bank, program).filter((z) => pitch >= z.keys[0] && pitch <= z.keys[1] && hit >= z.velocities[0] && hit <= z.velocities[1]);
+  const hit = hitOf(velocity);
+  const found = zonesFor(loaded, bank, program, pitch, hit);
+  if (!found.every((z) => isOpen(loaded, z.sample))) return startLater(ctx, time, Promise.all(found.map((z) => openSample(loaded, z.sample))), (at) => startFontVoice(ctx, out, loaded, bank, program, pitch, velocity, at));
+  const zones = found.map((z) => (z.mods ? { ...z, ...bend(z.gens, z.mods, hit, pitch) } : z));
   const group = zones.map((z) => of(z, gen.exclusive)).find((g) => g > 0) ?? 0;
   const held = chokes.get(out) ?? new Map<number, Voice>();
   chokes.set(out, held);

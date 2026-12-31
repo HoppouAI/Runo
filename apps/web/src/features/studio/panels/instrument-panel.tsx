@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, FileUp, Keyboard } from "lucide-react";
-import { fontInstrument, studioNoteNames, type StudioSoundFont, type StudioTrack } from "@runo/shared";
+import { fontInstrument, museFont, museSounds, studioNoteNames, type StudioSoundFont, type StudioTrack } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { pickFiles, say } from "../actions";
 import { cn } from "@/lib/cn";
@@ -22,6 +22,7 @@ import { usePluginItems } from "./plugin-items";
 import { WindowButton } from "./plugin-parts";
 import { useBox } from "./audio-editor";
 
+const ownSounds = "Runo Sounds";
 const numerals = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
 function ChordPads({ track, octave }: { track: StudioTrack; octave: number }) {
@@ -70,7 +71,11 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
   const failed = useFonts((s) => s.failed);
   const [loading, setLoading] = useState("");
   useEffect(() => void listFonts().catch(say), []);
-  const sounds = [...instruments, ...fonts.flatMap((f) => f.sounds.map((s) => ({ id: fontInstrument(f.id, s), name: s.name, category: f.name })))];
+  const sounds = [
+    ...museSounds.map((i) => ({ ...i, group: i.category, blurb: "MuseScore" })),
+    ...instruments.map((i) => ({ ...i, group: ownSounds, blurb: i.category })),
+    ...fonts.flatMap((f) => f.sounds.map((s) => ({ id: fontInstrument(f.id, s), name: s.name, category: f.name, group: f.name, blurb: f.name }))),
+  ];
   const info = fontInfo(track.instrument, fonts);
   const voice = pluginVoice(track);
   const current = voice ? { id: voice.type, name: voice.name ?? "VST", category: pluginCategory } : info ? { id: track.instrument, name: info.name, category: info.category } : instrumentById(track.instrument);
@@ -85,7 +90,7 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
     const font = fontInfo(id, useFonts.getState().list);
     if (!font) return void tap(id).catch(say);
     setLoading(font.category);
-    loadFont(font.id)
+    loadFont(font.key)
       .then(() => tap(id))
       .catch(say)
       .finally(() => setLoading(""));
@@ -112,10 +117,10 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
   const drop = (font: StudioSoundFont) => void removeFont(font.id).then(() => toast.success(`${font.name} is gone`), say);
   const items: BrowserItem[] = [
     ...vsts.items,
-    ...sounds.map((i) => ({ key: i.id, name: i.name, blurb: i.category, group: i.category, pick: () => choose(i) })),
+    ...sounds.map((i) => ({ key: i.id, name: i.name, blurb: i.blurb, group: i.group, pick: () => choose(i) })),
     ...fonts.map((f) => ({ key: f.id, name: f.name, blurb: `${f.sounds.length} ${f.sounds.length === 1 ? "sound" : "sounds"}, ${Math.max(1, Math.round(f.bytes / 1e6))} MB`, group: "My SoundFonts", stay: f.name, pick: () => undefined, remove: () => drop(f) })),
   ];
-  const problem = !voice && info && (failed[info.id] ?? (fonts.length > 0 && !info.font ? "That SoundFont is missing" : ""));
+  const problem = !voice && info && (failed[info.key] ?? (fonts.length > 0 && info.id !== museFont && !info.font ? "That SoundFont is missing" : ""));
   return (
     <div className="flex h-full min-w-0 gap-5 p-4 max-md:flex-col max-md:overflow-y-auto">
       <div className="flex w-52 shrink-0 flex-col gap-3 max-md:w-full">
@@ -154,7 +159,7 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
         current={current.id}
         start={start}
         removes="SoundFont"
-        groups={[...vsts.groups, ...new Set(sounds.map((i) => i.category)), ...(fonts.length > 0 ? ["My SoundFonts"] : [])]}
+        groups={[...vsts.groups, ...new Set(sounds.map((i) => i.group)), ...(fonts.length > 0 ? ["My SoundFonts"] : [])]}
         items={items}
         action={
           <>

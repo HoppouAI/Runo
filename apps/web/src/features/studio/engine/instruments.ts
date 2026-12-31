@@ -1,7 +1,7 @@
-import { fontSound } from "@runo/shared";
+import { fontKey, fontSound, museFont, museSoundById } from "@runo/shared";
 import { drumKits } from "./drums";
-import { startFontVoice } from "./font-voice";
-import { readyFont } from "./fonts";
+import { startFontVoice, startLater } from "./font-voice";
+import { loadFont, readyFont, type LoadedFont } from "./fonts";
 import { filterNode, gainNode } from "./fx-core";
 
 type Osc = { wave: OscillatorType; semis?: number; cents?: number; gain?: number; pan?: number };
@@ -102,7 +102,7 @@ export const instruments: Instrument[] = [
 ];
 
 const byId = new Map(instruments.map((i) => [i.id, i]));
-export const instrumentById = (id: string) => byId.get(id) ?? (instruments[0] as Instrument);
+export const instrumentById = (id: string): Instrument => byId.get(id) ?? museSoundById(id) ?? (instruments[0] as Instrument);
 
 const waves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>();
 const strings = new Map<string, AudioBuffer>();
@@ -180,8 +180,14 @@ function stringBuffer(ctx: BaseAudioContext, frequency: number, spec: { bright: 
 export function startVoice(ctx: BaseAudioContext, out: AudioNode, id: string, pitch: number, velocity: number, time: number): Voice {
   const wanted = fontSound(id);
   if (wanted) {
-    const font = readyFont(wanted.id);
-    return font ? startFontVoice(ctx, out, font, wanted.bank, wanted.program, pitch, velocity, time) : silence;
+    const { bank, program } = wanted;
+    const key = fontKey(wanted);
+    const font = readyFont(key);
+    const play = (loaded: LoadedFont, at: number) => startFontVoice(ctx, out, loaded, bank, program, pitch, velocity, at);
+    if (font) return play(font, time);
+    if (wanted.id !== museFont) return silence;
+    const coming = loadFont(key);
+    return startLater(ctx, time, coming, (at) => play(readyFont(key) as LoadedFont, at));
   }
   const { patch } = instrumentById(id);
   if (!patch) return silence;

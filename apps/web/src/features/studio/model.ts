@@ -1,4 +1,4 @@
-import { StudioPad, StudioRegion, StudioTrack, studioColors, studioNoteNames, type StudioDoc, type StudioNote, type StudioPoint, type StudioScale, type StudioTrackType } from "@runo/shared";
+import { museGrand, StudioPad, StudioRegion, StudioTrack, studioColors, studioNoteNames, type StudioDoc, type StudioNote, type StudioPoint, type StudioScale, type StudioTrackType } from "@runo/shared";
 
 export const uid = () => crypto.randomUUID().slice(0, 13);
 
@@ -71,6 +71,7 @@ export function nextColor(doc: StudioDoc) {
 
 export function newTrack(doc: StudioDoc, type: StudioTrackType, patch: Partial<StudioTrack> = {}): StudioTrack {
   const base = StudioTrack.parse({ id: uid(), type, name: trackLabels[type], color: nextColor(doc) });
+  if (type === "instrument") base.instrument = museGrand;
   if (type === "drums") base.instrument = "kit-boom";
   if (type === "sampler") base.pads = Array.from({ length: 16 }, () => StudioPad.parse({}));
   return { ...base, ...patch };

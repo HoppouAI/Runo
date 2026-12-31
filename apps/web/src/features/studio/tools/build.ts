@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fontSound, idField, StudioPad, studioNoteNames, type StudioDoc, type StudioEffect, type StudioHost, type StudioPattern, type StudioRegion, type StudioSource, type StudioTrack, type StudioTune } from "@runo/shared";
+import { fontSound, idField, museSounds, StudioPad, studioNoteNames, type StudioDoc, type StudioEffect, type StudioHost, type StudioPattern, type StudioRegion, type StudioSource, type StudioTrack, type StudioTune } from "@runo/shared";
 import { drumKits } from "../engine/drums";
 import { effectDef, effectDefs, newEffect, presetEffects } from "../engine/effects";
 import type { FxParam } from "../engine/fx-core";
@@ -97,7 +97,7 @@ export const mixFields = {
   mute: z.boolean().optional(),
   solo: z.boolean().optional(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
-  instrument: z.string().max(60).optional().describe("Instrument id for instrument tracks, kit id for drum tracks"),
+  instrument: z.string().max(60).optional().describe("Instrument id or name for instrument tracks, a grand piano when left out. Kit id for drum tracks"),
   swing: z.number().min(0).max(1).optional().describe("Drum tracks"),
   sampler_mode: z.enum(["pads", "keys"]).optional().describe("pads: C2 and up play pads 1 to 16. keys: pad 1 is played across the keyboard, C4 is its own pitch"),
   pitch_correction: TuneSpec.optional().describe("Audio tracks"),
@@ -168,8 +168,8 @@ export function withoutEffectLanes(track: StudioTrack, ids?: Set<string>): Studi
 function soundOf(type: StudioTrack["type"], wanted: string) {
   if (type !== "instrument" && type !== "drums") return fail("Only instrument and drum tracks have an instrument");
   if (type === "instrument" && fontSound(wanted)) return wanted;
-  const list = type === "drums" ? drumKits : instruments;
-  return (list.find((i) => i.id === wanted) ?? list.find((i) => alike(i.name, wanted)) ?? fail(`There is no ${type === "drums" ? "drum kit" : "instrument"} "${wanted}". There are: ${list.map((i) => i.id).join(", ")}`)).id;
+  const list: { id: string; name: string }[] = type === "drums" ? drumKits : [...museSounds, ...instruments];
+  return (list.find((i) => i.id === wanted) ?? list.find((i) => alike(i.name, wanted)) ?? fail(`There is no ${type === "drums" ? "drum kit" : "instrument"} "${wanted}". ${type === "drums" ? `There are: ${list.map((i) => i.id).join(", ")}` : "Look at the instruments in studio_catalog"}`)).id;
 }
 
 function tuneWith(tune: StudioTune, spec: z.infer<typeof TuneSpec>): StudioTune {

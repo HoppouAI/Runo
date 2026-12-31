@@ -208,6 +208,17 @@ All of these are under **Add Effect**, in **Voice**, **Hyperpop and Glitch** and
 
 The key comes from the project. Without one, the notes are not held to a scale.
 
+## Instruments in Studio
+
+Instrument tracks play the [MuseScore](https://github.com/musescore/MuseScore) SoundFont: pianos, organs, guitars, basses, strings, brass, winds, synths and drum kits. New tracks start on **Grand Piano**, and MIDI files and **Turn Into MIDI** pick the sound that fits each part.
+
+- Click the name in the **Instrument** panel for the whole list. Runo's own instruments are still there under **Runo Sounds**.
+- Projects you made before keep the sounds they had.
+- Runo downloads the SoundFont (51 MB) the first time someone uses it. Your browser only loads the instruments a project plays.
+- If it can't be downloaded, or your browser can't open the sounds, the closest one of Runo's own plays.
+
+The Drum Machine still plays Runo's own kits.
+
 ## Tuning, loops and SoundFonts in Studio
 
 - Pausing takes the playhead back to where you pressed play.
@@ -299,7 +310,7 @@ Studio opens the `.bandlab` project files the BandKit browser extension saves. C
 - Its effect presets are added to **My Presets**, unless you already have one with that name.
 - The effects are Runo's own, set to match. EQs, compressors, gates, reverb, delays and the usual vocal effects come out very close. Amps, pedals and other special ones are swapped for the nearest thing Studio has.
 - A project you opened before keeps the effects it got back then. Open the file again to get the newer matching.
-- Instruments and drums play Runo's sounds, and hand drawn pitch edits do not come along.
+- Instruments play the closest MuseScore sound and drums play Runo's kits. Hand drawn pitch edits do not come along.
 - Anything that needs a look is listed under **Lyrics and Notes** in the project.
 
 ## The player and the queue
