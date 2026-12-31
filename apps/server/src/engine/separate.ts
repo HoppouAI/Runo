@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { autoParts, dryTrack, fissionSizeInfo, isFission, removeInfo, restTrack, sepFiles, stemLabel, type RemoveKind, type SepModel, type SepPart, type SeparateChoice } from "@runo/shared";
+import { autoParts, dryTrack, fissionQualityInfo, fissionSizeInfo, fissionSizes, isFission, removeInfo, restTrack, sepFiles, stemLabel, type RemoveKind, type SepModel, type SepPart, type SeparateChoice, type SizeQualities } from "@runo/shared";
 import { config } from "../config";
 
 export type SepStep = { model: SepModel; input: string; keep: Record<string, string>; mono?: boolean };
@@ -162,11 +162,21 @@ export function planToSing(plan: SeparationPlan): SeparationPlan {
 
 export const needsModelList = (plan: SeparationPlan) => plan.models.some(isFission);
 
-export function sepEngineRequest(plan: SeparationPlan, have: string[] = [], { fast = false, stream = false } = {}) {
+export type SplitCare = { fast?: boolean; quality?: SizeQualities };
+
+export function finerPasses(model: SepModel, quality?: SizeQualities) {
+  const size = fissionSizes.find((s) => fissionSizeInfo[s].model === model);
+  const picked = size && quality?.[size];
+  if (!picked || picked === "medium") return {};
+  const { passes, overlap } = fissionQualityInfo[picked];
+  return size === "large" ? { passes, overlap } : { overlap };
+}
+
+export function sepEngineRequest(plan: SeparationPlan, have: string[] = [], { fast = false, quality, stream = false }: SplitCare & { stream?: boolean } = {}) {
   return {
     steps: plan.steps.map((s) => {
       const files = sepFiles(s.model);
-      return { ...s, model: files.find((f) => have.includes(f)) ?? files[0] };
+      return { ...s, model: files.find((f) => have.includes(f)) ?? files[0], ...finerPasses(s.model, quality) };
     }),
     outputs: plan.outputs.map((o) => ({ name: o.track, from: o.from })),
     overlap: !fast && plan.models.some(isFission) ? 2 : 1,

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { f32ToFlacFile, toF32Pcm48k } from "../audio/ffmpeg";
 import { paths } from "../config";
 import { bytes, floats } from "./floats";
-import type { SeparationPlan } from "./separate";
+import { finerPasses, type SeparationPlan, type SplitCare } from "./separate";
 
 export type Pulled = { stem: Float32Array; wet: Float32Array };
 
@@ -19,8 +19,8 @@ function wetFrom(plan: SeparationPlan): "stem" | "input" | "file" {
   return wet.from.length === 1 && wet.from[0] === "mix" ? "input" : "file";
 }
 
-export function stemKey(plan: SeparationPlan, full: Float32Array, fast: boolean) {
-  const recipe = JSON.stringify([1, plan.steps, plan.outputs.map((o) => o.from), fast]);
+export function stemKey(plan: SeparationPlan, full: Float32Array, { fast = false, quality }: SplitCare) {
+  const recipe = JSON.stringify([1, plan.steps.map((s) => ({ ...s, ...finerPasses(s.model, quality) })), plan.outputs.map((o) => o.from), fast]);
   return createHash("sha256").update(recipe).update(bytes(full)).digest("hex").slice(0, 40);
 }
 

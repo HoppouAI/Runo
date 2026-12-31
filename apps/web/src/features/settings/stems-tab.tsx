@@ -1,10 +1,10 @@
-import { stemPackInfo, stemPacks, type Separator, type StemPack } from "@runo/shared";
+import { fissionQualityInfo, fissionSizeInfo, sizeQualities, stemPackInfo, stemPacks, type Separator, type StemPack } from "@runo/shared";
 import { useStemModels } from "@/features/stems/split-picker";
 import { EffectListenerSection } from "./effect-listener-section";
 import { CardGrid, ModelCard } from "./model-card";
 import { NoteListenerSection } from "./note-listener-section";
 import { ResetButton } from "./reset-button";
-import { SettingsNote, SettingsSection, ToggleRow } from "./settings-section";
+import { Segmented, SettingsNote, SettingsRow, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
 import { fileGb, useFileDownload, type RunoFile } from "./use-file-download";
 
@@ -28,6 +28,8 @@ const files: Record<StemPack, RunoFile[]> = {
   ],
 };
 
+const qualityLabels = { medium: fissionQualityInfo.medium.label, high: fissionQualityInfo.high.label, highest: fissionQualityInfo.highest.label };
+
 export function StemsTab({ settings, update, pending }: TabProps) {
   const { stems } = settings;
   const { ready, fission, uvrReverb, removes, supported, cleans, loading } = useStemModels();
@@ -36,6 +38,8 @@ export function StemsTab({ settings, update, pending }: TabProps) {
   const hasRemover: Record<Separator, boolean> = { uvr: uvrReverb, fission: !!fission?.dereverb };
   const byFission = stems.separator === "fission";
   const current: StemPack = byFission ? stems.size : "uvr";
+  const quality = stems.quality[stems.size];
+  const fine = byFission && quality !== "medium";
   const installed: Record<StemPack, boolean> = { small: !!fission?.small, large: !!fission?.large, uvr: ready };
   const pick = (p: StemPack) => set(p === "uvr" ? { separator: "uvr" } : { separator: "fission", size: p });
   const cardFor = (p: StemPack) => {
@@ -71,13 +75,18 @@ export function StemsTab({ settings, update, pending }: TabProps) {
         <SettingsNote>DeEffect is for non commercial use.</SettingsNote>
       </SettingsSection>
 
-      <SettingsSection title="Speed and streaming" body="In Studio the stems always play while they are still being split.">
+      <SettingsSection title="Quality, speed and streaming" body="In Studio the stems always play while they are still being split.">
+        {byFission && (
+          <SettingsRow title={`${fissionSizeInfo[stems.size].label} quality`} body={fissionQualityInfo[quality].body[stems.size]}>
+            <Segmented label="Split quality" value={quality} options={sizeQualities[stems.size]} labels={qualityLabels} onChange={(q) => set({ quality: { ...stems.quality, [stems.size]: q } })} />
+          </SettingsRow>
+        )}
         <ToggleRow
           title="Fast splitting"
-          body={byFission ? "Stem Fission goes over the song with less overlap, which takes a bit more than half the time. Most stems sound the same, the other stem and quiet endings can come out a little worse." : "Only works with Stem Fission."}
+          body={fine ? "Only works on Medium quality." : byFission ? "Stem Fission goes over the song with less overlap, which takes a bit more than half the time. Most stems sound the same, the other stem and quiet endings can come out a little worse." : "Only works with Stem Fission."}
           label="Fast splitting"
-          checked={stems.fast && byFission}
-          disabled={!byFission}
+          checked={stems.fast && byFission && !fine}
+          disabled={!byFission || fine}
           onChange={(fast) => set({ fast })}
         />
         <ToggleRow title="Stream stems on Create" body="Lets you play stems from Extract Stems on Create and in the Library before the split is done, like songs that are still rendering." label="Stream stems on Create" checked={stems.stream} onChange={(stream) => set({ stream })} />
@@ -87,7 +96,7 @@ export function StemsTab({ settings, update, pending }: TabProps) {
 
       <NoteListenerSection />
 
-      <ResetButton inline title="Reset stem splitting?" description="This goes back to Stem Fission Small with Fast splitting and streaming on Create off, and the UVR reverb remover." onReset={() => set({ separator: "fission", size: "small", fast: false, stream: false, reverb: "uvr" })} disabled={pending} />
+      <ResetButton inline title="Reset stem splitting?" description="This goes back to Stem Fission Small on Medium quality with Fast splitting and streaming on Create off, and the UVR reverb remover." onReset={() => set({ separator: "fission", size: "small", quality: { small: "medium", large: "medium" }, fast: false, stream: false, reverb: "uvr" })} disabled={pending} />
     </div>
   );
 }

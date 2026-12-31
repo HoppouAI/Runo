@@ -81,9 +81,9 @@ export class SeparationJob {
     const asked = plan.vocalsFrom ? { ...plan, outputs: plan.outputs.filter((o) => o.from[0] !== "mix") } : plan;
     const passes = plan.steps.length;
     const have = needsModelList(plan) ? (await client.props(signal)).models.sep : [];
-    const { fast, stream } = this.h.settings.server().stems;
+    const { fast, quality, stream } = this.h.settings.server().stems;
     const live = !!sink || stream;
-    const id = await client.submitSeparate(wav, sepEngineRequest(asked, have, { fast, stream: live }));
+    const id = await client.submitSeparate(wav, sepEngineRequest(asked, have, { fast, quality, stream: live }));
     const feed = live ? new StemFeed(client, id, (sink?.ids ?? songIds).slice(0, asked.outputs.length), wavFrames(wav), this.h.engine.streams, this.h.events) : null;
     const waiting = client.wait(id, {
       signal,

@@ -35,7 +35,7 @@ export type FissionSize = z.infer<typeof FissionSize>;
 
 export const fissionSizeInfo: Record<FissionSize, { model: FissionModel; label: string; description: string }> = {
   small: { model: "fissionSmall", label: "Small", description: "The quick one" },
-  large: { model: "fissionLarge", label: "Large", description: "Cleaner stems, about 10 times slower" },
+  large: { model: "fissionLarge", label: "Large", description: "Cleaner stems, 7 to 10 times slower" },
 };
 
 export const stemPacks = ["small", "large", "uvr"] as const;
@@ -44,13 +44,29 @@ export type StemPack = z.infer<typeof StemPack>;
 
 export const stemPackInfo: Record<StemPack, { label: string; body: string }> = {
   small: { label: "Stem Fission Small", body: "Vocals, drums, bass and other. Quick enough to listen while it splits." },
-  large: { label: "Stem Fission Large", body: "The same four stems, cleaner. Takes about 10 times longer than Small." },
+  large: { label: "Stem Fission Large", body: "The same four stems, cleaner. Takes 7 to 10 times longer than Small." },
   uvr: { label: "UVR models", body: "The most parts: lead and backing vocals, guitar and piano on top of the usual four." },
 };
+
+export const fissionQualities = ["medium", "high", "highest"] as const;
+export const FissionQuality = z.enum(fissionQualities);
+export type FissionQuality = z.infer<typeof FissionQuality>;
+
+export const fissionQualityInfo: Record<FissionQuality, { label: string; body: Record<FissionSize, string>; passes: number; overlap: number }> = {
+  medium: { label: "Medium", body: { small: "Goes over the song once.", large: "Goes over the song once." }, passes: 1, overlap: 2 },
+  high: { label: "High", body: { small: "", large: "Goes back over its own stems two more times to clean them up. Takes 3 times as long as Medium." }, passes: 3, overlap: 2 },
+  highest: { label: "Highest", body: { small: "Goes over the song with twice the overlap. Takes twice as long as Medium.", large: "Like High, with twice the overlap. Takes 6 times as long as Medium." }, passes: 3, overlap: 4 },
+};
+
+export const sizeQualities: Record<FissionSize, readonly FissionQuality[]> = { small: ["medium", "highest"], large: fissionQualities };
+
+export const SizeQualities = z.object({ small: z.enum(["medium", "highest"]).default("medium"), large: FissionQuality.default("medium") });
+export type SizeQualities = z.infer<typeof SizeQualities>;
 
 export const StemSettings = z.object({
   separator: Separator.default("fission"),
   size: FissionSize.default("small"),
+  quality: SizeQualities.prefault({}),
   fast: z.boolean().default(false),
   stream: z.boolean().default(false),
   reverb: Separator.default("uvr"),

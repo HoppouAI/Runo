@@ -1,6 +1,6 @@
 import { f32ToWav, wavToF32 } from "../audio/ffmpeg";
 import type { AceClient } from "./client";
-import { needsModelList, onlyRemoves, sepEngineRequest, type SeparationPlan } from "./separate";
+import { needsModelList, onlyRemoves, sepEngineRequest, type SeparationPlan, type SplitCare } from "./separate";
 import { bytes, floats } from "./floats";
 import type { SeparationHelpers } from "./separation-job";
 import { cachedStem, keepStem, stemKey, type Pulled } from "./stem-cache";
@@ -18,21 +18,22 @@ const ateTheVoice = (plan: SeparationPlan, dry: Float32Array, wet: Float32Array)
 type Needs = Pick<SeparationHelpers, "engine" | "settings" | "ensureEngine">;
 
 export async function pullStem(h: Needs, plan: SeparationPlan, full: Float32Array, signal: AbortSignal, onProgress: (done: number) => void, keep = false): Promise<Pulled> {
-  const fast = h.settings.server().stems.fast || onlyRemoves(plan);
-  const key = stemKey(plan, full, fast);
+  const { fast, quality } = h.settings.server().stems;
+  const care = { fast: fast || onlyRemoves(plan), quality };
+  const key = stemKey(plan, full, care);
   const had = await cachedStem(key, plan, full);
   if (had) return had;
-  const made = await splitStem(h, plan, full, fast, signal, onProgress);
+  const made = await splitStem(h, plan, full, care, signal, onProgress);
   if (keep) void keepStem(key, plan, made).catch((err: unknown) => console.error("could not keep the split vocals", err));
   return made;
 }
 
-async function splitStem(h: Needs, plan: SeparationPlan, full: Float32Array, fast: boolean, signal: AbortSignal, onProgress: (done: number) => void): Promise<Pulled> {
+async function splitStem(h: Needs, plan: SeparationPlan, full: Float32Array, care: SplitCare, signal: AbortSignal, onProgress: (done: number) => void): Promise<Pulled> {
   const wav = await f32ToWav(bytes(full));
   const passes = plan.steps.length;
   const on = async (client: AceClient) => {
     const have = needsModelList(plan) ? (await client.props(signal)).models.sep : [];
-    const id = await client.submitSeparate(wav, sepEngineRequest(plan, have, { fast }));
+    const id = await client.submitSeparate(wav, sepEngineRequest(plan, have, care));
     const status = await client.wait(id, {
       signal,
       onProgress: (s) => {
