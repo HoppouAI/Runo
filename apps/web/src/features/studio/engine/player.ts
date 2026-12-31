@@ -1,15 +1,16 @@
 import type { StudioDoc, StudioTrack } from "@runo/shared";
 import { dbToGain, docLength, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { almostReady, liveRegion, regionBuffer, studioRate, useAssets } from "./assets";
+import { almostReady, liveRegion, regionBuffer, useAssets } from "./assets";
 import { Clicks } from "./clicks";
 import { sameTimed } from "./automation";
 import { divide, focusOn, liveOnly, newChoice, onArrival, outdated, playPieces, stayLive, type Choice } from "./freeze";
 import { loadWorklets, TrackStrip } from "./graph";
 import { Keys, playPart, type PlayedNote } from "./keys";
-import { along, anchorAt, heardLate, soundsReady, type Anchor, type Mark } from "./mark";
+import { along, anchorAt, heardLate, openContext, soundsReady, type Anchor, type Mark } from "./mark";
 import { masterLag, MasterStrip } from "./master";
 import { hasPlugin, pluginVoice } from "./plugins";
+import { Punch } from "./punch";
 import { scheduleTrack } from "./schedule";
 import { canSleep, quietSeconds, silent, soundsIn } from "./sleep";
 import { Sounding } from "./sounding";
@@ -36,6 +37,7 @@ class Player {
   private sample: AudioBufferSourceNode | null = null;
   private starting = 0;
   private parked = 0;
+  private punch: Punch | null = null;
   origin = 0;
   seeks = 0;
   headStart = 0;
@@ -43,11 +45,7 @@ class Player {
   private stopWatching: (() => void)[] = [];
 
   async prepare() {
-    if (!this.ctx) {
-      if (typeof AudioWorkletNode === "undefined" || !window.isSecureContext) throw new Error("Studio needs a secure page. Open Runo with https or on this computer.");
-      this.ctx = new AudioContext({ sampleRate: studioRate, latencyHint: "interactive" });
-    }
-    const ctx = this.ctx;
+    const ctx = (this.ctx ??= openContext());
     if (ctx.state !== "running") void ctx.resume();
     await loadWorklets(ctx);
     if (this.ctx !== ctx) throw new Error("Studio was closed");
@@ -76,10 +74,6 @@ class Player {
 
   get playing() {
     return this.timer !== null;
-  }
-
-  get output() {
-    return this.ctx?.destination ?? null;
   }
 
   private spb() {
@@ -223,14 +217,16 @@ class Player {
     const spb = secondsPerBeat(doc.bpm);
     const timeOf = (beat: number) => anchor.time + (beat - anchor.beat) * spb;
     const { cycle } = doc;
-    const until = cycle.on && from < cycle.end ? cycle.end : Infinity;
+    const quiet = this.punch?.until(track.id, timeOf(from)) ?? Infinity;
+    const until = Math.min(quiet, cycle.on && from < cycle.end ? cycle.end : Infinity);
     const choice = this.choice(track.id, fresh);
     const { pieces, track: live } = cycle.on && from >= cycle.end && !hasPlugin(track) ? { pieces: [], track } : divide(track, doc, choice, from, to);
     this.rouse(track, strip, doc, from, to);
     strip.automate(track, from, to, timeOf, fresh || strip.woke);
     strip.woke = false;
     if (track.regions.some((r) => r.kind === "audio" && !regionBuffer(r) && !liveRegion(r))) this.missing.add(track.id);
-    const rendered = playPieces(ctx, strip.wet, pieces, spb, from, to, fresh, timeOf);
+    const wet = quiet > from ? playPieces(ctx, strip.wet, pieces, spb, from, to, fresh, timeOf) : [];
+    const rendered = this.punch?.cut(track.id, wet) ?? wet;
     choice.until = Math.max(choice.until, ...rendered.map((h) => h.end));
     const made = [...rendered, ...scheduleTrack(ctx, strip.input, pluginVoice(live) ? { ...live, regions: [] } : live, doc, { from, to, until, fresh, timeOf: (beat) => timeOf(beat) - strip.delay })];
     this.sounding.add(track.id, made, ctx.currentTime);
@@ -274,12 +270,13 @@ class Player {
     }
   }
 
-  async play(countInBars = 0) {
+  async play(countInBars = 0, over = "") {
     const token = ++this.starting;
     await this.prepare();
     await soundsReady(this.parked - countInBars * useStudio.getState().doc.beatsPerBar, () => token === this.starting);
     if (token !== this.starting) return null;
     this.origin = this.parked;
+    this.punch = over ? new Punch(over) : null;
     const started = this.begin(this.parked, countInBars, this.headStart);
     this.moved?.();
     return started;
@@ -339,6 +336,7 @@ class Player {
       from = beat;
     }
     for (let b = Math.ceil(beat - lead - 1e-6); b < beat - 1e-6; b++) if (b < from || !metronome) this.clicks?.add(time + (b - beat) * spb, b % beatsPerBar === 0);
+    this.punch?.land({ time, beat });
     const begins = { time: time - (beat - from) * spb, beat: from };
     this.anchors = [begins];
     focusOn(from);
@@ -370,6 +368,7 @@ class Player {
 
   halt() {
     this.starting++;
+    this.punch = null;
     if (this.playing) this.parked = Math.max(0, this.position());
     this.silence();
     this.parkAll();

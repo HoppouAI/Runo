@@ -1,11 +1,16 @@
 import type { StudioDoc } from "@runo/shared";
 import { useStudio } from "../studio-store";
-import { loadDoc, regionBuffer, splitOf } from "./assets";
+import { loadDoc, regionBuffer, splitOf, studioRate } from "./assets";
 import { focusOn, lightEnough, mustWait } from "./freeze";
 import { masterLag } from "./master";
 
 export type Mark = { beat: number; at: number };
 export type Anchor = { time: number; beat: number };
+
+export function openContext() {
+  if (typeof AudioWorkletNode === "undefined" || !window.isSecureContext) throw new Error("Studio needs a secure page. Open Runo with https or on this computer.");
+  return new AudioContext({ sampleRate: studioRate, latencyHint: "interactive" });
+}
 
 export const heardLate = (ctx: AudioContext) => masterLag() + (ctx.outputLatency || ctx.baseLatency || 0);
 

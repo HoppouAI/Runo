@@ -156,7 +156,7 @@ export async function startRecording() {
   if (!midi) await openInput(session?.trackId !== track.id);
   if (player.playing) player.stop();
   state.set({ recording: true });
-  const started = await player.play(state.countIn).catch((err: unknown) => {
+  const started = await player.play(state.countIn, midi ? "" : track.id).catch((err: unknown) => {
     state.set({ recording: false });
     throw err;
   });
