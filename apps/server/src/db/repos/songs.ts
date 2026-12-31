@@ -36,6 +36,7 @@ const columns = [
   "job_id",
   "created_at",
   "deleted_at",
+  "hidden",
 ] as const;
 
 const snake = (key: string) => key.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
@@ -72,6 +73,7 @@ function rowToSong(row: Row): Song {
     deletedAt: row.deleted_at == null ? null : str(row.deleted_at),
     requestJson: str(row.request_json),
     jobId: row.job_id == null ? null : str(row.job_id),
+    ...(bool(row.hidden) ? { hidden: true } : {}),
   });
 }
 
@@ -130,7 +132,7 @@ export class SongsRepo {
   constructor(private db: Db) {}
 
   insert(song: Song, jobId: string | null) {
-    const values: Record<string, string | number | null> = { job_id: jobId, user_id: currentUserId() };
+    const values: Record<string, string | number | null> = { job_id: jobId, user_id: currentUserId(), hidden: 0 };
     for (const [key, value] of Object.entries(song)) if (key !== "jobId") values[snake(key)] = toParam(value);
     Object.assign(values, searchColumns(song));
     const all = [...columns, "search_title", "search_body", "user_id"];
@@ -161,7 +163,7 @@ export class SongsRepo {
   }
 
   list(query: SongQuery): SongPage {
-    const where = [filterSql[query.filter], "songs.user_id = $uid"];
+    const where = [filterSql[query.filter], "songs.user_id = $uid", "songs.hidden = 0"];
     const params: Record<string, string | number> = { uid: currentUserId() };
     if (query.workspaceId) {
       where.push("workspace_id = $workspaceId");
@@ -225,6 +227,13 @@ export class SongsRepo {
   endedBefore(cutoff: string): { id: string; userId: string }[] {
     const rows = this.db
       .prepare("SELECT s.id, s.user_id FROM songs s LEFT JOIN jobs j ON j.id = s.job_id WHERE s.status IN ('failed', 'cancelled') AND COALESCE(j.finished_at, s.created_at) < $cutoff")
+      .all({ cutoff }) as Row[];
+    return rows.map((r) => ({ id: String(r.id), userId: String(r.user_id) }));
+  }
+
+  unusedHidden(cutoff: string): { id: string; userId: string }[] {
+    const rows = this.db
+      .prepare("SELECT s.id, s.user_id FROM songs s WHERE s.hidden = 1 AND s.status = 'done' AND s.created_at < $cutoff AND NOT EXISTS (SELECT 1 FROM songs c WHERE c.parent_id = s.id)")
       .all({ cutoff }) as Row[];
     return rows.map((r) => ({ id: String(r.id), userId: String(r.user_id) }));
   }

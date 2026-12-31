@@ -42,7 +42,7 @@ export class StatsRepo {
   async all(users: User[]): Promise<UserStats[]> {
     const blank = (user: User): UserStats => ({ user, songs: 0, covers: 0, remasters: 0, extends: 0, edits: 0, stems: 0, uploads: 0, liked: 0, failed: 0, trashed: 0, minutes: 0, playlists: 0, voices: 0, activeJobs: 0, lastSongAt: null, storageBytes: 0 });
     const out = new Map(users.map((u) => [u.id, blank(u)]));
-    const kinds = this.db.prepare("SELECT user_id, kind, COUNT(*) AS n, SUM(duration) AS secs FROM songs WHERE deleted_at IS NULL AND status = 'done' GROUP BY user_id, kind").all() as Row[];
+    const kinds = this.db.prepare("SELECT user_id, kind, COUNT(*) AS n, SUM(duration) AS secs FROM songs WHERE deleted_at IS NULL AND hidden = 0 AND status = 'done' GROUP BY user_id, kind").all() as Row[];
     for (const r of kinds) {
       const s = out.get(str(r.user_id));
       const col = kindColumn[str(r.kind)];

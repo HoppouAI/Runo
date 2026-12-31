@@ -14,7 +14,7 @@ import { checkQueueLimit } from "../auth/limits";
 
 const maxBytes = 200 * 1024 * 1024;
 const unsupported = "That file type is not supported, try mp3, wav, flac, ogg or m4a";
-const ChunkedUpload = z.object({ chunkId: z.string().min(1), title: z.string().max(200).optional(), workspaceId: z.string().default("default"), skipAnalysis: z.boolean().default(false), normalize: z.boolean().default(false) });
+const ChunkedUpload = z.object({ chunkId: z.string().min(1), title: z.string().max(200).optional(), workspaceId: z.string().default("default"), skipAnalysis: z.boolean().default(false), normalize: z.boolean().default(false), hidden: z.boolean().default(false) });
 
 function extensionFor(name: string, type: string) {
   return extname(name).toLowerCase() || (type.includes("webm") ? ".webm" : type.includes("ogg") ? ".ogg" : ".bin");
@@ -29,8 +29,8 @@ const allowed = new Set([".mp3", ".wav", ".flac", ".ogg", ".oga", ".opus", ".m4a
 export function uploadRoutes(ctx: AppContext) {
   const app = new Hono();
 
-  const start = (sourcePath: string, id: string, title: string, workspaceId: string, skipAnalysis: boolean, normalize: boolean) => {
-    const song = importSong(id, title, ctx.workspaces.get(workspaceId) ? workspaceId : "default");
+  const start = (sourcePath: string, id: string, title: string, workspaceId: string, skipAnalysis: boolean, normalize: boolean, hidden = false) => {
+    const song = importSong(id, title, ctx.workspaces.get(workspaceId) ? workspaceId : "default", hidden);
     const job = ctx.jobs.insert(newId(), `Import ${title}`, { uploadId: id });
     ctx.songs.insert(song, job.id);
     ctx.events.emit({ type: "song", song });
@@ -65,7 +65,7 @@ export function uploadRoutes(ctx: AppContext) {
     const id = newId();
     const sourcePath = resolve(userDir("uploads"), `${id}${ext}`);
     await moveFile(chunk.path, sourcePath);
-    return c.json(start(sourcePath, id, titleFor(body.title ?? "", chunk.name), body.workspaceId, body.skipAnalysis, body.normalize), 201);
+    return c.json(start(sourcePath, id, titleFor(body.title ?? "", chunk.name), body.workspaceId, body.skipAnalysis, body.normalize, body.hidden), 201);
   });
 
   return app;

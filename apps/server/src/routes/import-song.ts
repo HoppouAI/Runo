@@ -1,8 +1,9 @@
 import type { Song } from "@runo/shared";
 import { newId, nowIso } from "../db/database";
 
-export function importSong(id: string, title: string, workspaceId: string): Song {
+export function importSong(id: string, title: string, workspaceId: string, hidden = false): Song {
   return {
+    ...(hidden ? { hidden } : {}),
     id,
     title,
     caption: "",

@@ -109,6 +109,22 @@ export const dropSource = () => useSource.setState({ source: null, working: "" }
 
 export const coverSong = ({ id, title }: Pick<Song, "id" | "title">) => void begin({ kind: "song", id, title, start: null, muteTrack: "", songId: id });
 
+const mixed = new Map<string, string>();
+
+async function songOfPart(part: ProjectPart) {
+  const mark = () => {
+    const { projectId, doc } = useStudio.getState();
+    return `${projectId} ${part.kind} ${part.start} ${markOf(doc, part.kind, part.id)}`;
+  };
+  const before = mark();
+  const last = mixed.get(before);
+  const kept = last && (await api.get<{ song: Song }>(`/songs/${last}`).catch(() => null))?.song;
+  if (kept && kept.status !== "failed" && kept.status !== "cancelled") return kept.id;
+  const song = await partToSong(part, skipsListening());
+  if (song && mark() === before) mixed.set(before, song.id);
+  return song?.id ?? null;
+}
+
 export async function coverPart(kind: ProjectPart["kind"], id = "") {
   const part = projectPart(kind, id);
   const { doc } = useStudio.getState();
@@ -121,8 +137,8 @@ export async function coverPart(kind: ProjectPart["kind"], id = "") {
     const words = known ? undefined : await knownWords(doc, part);
     if (!isCurrent(key)) return;
     if (words) useSource.setState((s) => ({ source: s.source && { ...s.source, words } }));
-    const songId = known ?? (await partToSong(rest, skipsListening()))?.id ?? null;
-    if (!known) refresh();
+    const songId = known ?? (await songOfPart(rest));
+    if (!known) void queryClient.invalidateQueries({ queryKey: jobKeys.all });
     settle(key, songId);
   } catch (err) {
     settle(key, null);

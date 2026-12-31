@@ -5,10 +5,12 @@ import type { SongsRepo } from "../db/repos/songs";
 import type { EventBus } from "../events";
 
 const keepMs = 10 * 60 * 1000;
+const keepHiddenMs = 48 * 60 * 60 * 1000;
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 export function startEndedSweep(songs: SongsRepo, events: EventBus, auth: AuthService) {
   const sweep = async () => {
-    for (const { id, userId } of songs.endedBefore(new Date(Date.now() - keepMs).toISOString())) {
+    for (const { id, userId } of [...songs.endedBefore(ago(keepMs)), ...songs.unusedHidden(ago(keepHiddenMs))]) {
       const user = auth.user(userId);
       const drop = () => {
         songs.hardDelete(id);

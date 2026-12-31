@@ -4,9 +4,9 @@ import { currentUserId } from "../../auth/scope";
 
 const select = `
   SELECT w.*, COUNT(s.id) AS song_count, MAX(s.created_at) AS last_activity_at,
-    (SELECT art_seed FROM songs c WHERE c.workspace_id = w.id AND c.user_id = w.user_id AND c.deleted_at IS NULL ORDER BY c.created_at DESC LIMIT 1) AS cover_seed
+    (SELECT art_seed FROM songs c WHERE c.workspace_id = w.id AND c.user_id = w.user_id AND c.deleted_at IS NULL AND c.hidden = 0 ORDER BY c.created_at DESC LIMIT 1) AS cover_seed
   FROM workspaces w
-  LEFT JOIN songs s ON s.workspace_id = w.id AND s.user_id = w.user_id AND s.deleted_at IS NULL
+  LEFT JOIN songs s ON s.workspace_id = w.id AND s.user_id = w.user_id AND s.deleted_at IS NULL AND s.hidden = 0
 `;
 
 function toWorkspace(row: Row): Workspace {
