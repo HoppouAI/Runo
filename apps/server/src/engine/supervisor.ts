@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { ditFile, isFission, lmFileFor, maxClips, sepFiles, tierInfo, vaeFile, type EngineFeatures, type EngineStatus, type GpuBackend, type SepModel } from "@runo/shared";
 import { config } from "../config";
-import { mainDevice } from "./devices";
+import { mainDevice, songDevice } from "./devices";
 import type { EventBus } from "../events";
 import type { SettingsRepo } from "../db/repos/settings";
 import { aceListenReady, coreModelsInstalled, installedLmSizes, installedTiers, resolveInstalledModel } from "../setup/manifest";
@@ -47,7 +47,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
     private progress: ProgressTracker,
   ) {
     super(events, ring, host, "ace", "ACE-Step");
-    this.client = new AceClient(() => this.baseUrl(), () => this.vaeModel());
+    this.client = new AceClient(() => this.baseUrl(), () => this.vaeModel(), undefined, undefined, () => songDevice(this.settings.server()));
     this.refreshInstallState();
     setInterval(() => void this.syncModels(), 30000).unref();
   }

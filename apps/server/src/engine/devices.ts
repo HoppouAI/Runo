@@ -1,4 +1,5 @@
 import type { GpuBackend, Settings } from "@runo/shared";
+import { config } from "../config";
 
 const family: Record<GpuBackend, RegExp | null> = { auto: /./, cuda: /^CUDA/i, vulkan: /^Vulkan/i, cpu: null };
 
@@ -11,6 +12,12 @@ export function mainDevice(s: Settings) {
 export function helperDevice(s: Settings) {
   const helper = fits(s.backend, s.helperGpu) ? s.helperGpu : "";
   return helper && helper !== mainDevice(s) ? helper : "";
+}
+
+export function songDevice(s: Settings) {
+  if (s.backend === "cpu" || mainDevice(s)) return "";
+  const other = [config.flashGpu, config.yue2Gpu].map(Number).find((n) => n > 0);
+  return other ? `${s.backend === "vulkan" ? "Vulkan" : "CUDA"}${other}` : "";
 }
 
 export function deviceArgs(s: Settings, withHelper: boolean) {

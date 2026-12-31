@@ -48,6 +48,7 @@ export class AceClient {
     private vae: () => string = () => "",
     private key: () => string = () => "",
     private extra: () => Record<string, string> = () => ({}),
+    private spare: () => string = () => "",
   ) {}
 
   private async call(path: string, init?: RequestInit) {
@@ -97,9 +98,10 @@ export class AceClient {
     return this.readJobId(res);
   }
 
-  async submitSeparate(audio: Buffer, request: unknown) {
+  async submitSeparate(audio: Buffer, request: object) {
     const form = new FormData();
-    form.append("request", JSON.stringify(request));
+    const spare = this.spare();
+    form.append("request", JSON.stringify(spare ? { ...request, spare } : request));
     form.append("audio", new Blob([new Uint8Array(audio)]), "src.wav");
     const res = await this.call("/separate", { method: "POST", body: form });
     return this.readJobId(res);

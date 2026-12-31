@@ -59,7 +59,7 @@ With a second card in the computer, two more choices show up here. Pick a **Seco
 |---|---|
 | Flash | The renderer, the audio decoder and the encoders |
 | YuE2 | The audio decoder, SheetSage2 and the audio tokenizer |
-| ACE-Step | Stays on the main card |
+| ACE-Step and stem splitting | Stay on the main card |
 
 **Main card** picks which card that is. Both lists show the cards by name, the way the engine sees them. With one card the page just says so, like in the screenshot.
 
