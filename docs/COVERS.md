@@ -70,7 +70,7 @@ The cover rows in More Options:
 | Audio Influence | How hard Flash leans on the sound of the original. It hears a clip of the song, usually 40 seconds from across it, so it picks up the singer, instruments, groove and mix. 42, the default, simply lets it hear the clip, higher pushes the cover toward it and 0 only follows the score. Composing is slower above or below 42 |
 | Use Score | **On** follows the transcribed score note for note at the original tempo and key. **Remix** is described below. **Off** skips the score and Flash hears the whole original instead, then Audio Influence sets how closely it follows |
 | Melody Only | On hands Flash just the melody without the chords, so the tune stays and the backing can change its harmony |
-| Duration | Auto plans the length from the score and your lyrics, usually close to the original |
+| Duration | On Auto every take gets its own length near the original's, adjusted when your lyrics are longer or shorter. Set a length for a much longer or shorter version |
 | BPM | Starts at the original's tempo, read from its score. It says Original when Runo hasn't transcribed the song yet. All the way left is Auto, which leaves it up to Flash. With Use Score on, Auto keeps the original's tempo too |
 
 Audio Influence and the **Off** choice only show up when the server has the parts they need.

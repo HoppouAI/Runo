@@ -15,7 +15,7 @@ import { abcMetadata } from "../yue2/mapping";
 import { titleFrom } from "../plan";
 import type { RemoteServer } from "../servers";
 import type { FlashClient, FlashTracks } from "./client";
-import { planCover, planTogether, shortestCover } from "./cover-plan";
+import { expectedLength, planCover, planTogether, shortestCover, steerLength, steerPlan } from "./cover-plan";
 import { mashupTurn, priorPlan, priorTurn } from "./remix";
 import { retuneScore, scoreBpm } from "./retune";
 import { hearSinger } from "./singer";
@@ -255,7 +255,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const running = new Set<number>();
   let shown = -1;
   const makeClip = async (i: number, songId: string) => {
-    if (isDropped(songId)) return;
+    if (isDropped(songId)) return plans.arrive(i);
     const seed = fixed !== null ? clipSeed(fixed, i) : randomInt(1, 2 ** 31 - 1);
     const place = () => clipPlace(songIds, songId);
     const prefix = () => (place().clips > 1 ? `Clip ${place().clip} of ${place().clips}: ` : "");
@@ -301,15 +301,25 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       if (stop.aborted) return null;
       const id = await client.submit({ ...request, ...(lora ? withLora : {}), seed, reference_tokens: heard, ...past, plan_only: true, stream: false });
       const end = await client.wait(id, { signal: stop, onProgress: report });
-      return end.status === "done" ? (await client.result(id)).result.metadata : null;
+      return end.status === "done" ? (await client.result(id)).result : null;
+    };
+    const steers = cover && !!source && !kept && !request.duration && !request.plan;
+    const planned = async (from: Song): Promise<FlashRequestInput> => {
+      const expected = expectedLength(from, request);
+      if (!ownLora) {
+        const steered = steerPlan((await writePlan(false))?.plan ?? "", expected);
+        return steered ? { ...request, plan: steered } : request;
+      }
+      const pins = await planCover(async (lora) => (await writePlan(lora))?.metadata ?? null, request.duration ? 0 : shortestCover(from, request.lyrics));
+      if (pins?.duration && steers) pins.duration = steerLength(pins.duration, expected);
+      return pins ? { ...request, ...pins, ...withLora } : request;
     };
     const start = async () => {
-      if (!ownLora || !source) return sing(request);
-      const pins = await planCover(writePlan, request.duration ? 0 : shortestCover(source, request.lyrics));
-      plans.arrive(i);
+      if (!source || !(ownLora || steers)) return sing(request);
+      const ask = await planned(source).finally(() => plans.arrive(i));
       await plans.wait(stop);
       if (stop.aborted) return { status: "cancelled", error: "", id: "", ask: request };
-      return sing(pins ? { ...request, ...pins, ...withLora } : request);
+      return sing(ask);
     };
     const { status, error, id, ask } = await start()
       .then((made) => (ownLora && made.status === "failed" && /plan failed/.test(made.error) && !isDropped(songId) ? sing(request) : made))
