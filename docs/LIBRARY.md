@@ -177,6 +177,21 @@ Runo builds EQ, compression, width, echo and reverb on your track until the two 
 
 Staff can download the **effect listener** in [Settings](SETTINGS.md#stem-splitting). Without it Runo only measures the sound.
 
+## Turning audio into MIDI in Studio
+
+Right click an audio track or a clip and pick **Turn Into MIDI**, then say what is on it.
+
+- **One instrument** hears notes and chords, and puts them on an instrument track.
+- **A voice** follows one melody. It works without any download.
+- **Drums** puts every hit on a drum kit. The kits are in the instrument list too, under **Drum Kits**.
+- **A full mix** gets sorted into one track per instrument, plus drums, in a new folder. Splitting the song into stems first and doing each stem usually comes out cleaner.
+
+The notes land right below the original, which gets muted so you can compare. Pick another instrument any time, or open the clip to fix single notes. Notes keep the timing they were played with, so right click the new clip and pick **Quantize** to put them on the grid.
+
+The clip shows how far it is and you can keep working. Right click it and pick **Stop Finding Notes** to stop. A recording can be up to 20 minutes long.
+
+Staff can download the **note listener** in [Settings](SETTINGS.md#stem-splitting). It's [Dettato](https://github.com/kobimusic/dettato) by KobiMusic.
+
 ## Voice, hyperpop and glitchcore effects in Studio
 
 All of these are under **Add Effect**, in **Voice**, **Hyperpop and Glitch** and **Rhythmic**. Every setting can be automated. The **Hyperpop and Glitchcore** presets are a quick way to hear them.

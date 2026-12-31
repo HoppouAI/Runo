@@ -1,4 +1,5 @@
 import type { StudioDoc, StudioExportPart, StudioProject, StudioProjectSummary, StudioScale, StudioSplitRequest, StudioSplitStart, StudioSungNote } from "./studio";
+import type { HeardTrack, StudioMidiRequest } from "./studio-midi";
 
 export type StudioSource = { id: string; name: string; seconds: number };
 export type StudioSongSource = StudioSource & { title: string; bpm: number; keyscale: string; timesignature: string; lyrics: string; instrumental: boolean };
@@ -32,5 +33,6 @@ export type StudioHost = {
   export: (wish: StudioExportWish) => Promise<StudioExported>;
   hear: (assetId: string, from?: number, to?: number) => Promise<StudioHeard>;
   hearVoice: (assetId: string) => Promise<StudioHeardVoice>;
+  hearNotes: (wish: StudioMidiRequest) => Promise<HeardTrack[]>;
   measure: (doc: StudioDoc, parts: StudioExportPart[]) => Promise<StudioMixPart[]>;
 };

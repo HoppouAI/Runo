@@ -84,6 +84,7 @@ export function SettingsSection() {
             { term: "Fast splitting", body: "Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse." },
             { term: "Stream stems on Create", body: "Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this." },
             { term: "Match Vocal Effects", body: "The download for the effect listener, two small models that hear which effects are on a vocal. Match a Vocal in Studio works without it, but then it only measures the sound." },
+            { term: "Turn Into MIDI", body: "The download for the note listener, four small models that hear notes, chords and drum hits. Turn Into MIDI in Studio needs it for instruments, drums and full mixes. A single voice works without it." },
           ]}
         />
       </GuideSection>

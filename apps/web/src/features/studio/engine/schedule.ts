@@ -4,6 +4,7 @@ import { assetBuffer, liveRegion, regionBuffer } from "./assets";
 import { drumBuffer, drumRows, type DrumKey } from "./drums";
 import { gainNode } from "./fx-core";
 import { startVoice, type Voice } from "./instruments";
+import { isKit, kitSample } from "./kit-notes";
 import type { LivePiece, LiveStem } from "./live-stems";
 
 export type NoteEvent = { beat: number; length: number; pitch: number; velocity: number; drum?: DrumKey };
@@ -82,6 +83,8 @@ export function playSample(ctx: BaseAudioContext, out: AudioNode, buffer: AudioB
   };
 }
 
+export const ringsOut = (track: StudioTrack) => track.type === "drums" || (track.type === "instrument" && isKit(track.instrument));
+
 export function playNote(ctx: BaseAudioContext, out: AudioNode, track: StudioTrack, pitch: number, velocity: number, time: number, drum?: DrumKey): Handle | null {
   if (track.type === "drums") {
     const key = drum ?? drumRows[drumRows.length - 1 - ((((pitch - padPitch) % drumRows.length) + drumRows.length) % drumRows.length)]?.key;
@@ -97,6 +100,10 @@ export function playNote(ctx: BaseAudioContext, out: AudioNode, track: StudioTra
     const length = Math.max(0.01, Math.abs(pad.end - pad.start) * buffer.duration);
     const handle = playSample(ctx, out, buffer, time, { gain: dbToGain(pad.gain) * (0.3 + 0.7 * velocity), rate, from, length });
     return pad.oneShot && !keys ? { ...handle, stop: () => undefined } : handle;
+  }
+  if (isKit(track.instrument)) {
+    const { buffer, ...sound } = kitSample(ctx, track.instrument, pitch, velocity);
+    return playSample(ctx, out, buffer, time, sound);
   }
   return { ...startVoice(ctx, out, track.instrument, pitch, velocity, time), start: time, end: Infinity };
 }
@@ -234,7 +241,7 @@ export function scheduleTrack(ctx: BaseAudioContext, out: AudioNode, track: Stud
       const handle = playNote(ctx, out, track, event.pitch, event.velocity, time, event.drum);
       if (!handle) continue;
       const release = time + (Math.min(span.until, event.beat + event.length) - event.beat) * spb;
-      if (track.type !== "drums") handle.stop(release);
+      if (!ringsOut(track)) handle.stop(release);
       handles.push({ ...handle, end: Math.max(release + 4, Number.isFinite(handle.end) ? handle.end : 0) });
     }
   }

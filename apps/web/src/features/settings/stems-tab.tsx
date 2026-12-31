@@ -2,6 +2,7 @@ import { stemPackInfo, stemPacks, type Separator, type StemPack } from "@runo/sh
 import { useStemModels } from "@/features/stems/split-picker";
 import { EffectListenerSection } from "./effect-listener-section";
 import { CardGrid, ModelCard } from "./model-card";
+import { NoteListenerSection } from "./note-listener-section";
 import { ResetButton } from "./reset-button";
 import { SettingsNote, SettingsSection, ToggleRow } from "./settings-section";
 import type { TabProps } from "./settings-tabs";
@@ -83,6 +84,8 @@ export function StemsTab({ settings, update, pending }: TabProps) {
       </SettingsSection>
 
       <EffectListenerSection />
+
+      <NoteListenerSection />
 
       <ResetButton inline title="Reset stem splitting?" description="This goes back to Stem Fission Small with Fast splitting and streaming on Create off, and the UVR reverb remover." onReset={() => set({ separator: "fission", size: "small", fast: false, stream: false, reverb: "uvr" })} disabled={pending} />
     </div>

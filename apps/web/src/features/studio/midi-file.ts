@@ -70,7 +70,7 @@ export function addMidiFile(data: ArrayBuffer, fallback: string, beat: number) {
     const last = Math.max(...part.notes.map((n) => n.start + n.length));
     const name = part.name.trim() || fallback;
     const region = newRegion({ kind: "midi", name, start: beat, length: Math.max(beatsPerBar, Math.ceil(last / beatsPerBar) * beatsPerBar), notes: part.notes });
-    addTrack("instrument", { name, instrument: part.drums ? "marimba" : "grand", regions: [region] });
+    addTrack("instrument", { name, instrument: part.drums ? "kit-band" : "grand", regions: [region] });
   }
 }
 

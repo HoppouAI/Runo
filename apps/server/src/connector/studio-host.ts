@@ -1,11 +1,12 @@
 import { existsSync } from "node:fs";
 import { ZodError } from "zod";
-import { ConnectorError, type Job, type Song, type StudioAsset, type StudioExported, type StudioExportState, type StudioHeard, type StudioHeardVoice, type StudioHost, type StudioMixPart, studioRefusals, type StudioProject, type StudioRight, type StudioSource, type StudioSplitStart } from "@runo/shared";
+import { ConnectorError, type Job, type Song, type StudioAsset, type StudioExported, type StudioExportState, type StudioHeard, type StudioHeardVoice, type StudioHost, type StudioMidiState, type StudioMixPart, studioRefusals, type StudioProject, type StudioRight, type StudioSource, type StudioSplitStart } from "@runo/shared";
 import { measureLoudness, toMonoPcm } from "../audio/ffmpeg";
 import { assetPath, studioSplitState } from "../engine/studio-split";
 import { studioExports } from "../studio/exports";
 import { copyProject, throwAway } from "../studio/keep";
 import { listenTo } from "../studio/listen";
+import { studioMidi } from "../studio/midi-jobs";
 import type { Host } from "./host";
 
 const lengths = new Map<string, number>();
@@ -124,6 +125,22 @@ export function studioHost(host: Host): StudioHost {
     },
     hear: (id, from, to) => listenTo<StudioHeard>({ path: fileOf(id).path, want: "sound", from, to }),
     hearVoice: (id) => listenTo<StudioHeardVoice>({ path: fileOf(id).path, want: "voice" }),
+    hearNotes: async (wish) => {
+      let state = await host.api<StudioMidiState>("POST", "/studio/midi", wish);
+      const { id } = state;
+      try {
+        while (state.stage === "waiting" || state.stage === "running") {
+          if (host.signal.aborted) throw new ConnectorError("Cancelled");
+          host.progress("Finding notes", state.progress);
+          await nap(400);
+          state = await host.api<StudioMidiState>("GET", `/studio/midi/${id}`);
+        }
+      } finally {
+        studioMidi().drop(id, user.id);
+      }
+      if (state.stage === "failed") throw new ConnectorError(state.error || "The notes could not be found");
+      return state.tracks;
+    },
     measure: async (doc, parts) => {
       const id = await render(host, { doc, parts }, (ratio) => host.progress("Listening to the mix", ratio * 0.8));
       try {

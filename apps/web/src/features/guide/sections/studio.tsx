@@ -266,7 +266,25 @@ export function StudioSection() {
         />
       </GuideSection>
 
-      <GuideSection title="MIDI keyboards" body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
+      <GuideSection title="Turning audio into MIDI" body="Right click an audio track or a clip and pick Turn Into MIDI.">
+        <Bullets
+          items={[
+            <>
+              <Strong>One instrument</Strong> hears notes and chords. <Strong>Drums</Strong> puts every hit on a drum kit. <Strong>A voice</Strong> follows one melody.
+            </>,
+            <>
+              <Strong>A full mix</Strong> gets sorted into one track per instrument, plus drums, in a new folder. Splitting the song into stems first and doing each stem usually comes out cleaner.
+            </>,
+            <>The notes land right below the original, which gets muted. Pick another instrument any time, or open the clip to fix single notes.</>,
+            <>
+              Notes keep the timing they were played with. Right click the new clip and pick <Ui>Quantize</Ui> to put them on the grid.
+            </>,
+            <>The clip shows how far it is and you can keep working. Right click it to stop.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="MIDI keyboards"body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
         <Bullets
           items={[
             <>Plug it into the device you use Runo on. Click the piano button at the top of Studio, then <Ui>Connect</Ui>, and allow MIDI in the browser.</>,

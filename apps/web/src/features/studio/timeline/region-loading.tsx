@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { assetReady, liveRegion, useAssets } from "../engine/assets";
 import { useDownloads } from "../engine/download";
 import { useLive } from "../engine/live-stems";
+import { useMidiRuns } from "../make-midi";
 import { clamp, secondsPerBeat } from "../model";
 import { splitWords } from "../splits";
 import { useStudio } from "../studio-store";
@@ -23,13 +24,13 @@ export function useSplitText(jobId: string) {
 }
 
 type Look = { region: StudioRegion; color: string; top: number; width: number };
-type Bar = Omit<Look, "region"> & { from?: number; fraction: number | null; long: string; short: string; detail?: string; quick?: boolean };
+type Bar = Omit<Look, "region"> & { from?: number; fraction: number | null; long: string; short: string; detail?: string; quick?: boolean; over?: boolean };
 
-function LoadingBar({ color, top, width, from = 0, fraction, long, short, detail, quick }: Bar) {
+function LoadingBar({ color, top, width, from = 0, fraction, long, short, detail, quick, over }: Bar) {
   const left = width - from;
   if (left < 1) return null;
   return (
-    <div className="pointer-events-none absolute right-0 bottom-0" style={{ top, left: from }}>
+    <div className={cn("pointer-events-none absolute right-0 bottom-0", over && "bg-background-primary/70")} style={{ top, left: from }}>
       <div className="absolute inset-0 animate-shimmer motion-reduce:animate-none" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)` }} />
       {fraction !== null && <div className={cn("absolute inset-y-0 left-0 transition-[width] ease-linear", quick ? "duration-150" : "duration-1000")} style={{ width: `${fraction * 100}%`, background: `color-mix(in srgb, ${color} 30%, transparent)` }} />}
       <span className="sticky flex h-full w-max items-center gap-1.5 px-2 text-xs font-medium whitespace-nowrap tabular-nums" style={{ left: headWidth }} title={detail || undefined}>
@@ -47,6 +48,13 @@ export function RegionLoading({ jobId, region, pxPerBeat, ...look }: Look & { jo
   const live = filled > 0 && liveRegion(region) !== null;
   const from = live ? clamp(((filled - region.offset) / secondsPerBeat(bpm)) * pxPerBeat, 0, look.width) : 0;
   return <LoadingBar {...look} {...text} from={from} fraction={live ? null : text.fraction} />;
+}
+
+export function MidiLoading({ region, ...look }: Look) {
+  const run = useMidiRuns((s) => s[region.id]);
+  if (!run) return null;
+  const text = run.progress > 0 ? `${run.doing} ${Math.round(run.progress * 100)}%` : run.doing;
+  return <LoadingBar {...look} fraction={run.progress} long={text} short={text} detail="Right click to stop" quick over />;
 }
 
 export function AudioLoading({ region, ...look }: Look) {

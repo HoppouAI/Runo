@@ -1,4 +1,5 @@
 import { fontSound } from "@runo/shared";
+import { drumKits } from "./drums";
 import { startFontVoice } from "./font-voice";
 import { readyFont } from "./fonts";
 import { filterNode, gainNode } from "./fx-core";
@@ -24,8 +25,10 @@ type Patch = {
   transpose?: number;
 };
 
-export type Instrument = { id: string; name: string; category: string; patch: Patch };
+export type Instrument = { id: string; name: string; category: string; patch?: Patch };
 export type Voice = { stop: (time: number) => void; kill: () => void };
+
+const silence: Voice = { stop: () => undefined, kill: () => undefined };
 
 const saws = (cents: number[], pan = 0.6): Osc[] => cents.map((c, i) => ({ wave: "sawtooth", cents: c, gain: 1 / Math.sqrt(cents.length), pan: cents.length > 1 ? (i / (cents.length - 1)) * 2 * pan - pan : 0 }));
 const keys = (d: number, r = 0.25): Env => ({ a: 0.003, d, s: 0, r });
@@ -95,6 +98,7 @@ export const instruments: Instrument[] = [
     ["kalimba", "Kalimba", { carrier: 1, fm: [{ ratio: 5.4, index: 0.7, decay: 0.09 }], env: keys(1.1, 0.3), gain: 0.58 }],
     ["musicbox", "Music Box", { carrier: 1, fm: [{ ratio: 6.27, index: 0.6, decay: 0.3 }], env: keys(1.8, 0.8), transpose: 12, gain: 0.4 }],
   ]),
+  ...drumKits.map(({ id, name }): Instrument => ({ id, name: `${name} Kit`, category: "Drum Kits" })),
 ];
 
 const byId = new Map(instruments.map((i) => [i.id, i]));
@@ -177,9 +181,10 @@ export function startVoice(ctx: BaseAudioContext, out: AudioNode, id: string, pi
   const wanted = fontSound(id);
   if (wanted) {
     const font = readyFont(wanted.id);
-    return font ? startFontVoice(ctx, out, font, wanted.bank, wanted.program, pitch, velocity, time) : { stop: () => undefined, kill: () => undefined };
+    return font ? startFontVoice(ctx, out, font, wanted.bank, wanted.program, pitch, velocity, time) : silence;
   }
   const { patch } = instrumentById(id);
+  if (!patch) return silence;
   const frequency = 440 * Math.pow(2, (pitch + (patch.transpose ?? 0) - 69) / 12);
   const sources: AudioScheduledSourceNode[] = [];
   const pitched: AudioParam[] = [];

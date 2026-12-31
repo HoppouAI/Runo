@@ -21,6 +21,7 @@ import { streamFile } from "./media";
 import { soundFontRoutes } from "./soundfonts";
 import { studioFileRoutes } from "./studio-files";
 import { studioMatchRoutes } from "./studio-match";
+import { studioMidiRoutes } from "./studio-midi";
 import { studioPresetRoutes } from "./studio-presets";
 import { studioLibraryRoutes } from "./studio-library";
 import { studioPluginRoutes } from "./studio-plugins";
@@ -162,6 +163,7 @@ export function studioRoutes(ctx: AppContext) {
   });
 
   app.route("/match", studioMatchRoutes(recordings));
+  app.route("/midi", studioMidiRoutes(recordings));
 
   app.post("/exports", async (c) => {
     const body = await parseBody(c, StudioExportRequest);

@@ -16,6 +16,7 @@ export const runoModelBytes: Record<string, number> = {
   "common/rvc-contentvec.gguf": 207234944,
   "common/studio-afx-rep.gguf": 159882336,
   "common/studio-fx-encoder.gguf": 169129024,
+  "common/studio-dettato.gguf": 60898560,
   "rvc/rvc-base-original-32k.gguf": 216640096,
   "rvc/rvc-base-original-40k.gguf": 215796320,
   "rvc/rvc-base-original-48k.gguf": 218155616,

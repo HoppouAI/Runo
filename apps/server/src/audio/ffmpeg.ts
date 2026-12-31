@@ -106,9 +106,11 @@ export function toFloatWav(input: string) {
   return run(["-i", input, "-vn", "-ar", "48000", "-f", "wav", "-acodec", "pcm_f32le", "pipe:1"]);
 }
 
-export function toF32Mono16k(input: string) {
-  return run(["-i", input, "-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"]);
+export function toF32Mono(input: string, rate: number) {
+  return run(["-i", input, "-vn", "-ac", "1", "-ar", String(rate), "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"]);
 }
+
+export const toF32Mono16k = (input: string) => toF32Mono(input, 16000);
 
 export function wavToF32(wav: Buffer) {
   return run(["-i", "pipe:0", "-ac", "2", "-ar", "48000", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"], wav);

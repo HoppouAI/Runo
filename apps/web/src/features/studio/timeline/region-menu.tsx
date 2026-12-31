@@ -11,13 +11,13 @@ import { exportFormats } from "../export-format";
 import { exportRegion } from "../exports";
 import { useEffectPicker } from "../keyframes";
 import { coverItems } from "../make/open";
+import { openMidiDialog, stopMidi, useMidiRuns } from "../make-midi";
 import { gridBeats, regionEnd, secondsPerBeat, snapTo } from "../model";
 import { openReverbDialog } from "../reverb-dialog";
 import { cancelSplit, clipsWith, splitWords, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { openVoiceDialog } from "../voice-dialog";
 import { useEditorLook } from "../sung-edits";
-import { makeMidi } from "../sung-midi";
 import { onlyTake, removeTake, switchTake, takeName } from "../takes";
 
 export function readTempo(region: StudioRegion) {
@@ -116,7 +116,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     { label: "Split Into Stems", icon: <Layers />, onClick: () => useSplitDialog.setState({ ids: clipsWith(track, region) }) },
     { label: "Convert Voice", icon: <MicVocal />, onClick: () => openVoiceDialog(track, region.id) },
     { label: "Remove Reverb and Echo", icon: <Waves />, onClick: () => openReverbDialog(track, region.id) },
-    { label: "Turn Into MIDI Notes", icon: <FileMusic />, onClick: () => void makeMidi(region.id) },
+    useMidiRuns.getState()[region.id] ? { label: "Stop Finding Notes", icon: <X />, onClick: () => stopMidi(region.id) } : { label: "Turn Into MIDI", icon: <FileMusic />, onClick: () => openMidiDialog(track, region.id) },
     { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
     { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },
     { label: "Normalize", icon: <Volume2 />, onClick: change((r) => normalized(r, spb)) },

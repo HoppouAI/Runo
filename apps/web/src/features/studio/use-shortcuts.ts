@@ -4,7 +4,9 @@ import { findRegion, gridBeats, secondsPerBeat, snapTo } from "./model";
 import { copySung, inRegion, moveSung, pasteSung, removeSung, sungNotes, sungTime, useEditorLook } from "./sung-edits";
 import { nudgeTime } from "./sung-time";
 import { transposed } from "./edits";
+import { firstKey } from "./engine/kit-notes";
 import { player } from "./engine/player";
+import { pluginVoice } from "./engine/plugins";
 import { addTrack, currentGrid, say, toggleCycle, togglePlay, toggleRecord } from "./actions";
 import { saveProject } from "./use-project";
 import { useStudio } from "./studio-store";
@@ -178,7 +180,7 @@ export function useStudioShortcuts(open: (what: "shortcuts") => void) {
         if (at >= 0 && key.length === 1 && track && track.type !== "audio") {
           e.preventDefault();
           if (e.repeat || held.has(key)) return;
-          const pitch = track.type === "drums" || pads ? 36 + at : (octave + 1) * 12 + at;
+          const pitch = track.type === "drums" || pads ? 36 + at : firstKey(pluginVoice(track) ? "" : track.instrument, octave) + at;
           if (pitch > 127) return;
           held.set(key, { trackId: track.id, pitch });
           void player.noteOn(track.id, pitch, 0.8).catch(say);

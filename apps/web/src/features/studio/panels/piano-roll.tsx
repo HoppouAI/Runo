@@ -4,6 +4,7 @@ import type { StudioNote, StudioRegion, StudioTrack } from "@runo/shared";
 import { say } from "../actions";
 import { IconButton } from "../controls";
 import { drumRows } from "../engine/drums";
+import { isKit, kitPieceName } from "../engine/kit-notes";
 import { player } from "../engine/player";
 import { padPitch } from "../engine/schedule";
 import { dragPointer, useFrame } from "../frames";
@@ -20,9 +21,12 @@ const black = (p: number) => [1, 3, 6, 8, 10].includes(p % 12);
 
 let remembered: RollView = { tool: "select", grid: "1/16", listen: true, fold: false, scaleOnly: false };
 
+const onKit = (track: StudioTrack) => track.type === "instrument" && isKit(track.instrument);
+
 function rowNames(track: StudioTrack, pitch: number) {
   if (track.type === "drums") return drumRows[drumRows.length - 1 - (pitch - padPitch)]?.label ?? "";
   if (track.type === "sampler" && track.samplerMode === "pads") return track.pads[pitch - padPitch]?.name || `Pad ${pitch - padPitch + 1}`;
+  if (onKit(track)) return kitPieceName(pitch);
   return pitch % 12 === 0 ? noteName(pitch) : "";
 }
 
@@ -68,8 +72,9 @@ function Roll({ track, region }: { track: StudioTrack; region: StudioRegion }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !box.height) return;
-    const pitches = region.notes.map((n) => n.pitch);
-    const middle = pitches.length > 0 ? (Math.min(...pitches) + Math.max(...pitches)) / 2 : 60;
+    const pitches = region.notes.map((n) => n.pitch).sort((a, b) => a - b);
+    const [low = 60, high = 60] = [pitches[Math.floor(pitches.length * 0.02)], pitches[Math.floor(pitches.length * 0.98)]];
+    const middle = pitches.length > 0 ? (low + high) / 2 : onKit(track) ? 44 : 60;
     const row = rows.findIndex((p) => p <= middle);
     el.scrollTop = Math.max(0, row * rowHeight - (box.height - topHeight) / 2);
     el.scrollLeft = Math.max(0, region.offset * px - 8);
@@ -114,14 +119,16 @@ function Roll({ track, region }: { track: StudioTrack; region: StudioRegion }) {
         g.fillStyle = "rgba(255,248,235,0.16)";
         g.fillRect(0, y + rowHeight - 1, width, 1);
       }
-      k.fillStyle = black(pitch) ? "#242226" : "#e1dcd4";
-      k.fillRect(0, y, black(pitch) ? keysWidth * 0.62 : keysWidth - 1, rowHeight - 0.5);
+      const kit = onKit(track);
+      const dark = black(pitch) && !kit;
+      k.fillStyle = dark ? "#242226" : "#e1dcd4";
+      k.fillRect(0, y, dark ? keysWidth * 0.62 : keysWidth - 1, rowHeight - 0.5);
       const name = rowNames(track, pitch);
       if (!name || rowHeight < 8) continue;
-      k.fillStyle = black(pitch) ? "#f3efe6" : "#37353a";
+      k.fillStyle = dark ? "#f3efe6" : "#37353a";
       k.font = "600 10px 'Hanken Grotesk Variable', sans-serif";
       k.textBaseline = "middle";
-      k.fillText(name, pitch % 12 === 0 && track.type === "instrument" ? keysWidth - 24 : 4, y + rowHeight / 2, keysWidth - 6);
+      k.fillText(name, pitch % 12 === 0 && track.type === "instrument" && !kit ? keysWidth - 24 : 4, y + rowHeight / 2, keysWidth - 6);
     }
     for (let beat = Math.floor(scroll.x / px / step) * step; beat * px < scroll.x + width; beat += step) {
       if (step * px < 5) break;

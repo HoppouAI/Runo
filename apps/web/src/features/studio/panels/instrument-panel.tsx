@@ -9,6 +9,7 @@ import { IconButton, Stepper } from "../controls";
 import { listFonts, removeFont, uploadFont } from "../engine/font-library";
 import { fontInfo, loadFont, useFonts } from "../engine/fonts";
 import { instrumentById, instruments } from "../engine/instruments";
+import { firstKey, isKit } from "../engine/kit-notes";
 import { newEffect } from "../engine/effects";
 import { player } from "../engine/player";
 import { pluginCategory, pluginVoice, withVoice } from "../engine/plugins";
@@ -76,20 +77,22 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
   const siblings = info ? sounds.filter((s) => s.id.startsWith(`sf:${info.id}:`)) : instruments;
   const at = siblings.findIndex((s) => s.id === current.id);
   const octaves = Math.max(box.width < 400 ? 1 : 2, Math.min(5, Math.round(box.width / 330)));
-  const tap = () => player.tap(track.id, (octave + 1) * 12, 0.75, 0.5);
+  const kit = !voice && isKit(track.instrument);
+  const first = firstKey(voice ? "" : track.instrument, octave);
+  const tap = (id: string) => player.tap(track.id, firstKey(id, octave), 0.75, 0.5);
   const choose = ({ id, name }: { id: string; name: string }) => {
     useStudio.getState().editTrack(track.id, (t) => ({ ...withVoice(t, null), instrument: id, name: t.name === current.name || t.name === "Instrument" ? name : t.name }));
     const font = fontInfo(id, useFonts.getState().list);
-    if (!font) return void tap().catch(say);
+    if (!font) return void tap(id).catch(say);
     setLoading(font.category);
     loadFont(font.id)
-      .then(tap)
+      .then(() => tap(id))
       .catch(say)
       .finally(() => setLoading(""));
   };
   const chooseVst = (type: string, name: string) => {
     useStudio.getState().editTrack(track.id, (t) => ({ ...withVoice(t, newEffect(type)), name: t.name === current.name || t.name === "Instrument" ? name : t.name }));
-    void tap().catch(say);
+    void tap("").catch(say);
   };
   const vsts = usePluginItems(chooseVst, true);
   const step = (by: number) => choose(siblings[(at + by + siblings.length) % siblings.length] ?? current);
@@ -141,9 +144,9 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
         <p className={cn("text-xs leading-relaxed text-foreground-tertiary", !voice && "max-md:hidden")}>{voice ? "This track plays a VST. Its knobs are also in Effects." : typing ? "The letter keys play notes. Z and X change the octave." : "Press record to capture what you play, or double click the timeline to draw notes."}</p>
       </div>
       <div ref={ref} className="min-w-0 flex-1 max-md:order-first max-md:h-40 max-md:flex-none">
-        <PianoKeys trackId={track.id} from={(octave + 1) * 12 - (octaves > 3 ? 12 : 0)} count={octaves * 12 + 1} typing={typing ? (octave + 1) * 12 : null} scale={key === null ? null : scaleNotes(key, scale)} color={track.color} />
+        <PianoKeys trackId={track.id} from={Math.max(0, first - (octaves > 3 ? 12 : 0))} count={octaves * 12 + 1} typing={typing ? first : null} scale={key === null || kit ? null : scaleNotes(key, scale)} color={track.color} />
       </div>
-      <ChordPads track={track} octave={octave} />
+      {!kit && <ChordPads track={track} octave={octave} />}
       <Browser
         open={browse}
         onClose={() => setBrowse(false)}
