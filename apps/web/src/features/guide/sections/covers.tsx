@@ -66,6 +66,9 @@ export function CoversSection() {
           On ACE Music v1 Flash, Enhance also ends a cover's Styles with a sentence that tells Flash to preserve the original's melody, lyrics and chords. It helps the cover keep the song's structure, most of all with Use Score on Remix. Turn Rewrite Style off in More Options so Flash reads that sentence word for word.
         </P>
         <P>
+          BPM in More Options starts at the original's tempo on Flash covers. Runo reads it from the song's score, so a song it hasn't transcribed yet says Original until the first cover. Drag it all the way left for Auto, which leaves the tempo up to Flash, or pick your own. With Use Score on, the score sets the tempo, so Auto keeps the original's there too.
+        </P>
+        <P>
           Keep Singer shows up in More Options when Use Score is on Remix. It is an experiment: Flash also hears the original's first verse and chorus, so the remix can carry the same singer into your new style. Some of the old band can come along with the voice. Only copy voices you have the okay to use.
         </P>
         <P>

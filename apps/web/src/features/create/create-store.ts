@@ -34,6 +34,7 @@ type Fields = {
   keepInfluence: number;
   duration: number;
   bpm: number;
+  coverBpm: number | null;
   keyscale: string;
   timesignature: string;
   excludeStyles: string;
@@ -110,6 +111,7 @@ const blankFields: Fields = {
   keepInfluence: 0,
   duration: 0,
   bpm: 0,
+  coverBpm: null,
   keyscale: "",
   timesignature: "",
   excludeStyles: "",
@@ -211,10 +213,11 @@ export const makeCreateStore = (name: string, heights: Partial<Layout["heights"]
               title: typedTitle(s),
               audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
+              coverBpm: s.coverBpm === 0 || s.audio?.songId === song.id ? s.coverBpm : null,
               ...(keepText ? {} : { styles: song.caption.slice(0, 1000), lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             })),
-      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, flashInfluence: flashHearsInfluence, keepInfluence: 0, duration: 0, bpm: 0, keyscale: "", timesignature: "", excludeStyles: "", lora: null, ditLora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSkipScore: false, flashRemix: false, flashRemixInfluence: 50, flashRemixLyrics: false, flashRemixNoScore: false, flashRemixSinger: false, flashMashupScore: false, flashDehiss: null, cover: coverOptionsDefault }),
+      resetOptions: () => set({ vocalGender: "any", weirdness: 50, styleInfluence: 50, audioInfluence: 25, flashInfluence: flashHearsInfluence, keepInfluence: 0, duration: 0, bpm: 0, coverBpm: null, keyscale: "", timesignature: "", excludeStyles: "", lora: null, ditLora: null, clips: null, seed: -1, maxMode: false, guidance: null, yue2Cot: null, yue2Steps: null, yue2Stream: true, yue2Writer: true, yue2ScoreInfluence: 100, yue2MusicGuidance: yue2DualDefaults.music, yue2LyricsGuidance: yue2DualDefaults.lyrics, flashScore: null, flashMelodyOnly: false, flashKeepStyle: false, flashSkipScore: false, flashRemix: false, flashRemixInfluence: 50, flashRemixLyrics: false, flashRemixNoScore: false, flashRemixSinger: false, flashMashupScore: false, flashDehiss: null, cover: coverOptionsDefault }),
       reset: () => set((s) => ({ ...blankFields, mode: s.mode, workspaceId: s.workspaceId })),
     }),
     {
@@ -266,6 +269,7 @@ export function optionsDirty(s: Fields) {
     s.keepInfluence !== 0 ||
     s.duration !== 0 ||
     s.bpm !== 0 ||
+    s.coverBpm !== null ||
     s.keyscale !== "" ||
     s.timesignature !== "" ||
     s.excludeStyles !== "" ||
@@ -298,5 +302,5 @@ export function optionsDirty(s: Fields) {
 
 export function advancedDirty(s: Fields, retentionShown = false) {
   const cover = retentionShown ? { ...s.cover, melody: null } : s.cover;
-  return s.vocalGender !== "any" || s.bpm !== 0 || s.keyscale !== "" || s.timesignature !== "" || s.lora !== null || s.ditLora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSkipScore || s.flashRemix || s.flashRemixLyrics || s.flashRemixNoScore || s.flashRemixSinger || s.flashMashupScore || s.flashDehiss !== null || coverDirty(cover);
+  return s.vocalGender !== "any" || s.bpm !== 0 || s.coverBpm !== null || s.keyscale !== "" || s.timesignature !== "" || s.lora !== null || s.ditLora !== null || s.clips !== null || s.seed >= 0 || s.guidance !== null || s.yue2Cot !== null || s.yue2Steps !== null || s.flashScore !== null || s.flashMelodyOnly || s.flashKeepStyle || s.flashSkipScore || s.flashRemix || s.flashRemixLyrics || s.flashRemixNoScore || s.flashRemixSinger || s.flashMashupScore || s.flashDehiss !== null || coverDirty(cover);
 }

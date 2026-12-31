@@ -124,7 +124,7 @@ export const createTools = [
         ...base(model, a),
         ...defined({ audioInfluence: a.audio_influence ?? (engine === "flash" ? flashHearsInfluence : undefined) }),
         audio: { source: { songId: a.song }, mode, ...(mode === "cover-v3" && a.audio_influence !== undefined && host.ctx.engine.features().remakeListen ? { influence: a.audio_influence } : {}) },
-        flash: { remix: method === "remix", skipScore: method === "no_score", ...(a.audio_influence !== undefined && method === "remix" ? { remixInfluence: a.audio_influence } : {}) },
+        flash: { remix: method === "remix", skipScore: method === "no_score", originalBpm: true, ...(a.audio_influence !== undefined && method === "remix" ? { remixInfluence: a.audio_influence } : {}) },
         yue2: { stream: true, cot: a.keep_original_chords ? "full" : "melody", arrange: method === "rewrite" ? "rearranged" : "original" },
         cover: defined({ pitch: a.pitch, tempo: a.tempo_percent }),
       });

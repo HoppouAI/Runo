@@ -71,6 +71,7 @@ The cover rows in More Options:
 | Use Score | **On** follows the transcribed score note for note at the original tempo and key. **Remix** is described below. **Off** skips the score and Flash hears the whole original instead, then Audio Influence sets how closely it follows |
 | Melody Only | On hands Flash just the melody without the chords, so the tune stays and the backing can change its harmony |
 | Duration | Auto plans the length from the score and your lyrics, usually close to the original |
+| BPM | Starts at the original's tempo, read from its score. It says Original when Runo hasn't transcribed the song yet. All the way left is Auto, which leaves it up to Flash. With Use Score on, Auto keeps the original's tempo too |
 
 Audio Influence and the **Off** choice only show up when the server has the parts they need.
 
@@ -80,7 +81,7 @@ Flash's renderer, the part that turns the written music into sound, hears the or
 
 ## Remix
 
-Remix is a choice in **Use Score** on a Flash cover. Flash gets the original's score and lyrics as if it were a song it already wrote, then writes a new plan and score in your style. It picks its own tempo, key and arrangement and reworks the melody while keeping the hooks.
+Remix is a choice in **Use Score** on a Flash cover. Flash gets the original's score and lyrics as if it were a song it already wrote, then writes a new plan and score in your style. It picks its own key and arrangement and reworks the melody while keeping the hooks. The tempo stays the original's unless you change BPM.
 
 - **Score Influence** sets how close the remix stays to the original melody. 0 leaves it to Flash, higher pushes it toward the original.
 - **Original Lyrics** decides whether Flash sees the old words next to its score. Turn it off when you changed the lyrics, so it sings yours instead of drifting back to the old ones.

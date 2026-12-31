@@ -8,6 +8,7 @@ type Around = { engine: "ace" | "yue2" | "flash"; audioMode: CreateAudioMode | n
 export function createBody(s: CreateState, { engine, audioMode, voicePick }: Around): CreateRequestInput {
   const flash = engine === "flash";
   const yue2 = engine === "yue2" || flash;
+  const flashCover = flash && audioMode === "cover";
   const yue2Score = yue2 ? s.yue2Abc.trim() : "";
   return {
     mode: s.mode,
@@ -24,7 +25,7 @@ export function createBody(s: CreateState, { engine, audioMode, voicePick }: Aro
     styleInfluence: s.styleInfluence,
     audioInfluence: !flash ? s.audioInfluence : audioMode === "extend" || audioMode === "sample" || !s.audio ? s.keepInfluence : s.flashInfluence,
     duration: s.duration,
-    bpm: s.bpm,
+    bpm: flashCover ? (s.coverBpm ?? 0) : s.bpm,
     keyscale: s.keyscale,
     timesignature: s.timesignature,
     excludeStyles: s.excludeStyles,
@@ -35,7 +36,7 @@ export function createBody(s: CreateState, { engine, audioMode, voicePick }: Aro
     maxMode: s.maxMode,
     guidance: s.audio || yue2 ? null : s.guidance,
     yue2: { cot: yue2Score ? (hasChords(yue2Score) ? "full" : "melody") : s.audio ? s.yue2Cover : s.yue2Cot, steps: s.yue2Steps, abc: yue2Score, stream: s.yue2Stream, writer: s.yue2Writer, scoreInfluence: s.yue2ScoreInfluence, arrange: s.yue2Arrange, lyricFit: s.yue2Fit, evenBars: s.yue2EvenBars, keepSections: s.yue2Keep, musicGuidance: s.yue2MusicGuidance, lyricsGuidance: s.yue2LyricsGuidance },
-    flash: { sampler: null, score: s.flashScore, melodyOnly: s.flashMelodyOnly, keepStyle: s.flashKeepStyle, skipScore: s.flashSkipScore, remix: s.flashRemix, remixInfluence: s.flashRemixInfluence, remixLyrics: s.flashRemixLyrics, remixNoScore: audioMode === "mashup" ? !s.flashMashupScore : s.flashRemixNoScore, remixSinger: s.flashRemixSinger, dehiss: s.flashDehiss },
+    flash: { sampler: null, score: s.flashScore, melodyOnly: s.flashMelodyOnly, keepStyle: s.flashKeepStyle, skipScore: s.flashSkipScore, remix: s.flashRemix, remixInfluence: s.flashRemixInfluence, remixLyrics: s.flashRemixLyrics, remixNoScore: audioMode === "mashup" ? !s.flashMashupScore : s.flashRemixNoScore, remixSinger: s.flashRemixSinger, originalBpm: flashCover && s.coverBpm === null, dehiss: s.flashDehiss },
     cover: !yue2 && (audioMode === "cover" || audioMode === "cover-v2") ? s.cover : undefined,
     audio:
       s.audio && audioMode

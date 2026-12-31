@@ -19,6 +19,7 @@ import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote"
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
 import { flashCanDescribe, flashDescribe, styleWriter } from "../engine/flash/describe";
+import { knownTempo } from "../engine/flash/tempo";
 import { songFeel } from "../transcribe/feel";
 import { researchLyrics } from "../transcribe/research";
 import { researchNote, researchTranscriptSchema } from "../transcribe/research-prompt";
@@ -77,6 +78,12 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     const parent = song.parentId ? ctx.songs.get(song.parentId) : null;
     return c.json({ song, parent: parent && toSongSummary(parent), children: ctx.songs.children(song.id).map(toSongSummary) });
+  });
+
+  app.get("/:id/tempo", async (c) => {
+    const song = ctx.songs.get(c.req.param("id"));
+    if (!song) return notFound("song");
+    return c.json({ bpm: await knownTempo(song) });
   });
 
   app.post("/:id/separate", async (c) => {

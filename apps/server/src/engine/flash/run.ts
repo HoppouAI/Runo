@@ -19,6 +19,7 @@ import { planCover, planTogether, shortestCover } from "./cover-plan";
 import { mashupTurn, priorPlan, priorTurn } from "./remix";
 import { retuneScore, scoreBpm } from "./retune";
 import { hearSinger } from "./singer";
+import { originalTempo, scoreTempo } from "./tempo";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
@@ -95,6 +96,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   }
   if (cover && source && plan.extras?.remix && request.score) {
     const language = String(plan.base.vocal_language ?? "");
+    if (plan.extras.original_bpm) request.bpm = scoreTempo(request.score) || undefined;
     request.prior_score = request.score;
     request.prior_lyrics = plan.extras.remix_lyrics ? (source.instrumental ? "[Instrumental]" : source.lyrics.trim() || request.lyrics) : request.lyrics;
     request.prior_plan = priorPlan(request.score, request.caption, source.duration, source.instrumental ? "zxx" : /^[a-z]{2}$/.test(language) ? language : "en");
@@ -125,6 +127,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   let heard: number[] = [];
   if (cover && source && plan.extras?.reference_cover) {
     for (const songId of songIds) setSongStatus(songId, "planning");
+    if (plan.extras.original_bpm) request.bpm = (await originalTempo(deps, jobId, source, signal)) || undefined;
     deps.progress.phase(jobId, "analyze", "Listening to the song");
     heard = await songTokens(deps, source, (detail) => deps.progress.phase(jobId, "analyze", detail), signal, await flashHear());
     if (!heard.length) throw new Error("Flash could not hear the source song, try again with Use Score on");

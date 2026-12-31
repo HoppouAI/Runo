@@ -96,6 +96,14 @@ export function useSong(id: string | null) {
   });
 }
 
+export function useSongTempo(id: string | null) {
+  return useQuery({
+    queryKey: [...songKeys.detail(id ?? ""), "tempo"],
+    queryFn: () => api.get<{ bpm: number }>(`/songs/${id}/tempo`),
+    enabled: !!id,
+  });
+}
+
 export async function loadSong(song: SongSummary | Song): Promise<Song> {
   if (isFullSong(song)) return song;
   const detail = await queryClient.fetchQuery({ queryKey: songKeys.detail(song.id), queryFn: () => api.get<SongDetail>(`/songs/${song.id}`), staleTime: 10_000 });
