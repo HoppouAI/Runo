@@ -22,7 +22,8 @@ export const flashFiles = {
   audiotokProjector: "audiotok-proj",
 } as const;
 
-export const flashReferenceLora = "Reference Flash.safetensors";
+export const flashReferenceLoras = ["Reference Slot v2.safetensors", "Reference Flash.safetensors"] as const;
+export const pickReferenceLora = (installed: readonly string[]) => flashReferenceLoras.find((file) => installed.includes(file)) ?? "";
 
 export const flashKeepModes =["extend", "sample", "voice", "replace"] as const;
 export type FlashKeepMode = (typeof flashKeepModes)[number];

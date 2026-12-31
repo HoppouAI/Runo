@@ -74,7 +74,7 @@ The cover rows in More Options:
 
 Audio Influence and the **Off** choice only show up when the server has the parts they need.
 
-When the server has the **Reference Flash** LoRA (it's in the **Recommended** tab under **Flash**, see [LoRAs](LORAS.md#get-a-lora)), covers with Audio Influence above 0 use it on their own. It was trained to follow the clip Flash hears, so the cover lands closer to the original. Picking another LoRA uses that one instead, and covers with Use Score off skip it. The song's details show it under LoRA, and staff can turn it off under **Hearing other songs** on the ACE Music Flash settings page.
+When the server has the **Reference Slot v2** LoRA by [mcnameface](https://huggingface.co/mcnameface/ACE-Music-V1-Flash-Reference-Slot-LoRA-v2) (it's in the **Recommended** tab under **Flash**, see [LoRAs](LORAS.md#get-a-lora)), covers with Audio Influence above 0 use it on their own. It was trained to follow the clip Flash hears, so the cover lands closer to the original's voice and sound. If you only have our older **Reference Flash** LoRA, covers use that one until you download the new one. Picking another LoRA uses that one instead, and covers with Use Score off skip it. The song's details show it under LoRA, and staff can turn it off under **Hearing other songs** on the ACE Music Flash settings page.
 
 Flash's renderer, the part that turns the written music into sound, hears the original too on covers with Audio Influence above 0. It gets the loudest 80 seconds by default, so more of the original's singer and production comes through. Rendering takes longer that way. Staff can pick a shorter clip or turn it off with **Renderer hears the original** under **Rendering** on the same page.
 

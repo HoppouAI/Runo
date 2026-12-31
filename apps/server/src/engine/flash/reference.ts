@@ -149,7 +149,7 @@ export async function renderReference(deps: PipelineDeps, jobId: string, source:
 
 export async function flashRenderReference(deps: PipelineDeps, jobId: string, source: Song, seconds: number, hear: FlashHear, signal: AbortSignal): Promise<RenderReference> {
   const split = deps.settings.get().flash.referenceVocals === false;
-  const file = resolve(paths.abcCache, `${source.id}.flashrender.${seconds}s.${split ? "" : "mix."}${hear.version}.json`);
+  const file = resolve(paths.abcCache, `${source.id}.flashrender.${seconds}s.gap.${split ? "" : "mix."}${hear.version}.json`);
   if (existsSync(file)) {
     try {
       const saved = JSON.parse(await readFile(file, "utf8")) as RenderReference;
@@ -160,9 +160,10 @@ export async function flashRenderReference(deps: PipelineDeps, jobId: string, so
   }
   const preparing = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing cover" });
   preparing("Preparing the cover, cutting a clip for the renderer");
-  const length = Math.min(seconds, source.duration);
+  const gap = 0.5;
+  const length = Math.min(seconds - gap, source.duration);
   const start = length < source.duration ? Math.min(loudestStart((await measureLoudness(songMp3Path(source.id))).shortTerm, length), source.duration - length) : 0;
-  const mix = await toWav48k(songMp3Path(source.id), `atrim=start=${start.toFixed(2)}:duration=${length.toFixed(2)},asetpts=PTS-STARTPTS`);
+  const mix = await toWav48k(songMp3Path(source.id), `atrim=start=${start.toFixed(2)}:duration=${length.toFixed(2)},asetpts=PTS-STARTPTS,apad=pad_dur=${gap}`);
   const clip = split ? await withoutVocals(deps, mix, signal) : mix;
   preparing("Preparing the cover, encoding a clip for the renderer");
   const latent = await hear.client.encode(await wavToF32(clip), signal);

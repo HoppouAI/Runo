@@ -8,12 +8,12 @@ import {
   flashLoopDepths,
   flashReferenceHides,
   flashReferenceLengths,
-  flashReferenceLora,
   flashReferencePartInfo,
   flashReferenceParts,
   flashRenderHears,
   flashSamplerInfo,
   flashSamplers,
+  pickReferenceLora,
   Settings,
   type FlashDehiss,
   type FlashLmPrecision,
@@ -48,7 +48,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
   const set = (patch: Partial<Settings["flash"]>) => update({ flash: { ...f, ...patch } });
   const installed = status?.installed;
   const files = useFileDownload();
-  const hasReferenceLora = !!useLoras().data?.loras.some((l) => l.id === flashReferenceLora);
+  const referenceLora = pickReferenceLora(useLoras().data?.loras.map((l) => l.id) ?? []).replace(/\.safetensors$/, "");
 
   const reset = () => {
     const d = Settings.parse({}).flash;
@@ -241,16 +241,16 @@ export function FlashTab({ settings, update, pending }: TabProps) {
         )}
         {f.audioInfluence && f.referenceSeconds !== 0 && (
           <ToggleRow
-            title="Reference Flash on covers"
+            title="Reference LoRA on covers"
             body={
-              hasReferenceLora
-                ? "Adds the Reference Flash LoRA to every cover with Audio Influence above 0. It was trained to follow the clip it hears, so the singer, instruments and structure land closer to the original. Covers with Use Score off skip it, and picking another LoRA for a cover uses that one instead."
-                : "Needs the Reference Flash LoRA. Download it from the Recommended tab under Library, LoRAs, it's on the Flash shelf."
+              referenceLora
+                ? `Adds the ${referenceLora} LoRA to every cover with Audio Influence above 0. It was trained to follow the clip it hears, so the singer and sound land closer to the original. Covers with Use Score off skip it, and picking another LoRA for a cover uses that one instead.${referenceLora === "Reference Slot v2" ? "" : " There is a newer one, Reference Slot v2, in the Recommended tab under Library, LoRAs. Once it's installed it takes over."}`
+                : "Needs the Reference Slot v2 LoRA. Download it from the Recommended tab under Library, LoRAs, it's on the Flash shelf."
             }
-            label="Flash covers use Reference Flash"
-            checked={f.referenceLora && hasReferenceLora}
-            disabled={!hasReferenceLora}
-            onChange={(referenceLora) => set({ referenceLora })}
+            label="Flash covers use the reference LoRA"
+            checked={f.referenceLora && !!referenceLora}
+            disabled={!referenceLora}
+            onChange={(on) => set({ referenceLora: on })}
           />
         )}
       </SettingsSection>

@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { abcSeconds, clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashReferenceLora, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
+import { abcSeconds, clipSeed, evenBars, flashKeepLimits, flashReferenceInfluence, flashSamplerInfo, flashVocalRegister, instrumentalScore, melodyOnlyScore, pickReferenceLora, scoreOpening, yue2Files, type FlashRequestInput, type ProgressPhase, type Song, type Yue2JobStatus } from "@runo/shared";
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
@@ -244,7 +244,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
   const { referenceLora, referenceSeconds: clipSeconds } = deps.settings.get().flash;
   const hearsClip = cover && !plan.extras?.reference_cover && clipSeconds !== 0 && !!request.reference_guidance && heard.length > 0;
-  const ownLora = hearsClip && !request.lora && referenceLora && !!props?.loras.includes(flashReferenceLora);
+  const ownLora = hearsClip && !request.lora && referenceLora ? pickReferenceLora(props?.loras ?? []) : "";
   const together = songIds.length > 1 && parallel > 1;
   const plans = planTogether(together ? songIds.length : 1);
   if (!server && parallel > 1) deps.flash.holdSlots(jobId, clipPlace(songIds, "").clips);
@@ -293,7 +293,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       await feed?.close(end.status === "done" && !isDropped(songId));
       return { ...end, id, ask };
     };
-    const withLora = { lora: flashReferenceLora, lora_scale: 1 };
+    const withLora = { lora: ownLora, lora_scale: 1 };
     const writePlan = async (lora: boolean) => {
       if (stop.aborted) return null;
       const id = await client.submit({ ...request, ...(lora ? withLora : {}), seed, reference_tokens: heard, ...past, plan_only: true, stream: false });
@@ -324,7 +324,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
       tracks.result.audio_seconds = wavDuration(tracks.audio);
       if (kept.mode === "voice") tracks.codes = tracks.codes.slice(kept.tokens.length);
     }
-    const helped = ownLora && !!ask.lora;
+    const helped = !!ownLora && !!ask.lora;
     saves.push(saveSong(deps, songId, { ...request, seed, ...(helped ? withLora : {}) }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...(helped ? { reference_lora: true } : {}) }));
   };
   const errors: unknown[] = [];

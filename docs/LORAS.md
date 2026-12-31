@@ -34,7 +34,7 @@ Every LoRA card shows which models it fits (**2B**, **XL**, **FLASH** or **FLASH
 
 The x on the LoRA row removes it. **Reuse Prompt** on a song brings back the LoRA it was made with.
 
-Flash covers can also add the **Reference Flash** LoRA by themselves, see [Covers](COVERS.md).
+Flash covers can also add the **Reference Slot v2** LoRA by [mcnameface](https://huggingface.co/mcnameface/ACE-Music-V1-Flash-Reference-Slot-LoRA-v2) by themselves, see [Covers](COVERS.md).
 
 ### DiT LoRAs on Flash
 
