@@ -6,6 +6,8 @@ export const sepModels = {
   karaoke: "bs-roformer-karaoke-becruily-F16.gguf",
   multi: "bs-roformer-sw6-jarredou-F16.gguf",
   dereverb: "bs-roformer-dereverb-anvuew-F16.gguf",
+  deecho: "uvr-de-echo-normal-F16.gguf",
+  deeffect: "bs-roformer-deeffect-gilliaan-F16.gguf",
 } as const;
 
 export const fissionModels = {
@@ -62,7 +64,21 @@ export function splitModelChoice(model: z.infer<typeof SplitModel>): { separator
 }
 
 export const separatorNames: Record<Separator, string> = { uvr: "BS-RoFormer", fission: "Stem Fission" };
-export const isSeparatorName = (name: string) => Object.values(separatorNames).includes(name);
+
+export const removeKinds = ["reverb", "echo", "both", "effects"] as const;
+export const RemoveKind = z.enum(removeKinds);
+export type RemoveKind = z.infer<typeof RemoveKind>;
+
+export const removeInfo: Record<RemoveKind, { label: string; hint: string; kept: string; gone: string; busy: string }> = {
+  reverb: { label: "Remove Reverb", hint: "The room around the voice", kept: "Dry", gone: "Reverb", busy: "Taking the reverb off" },
+  echo: { label: "Remove Echo", hint: "Delays and repeats, the room stays", kept: "No Echo", gone: "Echo", busy: "Taking the echo off" },
+  both: { label: "Remove Reverb and Echo", hint: "First the room, then the repeats", kept: "Dry", gone: "Reverb and Echo", busy: "Taking the reverb and echo off" },
+  effects: { label: "Remove All Effects", hint: "Reverb, echo, widening and other effects in one go", kept: "No Effects", gone: "Effects", busy: "Taking the effects off" },
+};
+
+const removerNames: Partial<Record<RemoveKind, string>> = { echo: "UVR De-Echo", effects: "DeEffect" };
+export const removerName = (kind: RemoveKind, separator: Separator) => removerNames[kind] ?? separatorNames[separator];
+export const isSeparatorName = (name: string) => [...Object.values(separatorNames), ...Object.values(removerNames)].includes(name);
 
 export const splitTargets = ["lead_vocal", "vocals", "backing_vocals", "drums", "bass", "guitar", "piano", "other", "reverb", "dry_vocals"] as const;
 export const SplitTarget = z.enum(splitTargets);
@@ -116,6 +132,7 @@ export const SeparateRequest = z.object({
   target: SplitTarget.default("lead_vocal"),
   parts: z.array(SepPart).max(sepParts.length).default([]),
   dry: z.boolean().default(false),
+  remove: RemoveKind.default("reverb"),
   separator: Separator.optional(),
   size: FissionSize.optional(),
 });
@@ -131,25 +148,38 @@ export function separateProblem(req: SeparateRequest) {
 
 const restPrefix = "rest:";
 const dryPrefix = "dry:";
-const reverbPrefix = "reverb:";
+const keptPrefix: Record<RemoveKind, string> = { reverb: dryPrefix, echo: "noecho:", both: dryPrefix, effects: "nofx:" };
+const gonePrefix: Record<RemoveKind, string> = { reverb: "reverb:", echo: "echo:", both: "wet:", effects: "fx:" };
 
 export const restTrack = (target: string) => `${restPrefix}${target}`;
 export const dryTrack = (part: string) => `${dryPrefix}${part}`;
-export const reverbTrack = (part: string) => `${reverbPrefix}${part}`;
 
 export function stemLabel(track: string): string {
   if (track.startsWith(restPrefix)) return `Everything but ${stemLabel(track.slice(restPrefix.length))}`;
-  if (track.startsWith(dryPrefix)) return `${stemLabel(track.slice(dryPrefix.length))} (Dry)`;
-  if (track.startsWith(reverbPrefix)) return `${stemLabel(track.slice(reverbPrefix.length))} (Reverb)`;
+  for (const kind of removeKinds) {
+    if (track.startsWith(keptPrefix[kind])) return `${stemLabel(track.slice(keptPrefix[kind].length))} (${removeInfo[kind].kept})`;
+    if (track.startsWith(gonePrefix[kind])) return `${stemLabel(track.slice(gonePrefix[kind].length))} (${removeInfo[kind].gone})`;
+  }
   return sepLabels[track as SepPart] ?? stemLabels[track as StemTrack] ?? (track || "Stem");
 }
 
 const vocalTracks = new Set(["vocals", "lead_vocal", "backing_vocals", "dry_vocals", "reverb"]);
 
-const wetTrack = (track: string) => (track.startsWith(dryPrefix) ? track.slice(dryPrefix.length) : track);
-const partOf = (track: string) => (track.startsWith(reverbPrefix) ? track.slice(reverbPrefix.length) : wetTrack(track));
+const without = (track: string, prefixes: string[]) => track.slice(prefixes.find((p) => track.startsWith(p))?.length ?? 0);
+const wetTrack = (track: string) => without(track, Object.values(keptPrefix));
+const partOf = (track: string) => without(wetTrack(track), Object.values(gonePrefix));
 
-export const canDereverb = (song: { kind: string; track?: string | null }) => song.kind === "stem" && partOf(song.track ?? "") === (song.track ?? "") && song.track !== "dry_vocals" && song.track !== "reverb";
+export const keptTrack = (kind: RemoveKind, track: string) => `${keptPrefix[kind]}${partOf(track)}`;
+export const goneTrack = (kind: RemoveKind, track: string) => `${gonePrefix[kind]}${partOf(track)}`;
+
+const removesFrom: Record<RemoveKind, string[]> = { reverb: ["", "noecho:"], echo: ["", dryPrefix], both: [""], effects: ["", dryPrefix, "noecho:"] };
+
+export function canRemove(song: { kind: string; track?: string | null }, kind: RemoveKind) {
+  const track = song.track ?? "";
+  if (song.kind !== "stem" || track === "reverb") return false;
+  const done = track === "dry_vocals" ? dryPrefix : track.slice(0, track.length - partOf(track).length);
+  return removesFrom[kind].includes(done);
+}
 
 export const isVocalStem = (track: string) => ["vocals", "lead_vocal", "backing_vocals", "dry_vocals"].includes(wetTrack(track));
 

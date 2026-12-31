@@ -24,10 +24,11 @@ const backendDevice: Record<GpuBackend, string | undefined> = {
 
 const allSep: SepModel[] = ["vocals", "karaoke", "multi", "dereverb"];
 const allFission: SepModel[] = ["fissionSmall", "fissionLarge", "fissionDereverb"];
+const newRemovers: SepModel[] = ["deecho", "deeffect"];
 
 const emptyModels = () => ({ lm: [], embedding: [], dit: [], vae: [] });
 
-const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false, voicePitch: false, rvc: false };
+const noFeatures: EngineFeatures = { flowEdit: false, vramBudget: false, remake: false, remakeOrder: false, remakeListen: false, lmRemix: false, idleUnload: false, lmBatch: false, prewarm: false, stemFission: false, voice: false, voicePitch: false, rvc: false, deecho: false };
 
 export class EngineSupervisor extends HostedEngine<EngineStatus> {
   readonly client: AceClient;
@@ -73,7 +74,10 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
   }
 
   missingSep(models: SepModel[]) {
-    const unread = (m: SepModel) => isFission(m) && (!this.features().stemFission || (this.sep.length > 0 && !sepFiles(m).some((f) => this.sep.includes(f))));
+    const unread = (m: SepModel) => {
+      const reads = isFission(m) ? this.features().stemFission : newRemovers.includes(m) ? this.features().deecho : null;
+      return reads !== null && (!reads || (this.sep.length > 0 && !sepFiles(m).some((f) => this.sep.includes(f))));
+    };
     return [...new Set([...missingSepModels(models), ...models.filter(unread)])];
   }
 
@@ -99,6 +103,8 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       fissionReady: { small: this.hasSep("fissionSmall"), large: this.hasSep("fissionLarge"), dereverb: this.hasSep("fissionDereverb") },
       uvrReverbReady: this.hasSep("dereverb"),
       dereverbReady: this.hasSep("dereverb") || this.hasSep("fissionDereverb"),
+      echoReady: this.hasSep("deecho"),
+      effectsReady: this.hasSep("deeffect"),
       features: this.features(),
     };
   }
@@ -125,7 +131,7 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
       const key = `${bin}:${st.size}:${st.mtimeMs}`;
       if (this.featureCache?.key === key) return this.featureCache.features;
       const text = readFileSync(bin).toString("latin1");
-      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit"), stemFission: text.includes("stem-fission"), voice: text.includes("/voice/convert"), voicePitch: text.includes("hsvc-rmvpe"), rvc: text.includes("rvc-contentvec") };
+      const features = { flowEdit: text.includes("flow_edit_strength"), vramBudget: text.includes("--vram-budget"), remake: text.includes("[Remake]"), remakeOrder: text.includes("remake_before"), remakeListen: text.includes("hears the source for"), lmRemix: text.includes("lm_source_codes"), idleUnload: text.includes("--idle-unload"), lmBatch: text.includes("[LM-KV] Resized"), prewarm: text.includes("--prewarm-dit"), stemFission: text.includes("stem-fission"), voice: text.includes("/voice/convert"), voicePitch: text.includes("hsvc-rmvpe"), rvc: text.includes("rvc-contentvec"), deecho: text.includes("vr_cascaded") };
       this.featureCache = { key, features };
       return features;
     } catch {
@@ -152,7 +158,8 @@ export class EngineSupervisor extends HostedEngine<EngineStatus> {
   }
 
   protected installed() {
-    const splitters = this.features().stemFission ? [...allSep, ...allFission] : allSep;
+    const { stemFission, deecho } = this.features();
+    const splitters = [...allSep, ...(stemFission ? allFission : []), ...(deecho ? newRemovers : [])];
     return this.canGenerate() || (runoInstalled() && splitters.some((m) => missingSepModels([m]).length === 0));
   }
 

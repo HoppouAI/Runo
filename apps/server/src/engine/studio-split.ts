@@ -33,10 +33,13 @@ export function splitBlocked(ctx: AppContext, plan: SeparationPlan) {
   const file = missing.map((m) => (isFission(m) ? fissionModels[m] : "")).find(Boolean);
   if (file && !ctx.engine.features().stemFission) return "Your engine is too old for Stem Fission, run Setup again to update it";
   if (missing.includes("fissionDereverb")) return `${file} is not installed, put its file in the models folder first`;
+  const cleaner = missing.includes("deecho") ? "echo remover" : missing.includes("deeffect") ? "effect remover" : "";
+  if (cleaner && !ctx.engine.features().deecho) return `Your engine is too old for the ${cleaner}, run Setup again to update it`;
+  if (cleaner) return `The ${cleaner} is not installed, download it in Settings under Stem splitting`;
   return `${file || "A stem model this needs"} is not installed, download it in Settings under Stem splitting`;
 }
 
-export const soundsSung = (name: string) => /\((vocals|dry vocals|vocals \(dry\))\)$/i.test(name.trim());
+export const soundsSung = (name: string) => /\((vocals|dry vocals|vocals \((dry|no echo|no effects)\))\)$/i.test(name.trim());
 
 function finishedVocals(ctx: AppContext, songId: string, choice: SeparateChoice) {
   const same = (json: string) => {
@@ -46,7 +49,7 @@ function finishedVocals(ctx: AppContext, songId: string, choice: SeparateChoice)
   return ctx.songs.children(songId).find((s) => s.kind === "stem" && s.track === "vocals" && s.status === "done" && s.modelName === separatorNames[choice.separator] && hasSongAudio(s.id) && same(s.requestJson))?.id;
 }
 
-export type SplitSource = { sung?: boolean; songId?: string; careful?: boolean };
+export type SplitSource = { sung?: boolean; songId?: string; careful?: boolean; echoToo?: boolean };
 
 export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: SplitSource = {}): { choice: SeparateChoice; plan: SeparationPlan } | { problem: string } {
   const picked = ctx.settings.server().stems;
@@ -61,7 +64,7 @@ export function chooseSplit(ctx: AppContext, body: SeparateRequest, source: Spli
     const choice = { ...body, ...t };
     const wrong = separateProblem(choice);
     const reused = !wrong && !source.sung && source.songId && needsOnlyVocals(choice) ? finishedVocals(ctx, source.songId, choice) : undefined;
-    const plan = wrong ? null : { ...planSeparation(choice, (m) => ctx.engine.hasSep(m) && (!isFission(m) || ctx.engine.features().stemFission), !!source.sung || !!reused, source.careful), vocalsFrom: reused };
+    const plan = wrong ? null : { ...planSeparation(choice, (m) => ctx.engine.hasSep(m) && (!isFission(m) || ctx.engine.features().stemFission), !!source.sung || !!reused, source.careful, source.echoToo), vocalsFrom: reused };
     const problem = plan ? splitBlocked(ctx, plan) : wrong;
     if (plan && !problem) return { choice, plan };
     first ||= problem;

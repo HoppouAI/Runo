@@ -1,6 +1,6 @@
 import { f32ToWav, wavToF32 } from "../audio/ffmpeg";
 import type { AceClient } from "./client";
-import { needsModelList, sepEngineRequest, type SeparationPlan } from "./separate";
+import { needsModelList, onlyRemoves, sepEngineRequest, type SeparationPlan } from "./separate";
 import { bytes, floats } from "./floats";
 import type { SeparationHelpers } from "./separation-job";
 import { cachedStem, keepStem, stemKey, type Pulled } from "./stem-cache";
@@ -18,7 +18,7 @@ const ateTheVoice = (plan: SeparationPlan, dry: Float32Array, wet: Float32Array)
 type Needs = Pick<SeparationHelpers, "engine" | "settings" | "ensureEngine">;
 
 export async function pullStem(h: Needs, plan: SeparationPlan, full: Float32Array, signal: AbortSignal, onProgress: (done: number) => void, keep = false): Promise<Pulled> {
-  const fast = h.settings.server().stems.fast || plan.steps.every((s) => s.model === "fissionDereverb");
+  const fast = h.settings.server().stems.fast || onlyRemoves(plan);
   const key = stemKey(plan, full, fast);
   const had = await cachedStem(key, plan, full);
   if (had) return had;

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canDereverb, canReencode, dryTrack, reverbTrack, latentEncodable, CreateRequest, SeparateRequest, separatorNames, isWholeVocal, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canRemove, canReencode, goneTrack, keptTrack, latentEncodable, CreateRequest, removeInfo, removerName, SeparateRequest, separatorNames, isWholeVocal, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import { removeShareVideos } from "../audio/share-video";
 import { prepareShareVideo } from "../embed/meta";
 import type { AppContext } from "../context";
@@ -85,7 +85,7 @@ export function songRoutes(ctx: AppContext) {
     if (!source) return notFound("song");
     if (source.status !== "done" || !hasSongAudio(source.id)) return badRequest("The song is not ready yet");
     const dereverb = body.mode === "dereverb";
-    if (dereverb && !canDereverb(source)) return badRequest("Remove Reverb only works on stems that still have their reverb");
+    if (dereverb && !canRemove(source, body.remove)) return badRequest(`${removeInfo[body.remove].label} only works on stems that did not go through it yet`);
     const split = chooseSplit(ctx, body, { sung: source.kind === "stem" && isWholeVocal(source.track), songId: source.id });
     if ("problem" in split) return badRequest(split.problem);
     const { plan, choice } = split;
@@ -94,7 +94,7 @@ export function songRoutes(ctx: AppContext) {
     const label = `${source.title} (${plan.summary})`;
     const songs: Song[] = plan.outputs.map((out) => {
       const id = newId();
-      const track = !dereverb ? out.track : out.track === "reverb" ? reverbTrack(source.track) : dryTrack(source.track);
+      const track = !dereverb ? out.track : out.track === "reverb" ? goneTrack(body.remove, source.track) : keptTrack(body.remove, source.track);
       const vocal = stemHasVocals(track);
       return {
         ...source,
@@ -108,7 +108,7 @@ export function songRoutes(ctx: AppContext) {
         error: "",
         parentId: (dereverb && source.parentId) || source.id,
         track,
-        modelName: separatorNames[choice.separator],
+        modelName: dereverb ? removerName(body.remove, choice.separator) : separatorNames[choice.separator],
         seed: -1,
         liked: false,
         disliked: false,

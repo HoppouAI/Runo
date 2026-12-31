@@ -113,16 +113,16 @@ export function StudioSection() {
         <P>Everything you generate is saved to your library too.</P>
       </GuideSection>
 
-      <GuideSection title="Removing reverb" body="Right click a vocal track or a clip and pick Remove Reverb.">
+      <GuideSection title="Removing reverb and echo" body="Right click a vocal track or a clip and pick Remove Reverb and Echo.">
         <Bullets
           items={[
-            <>It takes the room and echo out of the recording. The dry copy lands on its own track right above, with the same effects.</>,
+            <>Pick what goes: the reverb, the echo, both, or all effects. The clean copy lands on its own track right above, with the same effects.</>,
             <>
-              Turn on <Ui>Keep the reverb on its own track</Ui> to get the room as a second track, so you can turn it back up a little later.
+              Turn on <Ui>Keep the reverb on its own track</Ui> to get what was taken off as a second track, so you can turn it back up a little later.
             </>,
             <>Right clicking the track does every clip on it. Right clicking a clip does that one, or all the ones you selected.</>,
             <>
-              Reverb you added in <Ui>Effects</Ui> stays, turn that off there.
+              What you added in <Ui>Effects</Ui> stays, turn that off there.
             </>,
           ]}
         />

@@ -65,7 +65,7 @@ export function FlashRenderChoice({ on, advised, haveYue2, onChange }: { on: boo
 
 export function StemChoice({ picked, sizes, onChange }: { picked: StemPack[]; sizes?: Record<StemPack, number>; onChange: (picked: StemPack[]) => void }) {
   return (
-    <SettingsSection plain title="Stem splitting" body="Pulls songs apart into vocals, drums, bass and the rest, for Extract Stems and Studio. It works with whichever models you picked above. Take one or more, or untick them all to skip it. Each one comes with the small model behind Remove Reverb.">
+    <SettingsSection plain title="Stem splitting" body="Pulls songs apart into vocals, drums, bass and the rest, for Extract Stems and Studio. It works with whichever models you picked above. Take one or more, or untick them all to skip it. Each one comes with the small models that remove reverb and echo.">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {stemPacks.map((p) => (
           <Choice key={p} selected={picked.includes(p)} onClick={() => onChange(stemPacks.filter((x) => (x === p ? !picked.includes(p) : picked.includes(x))))} title={stemPackInfo[p].label} body={stemPackInfo[p].body} tag={p === "small" ? <Recommended /> : undefined}>

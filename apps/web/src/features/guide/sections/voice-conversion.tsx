@@ -45,7 +45,7 @@ export function VoiceConversionSection() {
             { term: "Seed", body: "The same number gives the same result. Leave it empty for a new one every time." },
             { term: "Keep the Music", body: "Off gives you only the new vocal, without the song under it." },
             { term: "Lead Vocal Only", body: "Leaves the backing vocals as they were, so the harmonies do not all turn into the same person." },
-            { term: "Remove Reverb First", body: "Echo confuses the conversion. Turn it on when the result sounds blurry or doubled. It takes a while the first time, after that Runo remembers the cleaned vocal for two weeks." },
+            { term: "Remove Reverb First", body: "Echo confuses the conversion. Turn it on when the result sounds blurry or doubled. Delays and repeats go too when the echo remover is installed. It takes a while the first time, after that Runo remembers the cleaned vocal for two weeks." },
           ]}
         />
         <P>

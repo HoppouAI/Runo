@@ -16,14 +16,17 @@ const labels: Partial<Record<SepModel, string>> = {
   vocals: "UVR vocal model",
   karaoke: "UVR karaoke model",
   dereverb: "Reverb remover",
+  deecho: "Echo remover",
 };
+
+const shared: SepModel[] = ["dereverb", "deecho"];
 
 const itemsFor = (models: SepModel[]): DownloadItem[] => missingSepModels(models).map((m) => runoModelItem(sepFiles(m)[0] as string, labels[m] ?? "Stem model", config.modelsDir));
 
-export const reverbItems = () => itemsFor(["dereverb"]);
+export const removerItems = () => itemsFor(shared);
 
 export function stemItems(picked: StemPack[]): DownloadItem[] {
-  return picked.length ? itemsFor([...new Set(picked.flatMap((p) => packs[p])), "dereverb"]) : [];
+  return picked.length ? itemsFor([...new Set(picked.flatMap((p) => packs[p])), ...shared]) : [];
 }
 
 export function stemSettingsFor(current: StemSettings, picked: StemPack[]): StemSettings {

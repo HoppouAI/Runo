@@ -54,7 +54,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
   const running = useMatch((s) => s.running);
   const setup = useMatchSetup();
   const separator = useSeparator();
-  const { ready, fission, dereverb } = useStemModels();
+  const { ready, fission, removes } = useStemModels();
   const canSplit = ready || !!fission?.small || !!fission?.large;
   const [reference, setReference] = useState<Reference | null>(null);
   const [song, setSong] = useState(false);
@@ -133,8 +133,8 @@ function MatchForm({ track }: { track: StudioTrack }) {
           )}
           <div className="flex items-center justify-between gap-4 px-1">
             <span className="text-xs text-foreground-tertiary">Works best when this track is dry. Reverb that is already in the recording adds up with the new one.</span>
-            <Button variant="tertiary" onClick={dry} disabled={!dereverb || remakeable(track).length === 0}>
-              <Waves size={16} /> Remove Reverb
+            <Button variant="tertiary" onClick={dry} disabled={!Object.values(removes).includes(true) || remakeable(track).length === 0}>
+              <Waves size={16} /> Remove Reverb and Echo
             </Button>
           </div>
           {track.effects.length > 0 && <p className="px-1 text-xs text-foreground-tertiary">This replaces the effects on the track. Undo brings them back.</p>}

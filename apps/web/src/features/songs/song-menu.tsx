@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { navigate } from "@/lib/navigate";
-import { canDereverb, latentReady, songHasCodes, type Song, type SongSummary, type StudioProjectSummary } from "@runo/shared";
+import { canRemove, latentReady, removeInfo, removeKinds, songHasCodes, type Song, type SongSummary, type StudioProjectSummary } from "@runo/shared";
 import { AudioLines, AudioWaveform, Blend, Captions, Clock, Combine, Crop, Download, Eraser, FileArchive, FileAudio, FileAudio2, FileText, FolderInput, FolderOpen, Forward, Gauge, Layers, Link, ListEnd, ListPlus, Mic2, MicVocal, MoreHorizontal, NotebookPen, Pencil, Piano, Plus, RefreshCw, Rewind, RotateCcw, Scissors, Settings2, SlidersHorizontal, Sparkles, StepBack, StepForward, TextCursorInput, Trash2, TrendingDown, TrendingUp, Volume2, Wand2, WandSparkles, Waves, XCircle } from "lucide-react";
 import type { EditKind } from "@runo/shared";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { CreateVoiceDialog } from "@/features/voices/create-voice-dialog";
 import { GetStemsDialog } from "@/features/stems/get-stems-dialog";
 import { AddStemDialog } from "@/features/stems/add-stem-dialog";
 import { AddInstrumentalDialog } from "@/features/stems/add-instrumental-dialog";
+import { removesWith } from "@/features/stems/split-picker";
 import { AudioEditDialog, useSongEdit } from "@/features/edits/audio-edit-dialog";
 import { CropDialog } from "@/features/edits/crop-dialog";
 import { MasterDialog } from "@/features/edits/master-dialog";
@@ -70,6 +71,7 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
   const engine = useEngineStatus().data;
   const separate = useSeparate();
   const features = engine?.features;
+  const removes = removesWith(engine);
   const hissy = !!useFlashStatus().data?.installed.hissy;
   const flowEdit = features?.flowEdit ?? false;
   const remake = features?.remake ?? false;
@@ -189,7 +191,19 @@ export function useSongMenu(song: SongSummary | Song, onRename: () => void): { i
             ...(hissy ? [{ label: "Remove Hiss", icon: <Eraser />, onClick: () => setEditKind("dehiss") }] : []),
             { type: "separator" },
             ...(song.kind === "stem"
-              ? [{ label: "Remove Reverb", icon: <Waves />, disabled: !canDereverb(song) || !engine?.dereverbReady, onClick: () => separate.mutate({ id: song.id, body: { mode: "dereverb" } }, { onSuccess: () => toast.success(`Taking the reverb off ${song.title}`), onError: (err) => toast.error(err.message) }) }]
+              ? [
+                  {
+                    type: "submenu" as const,
+                    label: "Remove Reverb and Echo",
+                    icon: <Waves />,
+                    disabled: !removeKinds.some((kind) => canRemove(song, kind) && removes[kind]),
+                    items: removeKinds.map((kind) => ({
+                      label: removeInfo[kind].label,
+                      disabled: !canRemove(song, kind) || !removes[kind],
+                      onClick: () => separate.mutate({ id: song.id, body: { mode: "dereverb", remove: kind } }, { onSuccess: () => toast.success(`${removeInfo[kind].busy}: ${song.title}`), onError: (err) => toast.error(err.message) }),
+                    })),
+                  },
+                ]
               : [{ label: "Extract Stems", icon: <Layers />, onClick: () => setStemsOpen(true) }]),
             ...only(
               sees("create"),

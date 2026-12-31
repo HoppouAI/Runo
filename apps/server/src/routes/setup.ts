@@ -10,7 +10,7 @@ import { engineGb, engineItems } from "../setup/engine-release";
 import { runoBytes,runoInstalled, runoModelDir, runoModelItem } from "../setup/runo-manifest";
 import { itemsGb, lyricsAlignerItems, lyricsAlignerPath, yue2Items, yue2Ready } from "../setup/yue2-manifest";
 import { flashItems, flashReady } from "../setup/flash-manifest";
-import { reverbItems, stemItems, stemSettingsFor } from "../setup/stem-manifest";
+import { removerItems, stemItems, stemSettingsFor } from "../setup/stem-manifest";
 import { pythonGb,pythonItems, pythonReady } from "../setup/python-env";
 import { currentUserId } from "../auth/scope";
 
@@ -34,7 +34,7 @@ export function setupRoutes(ctx: AppContext) {
         yue2: Object.fromEntries(yue2SetupModels.map((m) => [m, itemsGb(yue2Items(m))])) as SetupState["packGb"]["yue2"],
         flash: Object.fromEntries(flashLmPrecisions.map((b) => [b, itemsGb([...flashItems(b), ...listenItems(), ...lyricsAlignerItems()])])) as SetupState["packGb"]["flash"],
         stems: Object.fromEntries(stemPacks.map((p) => [p, itemsGb(stemItems([p]))])) as SetupState["packGb"]["stems"],
-        stemsShared: itemsGb(reverbItems()),
+        stemsShared: itemsGb(removerItems()),
       },
     };
     return c.json(state);

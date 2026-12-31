@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { CreateRequest, voiceClipMinutes, voiceSetupProblem, type SeparateRequest, type Song, type StudioDryRequest, type StudioSplitStart, type StudioVoiceRequest, type VoiceConvertRequest, type VoiceSettings } from "@runo/shared";
+import { CreateRequest, removeInfo, voiceClipMinutes, voiceSetupProblem, type SeparateRequest, type Song, type StudioDryRequest, type StudioSplitStart, type StudioVoiceRequest, type VoiceConvertRequest, type VoiceSettings } from "@runo/shared";
 import type { z } from "zod";
 import { f32ToFlacFile } from "../audio/ffmpeg";
 import { checkQueueLimit } from "../auth/limits";
@@ -23,13 +23,15 @@ const withSeed = (s: VoiceSettings): VoiceSettings => ({ ...s, seed: s.seed < 0 
 const jobPlan = (ctx: AppContext, title: string): Plan => ({ tier: ctx.settings.get().modelTier, engine: "ace", kind: "voice", taskType: "text2music", needsLm: false, clips: 1, base: {}, yue2: null, needsLyrics: false, title, caption: "", lyrics: "", instrumental: false });
 
 export function vocalSplit(ctx: AppContext, body: Pick<SongBody, "source" | "leadOnly" | "dry">): { plan: SeparationPlan | null } | Problem {
-  const plain: SeparateRequest = { mode: "split", target: "vocals", parts: [], dry: false };
+  const plain: SeparateRequest = { mode: "split", target: "vocals", parts: [], dry: false, remove: "reverb" };
   let want: SeparateRequest | null = null;
   if (body.leadOnly) want = body.dry ? { ...plain, mode: "advanced", parts: ["lead_vocal"], dry: true } : { ...plain, target: "lead_vocal" };
   else if (body.source === "song") want = { ...plain, target: body.dry ? "dry_vocals" : "vocals" };
   else if (body.dry) want = { ...plain, mode: "dereverb" };
   if (!want) return { plan: null };
-  const split = chooseSplit(ctx, want, { sung: body.source !== "song", careful: true });
+  const from = { sung: body.source !== "song", careful: true };
+  const noEcho = body.dry && ctx.engine.hasSep("deecho") ? chooseSplit(ctx, want, { ...from, echoToo: true }) : null;
+  const split = noEcho && !("problem" in noEcho) ? noEcho : chooseSplit(ctx, want, from);
   return "problem" in split ? split : { plan: planToSing(split.plan) };
 }
 
@@ -135,15 +137,16 @@ export function startStudioVoice(ctx: AppContext, sources: StoredAsset[], body: 
 }
 
 export function startStudioDry(ctx: AppContext, sources: StoredAsset[], body: DryBody): StudioSplitStart | Problem {
-  const split = vocalSplit(ctx, { source: "vocals", leadOnly: false, dry: true });
+  const { remove } = body;
+  const split = chooseSplit(ctx, { mode: "dereverb", target: "vocals", parts: [], dry: false, remove }, { sung: true, careful: true });
   if ("problem" in split) return split;
-  if (!split.plan) return { problem: "The reverb remover is not installed" };
   checkQueueLimit(ctx);
   const name = body.name || sources[0]?.name || "Vocals";
-  const made = body.reverb ? ["Dry", "Reverb"] : ["Dry"];
+  const { label, kept, gone, busy } = removeInfo[remove];
+  const made = body.reverb ? [kept, gone] : [kept];
   const jobId = newId();
   const ids = made.flatMap(() => sources.map(() => newId()));
-  const job = ctx.jobs.insert(jobId, `${name} (Remove Reverb)`, { separate: { mode: "dereverb" }, studio: { projectId: body.projectId, assets: ids } });
+  const job = ctx.jobs.insert(jobId, `${name} (${label})`, { separate: { mode: "dereverb", remove }, studio: { projectId: body.projectId, assets: ids } });
   ctx.events.emit({ type: "job", job });
   ctx.pipeline.enqueue({
     job,
@@ -152,7 +155,7 @@ export function startStudioDry(ctx: AppContext, sources: StoredAsset[], body: Dr
     songIds: [],
     parts: null,
     sourceSeconds: body.seconds,
-    separation: { plan: split.plan, sourceId: "", drying: { sink: studioSink(ctx, sources, ids, name, made), reverb: body.reverb } },
+    separation: { plan: planToSing(split.plan), sourceId: "", drying: { sink: studioSink(ctx, sources, ids, name, made), reverb: body.reverb, busy } },
   });
   return { jobId, stems: ids.map((assetId, i) => ({ assetId, label: made[Math.floor(i / sources.length)] as string })) };
 }

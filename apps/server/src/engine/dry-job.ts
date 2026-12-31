@@ -7,7 +7,7 @@ import type { SeparationPlan } from "./separate";
 import type { SeparationHelpers } from "./separation-job";
 import { limiter, without, type VoiceSink } from "./voice-job";
 
-export type Drying = { sink: VoiceSink; reverb: boolean };
+export type Drying = { sink: VoiceSink; reverb: boolean; busy: string };
 
 const rate = 48000;
 
@@ -20,7 +20,7 @@ function peakOf(pcm: Float32Array) {
 export class DryJob {
   constructor(private h: SeparationHelpers) {}
 
-  async run(item: QueuedJob, plan: SeparationPlan, { sink, reverb }: Drying, signal: AbortSignal) {
+  async run(item: QueuedJob, plan: SeparationPlan, { sink, reverb, busy }: Drying, signal: AbortSignal) {
     const jobId = item.job.id;
     const count = sink.paths.length;
     this.h.progress.begin(item.job, ["render", "save"], 1, "Reading the audio");
@@ -32,7 +32,7 @@ export class DryJob {
         const seconds = full.length / 2 / rate;
         if (seconds > voiceClipMinutes * 60 + 1) throw new Error(`That is longer than ${voiceClipMinutes} minutes, cut it shorter first`);
         if (seconds < 0.1) throw new Error("That clip is too short");
-        const label = count > 1 ? `Taking the reverb off, ${i + 1} of ${count}` : "Taking the reverb off";
+        const label = count > 1 ? `${busy}, ${i + 1} of ${count}` : busy;
         const show = (done: number) => this.h.progress.stepTo(jobId, "render", label, Math.round(((i + done) / count) * 100), 100);
         show(0);
         const { stem } = await pullStem(this.h, plan, full, signal, show, true);

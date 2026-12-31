@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RemoveKind } from "./stems";
 
 export const voiceSharedFile = "common/hsvc-shared.gguf";
 export const voicePitchFile = "common/hsvc-rmvpe.gguf";
@@ -94,7 +95,7 @@ export type StudioRemake = z.input<typeof StudioRemake>;
 export const StudioVoiceRequest = StudioRemake.extend({ voiceId: z.string().min(1), dry: z.boolean().default(false), settings: VoiceSettings.prefault({}) });
 export type StudioVoiceRequest = z.input<typeof StudioVoiceRequest>;
 
-export const StudioDryRequest = StudioRemake.extend({ reverb: z.boolean().default(false) });
+export const StudioDryRequest = StudioRemake.extend({ reverb: z.boolean().default(false), remove: RemoveKind.default("reverb") });
 export type StudioDryRequest = z.input<typeof StudioDryRequest>;
 
 export const voicePitchText = (pitch: number) => (pitch === 0 ? "Same key" : pitch % 12 === 0 ? `${Math.abs(pitch) / 12 === 1 ? "An octave" : `${Math.abs(pitch) / 12} octaves`} ${pitch > 0 ? "up" : "down"}` : `${pitch > 0 ? "+" : ""}${pitch} semitone${Math.abs(pitch) === 1 ? "" : "s"}`);

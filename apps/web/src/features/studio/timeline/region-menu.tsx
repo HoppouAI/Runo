@@ -115,7 +115,7 @@ export function regionMenu(track: StudioTrack, region: StudioRegion, on: { renam
     },
     { label: "Split Into Stems", icon: <Layers />, onClick: () => useSplitDialog.setState({ ids: clipsWith(track, region) }) },
     { label: "Convert Voice", icon: <MicVocal />, onClick: () => openVoiceDialog(track, region.id) },
-    { label: "Remove Reverb", icon: <Waves />, onClick: () => openReverbDialog(track, region.id) },
+    { label: "Remove Reverb and Echo", icon: <Waves />, onClick: () => openReverbDialog(track, region.id) },
     { label: "Turn Into MIDI Notes", icon: <FileMusic />, onClick: () => void makeMidi(region.id) },
     { label: "Read Tempo", icon: <Timer />, onClick: () => readTempo(region) },
     { label: "Reverse", icon: <FlipHorizontal2 />, onClick: change((r) => flipped(r, spb)) },

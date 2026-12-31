@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Check, ChevronDown, Plus, Search } from "lucide-react";
-import { autoParts, partsFor, sepLabels, splitHints, targetsFor, type SeparateMode, type SeparateRequest, type Separator, type SepPart, type SplitTarget } from "@runo/shared";
+import { autoParts, partsFor, sepLabels, splitHints, targetsFor, type EngineStatus, type RemoveKind, type SeparateMode, type SeparateRequest, type Separator, type SepPart, type SplitTarget } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
@@ -23,9 +23,14 @@ export const separators: { value: Separator; label: string; description: string 
   { value: "fission", label: "Stem Fission", description: "Meta's four stem model" },
 ];
 
+export function removesWith(engine?: EngineStatus): Record<RemoveKind, boolean> {
+  const { dereverbReady: reverb = false, echoReady: echo = false, effectsReady: effects = false } = engine ?? {};
+  return { reverb, echo, both: reverb && echo, effects };
+}
+
 export function useStemModels() {
   const status = useEngineStatus();
-  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, dereverb: status.data?.dereverbReady ?? false, uvrReverb: status.data?.uvrReverbReady ?? false, supported: status.data?.features.stemFission ?? false, loading: status.isLoading };
+  return { ready: status.data?.stemsReady ?? false, fission: status.data?.fissionReady, dereverb: status.data?.dereverbReady ?? false, removes: removesWith(status.data), uvrReverb: status.data?.uvrReverbReady ?? false, supported: status.data?.features.stemFission ?? false, cleans: status.data?.features.deecho ?? false, loading: status.isLoading };
 }
 
 export function useSeparator(): Separator {

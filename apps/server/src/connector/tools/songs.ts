@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ConnectorError, connectorTool, dehissLevels, editKinds, idField, masterIntensities, masterStyles, sepParts, SongFilter, SongSort, SplitModel, splitModelChoice, type DescribeResult, type Job, type LyricSync, type LyricsTranscript, type Song, type SongPage, type SongShare, type SongSummary, type Yue2SourceScore, type Yue2Task } from "@runo/shared";
+import { ConnectorError, connectorTool, dehissLevels, editKinds, idField, masterIntensities, masterStyles, RemoveKind, sepParts, SongFilter, SongSort, SplitModel, splitModelChoice, type DescribeResult, type Job, type LyricSync, type LyricsTranscript, type Song, type SongPage, type SongShare, type SongSummary, type Yue2SourceScore, type Yue2Task } from "@runo/shared";
 import type { Host } from "../host";
 import { compact, songView, started } from "../views";
 
@@ -118,10 +118,10 @@ export const songTools = [
   }),
   connectorTool({
     name: "remove_reverb",
-    title: "Take the reverb off a stem",
-    description: "Splits a stem into a dry copy, without the room and echo, and the reverb by itself. Only works on stems, use split_song first. Made for vocals.",
-    input: { song: idField("Stem id") },
-    run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: "dereverb" })),
+    title: "Take the reverb or echo off a stem",
+    description: "Splits a stem into a clean copy and what was taken off, by itself. It can take off the reverb, the echo, both, or every effect. Only works on stems, use split_song first. Made for vocals.",
+    input: { song: idField("Stem id"), remove: RemoveKind.default("reverb").describe("reverb is the room, echo is delays and repeats, effects is everything in one go") },
+    run: async (a, host: Host) => started(host, await host.api<{ job: Job; songs: Song[] }>("POST", `/songs/${a.song}/separate`, { mode: "dereverb", remove: a.remove })),
   }),
   connectorTool({
     name: "update_song",

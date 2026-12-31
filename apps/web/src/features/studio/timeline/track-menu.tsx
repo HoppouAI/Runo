@@ -65,7 +65,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
           { label: "Import from Disk", icon: <FolderOpen />, onClick: () => pickAudio({ trackId: track.id }) },
           { label: "Split Into Stems", icon: <Layers />, disabled: splittable(track).length === 0, onClick: () => useSplitDialog.setState({ ids: splittable(track).map((r) => r.id) }) },
           { label: "Convert Voice", icon: <MicVocal />, disabled: remakeable(track).length === 0, onClick: () => openVoiceDialog(track) },
-          { label: "Remove Reverb", icon: <Waves />, disabled: remakeable(track).length === 0, onClick: () => openReverbDialog(track) },
+          { label: "Remove Reverb and Echo", icon: <Waves />, disabled: remakeable(track).length === 0, onClick: () => openReverbDialog(track) },
           { label: "Match Vocal Effects", icon: <AudioLines />, disabled: remakeable(track).length === 0, onClick: () => openMatch(track.id) },
         ]
       : []),

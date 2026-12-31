@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { autoParts, dryTrack, fissionSizeInfo, isFission, restTrack, sepFiles, stemLabel, type SepModel, type SepPart, type SeparateChoice } from "@runo/shared";
+import { autoParts, dryTrack, fissionSizeInfo, isFission, removeInfo, restTrack, sepFiles, stemLabel, type RemoveKind, type SepModel, type SepPart, type SeparateChoice } from "@runo/shared";
 import { config } from "../config";
 
-export type SepStep = { model: SepModel; input: string; keep: Record<string, string> };
+export type SepStep = { model: SepModel; input: string; keep: Record<string, string>; mono?: boolean };
 export type SepOutput = { track: string; label: string; from: string[] };
 export type SeparationPlan = { steps: SepStep[]; outputs: SepOutput[]; dropSilent: boolean; models: SepModel[]; summary: string; vocalsFrom?: string };
 
@@ -23,14 +23,15 @@ class Chain {
     private fission: SepModel | null,
     private dereverb: SepModel,
     private sung: boolean,
+    private echoToo: boolean,
   ) {}
 
-  run(model: SepModel, input: string, keep: Record<string, string>) {
+  run(model: SepModel, input: string, keep: Record<string, string>, mono = false) {
     const want = Object.fromEntries(Object.entries(keep).filter(([, buf]) => !this.made.has(buf)));
     if (Object.keys(want).length === 0) return;
     const same = this.steps.find((s) => s.model === model && s.input === input);
     if (same) Object.assign(same.keep, want);
-    else this.steps.push({ model, input, keep: want });
+    else this.steps.push({ model, input, keep: want, ...(mono ? { mono } : {}) });
     for (const buf of Object.values(want)) this.made.add(buf);
     this.models.add(model);
   }
@@ -65,7 +66,23 @@ class Chain {
 
   dry(from: string) {
     this.run(this.dereverb, from, { noreverb: `${from}_dry` });
-    return `${from}_dry`;
+    return this.echoToo ? this.noEcho(`${from}_dry`) : `${from}_dry`;
+  }
+
+  noEcho(from: string) {
+    this.run("deecho", from, { no_echo: `${from}_still` });
+    return `${from}_still`;
+  }
+
+  remove(kind: RemoveKind): [string[], string[]] {
+    if (kind === "reverb") return [[this.dry("mix")], [this.reverb("mix")]];
+    if (kind === "both") {
+      const kept = this.noEcho(this.dry("mix"));
+      return [[kept], ["mix", kept]];
+    }
+    if (kind === "echo") this.run("deecho", "mix", { no_echo: "kept", echo: "gone" });
+    else this.run("deeffect", "mix", { dry: "kept", effects: "gone" }, true);
+    return [["kept"], ["gone"]];
   }
 
   reverb(from: string) {
@@ -91,12 +108,14 @@ export function needsOnlyVocals(req: SeparateChoice) {
   return req.mode === "advanced" && req.parts.every((p) => p === "lead_vocal" || p === "backing_vocals" || (p === "vocals" && req.dry));
 }
 
-export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true, sung = false, careful = false): SeparationPlan {
+export function planSeparation(req: SeparateChoice, has: (model: SepModel) => boolean = () => true, sung = false, careful = false, echoToo = false): SeparationPlan {
   const fission = req.separator === "fission" ? fissionSizeInfo[req.size].model : null;
-  const c = new Chain(fission, (fission || careful) && has("fissionDereverb") ? "fissionDereverb" : "dereverb", sung && needsOnlyVocals(req));
+  const c = new Chain(fission, (fission || careful) && has("fissionDereverb") ? "fissionDereverb" : "dereverb", sung && needsOnlyVocals(req), echoToo);
   if (req.mode === "dereverb") {
-    c.outputs.push({ track: "dry", label: "Dry", from: [c.dry("mix")] }, { track: "reverb", label: "Reverb", from: [c.reverb("mix")] });
-    return { steps: c.steps, outputs: c.outputs, dropSilent: false, models: [...c.models], summary: "Remove Reverb" };
+    const { label, kept, gone } = removeInfo[req.remove];
+    const [stays, goes] = c.remove(req.remove);
+    c.outputs.push({ track: "dry", label: kept, from: stays }, { track: "reverb", label: gone, from: goes });
+    return { steps: c.steps, outputs: c.outputs, dropSilent: false, models: [...c.models], summary: label };
   }
   if (req.mode === "split") {
     const t = req.target;
@@ -131,7 +150,9 @@ export function planSeparation(req: SeparateChoice, has: (model: SepModel) => bo
   return { steps: c.steps, outputs: c.outputs, dropSilent: req.mode === "auto", models: [...c.models], summary };
 }
 
-const removers: SepModel[] = ["dereverb", "fissionDereverb"];
+const removers: SepModel[] = ["dereverb", "fissionDereverb", "deecho", "deeffect"];
+
+export const onlyRemoves = (plan: SeparationPlan) => plan.models.every((m) => removers.includes(m));
 
 export function planToSing(plan: SeparationPlan): SeparationPlan {
   const sung = plan.outputs[0] as SepOutput;
@@ -148,7 +169,7 @@ export function sepEngineRequest(plan: SeparationPlan, have: string[] = [], { fa
       return { ...s, model: files.find((f) => have.includes(f)) ?? files[0] };
     }),
     outputs: plan.outputs.map((o) => ({ name: o.track, from: o.from })),
-    overlap: fast && plan.models.some(isFission) ? 1 : 2,
+    overlap: !fast && plan.models.some(isFission) ? 2 : 1,
     stream,
   };
 }

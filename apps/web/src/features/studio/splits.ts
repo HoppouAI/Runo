@@ -22,7 +22,7 @@ const songs = new Set<string>();
 export const splitWords = {
   split: { doing: "Splitting", cancel: "Cancel Split", failed: "The split failed" },
   voice: { doing: "Converting", cancel: "Cancel Conversion", failed: "The conversion failed" },
-  dry: { doing: "Removing reverb", cancel: "Stop Removing Reverb", failed: "The reverb could not be removed" },
+  dry: { doing: "Cleaning up", cancel: "Stop Cleaning Up", failed: "The recording could not be cleaned up" },
   song: { doing: "Generating", cancel: "Stop Generating", failed: "The song could not be made" },
 };
 
@@ -85,7 +85,7 @@ export async function checkSplit(jobId: string, announced = false) {
       const silent = split.assets.length - state.ready.length;
       const count = state.ready.length;
       if (split.kind === "song") toast.success(`${state.made?.title || "The new song"} is finished${split.muteTrack ? ". The original track is muted" : ""}`);
-      else if (split.kind !== "split") toast.success(`${split.kind === "voice" ? "The new voice is in" : "The reverb is off"}${split.muteTrack ? ". The original track is muted" : ""}`);
+      else if (split.kind !== "split") toast.success(`${split.kind === "voice" ? "The new voice is in" : "The clean copy is in"}${split.muteTrack ? ". The original track is muted" : ""}`);
       else if (count === 0) toast.info("Every part was silent, so no tracks were added");
       else toast.success(`${count} ${count === 1 ? "stem is" : "stems are"} in${silent > 0 ? `, ${silent} silent ${silent === 1 ? "one was" : "ones were"} left out` : ""}${split.muteTrack ? ". The original track is muted" : ""}`);
     }

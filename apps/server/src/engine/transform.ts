@@ -101,7 +101,7 @@ async function encodeWav(client: AceClient, wav: Buffer, signal: AbortSignal, on
 }
 
 async function vocalsSourceLatent(client: AceClient, sourceId: string, signal: AbortSignal, onProgress?: WaitOptions["onProgress"]) {
-  const plan = planSeparation({ mode: "split", target: "vocals", parts: [], dry: false, separator: "uvr", size: "small" });
+  const plan = planSeparation({ mode: "split", target: "vocals", parts: [], dry: false, remove: "reverb", separator: "uvr", size: "small" });
   const id = await client.submitSeparate(await toWav48k(songSourcePath(sourceId)), sepEngineRequest(plan));
   const status = await client.wait(id, { signal, onProgress });
   if (status !== "done") throw new Error(status === "cancelled" ? "Cancelled" : "The engine could not pull the vocals out of the song");
