@@ -277,7 +277,7 @@ export function convertProject(source: SourceProject, samples: Samples) {
     lost.effects.size > 0 && `Effects left out because Studio has nothing like them: ${list(lost.effects)}.`,
     lost.swapped.size > 0 && `Effects swapped for a similar one at its normal settings: ${list(lost.swapped)}.`,
     lost.echo.size > 0 && `An echo longer than 2 seconds made no sound in the original, so it is switched off on: ${list(lost.echo)}.`,
-    lost.played.size > 0 && `Instruments and drums play the closest sounds Studio has, so check them on:${list(lost.played)}.`,
+    lost.played.size > 0 && `Instruments and drums play the closest sounds Studio has, so check them on: ${list(lost.played)}.`,
     lost.sampler.size > 0 && `Sampler sounds are loaded in the order they were in the file, so check the pads on: ${list(lost.sampler)}.`,
     lost.tune.size > 0 && `Tuning uses the Classic style on: ${list(lost.tune)}.`,
     lost.pitch.size > 0 && `Hand drawn pitch edits did not come along on: ${list(lost.pitch)}.`,
