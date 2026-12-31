@@ -213,7 +213,7 @@ export const makeCreateStore = (name: string, heights: Partial<Layout["heights"]
               title: typedTitle(s),
               audio: { songId: song.id, mode, goal: "restyle", title: song.title, duration: song.duration, rangeStart: 0, rangeEnd: song.duration, extendBy: 60, ...(mode === "mashup" ? { mashup: [mashupSong(song)] } : {}) },
               mode: "advanced",
-              coverBpm: s.coverBpm === 0 || s.audio?.songId === song.id ? s.coverBpm : null,
+              coverBpm: s.audio?.songId === song.id ? s.coverBpm : null,
               ...(keepText ? {} : { styles: song.caption.slice(0, 1000), lyrics: song.instrumental ? "" : song.lyrics, instrumental: song.instrumental }),
               yue2Abc: "",
             })),
