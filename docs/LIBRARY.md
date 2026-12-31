@@ -163,7 +163,8 @@ Open **Effects** on a vocal track and click **Match a Vocal**, or right click th
 
 Runo builds EQ, compression, width, echo and reverb on your track until the two sound close. They are normal effects, so you can change every knob or save them as a preset.
 
-- **Strength** in the Effects panel turns all of it up or down together. It goes away once you change one of the effects yourself.
+- **Strength** in the Effects panel turns all the effects up or down together. It goes away once you change one of them yourself.
+- **Match the auto-tune** turns on Pitch Correction, as strong as it takes to sit as tight on the notes as the other vocal. It uses the project key, or the key it hears when there is none. Change it under **Pitch**. It leaves the pitch alone when the other vocal isn't tuned, or when yours is just as in tune already. Stacked harmonies confuse it, so pick a vocal with one voice.
 - It works best on a dry vocal. Use **Remove Reverb and Echo** first when there is some in the recording.
 - With a different singer it only goes part of the way on EQ, so your voice keeps its own tone. With the same take it goes all the way.
 - It copies one sound for the whole track. Echo on a single word, stutters and chops are not copied.

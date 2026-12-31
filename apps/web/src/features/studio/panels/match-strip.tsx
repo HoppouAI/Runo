@@ -1,12 +1,23 @@
 import { useMemo } from "react";
 import { AudioLines, X } from "lucide-react";
-import type { StudioTrack } from "@runo/shared";
+import type { StudioMatchTune, StudioTrack } from "@runo/shared";
 import { LineSlider } from "../controls";
 import { openMatch, recordingsOf, setStrength, stopMatch, strengthOf, useMatch } from "../match-effects";
-import { mayEdit } from "../studio-store";
+import { mayEdit, useStudio } from "../studio-store";
 import { TypeIn } from "../type-in";
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
+
+function Tuning({ tune, on }: { tune: StudioMatchTune; on: boolean }) {
+  if (tune.use !== "tune") return <span className="text-xs text-foreground-tertiary">{tune.use === "loose" ? "The other vocal is not auto-tuned, so the pitch stays as it is." : "This track is already as in tune as the other vocal."}</span>;
+  if (!on) return null;
+  return (
+    <button type="button" title="Change it in the Pitch panel" onClick={() => useStudio.getState().set({ bottom: "tune" })} className="flex justify-between text-[13px] outline-none hover:underline focus-visible:underline">
+      <span>Auto-tune</span>
+      <span className="text-foreground-secondary">{percent(tune.amount)}</span>
+    </button>
+  );
+}
 
 export function MatchStrip({ track }: { track: StudioTrack }) {
   const matched = useMatch((s) => s.matched[track.id]);
@@ -26,6 +37,7 @@ export function MatchStrip({ track }: { track: StudioTrack }) {
           {matched.result.emptyAbove > 0 && <span className="text-xs text-foreground-tertiary">This recording has nothing above {(matched.result.emptyAbove / 1000).toFixed(1)} kHz, so it can't get as bright as the other one.</span>}
         </div>
       )}
+      {matched?.result.tune && !running && <Tuning tune={matched.result.tune} on={track.tune.on} />}
       {running ? (
         <div role="progressbar" aria-label="Matching the vocal" aria-valuenow={Math.round(running.progress * 100)} aria-valuemin={0} aria-valuemax={100} className="relative flex h-8 w-full items-center gap-2 overflow-hidden rounded-lg bg-background-tertiary pr-1 pl-3 text-xs">
           <span className="absolute inset-y-0 left-0 bg-accent-brand/25 transition-[width] duration-300" style={{ width: percent(running.progress) }} />

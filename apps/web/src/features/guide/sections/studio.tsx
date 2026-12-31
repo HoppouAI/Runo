@@ -137,7 +137,10 @@ export function StudioSection() {
             </>,
             <>It takes about a minute and you can keep working. The button shows how far it is, and the X on it stops it. Leaving the project stops it too.</>,
             <>
-              <Ui>Strength</Ui> turns all of it up or down together. It goes away once you change one of the effects yourself.
+              <Ui>Strength</Ui> turns all the effects up or down together. It goes away once you change one of them yourself.
+            </>,
+            <>
+              <Ui>Match the auto-tune</Ui> turns on pitch correction until your vocal is as in tune as the other one. Change it under <Ui>Pitch</Ui>. Pick a vocal with one voice, stacked harmonies confuse it.
             </>,
             <>
               They are normal effects, so you can change every knob, or press <Ui>Save</Ui> to use them as a preset on other tracks.

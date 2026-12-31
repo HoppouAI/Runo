@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
-import { atStrength, type Separator, type StudioMatchRequest, type StudioMatchResult, type StudioMatchSetup, type StudioMatchState, type StudioSplitStart, type StudioSplitState, type StudioTrack } from "@runo/shared";
+import { atStrength, type Separator, type StudioMatchRequest, type StudioMatchResult, type StudioMatchSetup, type StudioMatchState, type StudioMatchTune, type StudioSplitStart, type StudioSplitState, type StudioTrack } from "@runo/shared";
 import { jobEta, useProgress } from "@/features/engine/progress-store";
 import { api } from "@/lib/api";
 import { applyPreset } from "./actions";
 import { assetBuffer } from "./engine/assets";
 import { newEffect } from "./engine/effects";
 import { assetSaved, songAsset, uploadAsset } from "./engine/uploads";
-import { secondsPerBeat } from "./model";
+import { scaleNotes, secondsPerBeat } from "./model";
 import { mayEdit, useStudio } from "./studio-store";
 
 type Piece = StudioMatchRequest["target"][number];
@@ -103,7 +103,21 @@ async function compare(body: StudioMatchRequest, from: number, go: Go) {
   return state.result;
 }
 
-export async function matchEffects(trackId: string, reference: Reference, separator: Separator | null) {
+function tuneTrack(trackId: string, { amount, detune, key }: StudioMatchTune, projectKey: boolean, movedBy: number, step: string) {
+  const scale = key ? { useProjectKey: false, key: (key.key + movedBy + 24) % 12, scale: key.scale } : projectKey ? { useProjectKey: true } : { useProjectKey: false, key: 0, scale: "chromatic" as const };
+  const moved = ["tune:amount", "tune:humanize", "tune:flex", "tune:detune"];
+  useStudio.getState().editTrack(
+    trackId,
+    (t) => ({
+      ...t,
+      tune: { ...t.tune, ...scale, on: true, amount, detune, humanize: 0, flex: 0, natural: 0, custom: null, bypass: null, follow: "" },
+      automation: Object.fromEntries(Object.entries(t.automation).filter(([lane]) => !moved.includes(lane))),
+    }),
+    step,
+  );
+}
+
+export async function matchEffects(trackId: string, reference: Reference, separator: Separator | null, tune: boolean) {
   const run = Symbol(trackId);
   const { projectId, doc } = useStudio.getState();
   const mine = () => useMatch.getState().running[trackId]?.run === run;
@@ -115,22 +129,28 @@ export async function matchEffects(trackId: string, reference: Reference, separa
   };
   show("Getting the audio", 0.01);
   try {
-    const target = recordingsOf(doc.tracks.find((t) => t.id === trackId));
+    const track = doc.tracks.find((t) => t.id === trackId);
+    const movedBy = Math.round(track?.regions.find((r) => r.kind === "audio")?.semitones ?? 0);
+    const target = recordingsOf(track);
     if (target.length === 0) throw new Error("There is no recording on that track");
     const [pieces] = await Promise.all([piecesOf(reference), ...target.map((p) => assetSaved(p.assetId))]);
     await Promise.all(pieces.map((p) => assetSaved(p.assetId)));
     const [first] = pieces;
     if (!first) throw new Error("There is no recording on the reference track");
     const ref = separator ? [await vocalOf(first, reference.name, separator, go, projectId ?? "")] : pieces;
-    const result = await compare({ reference: ref, target, bpm: doc.bpm }, separator ? 0.02 + splitShare : 0.05, go);
+    const allowed = doc.key === null ? null : scaleNotes(doc.key, doc.scale);
+    const notes = allowed && Array.from({ length: 12 }, (_, n) => allowed.has((n + movedBy + 24) % 12));
+    const result = await compare({ reference: ref, target, bpm: doc.bpm, tune, notes }, separator ? 0.02 + splitShare : 0.05, go);
     go("Adding the effects", 1);
-    if (!mayEdit()) return false;
+    if (!mayEdit()) return null;
     const effects = result.effects.map((e) => newEffect(e.type, atStrength(e, 1)));
-    applyPreset(trackId, { key: "", name: `Like ${reference.name}`.slice(0, 80), blurb: "", group: "", make: () => effects });
+    const step = `matched-${effects[0]?.id ?? ""}`;
+    applyPreset(trackId, { key: "", name: `Like ${reference.name}`.slice(0, 80), blurb: "", group: "", make: () => effects }, step);
+    if (result.tune?.use === "tune") tuneTrack(trackId, result.tune, notes !== null, movedBy, step);
     useMatch.setState((s) => ({ matched: { ...s.matched, [trackId]: { ids: effects.map((e) => e.id), result } } }));
-    return true;
+    return result;
   } catch (err) {
-    if (err instanceof Stopped) return false;
+    if (err instanceof Stopped) return null;
     throw err;
   } finally {
     if (mine()) stopMatch(trackId);

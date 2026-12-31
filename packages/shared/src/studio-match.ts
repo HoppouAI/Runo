@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { StudioScale } from "./studio";
 
 export const studioListenFiles = [
   { path: "common/studio-afx-rep.gguf", label: "Effect listener" },
@@ -14,11 +15,14 @@ export const StudioMatchRequest = z.object({
   reference: z.array(piece).min(1).max(200),
   target: z.array(piece).min(1).max(200),
   bpm: z.number().min(20).max(400).default(120),
+  tune: z.boolean().default(false),
+  notes: z.array(z.boolean()).length(12).nullable().default(null),
 });
 export type StudioMatchRequest = z.infer<typeof StudioMatchRequest>;
 
 export type StudioMatchScore = { tone: number; width: number; dynamics: number; space: number };
-export type StudioMatchResult = { effects: StudioMatchEffect[]; before: StudioMatchScore; after: StudioMatchScore; together: boolean; listened: boolean; emptyAbove: number };
+export type StudioMatchTune = { use: "tune" | "same" | "loose"; amount: number; detune: number; key: { key: number; scale: StudioScale } | null; reference: number; before: number; after: number };
+export type StudioMatchResult = { effects: StudioMatchEffect[]; tune: StudioMatchTune | null; before: StudioMatchScore; after: StudioMatchScore; together: boolean; listened: boolean; emptyAbove: number };
 export type StudioMatchState = { id: string; stage: "waiting" | "running" | "done" | "failed"; doing: string; progress: number; error: string; result: StudioMatchResult | null };
 
 const logKeys = new Set(["cut", "ratio"]);

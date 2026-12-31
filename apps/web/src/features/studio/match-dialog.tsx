@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AudioLines, FolderOpen, Library, Waves, X } from "lucide-react";
-import type { StudioTrack } from "@runo/shared";
+import type { StudioMatchTune, StudioTrack } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
@@ -18,6 +18,8 @@ import { useStudio } from "./studio-store";
 const row = "flex h-12 w-full items-center gap-3 px-4 text-left text-sm font-medium outline-none hover:bg-background-glass-thick focus-visible:bg-background-glass-thick [&>svg]:size-4.5 [&>svg]:text-foreground-tertiary";
 const plainName = (name: string) => name.replace(/\.[^.]+$/, "").trim() || "that file";
 const vocalWords = /vocal|acapella|a cappella|voice|\bdry\b|stem/i;
+
+const tuned = (tune: StudioMatchTune | null) => (tune?.use === "tune" ? ` and pitch correction at ${Math.round(tune.amount * 100)}%` : "");
 
 type Pick = (reference: Reference, song: boolean) => void;
 
@@ -57,6 +59,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
   const canSplit = ready || !!fission?.small || !!fission?.large;
   const [reference, setReference] = useState<Reference | null>(null);
   const [song, setSong] = useState(false);
+  const [tune, setTune] = useState(true);
 
   const start = async () => {
     if (!reference) return;
@@ -65,7 +68,8 @@ function MatchForm({ track }: { track: StudioTrack }) {
     selectTrack(track.id);
     set({ bottom: "effects" });
     try {
-      if (await matchEffects(track.id, reference, song ? separator : null)) toast.success(`${track.name} has the new effects. Strength in the Effects panel turns them all up or down`);
+      const result = await matchEffects(track.id, reference, song ? separator : null, tune);
+      if (result) toast.success(`${track.name} has the new effects${tuned(result.tune)}. Strength in the Effects panel turns the effects up or down`);
     } catch (err) {
       say(err);
     }
@@ -116,6 +120,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
           <div className="px-1">
             <SwitchRow title="It's a full song" body="Splits the vocal out first. Leave this off when it is already only the vocal." label="It's a full song" checked={song} onChange={setSong} />
             {song && !canSplit && <MissingModels separator={separator} />}
+            <SwitchRow title="Match the auto-tune" body="Turns on Pitch Correction when the other vocal is tuned tighter than this one. Works on one voice at a time, not on stacked harmonies." label="Match the auto-tune" checked={tune} onChange={setTune} />
           </div>
         )}
         <div className="flex items-center justify-between gap-4 px-1">
@@ -124,7 +129,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
             <Waves size={16} /> Remove Reverb and Echo
           </Button>
         </div>
-        {track.effects.length > 0 && <p className="px-1 text-xs text-foreground-tertiary">This replaces the effects on the track. Undo brings them back.</p>}
+        {(track.effects.length > 0 || (tune && track.tune.on)) && <p className="px-1 text-xs text-foreground-tertiary">This replaces the {track.effects.length > 0 ? "effects" : "pitch correction"} on the track. Undo brings it all back.</p>}
         {setup.data && !setup.data.listens && <p className="px-1 text-xs text-foreground-tertiary">{setup.data.engine ? "Runo can only measure the sound right now. Staff can download the effect listener in Settings, under Stem splitting, so it hears effects too." : "Runo can only measure the sound right now, the engine is not running or is too old to listen for effects."}</p>}
       </div>
     </Dialog>

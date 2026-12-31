@@ -33,14 +33,18 @@ export function addTrack(kind: StudioTrackType | "guitar" | "bass", patch: Param
   return track.id;
 }
 
-export function applyPreset(trackId: string, preset: PresetChoice | null) {
-  useStudio.getState().editTrack(trackId, (t) => ({
-    ...t,
-    effects: [...t.effects.filter(isVoiceEffect), ...(preset?.make() ?? [])],
-    presetName: preset?.name ?? "",
-    effectsOn: true,
-    automation: Object.fromEntries(Object.entries(t.automation).filter(([key]) => !key.startsWith("fx:") || t.effects.some((e) => isVoiceEffect(e) && key.startsWith(`fx:${e.id}:`)))),
-  }));
+export function applyPreset(trackId: string, preset: PresetChoice | null, step?: string) {
+  useStudio.getState().editTrack(
+    trackId,
+    (t) => ({
+      ...t,
+      effects: [...t.effects.filter(isVoiceEffect), ...(preset?.make() ?? [])],
+      presetName: preset?.name ?? "",
+      effectsOn: true,
+      automation: Object.fromEntries(Object.entries(t.automation).filter(([key]) => !key.startsWith("fx:") || t.effects.some((e) => isVoiceEffect(e) && key.startsWith(`fx:${e.id}:`)))),
+    }),
+    step,
+  );
 }
 
 type Placement = { trackId?: string | null; beat?: number };
