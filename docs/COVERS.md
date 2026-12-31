@@ -76,6 +76,8 @@ Audio Influence and the **Off** choice only show up when the server has the part
 
 When the server has the **Reference Flash** LoRA (it's in the **Recommended** tab under **Flash**, see [LoRAs](LORAS.md#get-a-lora)), covers with Audio Influence above 0 use it on their own. It was trained to follow the clip Flash hears, so the cover lands closer to the original. Picking another LoRA uses that one instead, and covers with Use Score off skip it. The song's details show it under LoRA, and staff can turn it off under **Hearing other songs** on the ACE Music Flash settings page.
 
+Flash's renderer, the part that turns the written music into sound, hears the original too on covers with Audio Influence above 0. It gets the loudest 80 seconds by default, so more of the original's singer and production comes through. Rendering takes longer that way. Staff can pick a shorter clip or turn it off with **Renderer hears the original** under **Rendering** on the same page.
+
 ## Remix
 
 Remix is a choice in **Use Score** on a Flash cover. Flash gets the original's score and lyrics as if it were a song it already wrote, then writes a new plan and score in your style. It picks its own tempo, key and arrangement and reworks the melody while keeping the hooks.

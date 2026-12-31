@@ -147,6 +147,35 @@ export async function renderReference(deps: PipelineDeps, jobId: string, source:
   return reference;
 }
 
+export async function flashRenderReference(deps: PipelineDeps, jobId: string, source: Song, seconds: number, hear: FlashHear, signal: AbortSignal): Promise<RenderReference> {
+  const split = deps.settings.get().flash.referenceVocals === false;
+  const file = resolve(paths.abcCache, `${source.id}.flashrender.${seconds}s.${split ? "" : "mix."}${hear.version}.json`);
+  if (existsSync(file)) {
+    try {
+      const saved = JSON.parse(await readFile(file, "utf8")) as RenderReference;
+      if (saved.tokens?.length && saved.latents?.length === saved.tokens.length * 128) return saved;
+    } catch {
+      await rm(file, { force: true });
+    }
+  }
+  const preparing = (detail: string) => deps.progress.stepTo(jobId, "analyze", detail, 0, 0, { activity: "Preparing cover" });
+  preparing("Preparing the cover, cutting a clip for the renderer");
+  const length = Math.min(seconds, source.duration);
+  const start = length < source.duration ? Math.min(loudestStart((await measureLoudness(songMp3Path(source.id))).shortTerm, length), source.duration - length) : 0;
+  const mix = await toWav48k(songMp3Path(source.id), `atrim=start=${start.toFixed(2)}:duration=${length.toFixed(2)},asetpts=PTS-STARTPTS`);
+  const clip = split ? await withoutVocals(deps, mix, signal) : mix;
+  preparing("Preparing the cover, encoding a clip for the renderer");
+  const latent = await hear.client.encode(await wavToF32(clip), signal);
+  const heard = await hear.client.tokenize(latent, source.caption.trim(), split ? "[Instrumental]" : songWords(source), signal);
+  const frames = Math.min(heard.length, Math.floor(latent.length / 512));
+  if (!frames) throw new Error("The renderer clip came back empty");
+  const latents = Array.from(new Float32Array(Uint8Array.from(latent.subarray(0, frames * 512)).buffer), (v) => Math.round(v * 1e4) / 1e4);
+  const reference = { tokens: heard.slice(0, frames), latents };
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(file, JSON.stringify(reference));
+  return reference;
+}
+
 export async function soundReference(deps: PipelineDeps, jobId: string, source: Song, abc: string, measures: BarTime[], tokenizer: string, signal: AbortSignal, hear?: FlashHear): Promise<SoundReference> {
   const model = hear ? `audiotok.spread${referenceSpread}.${hear.version}` : tokenizer;
   const flash = deps.settings.get().flash;

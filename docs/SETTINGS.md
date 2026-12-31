@@ -70,7 +70,7 @@ With a second card in the computer, two more choices show up here. Pick a **Seco
 The Flash page has three sections:
 
 - **Language model**: which composer Flash uses, and its precision. 16 bit is the release weights and needs about 12 GB, 8 bit about 10 GB and 4 bit about 9 GB. The **Drafter** is a small helper that makes the plan and score stages faster. **Loops** is how many times it runs its middle layers for every token, from 1 to 3. The next song uses the new value, Flash doesn't restart. To add a style on top, pick a Flash LoRA on the Create page instead, see [LoRAs](LORAS.md).
-- **Rendering**: the renderer, the decoder and the hiss filter, plus the defaults for writing a score first and for Render with YuE2.
+- **Rendering**: the renderer, the decoder and the hiss filter, plus the defaults for writing a score first and for Render with YuE2. **Renderer hears the original** sets how much of a cover's source the renderer hears, up to 80 seconds. Longer carries more of the original over and renders slower.
 - **Hearing other songs**: the tokenizers, encoder and transcriber that covers, Extend and Audio Influence use to listen to a song.
 
 <p align="center"><img src="images/settings-flash-render.webp" width="900" alt="The Rendering section with the renderer, decoder and hiss filter, Write a score first and Render with YuE2"></p>

@@ -22,7 +22,7 @@ import { hearSinger } from "./singer";
 import { flashInstalled } from "../../setup/flash-manifest";
 import { resolveYue2Model, yue2ModelInstalled } from "../../setup/yue2-manifest";
 import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, songTokens, spliceReplaced, type FlashHear, type Kept } from "./keep";
-import { renderReference, renderReferenceSeconds, soundReference } from "./reference";
+import { flashRenderReference, renderReference, renderReferenceSeconds, soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
 
@@ -228,6 +228,18 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   const props = await client.props(signal).catch(() => null);
   if (request.dit_lora && props && !props.dit_lora) throw new Error("This Flash engine is too old for DiT LoRAs, update the engine from Setup or drop the DiT LoRA");
   if (request.loops && request.loops !== 2 && props && !props.max_loops) throw new Error("This Flash engine is too old to change Loops, update the engine from Setup or set Loops to 2");
+  const { renderHears } = deps.settings.get().flash;
+  if (cover && source && !kept && renderHears && props?.render_reference && request.reference_guidance && heard.length && request.renderer !== "yue2" && !keptPart.init_latent) {
+    const hear = await flashHear();
+    const ref =
+      hear &&
+      (await flashRenderReference(deps, jobId, source, renderHears, hear, signal).catch((err: unknown) => {
+        if (signal.aborted) throw err;
+        console.warn(`flash renderer clip skipped: ${errorText(err)}`);
+        return null;
+      }));
+    if (ref) Object.assign(keptPart, { render_reference_tokens: ref.tokens, render_reference_latent: ref.latents });
+  }
   const parallel = props?.parallel ?? 1;
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
   const { referenceLora, referenceSeconds: clipSeconds } = deps.settings.get().flash;

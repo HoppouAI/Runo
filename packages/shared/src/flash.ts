@@ -76,7 +76,11 @@ export const flashReferenceHides = [0, 10, 20, 30] as const;
 export const FlashReferenceHide = z.union([z.literal(0), z.literal(10), z.literal(20), z.literal(30)]);
 export type FlashReferenceHide = z.infer<typeof FlashReferenceHide>;
 
-export const flashDehissLevels = [0, 0.5, 1, 1.5, 2] as const;
+export const flashRenderHears = [0, 20, 40, 80] as const;
+export const FlashRenderHears = z.union([z.literal(0), z.literal(20), z.literal(40), z.literal(80)]);
+export type FlashRenderHears = z.infer<typeof FlashRenderHears>;
+
+export const flashDehissLevels =[0, 0.5, 1, 1.5, 2] as const;
 export const FlashDehiss = z.union([z.literal(0), z.literal(0.5), z.literal(1), z.literal(1.5), z.literal(2)]);
 export type FlashDehiss = z.infer<typeof FlashDehiss>;
 
@@ -110,6 +114,7 @@ export const FlashSettings = z.object({
   audiotok: z.boolean().default(true),
   yue2Render: z.boolean().default(false),
   renderReference: z.boolean().default(true),
+  renderHears: FlashRenderHears.default(80),
   dehiss: FlashDehiss.default(0),
 });
 export type FlashSettings = z.infer<typeof FlashSettings>;
@@ -175,6 +180,8 @@ export const FlashRequestInput = z.object({
   prefix_latent: z.array(z.number()).optional(),
   suffix_tokens: z.array(z.number()).optional(),
   suffix_latent: z.array(z.number()).optional(),
+  render_reference_tokens: z.array(z.number()).optional(),
+  render_reference_latent: z.array(z.number()).optional(),
   init_latent: z.array(z.number()).optional(),
   init_noise: z.number().optional(),
   lora: z.string().optional(),
@@ -220,6 +227,7 @@ export const FlashProps = z.object({
   max_batch: z.number().int().default(1),
   parallel: z.number().int().default(1),
   yue2_renderer: z.boolean().default(false),
+  render_reference: z.boolean().default(false),
   samplers: z.array(z.string()).default([]),
   loras: z.array(z.string()).default([]),
   dit_lora: z.boolean().default(false),

@@ -11,6 +11,7 @@ import {
   flashReferenceLora,
   flashReferencePartInfo,
   flashReferenceParts,
+  flashRenderHears,
   flashSamplerInfo,
   flashSamplers,
   Settings,
@@ -19,6 +20,7 @@ import {
   type FlashLoopDepth,
   type FlashReferenceHide,
   type FlashReferenceSeconds,
+  type FlashRenderHears,
 } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -136,6 +138,19 @@ export function FlashTab({ settings, update, pending }: TabProps) {
             checked={f.renderReference}
             onChange={(renderReference) => set({ renderReference })}
           />
+        )}
+        {!f.yue2Render && (
+          <SettingsRow
+            title="Renderer hears the original"
+            body="On covers with Audio Influence above 0, Flash's renderer also hears the loudest part of the original while it renders, not just the language model, so more of the original's singer and production comes through. Longer clips carry more over and make rendering slower. Needs the song encoder and the language model tokenizer."
+          >
+            <Select
+              ariaLabel="How much of the original Flash's renderer hears"
+              value={String(f.renderHears)}
+              onChange={(v) => set({ renderHears: Number(v) as FlashRenderHears })}
+              options={flashRenderHears.map((d) => ({ value: String(d), label: d === 0 ? "Off" : d === 80 ? "80 seconds, default" : `${d} seconds` }))}
+            />
+          </SettingsRow>
         )}
         {!f.yue2Render && (
           <SettingsRow title="Sampler" body="How the renderer steps from noise to sound.">

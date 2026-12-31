@@ -71,6 +71,9 @@ export function CoversSection() {
         <P>
           On Flash, Audio Influence starts at 42, where Flash simply hears a clip of the original. Higher pushes the cover toward it, lower leaves more room for your Styles, and 0 plays it nothing. Flash covers with Audio Influence above 0 also use the Reference Flash LoRA on their own when the server has it, get it from the Recommended tab under Library, LoRAs. It was trained to follow the clip Flash hears, so the singer, instruments and structure land closer to the original. Pick another LoRA and that one is used instead. Covers with Use Score off skip it.
         </P>
+        <P>
+          Flash's renderer hears up to 80 seconds of the original as well on those covers, so more of the singer and production carries over. It makes rendering slower. Staff can shorten it or turn it off with Renderer hears the original in the ACE Music Flash settings.
+        </P>
       </GuideSection>
 
       <GuideSection title="How Audio Influence works" body="One slider in More Options drives two engine controls at once.">
