@@ -9,7 +9,7 @@ import { EngineBadge } from "@/features/engine/engine-badge";
 import { UserMenu } from "@/features/auth/user-menu";
 import { useIsStaff } from "@/features/auth/use-auth";
 import { homeFor, useParts } from "@/features/auth/use-parts";
-import { RunoLogoHover } from "./logo";
+import { RunoLogoHover, StudioLogoHover } from "./logo";
 import { useIsCompact } from "@/lib/use-mobile";
 
 const nav: { to: string; label: string; icon: LucideIcon; part?: SitePart; staff?: boolean }[] = [
@@ -45,7 +45,7 @@ export function Sidebar() {
     <aside className={cn("relative flex h-full shrink-0 flex-col gap-1 overflow-x-hidden border-r border-border-secondary bg-background-primary transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none", collapsed ? "w-18" : "w-62", compact && floating && "absolute inset-y-0 left-0 z-40 shadow-[8px_0_32px_rgba(0,0,0,0.45)] animate-fade-in")}>
       <div className="flex h-18 items-center p-4 pl-6">
         <NavLink to={homeFor(parts)} tabIndex={collapsed ? -1 : undefined} aria-hidden={collapsed || undefined} className={cn("flex items-center gap-2 text-foreground-primary", sidebarFade(collapsed))}>
-          <RunoLogoHover className="h-6" />
+          {location.pathname.startsWith("/studio") ? <StudioLogoHover className="h-6" /> : <RunoLogoHover className="h-6" />}
         </NavLink>
       </div>
       <button

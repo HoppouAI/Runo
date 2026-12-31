@@ -66,9 +66,16 @@ export function RunoLogoAnimated({ className }: { className?: string }) {
   );
 }
 
-const crop = { width: "120.88%", left: "-9.26%", top: "-31.63%" };
+const hoverLogos = {
+  runo: { name: "Runo", file: "wordmark", shape: "aspect-[910/245]", loopMs: 4000, restMs: 1900, crop: { width: "120.88%", left: "-9.26%", top: "-31.63%" } },
+  studio: { name: "Runo Studio", file: "studio", shape: "aspect-[1200/192]", loopMs: 5200, restMs: 4500, crop: { width: "100%", left: 0, top: 0 } },
+};
 
-export function RunoLogoHover({ className }: { className?: string }) {
+export const RunoLogoHover = ({ className }: { className?: string }) => <HoverLogo logo="runo" className={className} />;
+export const StudioLogoHover = ({ className }: { className?: string }) => <HoverLogo logo="studio" className={className} />;
+
+function HoverLogo({ logo, className }: { logo: keyof typeof hoverLogos; className?: string }) {
+  const { name, file, shape, loopMs, restMs, crop } = hoverLogos[logo];
   const [playing, setPlaying] = useState(0);
   const [ready, setReady] = useState(false);
   const loadedAt = useRef(0);
@@ -86,17 +93,17 @@ export function RunoLogoHover({ className }: { className?: string }) {
   };
   const leave = () => {
     if (!loadedAt.current) return stop();
-    const t = (performance.now() - loadedAt.current) % 4000;
-    timer.current = window.setTimeout(stop, Math.max(0, 1900 - t));
+    const t = (performance.now() - loadedAt.current) % loopMs;
+    timer.current = window.setTimeout(stop, Math.max(0, restMs - t));
   };
 
   return (
-    <span className={cn("relative block aspect-[910/245]", className)} onPointerEnter={enter} onPointerLeave={leave}>
-      <img src="/brand/wordmark-static.svg" alt="Runo" draggable={false} className={cn("pointer-events-none absolute max-w-none", ready && "invisible")} style={crop} />
+    <span className={cn("relative block", shape, className)} onPointerEnter={enter} onPointerLeave={leave}>
+      <img src={`/brand/${file}-static.svg`} alt={name} draggable={false} className={cn("pointer-events-none absolute max-w-none", ready && "invisible")} style={crop} />
       {playing > 0 && (
         <img
           key={playing}
-          src="/brand/wordmark-animated.svg"
+          src={`/brand/${file}-animated.svg`}
           alt=""
           draggable={false}
           onLoad={() => {

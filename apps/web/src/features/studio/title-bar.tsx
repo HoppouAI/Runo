@@ -4,7 +4,7 @@ import { Check, CircleAlert, LoaderCircle, Menu as MenuIcon, X } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { useIsMobile } from "@/lib/use-mobile";
-import { RunoLogoHover } from "@/app/logo";
+import { StudioLogoHover } from "@/app/logo";
 import { pickAudio, pickProject, say, showBusy, toggleCycle } from "./actions";
 import { player } from "./engine/player";
 import { useExportFormat } from "./export-format";
@@ -169,10 +169,7 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
             </button>
           }
         />
-        <span className="flex items-center gap-2 max-md:hidden">
-          <RunoLogoHover className="h-5" />
-          <span className="text-sm font-medium text-foreground-tertiary">Studio</span>
-        </span>
+        <StudioLogoHover className="h-6 shrink-0 max-md:hidden" />
         {!mobile && <Busy />}
         {!mobile && <ExportNote />}
       </div>
