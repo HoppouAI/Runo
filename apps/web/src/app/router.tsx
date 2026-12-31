@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { bindNavigate } from "@/lib/navigate";
 import { useSees } from "@/features/auth/use-parts";
+import { cross } from "./crossing";
 import { Shell } from "./shell";
 import { LibraryPage } from "@/features/library/library-page";
 import { VoicePage } from "@/features/voice-models/voice-page";
@@ -25,19 +26,38 @@ function CreateRoute() {
   return sees("create") ? null : <GoHome />;
 }
 
+const blank = () => <div className="h-dvh bg-background-primary" />;
+let before = (): string | null => null;
+const project = /^\/studio\/[^/]+\/?$/;
+
+async function goIn(): Promise<null> {
+  const from = before();
+  if (from !== null && !project.test(from)) await cross("in");
+  return null;
+}
+
+async function goOut(): Promise<null> {
+  const from = before();
+  if (from !== null && project.test(from)) await cross("out");
+  return null;
+}
+
 export const router = createBrowserRouter([
   { path: "/s/:token", Component: SharePage },
   { path: "/invite/:code", Component: InvitePage },
   { path: "/connect", Component: ConnectPage },
-  { path: "/studio/join/:token", lazy: async () => ({ Component: (await import("@/features/studio/people/join-page")).StudioJoinPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
-  { path: "/studio/preset/:token", lazy: async () => ({ Component: (await import("@/features/studio/preset-page")).StudioPresetPage }), HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
-  { path: "/studio/:id", lazy: async () => {
+  { path: "/studio/join/:token", lazy: async () => ({ Component: (await import("@/features/studio/people/join-page")).StudioJoinPage }), HydrateFallback: blank },
+  { path: "/studio/preset/:token", lazy: async () => ({ Component: (await import("@/features/studio/preset-page")).StudioPresetPage }), HydrateFallback: blank },
+  { path: "/studio/:id", loader: goIn, lazy: async () => {
     const { StudioEditorPage } = await import("@/features/studio/editor-page");
     return { element: <PartOnly part="studio"><StudioEditorPage /></PartOnly> };
-  }, HydrateFallback: () => <div className="h-dvh bg-background-primary" /> },
+  }, HydrateFallback: blank },
   {
     path: "/",
     Component: Shell,
+    loader: goOut,
+    shouldRevalidate: () => false,
+    HydrateFallback: blank,
     children: [
       { index: true, element: <GoHome /> },
       { path: "create", element: <CreateRoute /> },
@@ -73,4 +93,5 @@ export const router = createBrowserRouter([
   },
 ]);
 
+before = () => (router.state.initialized ? router.state.location.pathname : null);
 bindNavigate((to, options) => (typeof to === "number" ? router.navigate(to) : router.navigate(to, options)));

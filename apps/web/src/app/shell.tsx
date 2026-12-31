@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
+import { pageArrived } from "./crossing";
 import { useUi } from "./ui-store";
 import { Sidebar } from "./sidebar";
 import { PlayerBar } from "@/features/player/player-bar";
@@ -35,6 +36,7 @@ function SignedInShell() {
   useServerEvents();
   useKeyboardShortcuts();
   useAudioElement();
+  useEffect(pageArrived, []);
   const mobile = useIsMobile();
   if (mobile) return <MobileShell />;
   return (

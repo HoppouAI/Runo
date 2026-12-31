@@ -9,6 +9,7 @@ import { pickAudio, pickProject, say, showBusy, toggleCycle } from "./actions";
 import { player } from "./engine/player";
 import { useExportFormat } from "./export-format";
 import { exportMixdown, exportStems } from "./exports";
+import { LeaveButton, useLeave } from "./leave-button";
 import { useMayMake } from "./make/open";
 import { gridSizes } from "./model";
 import { saveProjectFile } from "./project-file/save";
@@ -23,6 +24,7 @@ const tick = (on: boolean) => (on ? <Check size={14} className="text-accent-bran
 
 function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
   const navigate = useNavigate();
+  const leave = useLeave();
   const projects = useProjects().data ?? [];
   const { create } = useProjectActions();
   const rights = useStudio((s) => s.rights);
@@ -90,7 +92,7 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
     },
     { label: "Keyboard Shortcuts", onClick: () => open("shortcuts") },
     { type: "separator" },
-    { label: "Back to Runo", onClick: () => void navigate("/studio") },
+    { label: "Back to Runo", onClick: () => void leave() },
   ];
 }
 
@@ -158,17 +160,19 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
   return (
     <div data-spot={mobile ? undefined : "title"} className="grid h-11 shrink-0 grid-cols-[1fr_minmax(0,24rem)_1fr] items-center gap-3 border-b border-border-primary bg-background-primary px-3 max-md:flex max-md:h-12 max-md:gap-1.5 max-md:px-2">
       <div className="flex min-w-0 items-center gap-3 max-md:shrink-0">
-        <Menu
-          align="start"
-          arrow={false}
-          popupClassName="min-w-52"
-          items={items}
-          trigger={
-            <button type="button" aria-label="Main menu" className="flex size-8 items-center justify-center rounded-lg text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary">
-              <MenuIcon size={18} />
-            </button>
-          }
-        />
+        <span className="flex items-center gap-0.5">
+          <LeaveButton />
+          <Menu
+            align="start"
+            popupClassName="min-w-52"
+            items={items}
+            trigger={
+              <button type="button" aria-label="Main menu" className="flex size-8 items-center justify-center rounded-lg text-foreground-secondary hover:bg-background-glass-thick hover:text-foreground-primary data-popup-open:bg-background-glass-thick data-popup-open:text-foreground-primary">
+                <MenuIcon size={18} />
+              </button>
+            }
+          />
+        </span>
         <StudioLogoHover className="h-6 shrink-0 max-md:hidden" />
         {!mobile && <Busy />}
         {!mobile && <ExportNote />}

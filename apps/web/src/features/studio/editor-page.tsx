@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { LoaderCircle } from "lucide-react";
+import { pageArrived } from "@/app/crossing";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthGate } from "@/features/auth/auth-gate";
 import { usePlayer } from "@/features/player/player-store";
@@ -44,6 +45,9 @@ function Editor({ id }: { id: string }) {
   }, []);
   useEffect(watchMidi, []);
   useLive(id);
+  useEffect(() => {
+    if (status !== "loading") pageArrived();
+  }, [status]);
   if (status !== "ready") {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-background-primary text-foreground-primary">

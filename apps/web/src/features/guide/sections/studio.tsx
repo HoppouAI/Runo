@@ -71,6 +71,7 @@ export function StudioSection() {
               Click a number to type it in, like the tempo, a volume or the value under a knob. <Kbd>Enter</Kbd> keeps it and <Kbd>Esc</Kbd> puts the old one back.
             </>,
             <>The view follows the playhead until you scroll somewhere else while it plays.</>,
+            <>The exit button at the top left takes you back to Runo. Click it twice, so you don't leave by accident.</>,
             <>
               Right click the strip to loop the selected regions or the whole song. Hold <Kbd>Ctrl</Kbd> while dragging to ignore the grid.
             </>,
@@ -241,7 +242,9 @@ export function StudioSection() {
             <>
               Drag a track or folder by its name to sort it, or drop it on a folder to put it inside. On a phone use <Ui>Move to Folder</Ui> in the menu.
             </>,
-            <>Folders can hold more folders, up to 4 deep. Click a folder's icon to pick another icon and a color.</>,
+            <>
+              Folders can hold more folders, up to 4 deep. Click a folder's icon to pick another icon and a color. <Ui>Change Color</Ui> in a track's menu does the same for a track, and <Ui>Custom</Ui> opens a color wheel where you can also type a hex code.
+            </>,
             <>A folder has its own volume, mute and solo for everything in it. The arrow folds it away.</>,
           ]}
         />
