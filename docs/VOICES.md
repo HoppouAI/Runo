@@ -60,7 +60,7 @@ Whole octaves keep the key, so the music stays where it is. In Advanced you can 
 | **Seed** | The same number gives the same result. Empty is a new one every time |
 | **Keep the Music** | Off gives you only the new vocal |
 | **Lead Vocal Only** | Leaves the backing vocals as they were |
-| **Remove Reverb First** | Echo confuses the conversion. Turn it on when the result sounds blurry or doubled. The echo it takes off does not come back in the result. This is the slow part, but Runo keeps the cleaned vocal for two weeks, so another voice or pitch on the same audio starts right away |
+| **Remove Reverb First** | Echo confuses the conversion. Turn it on when the result sounds blurry or doubled. Delays and repeats go too when the echo remover is installed. What it takes off does not come back in the result. This is the slow part, but Runo keeps the cleaned vocal for two weeks, so another voice or pitch on the same audio starts right away |
 
 A voice trained with more than one singer in it also gets a **Singer** row.
 

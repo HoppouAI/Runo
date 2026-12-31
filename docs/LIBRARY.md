@@ -164,7 +164,7 @@ Open **Effects** on a vocal track and click **Match a Vocal**, or right click th
 Runo builds EQ, compression, width, echo and reverb on your track until the two sound close. They are normal effects, so you can change every knob or save them as a preset.
 
 - **Strength** in the Effects panel turns all of it up or down together. It goes away once you change one of the effects yourself.
-- It works best on a dry vocal. Use **Remove Reverb** first when there is some in the recording.
+- It works best on a dry vocal. Use **Remove Reverb and Echo** first when there is some in the recording.
 - With a different singer it only goes part of the way on EQ, so your voice keeps its own tone. With the same take it goes all the way.
 - It copies one sound for the whole track. Echo on a single word, stutters and chops are not copied.
 - It can't bring back highs that are not in the recording. Runo tells you when that is the case.
@@ -216,14 +216,14 @@ Everything you generate is saved to your library too.
 
 Right click a vocal track or a clip and pick **Convert Voice** to have it sung by one of your voices. It lands on a new track above with the same effects. See [Voice conversion](VOICES.md).
 
-## Taking the reverb off in Studio
+## Taking reverb and echo off in Studio
 
-Right click a vocal track or a clip and pick **Remove Reverb**. It takes the room and echo out of the recording and puts a dry copy on a new track above, with the same effects.
+Right click a vocal track or a clip and pick **Remove Reverb and Echo**. Choose what goes: the reverb, the echo, both, or all effects. It works on the recording itself and puts a clean copy on a new track above, with the same effects.
 
-- Turn on **Keep the reverb on its own track** to get the room back as a second track, so you can turn it up a little later.
+- Turn on **Keep the reverb on its own track** to get what was taken off as a second track, so you can turn it up a little later.
 - On a track it does every clip. On a clip it does that one, or all the ones you selected.
-- The original gets muted when the dry one is in. Turn off **Mute the original track** to hear both.
-- Reverb you added in Effects stays. Turn that off in Effects.
+- The original gets muted when the clean one is in. Turn off **Mute the original track** to hear both.
+- What you added in Effects stays. Turn that off in Effects.
 
 It is made for vocals, and a recording can be up to 10 minutes long.
 

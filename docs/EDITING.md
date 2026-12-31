@@ -9,7 +9,7 @@ Quick audio edits, mastering and stems. All of them live in a song's three dot m
 - [Match a Song](#match-a-song)
 - [Remove Hiss](#remove-hiss)
 - [Extract Stems](#extract-stems)
-- [Remove Reverb](#remove-reverb)
+- [Remove Reverb and Echo](#remove-reverb-and-echo)
 - [Add Stem and Add Instrumental](#add-stem-and-add-instrumental)
 
 ## The Edit menu
@@ -20,7 +20,7 @@ The menu has three groups:
 
 - **Extend, Add Intro, Join With a Song, Replace Section, Remaster** attach the song on the Create page in that mode. They are covered in [Covers, remixes and more](COVERS.md).
 - **Crop, Reverse, Adjust Speed, Fade In, Fade Out, Normalize Volume, Master, Remove Hiss** are plain audio edits. No model runs, they take a few seconds.
-- **Extract Stems, Add Stem, Add Instrumental** work with the parts of a song. On a stem, **Remove Reverb** takes the place of Extract Stems.
+- **Extract Stems, Add Stem, Add Instrumental** work with the parts of a song. On a stem, **Remove Reverb and Echo** takes the place of Extract Stems.
 
 Every edit makes a new copy with an **Edit** badge and leaves the original alone. The copy is a normal song, so you can cover, extend or edit it again.
 
@@ -94,9 +94,20 @@ Short on video memory? [HoppouAI/Runo-Models](https://huggingface.co/HoppouAI/Ru
 
 Stems show up in the Library as their own rows with a **Stem** badge, and the source song gets a Stems list on its page with a **Download all** button.
 
-## Remove Reverb
+## Remove Reverb and Echo
 
-On a stem, the Edit menu has **Remove Reverb** where Extract Stems would be. It takes the room and echo off and gives you a dry copy, plus the reverb by itself as a second stem. Both show up next to the other stems of the same song, the one you started from stays as it is. The model is made for vocals, so expect less from it on drums and instruments. Staff pick what it uses, the UVR reverb remover or the Stem Fission one, under Settings, **Models**, **Stem splitting**.
+On a stem, the Edit menu has **Remove Reverb and Echo** where Extract Stems would be. Pick what goes:
+
+| Choice | What it takes off |
+|---|---|
+| **Remove Reverb** | The room around the voice |
+| **Remove Echo** | Delays and repeats. The room stays |
+| **Remove Reverb and Echo** | Both, the room first |
+| **Remove All Effects** | Reverb, echo, widening and other effects in one go. It can thin out doubled parts |
+
+You get a clean copy, plus what was taken off as a second stem. Both show up next to the other stems of the same song, the one you started from stays as it is. The models are made for vocals, so expect less from them on drums and instruments.
+
+Staff can download them under Settings, **Models**, **Stem splitting**, and pick there which reverb remover to use, the UVR one or the Stem Fission one. Removing echo and effects needs an engine newer than v0.6.0, run setup again to update it. The model behind Remove All Effects is for non commercial use.
 
 ## Add Stem and Add Instrumental
 

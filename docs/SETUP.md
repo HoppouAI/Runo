@@ -59,7 +59,7 @@ Under the choices there is a plain explanation of what your card can run, for ex
 
 Pick one or more models. Each card lists what it can do (streaming, covers, mashup, extend and so on), how big the download is and how much video memory it needs. The one that suits your card is already ticked. **What do these words mean?** explains every term on the page if you are new to this.
 
-Further down you can pick which version of a model to get, like the Flash composer. **Stem splitting** is there too, for [Extract Stems](EDITING.md#extract-stems) and Studio. **Stem Fission Small** is already ticked, you can add **Large** or the **UVR models**, or untick everything to skip it. Whichever you take, the small model for Remove Reverb comes with it.
+Further down you can pick which version of a model to get, like the Flash composer. **Stem splitting** is there too, for [Extract Stems](EDITING.md#extract-stems) and Studio. **Stem Fission Small** is already ticked, you can add **Large** or the **UVR models**, or untick everything to skip it. Whichever you take, the small models that remove reverb and echo come with it.
 
 The bar at the bottom always shows how much is going to download and how much space you have.
 
