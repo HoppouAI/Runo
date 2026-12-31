@@ -171,6 +171,8 @@ That does not cover the models it downloads. Every model keeps the license its m
 | [RMVPE](https://github.com/Dream-High/RMVPE) pitch model | Apache 2.0 code, the weights are shared as MIT |
 | [ContentVec](https://github.com/auspicious3000/contentvec), used for RVC voices | MIT |
 | [HSVC](https://github.com/IAHispano/HSVC) voices and its [HSPE](https://huggingface.co/IAHispano/HSPE) pitch model | Non commercial |
+| [AFx-Rep](https://github.com/csteinmetz1/st-ito), hears the effects on a vocal | Apache 2.0 |
+| [Fx-Encoder++](https://github.com/SonyResearch/Fx-Encoder_PlusPlus) by Sony, does the same | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), non commercial |
 | [YuE2-RS-FTW-4.6B](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B) by Ruach Studio | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Non commercial, and merges or fine-tunes made from it have to keep the same license |
 
 Check a model's license before you use what it makes, especially in anything you sell or monetize. Our GGUF conversions keep the original license and credit in their model cards, and the full list of who made what is on the [Runo-Models](https://huggingface.co/HoppouAI/Runo-Models) card.

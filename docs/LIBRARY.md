@@ -153,6 +153,24 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - **Record** plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets the count in to two bars or off.
 - Recording over an audio clip keeps the old one as a **take**. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
 
+## Copying the effects of another vocal in Studio
+
+Open **Effects** on a vocal track and click **Match a Vocal**, or right click the track and pick **Match Vocal Effects**.
+
+1. Pick a vocal you like the sound of. It can be another track, a song from your library or a file.
+2. Turn on **It's a full song** when it still has the music in it. The vocal gets split out first.
+3. Click **Match**. It takes about a minute, plus the split.
+
+Runo builds EQ, compression, width, echo and reverb on your track until the two sound close. They are normal effects, so you can change every knob or save them as a preset.
+
+- **Strength** in the Effects panel turns all of it up or down together. It goes away once you change one of the effects yourself.
+- It works best on a dry vocal. Use **Remove Reverb** first when there is some in the recording.
+- With a different singer it only goes part of the way on EQ, so your voice keeps its own tone. With the same take it goes all the way.
+- It copies one sound for the whole track. Echo on a single word, stutters and chops are not copied.
+- It can't bring back highs that are not in the recording. Runo tells you when that is the case.
+
+Staff can download the **effect listener** in [Settings](SETTINGS.md#stem-splitting). Without it Runo only measures the sound.
+
 ## Voice, hyperpop and glitchcore effects in Studio
 
 All of these are under **Add Effect**, in **Voice**, **Hyperpop and Glitch** and **Rhythmic**. Every setting can be automated. The **Hyperpop and Glitchcore** presets are a quick way to hear them.

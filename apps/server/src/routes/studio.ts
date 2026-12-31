@@ -19,6 +19,7 @@ import { studioSongState } from "../studio/songs";
 import { streamFile } from "./media";
 import { soundFontRoutes } from "./soundfonts";
 import { studioFileRoutes } from "./studio-files";
+import { studioMatchRoutes } from "./studio-match";
 import { studioPresetRoutes } from "./studio-presets";
 import { studioLibraryRoutes } from "./studio-library";
 import { studioPluginRoutes } from "./studio-plugins";
@@ -157,6 +158,8 @@ export function studioRoutes(ctx: AppContext) {
     const made = startStudioDry(ctx, recordings(body.assetIds), body);
     return "problem" in made ? badRequest(made.problem) : c.json(made, 201);
   });
+
+  app.route("/match", studioMatchRoutes(recordings));
 
   app.post("/exports", async (c) => {
     const body = await parseBody(c, StudioExportRequest);

@@ -82,6 +82,7 @@ export function SettingsSection() {
             { term: "Remove Reverb", body: "What Remove Reverb in the Edit menu of a stem uses. The UVR reverb remover is the default and quick, the Stem Fission one is a lot slower. If the picked one is missing, Runo uses the other. The UVR one can take parts of wide layered vocals along. Splits made with Stem Fission, Studio, voice conversions and voice training always use its own once it is installed." },
             { term: "Fast splitting", body: "Stem Fission only. Less overlap, so a split takes a bit more than half the time. The other stem and quiet endings can come out a little worse." },
             { term: "Stream stems on Create", body: "Lets people play stems on Create and in the Library before the split is done. Off by default. Studio always does this." },
+            { term: "Match Vocal Effects", body: "The download for the effect listener, two small models that hear which effects are on a vocal. Match a Vocal in Studio works without it, but then it only measures the sound." },
           ]}
         />
       </GuideSection>

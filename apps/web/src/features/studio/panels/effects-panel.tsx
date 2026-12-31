@@ -10,6 +10,7 @@ import { useStudio } from "../studio-store";
 import { TypeIn } from "../type-in";
 import { Browser } from "./browser";
 import { EffectCard } from "./effect-card";
+import { MatchStrip } from "./match-strip";
 import { useEffectItems } from "./plugin-items";
 import { PresetBrowser } from "./preset-browser";
 import { PresetDialog } from "./preset-dialog";
@@ -71,6 +72,7 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
           </span>
           <LineSlider label="Effects blend" min={0} max={1} step={0.01} reset={1} value={track.blend} onChange={(blend) => editTrack(track.id, { blend }, "blend")} format={percent} />
         </div>
+        <MatchStrip track={track} />
       </div>
       <div className="my-3 flex min-w-0 flex-1 gap-2 overflow-x-auto rounded-lg max-md:mx-3 max-md:my-0 max-md:h-88 max-md:flex-none bg-background-glass-thin p-2.5">
         {track.effects.map((e, i) => (

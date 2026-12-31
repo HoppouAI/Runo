@@ -194,6 +194,7 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 - [x] Sidechain that listens to another track, also a muted one, or to the beat
 - [x] hyperpop and glitchcore effects: Glitchcore Chop, Hyper Voice, Blowout, Over Squash, with their own presets
 - [x] songs and files show up in Studio right away and load in the background, bring several selected songs in at once from the Library or Create
+- [x] Match a Vocal: copies the effects of another vocal, song or file onto a track as normal effects, with a Strength slider
 
 ## Phase 17: invites and link previews
 - [x] people can delete invites they made once nobody joined, everyone on it used all their songs, or nobody used it for 30 days, members keep their account and limits

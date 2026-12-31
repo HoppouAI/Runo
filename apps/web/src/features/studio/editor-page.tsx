@@ -13,6 +13,7 @@ import { StudioDialogs } from "./dialogs";
 import { EffectPicker } from "./effect-picker";
 import { watchTracks } from "./engine/freeze";
 import { watchMidi } from "./engine/midi-input";
+import { StudioMatchDialog } from "./match-dialog";
 import { MobileSettings, MobileTransport } from "./mobile-bars";
 import { useLive } from "./people/live";
 import { OthersMice } from "./people/mice";
@@ -74,6 +75,7 @@ function Editor({ id }: { id: string }) {
       <StudioSplits />
       <StudioVoiceDialog />
       <StudioReverbDialog />
+      <StudioMatchDialog />
       <EffectPicker />
       <OthersMice />
     </div>

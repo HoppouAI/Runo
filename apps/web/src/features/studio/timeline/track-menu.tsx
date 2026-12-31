@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Download, FolderInput, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX, Waves } from "lucide-react";
+import { ArrowDown, ArrowUp, AudioLines, ClipboardPaste, Copy, Download, FolderInput, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX, Waves } from "lucide-react";
 import { create } from "zustand";
 import { studioColors, type StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
@@ -7,6 +7,7 @@ import { exportFormats } from "../export-format";
 import { exportTrack } from "../exports";
 import { canWrap, editGroup, foldersFor, newFolder, place, takeOut } from "../groups";
 import { coverItems } from "../make/open";
+import { openMatch } from "../match-effects";
 import { newRegion, uid } from "../model";
 import { remakeable } from "../remake";
 import { openReverbDialog } from "../reverb-dialog";
@@ -65,6 +66,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
           { label: "Split Into Stems", icon: <Layers />, disabled: splittable(track).length === 0, onClick: () => useSplitDialog.setState({ ids: splittable(track).map((r) => r.id) }) },
           { label: "Convert Voice", icon: <MicVocal />, disabled: remakeable(track).length === 0, onClick: () => openVoiceDialog(track) },
           { label: "Remove Reverb", icon: <Waves />, disabled: remakeable(track).length === 0, onClick: () => openReverbDialog(track) },
+          { label: "Match Vocal Effects", icon: <AudioLines />, disabled: remakeable(track).length === 0, onClick: () => openMatch(track.id) },
         ]
       : []),
     ...coverItems(track),

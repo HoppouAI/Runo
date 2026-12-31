@@ -34,6 +34,8 @@ export function runoModelItem(path: string, label: string, dir: string): Downloa
 const commonFile = (path: string) => resolve(paths.commonModels, path.split("/")[1] as string);
 export const voiceSharedPath = () => commonFile(voiceSharedFile);
 
+export const missingFiles = (files: string[]) => files.filter((path) => !existsSync(commonFile(path)));
+
 export function missingVoiceFiles(engine: { voicePitch: boolean; rvc: boolean }) {
   return voiceFiles.map((f) => f.path).filter((path) => (engine.voicePitch || path !== voicePitchFile) && (engine.rvc || path !== voiceContentFile) && !existsSync(commonFile(path)));
 }

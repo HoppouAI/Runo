@@ -128,6 +128,24 @@ export function StudioSection() {
         />
       </GuideSection>
 
+      <GuideSection title="Copying the effects of another vocal" body="Open Effects on a vocal track and pick Match a Vocal.">
+        <Bullets
+          items={[
+            <>Pick a vocal you like the sound of: another track, a song from your library or a file. Runo builds EQ, compression, width, echo and reverb on your track until the two sound close.</>,
+            <>
+              Turn on <Ui>It's a full song</Ui> when it still has the music in it. The vocal gets split out first.
+            </>,
+            <>
+              <Ui>Strength</Ui> turns all of it up or down together. It goes away once you change one of the effects yourself.
+            </>,
+            <>
+              They are normal effects, so you can change every knob, or press <Ui>Save</Ui> to use them as a preset on other tracks.
+            </>,
+            <>It works best on a dry vocal, so remove the reverb first when there is some in the recording. It copies one sound for the whole track, not effects that only happen on a few words.</>,
+          ]}
+        />
+      </GuideSection>
+
       <GuideSection title="Pitch correction" body="On every audio track, under Pitch.">
         <P>
           Pick a style and a scale and turn up <Strong>Strength</Strong>. While the song plays, the note you are pulled to lights up on the keys, and the needle under them shows how far off you sang.

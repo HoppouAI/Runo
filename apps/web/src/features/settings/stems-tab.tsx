@@ -1,5 +1,6 @@
 import { stemPackInfo, stemPacks, type Separator, type StemPack } from "@runo/shared";
 import { useStemModels } from "@/features/stems/split-picker";
+import { EffectListenerSection } from "./effect-listener-section";
 import { CardGrid, ModelCard } from "./model-card";
 import { ResetButton } from "./reset-button";
 import { SettingsNote, SettingsSection, ToggleRow } from "./settings-section";
@@ -68,6 +69,8 @@ export function StemsTab({ settings, update, pending }: TabProps) {
         />
         <ToggleRow title="Stream stems on Create" body="Lets you play stems from Extract Stems on Create and in the Library before the split is done, like songs that are still rendering." label="Stream stems on Create" checked={stems.stream} onChange={(stream) => set({ stream })} />
       </SettingsSection>
+
+      <EffectListenerSection />
 
       <ResetButton inline title="Reset stem splitting?" description="This goes back to Stem Fission Small with Fast splitting and streaming on Create off, and the UVR reverb remover." onReset={() => set({ separator: "fission", size: "small", fast: false, stream: false, reverb: "uvr" })} disabled={pending} />
     </div>

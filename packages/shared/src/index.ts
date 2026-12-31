@@ -34,6 +34,7 @@ export * from "./runo-models";
 export * from "./studio";
 export * from "./studio-file";
 export * from "./studio-library";
+export * from "./studio-match";
 export * from "./studio-merge";
 export * from "./text-merge";
 export * from "./studio-plugins";
