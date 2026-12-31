@@ -239,7 +239,7 @@ export function FlashTab({ settings, update, pending }: TabProps) {
             onChange={(referenceVocals) => set({ referenceVocals })}
           />
         )}
-        {f.audioInfluence && f.referenceSeconds !== 0 && (
+        {f.audioInfluence && (
           <ToggleRow
             title="Reference LoRA on covers"
             body={
