@@ -171,6 +171,14 @@ export class StudioRepo {
     else this.db.prepare("UPDATE studio_members SET folder_id = $folderId WHERE project_id = $id AND user_id = $uid").run(where);
   }
 
+  handOver(id: string, next = this.people.next(id), stay = false) {
+    const project = this.owns(id) ? this.get(id) : null;
+    if (!project || !this.people.members(id).includes(next) || !this.people.canOwn(next)) return false;
+    this.shareAssets(id, project.doc);
+    this.people.giveTo(id, next, stay);
+    return true;
+  }
+
   throwAway(id: string) {
     return this.db.prepare("UPDATE studio_projects SET deleted_at = $now WHERE id = $id AND user_id = $uid AND deleted_at IS NULL").run({ id, uid: currentUserId(), now: nowIso() }).changes > 0;
   }

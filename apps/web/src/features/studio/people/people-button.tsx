@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Copy, UserPlus } from "lucide-react";
+import { Copy, MoreHorizontal, UserPlus } from "lucide-react";
 import type { StudioHere, StudioPerson } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Menu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
 import { copyText } from "@/features/share/share-dialog";
 import { useIsMobile } from "@/lib/use-mobile";
 import { say } from "../actions";
 import { useStudio } from "../studio-store";
+import { saveProject } from "../use-project";
 import { Face, Faces } from "./faces";
+import { LeaveDialog, OwnerDialog } from "./leave-dialog";
 import { RightsMenu } from "./rights";
 import { SyncButton } from "./sync-button";
 import { onlyHere, useHere, useLinkTo, usePresence, useSharing, useSharingActions } from "./use-people";
@@ -22,6 +25,23 @@ export function PeopleButton() {
   const [open, setOpen] = useState(false);
   const mobile = useIsMobile();
   const invites = useStudio((s) => s.rights.invite);
+  const title = useStudio((s) => s.title);
+  const [leaving, setLeaving] = useState(false);
+  const [heir, setHeir] = useState<StudioPerson | null>(null);
+  const [giving, setGiving] = useState(false);
+  const navigate = useNavigate();
+  const { remove } = useSharingActions(id);
+  const goOut = () => void saveProject().then(() => remove.mutateAsync("me")).then(() => navigate("/studio"), say);
+  const give = (person: StudioPerson) => {
+    setOpen(false);
+    setHeir(person);
+    setGiving(true);
+  };
+  const leave = (mine: boolean) => {
+    setOpen(false);
+    if (mine) setLeaving(true);
+    else goOut();
+  };
   const here = single(useHere((s) => s.here));
   usePresence(id);
   return (
@@ -32,14 +52,15 @@ export function PeopleButton() {
         <UserPlus size={14} /> <span className="max-md:sr-only">{invites ? "Invite" : "People"}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title="Work on this together" description="Everyone here hears changes as they happen.">
-        {open && <PeopleBody id={id} here={here} />}
+        {open && <PeopleBody id={id} here={here} onLeave={leave} onGive={give} />}
       </Dialog>
+      <LeaveDialog id={id} title={title} open={leaving} close={() => setLeaving(false)} onLeave={goOut} />
+      <OwnerDialog id={id} person={heir} open={giving} close={() => setGiving(false)} />
     </>
   );
 }
 
-function PeopleBody({ id, here }: { id: string; here: StudioHere[] }) {
-  const navigate = useNavigate();
+function PeopleBody({ id, here, onLeave, onGive }: { id: string; here: StudioHere[]; onLeave: (mine: boolean) => void; onGive: (person: StudioPerson) => void }) {
   const { data, error } = useSharing(id);
   const { link, closeLink, remove, setRights, setLinkRights } = useSharingActions(id);
   const joinUrl = useLinkTo("join");
@@ -48,7 +69,7 @@ function PeopleBody({ id, here }: { id: string; here: StudioHere[] }) {
   const url = data.token ? joinUrl(data.token) : "";
   const copy = (text: string) => void copyText(text).then(() => toast.success("Invite link copied"), say);
   const make = (fresh: boolean) => link.mutate(fresh, { onSuccess: (s) => copy(joinUrl(s.token)), onError: say });
-  const drop = (person: StudioPerson | null) => remove.mutate(person?.id ?? "me", { onSuccess: () => void (person ? toast.success(`${person.name} was removed`) : navigate("/studio")), onError: say });
+  const drop = (person: StudioPerson) => remove.mutate(person.id, { onSuccess: () => toast.success(`${person.name} was removed`), onError: say });
   return (
     <div className="flex flex-col gap-5">
       {data.rights.invite && !url && (
@@ -93,15 +114,24 @@ function PeopleBody({ id, here }: { id: string; here: StudioHere[] }) {
             {p.rights && !data.mine && <span className="px-2 text-xs text-foreground-tertiary">{p.rights.edit ? "Can edit" : "Can listen"}</span>}
             {p.rights && data.mine && <RightsMenu label={`What ${p.name} can do`} rights={p.rights} disabled={setRights.isPending} onChange={(rights) => setRights.mutate({ userId: p.id, rights }, { onError: say })} />}
             {data.mine && p.id !== data.owner.id && (
-              <Button variant="tertiary" size="xs" onClick={() => drop(p)}>
-                Remove
-              </Button>
+              <Menu
+                align="end"
+                trigger={
+                  <Button variant="ghost" size="icon-xs" aria-label={`Options for ${p.name}`}>
+                    <MoreHorizontal size={18} />
+                  </Button>
+                }
+                items={[
+                  { label: "Make owner", onClick: () => onGive(p) },
+                  { label: "Remove", danger: true, onClick: () => drop(p) },
+                ]}
+              />
             )}
           </li>
         ))}
       </ul>
-      {!data.mine && (
-        <Button variant="danger" size="sm" className="self-start" onClick={() => drop(null)}>
+      {(!data.mine || data.members.length > 0) && (
+        <Button variant="danger" size="sm" className="self-start" onClick={() => onLeave(data.mine)}>
           Leave project
         </Button>
       )}

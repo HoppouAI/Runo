@@ -23,11 +23,30 @@ export class StudioPeopleRepo {
   }
 
   members(projectId: string) {
-    return (this.db.prepare("SELECT user_id FROM studio_members WHERE project_id = $projectId ORDER BY joined_at").all({ projectId }) as Row[]).map((r) => str(r.user_id));
+    return (this.db.prepare("SELECT user_id FROM studio_members WHERE project_id = $projectId ORDER BY joined_at, rowid").all({ projectId }) as Row[]).map((r) => str(r.user_id));
   }
 
   everyone(projectId: string) {
     return [this.owner(projectId), ...this.members(projectId)].filter(Boolean);
+  }
+
+  next(projectId: string) {
+    return this.members(projectId).find((id) => this.canOwn(id)) ?? "";
+  }
+
+  canOwn(userId: string) {
+    return !["banned", "pending", undefined].includes(this.users.get(userId)?.role);
+  }
+
+  giveTo(projectId: string, userId: string, stay: boolean) {
+    if (stay)
+      this.db
+        .prepare("INSERT OR REPLACE INTO studio_members (project_id, user_id, folder_id, rights, joined_at) SELECT id, user_id, folder_id, $rights, $now FROM studio_projects WHERE id = $projectId")
+        .run({ projectId, rights: JSON.stringify(allStudioRights), now: nowIso() });
+    this.db
+      .prepare("UPDATE studio_projects SET user_id = $userId, folder_id = COALESCE((SELECT folder_id FROM studio_members WHERE project_id = $projectId AND user_id = $userId), '') WHERE id = $projectId")
+      .run({ projectId, userId });
+    this.drop(projectId, userId);
   }
 
   add(projectId: string, userId: string) {

@@ -17,7 +17,13 @@ export const StudioFolderPatch = z.object({ name: name.optional(), parentId: id.
 export type StudioFolderPatch = z.infer<typeof StudioFolderPatch>;
 export type StudioFolder = { id: string; name: string; kind: StudioFolderKind; parentId: string; color: string; createdAt: string };
 
+export const StudioOwner = z.object({ userId: z.string().min(1).max(64) });
 export const StudioPlace = z.object({ folderId: id });
+
+const projectIds = z.array(z.string().min(1).max(64)).min(1).max(2000);
+export const StudioBulk = z.discriminatedUnion("action", [z.object({ action: z.literal("move"), ids: projectIds, folderId: id }), z.object({ action: z.literal("trash"), ids: projectIds })]);
+export type StudioBulk = z.infer<typeof StudioBulk>;
+export type StudioBulkDone = { done: number; kept: number };
 
 export const StudioPerson = z.object({ id: z.string(), name: z.string(), avatarUrl: z.string() });
 export type StudioPerson = z.infer<typeof StudioPerson>;
@@ -35,7 +41,7 @@ export const studioRefusals: Record<StudioRight, string> = {
 };
 
 export type StudioMember = StudioPerson & { rights: StudioRights };
-export type StudioSharing = { owner: StudioPerson; members: StudioMember[]; mine: boolean; rights: StudioRights; token: string; linkRights: StudioRights };
+export type StudioSharing = { owner: StudioPerson; members: StudioMember[]; mine: boolean; next: StudioPerson | null; rights: StudioRights; token: string; linkRights: StudioRights };
 export type StudioInvite = { title: string; owner: StudioPerson; projectId: string; rights: StudioRights };
 
 export const StudioSpot = z.object({ clientId: z.string().min(1).max(64), trackId: id.default(""), beat: z.number().min(0).max(100_000).default(0), playing: z.boolean().default(false), sync: z.boolean().default(false), gone: z.boolean().default(false) });

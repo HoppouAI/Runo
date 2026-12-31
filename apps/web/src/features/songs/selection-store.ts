@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create, type StateCreator } from "zustand";
 
 type SelectionState = {
   ids: string[];
@@ -9,7 +9,7 @@ type SelectionState = {
   clear: () => void;
 };
 
-export const useSelection = create<SelectionState>()((set) => ({
+const selection: StateCreator<SelectionState> = (set) => ({
   ids: [],
   anchor: null,
   toggle: (id) => set((s) => ({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id], anchor: id })),
@@ -26,4 +26,7 @@ export const useSelection = create<SelectionState>()((set) => ({
     }),
   set: (ids) => set({ ids, anchor: null }),
   clear: () => set({ ids: [], anchor: null }),
-}));
+});
+
+export const newSelection = () => create<SelectionState>()(selection);
+export const useSelection = newSelection();

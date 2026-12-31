@@ -11,6 +11,9 @@ export function StudioSection() {
             </>,
             <>Drag a project onto a folder or group, or pick <Strong>Move to</Strong> in its menu. Deleting a folder never deletes the projects in it.</>,
             <>
+              <Ui>Select</Ui> moves or deletes many projects at once. Projects someone else owns can be moved like this, but not deleted. Pick <Strong>Leave project</Strong> in their menu instead.
+            </>,
+            <>
               Deleted projects stay in the <Ui>Trash</Ui> for 30 days. Put one back from there, or delete it for good.
             </>,
           ]}
@@ -38,6 +41,9 @@ export function StudioSection() {
             { term: "Invite", body: "Share the invite link. New links are off for others until you allow it." },
           ]}
         />
+        <P>
+          Only the owner can delete a shared project. Everyone can pick <Strong>Leave project</Strong>, also the owner: then it goes to whoever joined first after them, with everything in it. To pick someone yourself and stay in, click <Ui>Invite</Ui>, open the menu next to their name and pick <Strong>Make owner</Strong>.
+        </P>
         <Note>Anyone who can listen could still record what they hear. Turning the link off keeps new people out, and Remove takes someone out of the project.</Note>
       </GuideSection>
 

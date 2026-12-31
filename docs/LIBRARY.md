@@ -79,6 +79,7 @@ Check what came back, then **Save**.
 
 - **New folder** on the Studio page makes a folder or a group. A folder opens like a page and can have more folders in it. A group stays open on the page, good for an album or an EP.
 - Drag a project onto a folder or group, or use **Move to** in its menu. Deleting a folder never deletes the projects in it.
+- Click **Select** to move or delete many projects at once. Tick them, or click one and hold Shift on another to take everything in between, then use the bar at the bottom. Your own projects can be deleted like this, also when you share them. Projects someone else owns can be moved but stay when you delete, pick **Leave project** in their menu instead.
 - Deleted projects stay in the **Trash** for 30 days. You can put one back or delete it for good.
 - Click a number in a project, like the tempo or a volume, to type it in.
 
@@ -104,6 +105,10 @@ The owner picks what people can do, for the link and for each person:
 | **Invite** | Share the invite link |
 
 Changes to these count right away, even while the person has the project open. **Turn the link off** keeps new people out, **Remove** takes someone out of the project. Only the owner can delete it.
+
+Everyone can leave with **Leave project**, in the menu of the project or under **Invite**. When the owner leaves, the project goes to whoever joined first after them, with everything in it.
+
+To hand a project to someone else and stay in it, click **Invite**, open the menu next to their name and pick **Make owner**. They can delete the project and decide who can do what from then on, and only they can give it back.
 
 Friends on the internet need a public address and a way to sign in, see [Settings](SETTINGS.md).
 
