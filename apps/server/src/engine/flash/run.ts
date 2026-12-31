@@ -4,6 +4,7 @@ import { abcSeconds, clipSeed, evenBars, flashKeepLimits, flashReferenceInfluenc
 import { toFlac, toMp3, wavDuration, writeFlac } from "../../audio/ffmpeg";
 import { currentUserId } from "../../auth/scope";
 import { songMasterPath, writeSongFiles } from "../../audio/files";
+import { serverDown } from "../client";
 import { clipPlace, clipSignal, isDropped } from "../clips";
 import type { PipelineDeps, QueuedJob } from "../pipeline";
 import { readCachedAbc, transcribeSong } from "../yue2/abc";
@@ -24,6 +25,8 @@ import { joinKept, keptAudio, keptLead, keptPrefix, latentRows, songLatent, song
 import { renderReference, renderReferenceSeconds, soundReference } from "./reference";
 
 type SetStatus = (songId: string, status: Song["status"], error?: string) => void;
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
@@ -312,8 +315,19 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const helped = ownLora && !!ask.lora;
     saves.push(saveSong(deps, songId, { ...request, seed, ...(helped ? withLora : {}) }, tracks, bitrate, setSongStatus, opening ? "planned" : request.abc === false ? "none" : String(plan.extras?.score_origin ?? ""), lmModel, { ...coverNotes, ...(helped ? { reference_lora: true } : {}) }));
   };
-  if (together) await Promise.all(songIds.map((songId, i) => makeClip(i, songId).finally(() => plans.arrive(i))));
-  else for (const [i, songId] of songIds.entries()) await makeClip(i, songId);
+  const errors: unknown[] = [];
+  const tryClip = (i: number, songId: string) =>
+    makeClip(i, songId)
+      .catch((error: unknown) => {
+        if (signal.aborted || (server && serverDown(error))) throw error;
+        errors.push(error);
+        setSongStatus(songId, "failed", errorText(error));
+      })
+      .finally(() => plans.arrive(i));
+  if (together) await Promise.all(songIds.map((songId, i) => tryClip(i, songId)));
+  else for (const [i, songId] of songIds.entries()) await tryClip(i, songId);
+  if (errors.length && !saves.length) throw errors[0];
+  if (errors.length) deps.events.toast("error", errorText(errors[0]), `${errors.length} of ${songIds.length} songs failed`);
   deps.progress.phase(jobId, "save", songIds.length > 1 ? "Encoding the last song" : "Encoding the song");
   return (await Promise.all(saves)).filter((s) => s !== null);
 }
