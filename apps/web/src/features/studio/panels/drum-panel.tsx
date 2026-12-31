@@ -4,6 +4,7 @@ import { studioPatternNames, type StudioPattern, type StudioTrack } from "@runo/
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { filled } from "@/lib/color";
 import { say } from "../actions";
 import { IconButton, Knob } from "../controls";
 import { drumKits, drumRows } from "../engine/drums";
@@ -103,7 +104,7 @@ export function DrumPanel({ track }: { track: StudioTrack }) {
           {studioPatternNames.map((name) => {
             const used = Object.values(track.patterns[name]?.steps ?? {}).some((s) => s.some((v) => v > 0));
             return (
-              <button key={name} type="button" onClick={() => setPicked(name)} aria-pressed={name === picked} className={cn("size-8 rounded-lg text-xs font-bold", name === picked ? "text-ink-50" : used ? "bg-background-glass-dense" : "bg-background-glass-thin text-foreground-tertiary")} style={name === picked ? { background: track.color } : undefined}>
+              <button key={name} type="button" onClick={() => setPicked(name)} aria-pressed={name === picked} className={cn("size-8 rounded-lg text-xs font-bold", name !== picked && (used ? "bg-background-glass-dense" : "bg-background-glass-thin text-foreground-tertiary"))} style={name === picked ? filled(track.color) : undefined}>
                 {name}
               </button>
             );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from "
 import { FolderOpen, Keyboard, X } from "lucide-react";
 import { StudioPad, type StudioTrack } from "@runo/shared";
 import { cn } from "@/lib/cn";
+import { filled } from "@/lib/color";
 import { audioFile, pickFiles, say } from "../actions";
 import { IconButton, Knob, Stepper } from "../controls";
 import { assetBuffer, bufferPeaks, useAssets } from "../engine/assets";
@@ -102,8 +103,8 @@ export function SamplerPanel({ track }: { track: StudioTrack }) {
                 onDoubleClick={() => !own?.assetId && browse(at)}
                 onDragOver={over}
                 onDrop={(e) => void drop(e, at)}
-                className={cn("relative flex min-w-0 touch-none flex-col items-start justify-between rounded-lg p-1.5 text-left", own?.assetId ? "text-ink-50" : "bg-background-tertiary text-foreground-inactive", picked === at && "outline-2 outline-foreground-primary")}
-                style={own?.assetId ? { background: lit ? "#f3efe6" : track.color } : undefined}
+                className={cn("relative flex min-w-0 touch-none flex-col items-start justify-between rounded-lg p-1.5 text-left", !own?.assetId && "bg-background-tertiary text-foreground-inactive", picked === at && "outline-2 outline-foreground-primary")}
+                style={own?.assetId ? filled(lit ? "#f3efe6" : track.color) : undefined}
               >
                 <span className="font-mono text-[10px] opacity-70">{typing ? padKeys[cell] : at + 1}</span>
                 <span className="w-full truncate text-[11px] font-semibold">{own?.name || "Empty"}</span>

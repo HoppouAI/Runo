@@ -4,6 +4,7 @@ import { fontInstrument, studioNoteNames, type StudioSoundFont, type StudioTrack
 import { toast } from "@/components/ui/toaster";
 import { pickFiles, say } from "../actions";
 import { cn } from "@/lib/cn";
+import { filled } from "@/lib/color";
 import { IconButton, Stepper } from "../controls";
 import { listFonts, removeFont, uploadFont } from "../engine/font-library";
 import { fontInfo, loadFont, useFonts } from "../engine/fonts";
@@ -120,7 +121,7 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
           <button type="button" aria-label="Previous instrument" onClick={() => step(-1)} className="flex w-8 items-center justify-center rounded-lg bg-background-glass-thin hover:bg-background-glass-thick">
             <ChevronLeft size={16} />
           </button>
-          <button type="button" onClick={() => setBrowse(true)} className="min-h-14 min-w-0 flex-1 rounded-lg px-2 text-sm leading-tight font-bold text-ink-50" style={{ background: track.color }}>
+          <button type="button" onClick={() => setBrowse(true)} className="min-h-14 min-w-0 flex-1 rounded-lg px-2 text-sm leading-tight font-bold" style={filled(track.color)}>
             {current.name}
           </button>
           <button type="button" aria-label="Next instrument" onClick={() => step(1)} className="flex w-8 items-center justify-center rounded-lg bg-background-glass-thin hover:bg-background-glass-thick">

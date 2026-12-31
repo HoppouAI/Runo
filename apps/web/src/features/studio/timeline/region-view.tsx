@@ -3,6 +3,7 @@ import { ChevronDown, RotateCw, TriangleAlert } from "lucide-react";
 import type { StudioRegion, StudioTrack } from "@runo/shared";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
+import { inkOn } from "@/lib/color";
 import { loopTo, moveRegions, trimEnd, trimStart } from "../edits";
 import { assetFailed, useAssets } from "../engine/assets";
 import { dragPointer, dragScroll } from "../frames";
@@ -132,6 +133,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
     set({ bottom: region.kind === "audio" ? "editor" : region.kind === "pattern" ? "drums" : "midi" });
   };
 
+  const ink = inkOn(track.color);
   const wide = width > 34;
   const canFade = region.kind === "audio" && selected && wide && !track.collapsed;
   return (
@@ -151,7 +153,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
           />
         }
       >
-        <div className="absolute inset-x-0 top-0 flex items-center gap-1 px-1.5" style={{ height: titleHeight, background: `color-mix(in srgb, ${track.color} ${selected ? 92 : 68}%, #17151a)` }}>
+        <div className="absolute inset-x-0 top-0 flex items-center gap-1 px-1.5" style={{ height: titleHeight, background: `color-mix(in srgb, ${track.color} ${selected ? 92 : 68}%, #17151a)`, color: ink }}>
           {renaming ? (
             <input
               autoFocus
@@ -166,16 +168,16 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
                 if (e.key === "Enter") e.currentTarget.blur();
                 if (e.key === "Escape") setRenaming(false);
               }}
-              className="w-full bg-transparent text-[11px] font-medium text-ink-50 outline-none"
+              className="w-full bg-transparent text-[11px] font-medium outline-none"
             />
           ) : (
-            <NameText name={region.name} className="flex-1 text-[11px] leading-4 font-medium text-ink-50" />
+            <NameText name={region.name} className="flex-1 text-[11px] leading-4 font-medium" />
           )}
           {region.takes.length > 1 && width > 90 && !renaming && (
             <Menu
               align="start"
               trigger={
-                <button type="button" title="Pick a take" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} className="mr-4 flex h-3.5 shrink-0 items-center gap-0.5 rounded-[3px] bg-ink-50/20 px-1 text-[10px] font-semibold text-ink-50 hover:bg-ink-50/35">
+                <button type="button" title="Pick a take" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} className="mr-4 flex h-3.5 shrink-0 items-center gap-0.5 rounded-[3px] bg-current/20 px-1 text-[10px] font-semibold hover:bg-current/35">
                   Take {region.takes.findIndex((t) => t.id === region.take) + 1} of {region.takes.length}
                   <ChevronDown size={10} strokeWidth={2.5} />
                 </button>
@@ -195,7 +197,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
         {!region.loop && <span onPointerDown={startEdge(trimStart)} className="absolute bottom-0 left-0 w-1.5 cursor-ew-resize hover:bg-foreground-primary/40" style={{ top: titleHeight }} />}
         <span onPointerDown={startEdge(trimEnd)} className="absolute right-0 bottom-0 w-1.5 cursor-ew-resize hover:bg-foreground-primary/40" style={{ top: titleHeight }} />
         {wide && region.kind !== "pattern" && (
-          <span title="Drag to repeat" onPointerDown={startEdge((r, beat) => loopTo(r, beat))} className="absolute top-0 right-0 flex h-4 w-5 cursor-e-resize items-center justify-center text-ink-50 opacity-0 group-hover/region:opacity-100" style={{ background: `color-mix(in srgb, ${track.color} 92%, #17151a)` }}>
+          <span title="Drag to repeat" onPointerDown={startEdge((r, beat) => loopTo(r, beat))} className="absolute top-0 right-0 flex h-4 w-5 cursor-e-resize items-center justify-center opacity-0 group-hover/region:opacity-100" style={{ background: `color-mix(in srgb, ${track.color} 92%, #17151a)`, color: ink }}>
             <RotateCw size={11} strokeWidth={2.5} />
           </span>
         )}

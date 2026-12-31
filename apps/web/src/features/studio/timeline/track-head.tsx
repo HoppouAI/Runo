@@ -1,9 +1,10 @@
-import { memo, type CSSProperties } from "react";
+import { memo, useRef, type CSSProperties } from "react";
 import { ChevronDown, Drum, Grid3x3, MicVocal, MoreHorizontal, Piano } from "lucide-react";
 import type { StudioTrack, StudioTrackType } from "@runo/shared";
 import { ContextMenu, ContextMenuPopup, Menu } from "@/components/ui/menu";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
+import { filled } from "@/lib/color";
 import { useIsMobile } from "@/lib/use-mobile";
 import { PanKnob, VolumeSlider } from "../controls";
 import { player } from "../engine/player";
@@ -14,6 +15,7 @@ import { useStudio } from "../studio-store";
 import { automationOptions, automationTarget } from "./automation";
 import { NameField, Toggle } from "./head-parts";
 import { dragRow, useRowDrag } from "./row-drag";
+import { TrackColor, useTrackColor } from "./track-color";
 import { trackMenu, useRenaming } from "./track-menu";
 import { headWidth, indentOf, rowHeight } from "./view";
 
@@ -22,6 +24,8 @@ export const trackIcons: Record<StudioTrackType, typeof Drum> = { audio: MicVoca
 export const TrackHead = memo(function TrackHead({ track, index, depth, selected, automation }: { track: StudioTrack; index: number; depth: number; selected: boolean; automation: boolean }) {
   const renaming = useRenaming((s) => s.id === track.id);
   const dragged = useRowDrag((s) => s.id === track.id);
+  const coloring = useTrackColor((s) => s.id === track.id);
+  const icon = useRef<SVGSVGElement>(null);
   const indent = indentOf(depth);
   const setRenaming = (on: boolean) => useRenaming.setState({ id: on ? track.id : "" });
   const target = useAutomationTargets((s) => automationTarget(track, s.targets));
@@ -73,7 +77,7 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
       >
       <OthersOnTrack trackId={track.id} />
       <div data-grip="1" className="flex items-center gap-1.5 pl-1">
-        <Icon size={16} strokeWidth={2} className="shrink-0" style={{ color: track.color }} />
+        <Icon ref={icon} size={16} strokeWidth={2} className="shrink-0" style={{ color: track.color }} />
         <span className="font-mono text-[11px] text-foreground-tertiary tabular-nums max-md:hidden">{String(index + 1).padStart(2, "0")}</span>
         <NameField name={track.name} renaming={renaming} setRenaming={setRenaming} onName={(name) => edit({ name })} />
         {(!mobile || track.collapsed) && buttons}
@@ -90,8 +94,8 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
                 type="button"
                 onClick={openEffects}
                 title={matching === undefined ? (active ? track.presetName || "Effects" : "Add effects") : "Matching the vocal effects"}
-                className={cn("h-6 max-w-22 shrink-0 truncate rounded-full px-2.5 text-[11px] font-semibold", active && track.effectsOn ? "text-ink-50" : "text-foreground-secondary glass-border hover:bg-background-glass-thin")}
-                style={active && track.effectsOn ? { background: track.color } : undefined}
+                className={cn("h-6 max-w-22 shrink-0 truncate rounded-full px-2.5 text-[11px] font-semibold", !(active && track.effectsOn) && "text-foreground-secondary glass-border hover:bg-background-glass-thin")}
+                style={active && track.effectsOn ? filled(track.color) : undefined}
               >
                 {matching === undefined ? active ? track.presetName || "FX" : "+FX" : <span className="tabular-nums">FX {matching}%</span>}
               </button>
@@ -111,6 +115,7 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
       )}
       </ContextMenu.Trigger>
       <ContextMenuPopup items={() => trackMenu(track)} />
+      {coloring && <TrackColor track={track} anchor={icon} />}
     </ContextMenu.Root>
   );
 });

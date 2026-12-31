@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { studioColors } from "./studio";
+import { StudioColor, studioColors } from "./studio";
 
 export const studioTrashDays = 30;
 export const maxStudioMembers = 20;
@@ -11,9 +11,9 @@ const name = z.string().trim().min(1).max(80);
 export const StudioFolderKind = z.enum(["folder", "group"]);
 export type StudioFolderKind = z.infer<typeof StudioFolderKind>;
 
-export const StudioFolderCreate = z.object({ name, kind: StudioFolderKind.default("folder"), parentId: id.default(""), color: z.enum(studioColors).default(studioColors[0]) });
+export const StudioFolderCreate = z.object({ name, kind: StudioFolderKind.default("folder"), parentId: id.default(""), color: StudioColor.default(studioColors[0]) });
 export type StudioFolderCreate = z.input<typeof StudioFolderCreate>;
-export const StudioFolderPatch = z.object({ name: name.optional(), parentId: id.optional(), color: z.enum(studioColors).optional() });
+export const StudioFolderPatch = z.object({ name: name.optional(), parentId: id.optional(), color: StudioColor.optional() });
 export type StudioFolderPatch = z.infer<typeof StudioFolderPatch>;
 export type StudioFolder = { id: string; name: string; kind: StudioFolderKind; parentId: string; color: string; createdAt: string };
 

@@ -1,6 +1,7 @@
 import { ChevronsLeftRight, GripVertical, Power, X } from "lucide-react";
 import type { StudioEffect, StudioTrack } from "@runo/shared";
 import { cn } from "@/lib/cn";
+import { filled } from "@/lib/color";
 import { powerKey } from "../engine/automation";
 import { effectDef } from "../engine/effects";
 import { isPluginType } from "../engine/plugins";
@@ -62,7 +63,7 @@ export function EffectCard({ track, effect, index }: { track: StudioTrack; effec
       style={effect.collapsed || single ? undefined : { width: def.wide ? wideWidth(def) : plugin ? Math.min(430, Math.max(230, def.params.length * 92 + 28)) : faders || def.cue ? 340 : Math.max(200, Math.ceil(knobs.length / 2) * 74 + 28) }}
     >
       <div className={cn("flex items-center gap-1 px-2 py-2", effect.collapsed && "flex-col px-0")}>
-        <button type="button" aria-label={effect.on ? "Turn off" : "Turn on"} title={effect.on ? "Turn off" : "Turn on"} onClick={() => patch({ on: !effect.on })} className={cn("flex size-6 items-center justify-center rounded-md", effect.on ? "text-ink-50" : "bg-background-glass-thick text-foreground-tertiary")} style={effect.on ? { background: track.color } : undefined}>
+        <button type="button" aria-label={effect.on ? "Turn off" : "Turn on"} title={effect.on ? "Turn off" : "Turn on"} onClick={() => patch({ on: !effect.on })} className={cn("flex size-6 items-center justify-center rounded-md", !effect.on && "bg-background-glass-thick text-foreground-tertiary")} style={effect.on ? filled(track.color) : undefined}>
           <Power size={13} strokeWidth={2.5} />
         </button>
         {!effect.collapsed && <SwitchKeyframes track={track} lane={powerKey(effect.id)} label={`Switch ${def.name} on or off at the playhead`} on="Turn on" off="Turn off" hit={switched && live.hit} />}

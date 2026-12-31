@@ -6,6 +6,7 @@ import type { StudioPerson, StudioRights } from "./studio-library";
 import { maxPluginState } from "./studio-plugins";
 
 export const studioColors = ["#a56bf0", "#4a9be6", "#2fb8c4", "#63b84a", "#e9a93b", "#e8703a", "#ec4b36"] as const;
+export const StudioColor = z.string().regex(/^#[0-9a-f]{6}$/i);
 export const studioPatternNames = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 export const studioNoteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 
@@ -138,7 +139,7 @@ export const StudioTrack = z.object({
   id,
   type: StudioTrackType,
   name: z.string().max(200),
-  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  color: StudioColor,
   volume: db.default(0),
   pan: z.number().min(-1).max(1).default(0),
   mute: z.boolean().default(false),

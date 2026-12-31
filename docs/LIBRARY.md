@@ -144,7 +144,7 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - **Add Track**, then **Folder** makes an empty folder. **Put in New Folder** in a track's menu makes one around that track.
 - Drag a track or a folder by its name to sort it, or drop it on a folder to put it inside. On a phone use **Move to Folder** in the menu.
 - Folders can hold more folders, up to 4 deep. **New Folder Inside** is in the folder's menu.
-- Click a folder's icon to pick another icon and a color.
+- Click a folder's icon to pick another icon and a color. **Change Color** in a track's menu does the same for a track. **Custom** opens a color wheel, and you can type a hex code there too.
 - A folder has its own volume, mute and solo for everything in it. The arrow folds it away.
 - **Remove Folder, Keep Tracks** takes only the folder away.
 

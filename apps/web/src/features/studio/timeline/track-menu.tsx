@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, AudioLines, ClipboardPaste, Copy, Download, FolderInput, FolderMinus, FolderOpen, FolderPlus, Headphones, Layers, MicVocal, MousePointer2, Palette, Pencil, Plus, SlidersHorizontal, Trash2, VolumeX, Waves } from "lucide-react";
 import { create } from "zustand";
-import { studioColors, type StudioTrack } from "@runo/shared";
+import type { StudioTrack } from "@runo/shared";
 import type { MenuItemSpec } from "@/components/ui/menu";
 import { pickAudio, snapBeat } from "../actions";
 import { exportFormats } from "../export-format";
@@ -15,8 +15,7 @@ import { splittable, useSplitDialog } from "../splits";
 import { useStudio } from "../studio-store";
 import { openVoiceDialog } from "../voice-dialog";
 import { FolderIcon } from "./folder-look";
-
-const colorNames = ["Purple", "Blue", "Teal", "Green", "Yellow", "Orange", "Red"];
+import { useTrackColor } from "./track-color";
 
 export const useRenaming = create<{ id: string }>(() => ({ id: "" }));
 
@@ -48,10 +47,9 @@ export function folderItems(id: string, parentId: string): MenuItemSpec[] {
 
 export function trackMenu(track: StudioTrack): MenuItemSpec[] {
   const s = useStudio.getState;
-  const swatch = (color: string) => <span className="block size-3.5 rounded-full" style={{ background: color }} />;
   return [
     { label: "Rename", icon: <Pencil />, onClick: () => setTimeout(() => useRenaming.setState({ id: track.id }), 60) },
-    { type: "submenu", label: "Change Color", icon: <Palette />, items: studioColors.map((color, i) => ({ label: colorNames[i] ?? color, icon: swatch(color), onClick: () => s().editTrack(track.id, { color }) })) },
+    { label: "Change Color", icon: <Palette />, onClick: () => setTimeout(() => useTrackColor.setState({ id: track.id }), 60) },
     { label: "Effects", icon: <SlidersHorizontal />, onClick: () => (s().selectTrack(track.id), s().set({ bottom: "effects" })) },
     { type: "separator" },
     { label: track.mute ? "Unmute" : "Mute", icon: <VolumeX />, onClick: () => s().lookTrack(track.id, { mute: !track.mute }) },

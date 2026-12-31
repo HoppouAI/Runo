@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Power, Trash2 } from "lucide-react";
 import type { StudioPreset, StudioTrack } from "@runo/shared";
 import { cn } from "@/lib/cn";
+import { filled } from "@/lib/color";
 import { applyPreset } from "../actions";
 import { LineSlider } from "../controls";
 import { newEffect } from "../engine/effects";
@@ -41,7 +42,7 @@ export function EffectsPanel({ track }: { track: StudioTrack }) {
           <button type="button" aria-pressed={track.effectsOn} aria-label="Effects on" title={track.effectsOn ? "Turn the effects off" : "Turn the effects on"} disabled={!any} onClick={() => editTrack(track.id, { effectsOn: !track.effectsOn })} className={cn("flex size-8 items-center justify-center rounded-full disabled:opacity-40", any && track.effectsOn ? "bg-foreground-primary text-ink-50" : "bg-background-glass-thick text-foreground-tertiary")}>
             <Power size={15} strokeWidth={2.25} />
           </button>
-          <button type="button" aria-label="Browse presets" onClick={() => setOpen("presets")} className={cn("flex size-18 items-center max-md:hidden justify-center rounded-md font-display text-xl font-bold", any ? "text-ink-50" : "bg-background-tertiary text-foreground-tertiary")} style={any ? { background: track.color } : undefined}>
+          <button type="button" aria-label="Browse presets" onClick={() => setOpen("presets")} className={cn("flex size-18 items-center max-md:hidden justify-center rounded-md font-display text-xl font-bold", !any && "bg-background-tertiary text-foreground-tertiary")} style={any ? filled(track.color) : undefined}>
             FX
           </button>
           <button type="button" aria-label="Remove all effects" title="Remove all effects" disabled={!any} onClick={() => applyPreset(track.id, null)} className="flex size-8 items-center justify-center rounded-full text-foreground-tertiary hover:text-foreground-primary disabled:opacity-40">
