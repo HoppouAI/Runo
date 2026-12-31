@@ -10,6 +10,8 @@ import { player } from "./engine/player";
 import { useExportFormat } from "./export-format";
 import { exportMixdown, exportStems } from "./exports";
 import { LeaveButton, useLeave } from "./leave-button";
+import { LinkNote } from "./link-dialog";
+import { useLinksGoing } from "./link-import";
 import { useMayMake } from "./make/open";
 import { gridSizes } from "./model";
 import { saveProjectFile } from "./project-file/save";
@@ -18,7 +20,7 @@ import { useProjects } from "./project-list";
 import { useStudio } from "./studio-store";
 import { saveProject, useProjectActions } from "./use-project";
 
-export type StudioDialog = "export" | "tuner" | "latency" | "shortcuts";
+export type StudioDialog = "export" | "tuner" | "latency" | "link" | "shortcuts";
 
 const tick = (on: boolean) => (on ? <Check size={14} className="text-accent-brand" /> : undefined);
 
@@ -67,6 +69,7 @@ function useMainMenu(open: (dialog: StudioDialog) => void): MenuItemSpec[] {
         { label: "Cycle", icon: tick(s().doc.cycle.on), onClick: toggleCycle },
         { label: "Tuner", onClick: () => open("tuner") },
         { label: "Recording Delay Test", onClick: () => open("latency") },
+        { label: "Import Audio From URL", disabled: !rights.edit, onClick: () => open("link") },
       ],
     },
     {
@@ -131,10 +134,12 @@ function ExportNote() {
 export function MobileBusy() {
   const busy = useStudio((s) => s.busy);
   const exporting = useStudio((s) => s.exporting);
-  if (!busy && !exporting) return null;
+  const links = useLinksGoing().length > 0;
+  if (!busy && !exporting && !links) return null;
   return (
     <div className="flex shrink-0 flex-col gap-1.5 border-b border-border-primary bg-background-tertiary px-3 py-2">
       <Busy />
+      <LinkNote />
       <ExportNote />
     </div>
   );
@@ -175,6 +180,7 @@ export function TitleBar({ open }: { open: (dialog: StudioDialog) => void }) {
         </span>
         <StudioLogoHover className="h-6 shrink-0 max-md:hidden" />
         {!mobile && <Busy />}
+        {!mobile && <LinkNote />}
         {!mobile && <ExportNote />}
       </div>
       <input

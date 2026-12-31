@@ -219,6 +219,23 @@ The key comes from the project. Without one, the notes are not held to a scale.
 - Right click a clip and pick **Add Effect to This Part** to put a tape stop at the end of it. **Stop Time**, **Start Time** and **Curve** set how it slows down and gets going again. The Free Stop and Free Start knobs only count when you pick Free Stop or Free Start in the menus above them.
 - **Load SoundFont** in the Instrument panel adds the sounds of an `.sf2` file, up to 500 MB. They stay in the list for every project. Compressed `.sf3` files do not work.
 
+## Importing audio from a link in Studio
+
+Open the main menu, then **Tools**, and pick **Import Audio From URL**.
+
+- It takes links from YouTube, SoundCloud, Bandcamp and most other sites with something to play, and direct links to audio or video files. Put each link on its own line to bring in up to 10 at once.
+- Each one lands on its own track at the playhead. You can close the window and keep working while they download, the top of the project shows how far they are.
+- One link can be up to an hour long and 500 MB. A playlist gives you its first song. Live streams, and things that need an account on their site, don't work.
+- The computer that runs Runo does the download. Links to addresses inside your own network are refused.
+
+## Tuner and recording delay in Studio
+
+Both are under **Tools** in the main menu, and both let you pick the microphone.
+
+- **Tuner:** press **Start** and play a note. **Tuning** has guitar, bass, ukulele, violin and cello. Click a string to hear how it should sound. **A4** changes what everything is tuned to.
+- **Recording Delay Test:** use it when recordings land behind the beat. Unplug your headphones, turn the speakers up, hold the microphone near them and click **Run the Test**. It plays five clicks and works out the delay.
+- You can also set **Extra delay** by hand. **Clear** takes it back to nothing. It's saved in the browser, so run the test again when you switch your microphone or speakers.
+
 ## Generating songs and covers in Studio
 
 **Generate** at the bottom of a project makes songs and covers with ACE Music Flash without leaving Studio.

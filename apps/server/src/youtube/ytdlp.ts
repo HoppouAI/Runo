@@ -1,7 +1,7 @@
 import { createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { chmod, readdir, rm } from "node:fs/promises";
 import { basename, resolve } from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isYoutubeUrl, type YoutubeInfo } from "@runo/shared";
@@ -26,24 +26,38 @@ export function ytdlpInstalled() {
 
 let cached: { path: string; version: string } | null = null;
 
-function run(binary: string, args: string[], onLine?: (line: string) => void) {
+function stopTree(child: ChildProcess) {
+  if (onWindows && child.pid) spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true, stdio: "ignore" }).on("error", () => child.kill());
+  else child.kill("SIGTERM");
+}
+
+function run(binary: string, args: string[], onLine?: (line: string) => void, { signal, env }: { signal?: AbortSignal; env?: Record<string, string> } = {}) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolveRun, rejectRun) => {
-    const child = spawn(binary, args, { windowsHide: true });
+    if (signal?.aborted) return rejectRun(signal.reason as Error);
+    const child = spawn(binary, args, { windowsHide: true, env: { ...process.env, ...env } });
+    const stop = () => stopTree(child);
+    signal?.addEventListener("abort", stop, { once: true });
     let stdout = "";
     let stderr = "";
-    const handle = (chunk: Buffer, out: boolean) => {
-      const text = chunk.toString("utf8");
-      if (out) stdout += text;
-      else stderr += text;
-      for (const raw of text.split(/\r?\n/)) {
-        const line = raw.trim();
-        if (line && out) onLine?.(line);
-      }
+    let open = "";
+    const tell = (raw: string) => {
+      const line = raw.trim();
+      if (line) onLine?.(line);
     };
-    child.stdout.on("data", (c: Buffer) => handle(c, true));
-    child.stderr.on("data", (c: Buffer) => handle(c, false));
+    child.stdout.setEncoding("utf8").on("data", (text: string) => {
+      stdout += text;
+      const lines = (open + text).split(/\r?\n/);
+      open = lines.pop() ?? "";
+      lines.forEach(tell);
+    });
+    child.stderr.setEncoding("utf8").on("data", (text: string) => (stderr += text));
     child.on("error", rejectRun);
-    child.on("close", (code) => resolveRun({ code, stdout, stderr }));
+    child.on("close", (code) => {
+      signal?.removeEventListener("abort", stop);
+      tell(open);
+      if (signal?.aborted) rejectRun(signal.reason as Error);
+      else resolveRun({ code, stdout, stderr });
+    });
   });
 }
 
@@ -115,6 +129,34 @@ export async function youtubeInfo(raw: string): Promise<YoutubeInfo> {
   return { id, title, uploader, duration: Number(duration) || 0, thumbnail };
 }
 
+const percent = /^\[download\]\s+([\d.]+)%/;
+const infoMark = "runo-link";
+export type LinkInfo = { title: string; seconds: number; live: boolean };
+
+export async function downloadLink({ url, dir, proxy, signal, onInfo, onProgress }: { url: string; dir: string; proxy: string; signal: AbortSignal; onInfo: (info: LinkInfo) => void; onProgress: (ratio: number) => void }) {
+  mkdirSync(dir, { recursive: true });
+  const env = { HTTP_PROXY: proxy, HTTPS_PROXY: proxy, ALL_PROXY: proxy, http_proxy: proxy, https_proxy: proxy, all_proxy: proxy, NO_PROXY: "", no_proxy: "" };
+  const info = ["%(is_live)s", "%(duration)s", "%(title)s"].join(separator);
+  const quiet = ["--ignore-config", "--no-cache-dir", "--no-warnings", "--encoding", "utf-8", "--fixup", "never", "--no-mtime"];
+  const limits = ["--no-playlist", "--playlist-items", "1", "--max-filesize", "500M", "--socket-timeout", "20", "--retries", "3", "--concurrent-fragments", "4"];
+  const talk = ["--newline", "--progress", "--print", `before_dl:${infoMark}${separator}${info}`];
+  const { code, stderr } = await run(
+    ytdlpPath(),
+    [...jsRuntime, ...quiet, ...limits, ...talk, "--proxy", proxy, "-f", "bestaudio/best[height<=480]/best", "-o", resolve(dir, "audio.%(ext)s"), "--", url],
+    (line) => {
+      const match = percent.exec(line);
+      if (match) return onProgress(Math.min(1, Number(match[1]) / 100));
+      const [mark, live, seconds, ...title] = line.split(separator);
+      if (mark === infoMark) onInfo({ live: live === "True", seconds: Number(seconds) || 0, title: title.join(" ").trim() });
+    },
+    { signal, env },
+  );
+  if (code !== 0) throw new YoutubeError(stderr);
+  const [name] = (await readdir(dir)).filter((n) => !/\.(part|ytdl)$/.test(n)).sort();
+  if (!name) throw new YoutubeError("larger than max-filesize");
+  return resolve(dir, name);
+}
+
 export async function downloadAudio(url: string, dir: string, onProgress: (ratio: number, detail: string) => void) {
   const trimmed = url.trim();
   if (!isYoutubeUrl(trimmed)) throw new YoutubeError("That does not look like a YouTube link");
@@ -128,7 +170,7 @@ export async function downloadAudio(url: string, dir: string, onProgress: (ratio
       ytdlpPath(),
       [...jsRuntime, "--no-playlist", "--no-warnings", "--newline", "--progress", "--no-mtime", "--retries", "3", "--concurrent-fragments", "4", "-f", "bestaudio/best", "-o", resolve(dir, "audio.%(ext)s"), trimmed],
       (line) => {
-        const match = /^\[download\]\s+([\d.]+)%/.exec(line);
+        const match = percent.exec(line);
         if (!match) return;
         const ratio = Math.min(1, Number(match[1]) / 100);
         if (ratio < 1 && ratio - last < 0.01) return;

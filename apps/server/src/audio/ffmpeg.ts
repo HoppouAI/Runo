@@ -40,6 +40,34 @@ async function runToPath(args: string[], input?: Buffer): Promise<Buffer> {
   }
 }
 
+const mediaFormats = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,ogg,flac,wav,w64,aac,aiff,asf,flv,mpegts,mpeg,avi,caf,ac3,eac3,amr,ape,wv,au,opus,adts,live_flv";
+const kept: Record<string, string> = { opus: ".ogg", vorbis: ".ogg", mp3: ".mp3", aac: ".m4a", flac: ".flac" };
+
+async function audioCodec(input: string) {
+  const text = await new Promise<string>((done, fail) => {
+    const child = spawn(binary(), ["-hide_banner", "-nostdin", "-format_whitelist", mediaFormats, "-i", input], { stdio: ["ignore", "ignore", "pipe"] });
+    let said = "";
+    child.stderr.setEncoding("utf8").on("data", (d: string) => (said += d));
+    child.on("error", fail);
+    child.on("close", () => done(said));
+  });
+  return /Stream #0:\d+.*?: Audio: (\w+)/.exec(text)?.[1] ?? "";
+}
+
+export async function pullAudio(input: string, dest: (ext: string) => string) {
+  const codec = await audioCodec(input);
+  if (!codec) throw new FfmpegError("There is no audio in that file");
+  const from = ["-y", "-format_whitelist", mediaFormats, "-i", input, "-map", "0:a:0", "-map_metadata", "-1"];
+  const ext = kept[codec];
+  if (ext && ext !== ".flac") {
+    const same = await run([...from, "-c:a", "copy", dest(ext)]).then(() => true, () => false);
+    if (same) return ext;
+    await rm(dest(ext), { force: true });
+  }
+  await run([...from, "-c:a", "flac", dest(".flac")]);
+  return ".flac";
+}
+
 const af = (filter?: string) => (filter ? ["-af", filter] : []);
 
 export const loudnessTarget = { lufs: -14, peak: -1, maxBoost: 12 } as const;

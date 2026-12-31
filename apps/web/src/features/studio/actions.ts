@@ -51,7 +51,7 @@ type Placement = { trackId?: string | null; beat?: number };
 
 type Clip = { name: string; assetId: string; seconds: number };
 
-function place(clips: Clip[], where: Placement) {
+export function placeClips(clips: Clip[], where: Placement) {
   const { doc, addRegion, addTrack: add, bottom, set } = useStudio.getState();
   const start = where.beat ?? player.position();
   const regions = clips.map(({ name, assetId, seconds }) => newRegion({ kind: "audio", name, start, length: seconds / secondsPerBeat(doc.bpm), assetId }));
@@ -121,7 +121,7 @@ export async function importFiles(files: File[], where: Placement = {}) {
       const buffer = await readFile(file, file.name);
       if (!here()) return;
       const assetId = addRecording(buffer);
-      place([{ name, assetId, seconds: buffer.duration }], { beat, trackId: index === 0 ? where.trackId : null });
+      placeClips([{ name, assetId, seconds: buffer.duration }], { beat, trackId: index === 0 ? where.trackId : null });
       const save = saveInLine(assetId, file, file.name, (ratio) => here() && set({ busy: `Saving ${name}, ${Math.round(ratio * 100)}%` })).then(
         () => undefined,
         (err: unknown) => {
@@ -156,7 +156,7 @@ export async function importSongs(songs: { id: string; title: string }[], where:
   );
   if (useStudio.getState().projectId !== projectId) return;
   try {
-    place(found.flat(), { ...where, beat });
+    placeClips(found.flat(), { ...where, beat });
   } catch (err) {
     say(err);
   }

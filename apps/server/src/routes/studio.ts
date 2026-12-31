@@ -20,6 +20,7 @@ import { studioSongState } from "../studio/songs";
 import { streamFile } from "./media";
 import { soundFontRoutes } from "./soundfonts";
 import { studioFileRoutes } from "./studio-files";
+import { studioLinkRoutes } from "./studio-links";
 import { studioMatchRoutes } from "./studio-match";
 import { studioMidiRoutes } from "./studio-midi";
 import { studioPresetRoutes } from "./studio-presets";
@@ -164,6 +165,7 @@ export function studioRoutes(ctx: AppContext) {
 
   app.route("/match", studioMatchRoutes(recordings));
   app.route("/midi", studioMidiRoutes(recordings));
+  app.route("/links", studioLinkRoutes(ctx));
 
   app.post("/exports", async (c) => {
     const body = await parseBody(c, StudioExportRequest);

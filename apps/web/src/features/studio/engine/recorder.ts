@@ -24,8 +24,9 @@ const saved = (): Settings => {
   }
 };
 
-export const useInput = create<Settings & { devices: { id: string; label: string }[]; error: string; live: { start: number; peaks: Peaks; version: number } | null; change: (patch: Partial<Settings>) => void }>((set, get) => ({
+export const useInput = create<Settings & { open: boolean; devices: { id: string; label: string }[]; error: string; live: { start: number; peaks: Peaks; version: number } | null; change: (patch: Partial<Settings>) => void }>((set, get) => ({
   ...saved(),
+  open: false,
   devices: [],
   error: "",
   live: null,
@@ -59,6 +60,7 @@ export function closeInput() {
   session?.monitor.disconnect();
   if (session) player.monitor("");
   session = null;
+  if (useInput.getState().open) useInput.setState({ open: false });
 }
 
 let opening: Promise<unknown> = Promise.resolve();
@@ -69,26 +71,46 @@ export function openInput(again = false): Promise<Session | null> {
   return next;
 }
 
+const micErrors: Record<string, string> = {
+  NotAllowedError: "The browser is blocking the microphone. Allow it for this page and try again.",
+  NotReadableError: "Another program is using that microphone. Close it and try again.",
+};
+
+export async function listMics() {
+  const found = (await navigator.mediaDevices?.enumerateDevices()) ?? [];
+  const devices = found.filter((d) => d.kind === "audioinput" && d.deviceId).map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }));
+  if (devices.length > 0) useInput.setState({ devices });
+}
+
+export async function micStream({ stereo, clean }: { stereo: boolean; clean: boolean }) {
+  const { deviceId } = useInput.getState();
+  const constraints = { deviceId: deviceId ? { ideal: deviceId } : undefined, channelCount: stereo ? 2 : 1, echoCancellation: clean, noiseSuppression: clean, autoGainControl: false };
+  try {
+    if (!navigator.mediaDevices) throw new DOMException("", "SecurityError");
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
+    await listMics();
+    useInput.setState({ error: "" });
+    return stream;
+  } catch (err) {
+    const name = err instanceof DOMException ? err.name : "";
+    const error = name === "SecurityError" ? "Browsers only allow the microphone on https pages." : (micErrors[name] ?? "No microphone was found");
+    useInput.setState({ error });
+    throw new Error(error);
+  }
+}
+
 async function connectInput(again: boolean) {
   if (session && !again) return session;
   if (chunks) return session;
   closeInput();
   const mine = closed;
   const ctx = await player.prepare();
-  const { deviceId, stereo, clean, monitor } = useInput.getState();
-  const constraints = { deviceId: deviceId ? { ideal: deviceId } : undefined, channelCount: stereo ? 2 : 1, echoCancellation: clean, noiseSuppression: clean, autoGainControl: false };
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: constraints }).catch((err: unknown) => {
-    const denied = err instanceof DOMException && err.name === "NotAllowedError";
-    const message = denied ? "The browser is blocking the microphone. Allow it for this page and try again." : "No microphone was found";
-    useInput.setState({ error: message });
-    throw new Error(message);
-  });
-  const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput").map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }));
+  const { stereo, clean, monitor } = useInput.getState();
+  const stream = await micStream({ stereo, clean });
   if (closed !== mine) {
     stream.getTracks().forEach((t) => t.stop());
     return null;
   }
-  useInput.setState({ devices, error: "" });
   const source = ctx.createMediaStreamSource(stream);
   const capture = worklet(ctx, "runo-capture", { numberOfOutputs: 1, channelCount: stereo ? 2 : 1, channelCountMode: "explicit" });
   const meter = ctx.createAnalyser();
@@ -105,6 +127,7 @@ async function connectInput(again: boolean) {
     if (session?.capture === capture) receive(e.data, ctx.sampleRate);
   };
   session = { stream, source, capture, monitor: monitorGain, meter, trackId };
+  useInput.setState({ open: true });
   return session;
 }
 
@@ -118,11 +141,8 @@ export function inputLevel() {
 
 export const inputOpen = () => session !== null;
 
-function latency() {
-  const ctx = player.ctx;
-  const own = useInput.getState().delayMs / 1000;
-  return (ctx ? (ctx.outputLatency || 0) + ctx.baseLatency : 0) + own;
-}
+export const knownDelay = () => (player.ctx ? (player.ctx.outputLatency || 0) + player.ctx.baseLatency : 0);
+const latency = () => knownDelay() + useInput.getState().delayMs / 1000;
 
 function receive(chunk: Chunk, sampleRate: number) {
   if (!chunks || !take) return;
@@ -258,45 +278,4 @@ function addNotes(trackId: string, beat: number, notes: StudioNote[], endBeat: n
     return selectRegion(under.id);
   }
   addRegion(trackId, newRegion({ kind: "midi", name: track?.name ?? "Notes", start, length, notes: notes.map((n) => ({ ...n, start: n.start + beat - start })) }));
-}
-
-export async function measureDelay() {
-  const input = await openInput();
-  const ctx = player.ctx;
-  if (!input || !ctx) throw new Error("No microphone is open");
-  const heard: Chunk[] = [];
-  const listen = (e: MessageEvent<Chunk>) => heard.push(e.data);
-  input.capture.port.addEventListener("message", listen);
-  const begin = ctx.currentTime + 0.3;
-  const times = [0, 0.5, 1, 1.5].map((t) => begin + t);
-  for (const time of times) {
-    const osc = ctx.createOscillator();
-    const g = gainNode(ctx, 0);
-    osc.frequency.value = 1800;
-    g.gain.setValueAtTime(0.9, time);
-    g.gain.exponentialRampToValueAtTime(0.001, time + 0.02);
-    osc.connect(g).connect(ctx.destination);
-    osc.start(time);
-    osc.stop(time + 0.03);
-  }
-  await new Promise((r) => setTimeout(r, 2500));
-  input.capture.port.removeEventListener("message", listen);
-  const first = heard[0];
-  if (!first) throw new Error("Nothing was heard from the microphone");
-  const all = heard.flatMap((h) => Array.from(h.channels[0] ?? []));
-  const sr = ctx.sampleRate;
-  const delays = times.flatMap((time) => {
-    const start = Math.round(time * sr) - first.frame;
-    let peak = 0;
-    for (let i = start; i < start + sr * 0.4; i++) peak = Math.max(peak, Math.abs(all[i] ?? 0));
-    if (peak < 0.01) return [];
-    for (let i = start; i < start + sr * 0.4; i++) if (Math.abs(all[i] ?? 0) > peak * 0.4) return [(i - start) / sr];
-    return [];
-  });
-  if (delays.length < 3) throw new Error("The clicks were not heard. Turn your speakers up and hold the microphone near them.");
-  const middle = delays.sort((a, b) => a - b)[Math.floor(delays.length / 2)] as number;
-  const own = useInput.getState().delayMs / 1000;
-  const change = middle - (latency() - own);
-  useInput.getState().change({ delayMs: Math.round(change * 1000) });
-  return Math.round(middle * 1000);
 }

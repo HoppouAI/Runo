@@ -32,7 +32,7 @@ const scaleOptions = [{ value: "project", label: "Project Key" }, ...(Object.key
 function InputColumn({ track }: { track: StudioTrack }) {
   const input = useInput();
   const recording = useStudio((s) => s.recording);
-  const ready = input.devices.length > 0;
+  const ready = input.open;
   useEffect(() => () => void (useStudio.getState().recording || useInput.getState().monitor || closeInput()), [track.id]);
   return (
     <div className="flex w-64 shrink-0 flex-col gap-2.5 p-3 max-md:order-1 max-md:w-full">

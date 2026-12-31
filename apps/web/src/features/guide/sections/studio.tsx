@@ -284,7 +284,33 @@ export function StudioSection() {
         />
       </GuideSection>
 
-      <GuideSection title="MIDI keyboards"body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
+      <GuideSection title="Importing from a link" body="Open the main menu, then Tools, and pick Import Audio From URL.">
+        <Bullets
+          items={[
+            <>Paste a link from YouTube, SoundCloud, Bandcamp and most other sites with something to play, or a direct link to an audio or video file. Put each link on its own line to bring in up to 10 at once.</>,
+            <>Each one lands on its own track at the playhead. You can close the window and keep working while they download.</>,
+            <>One link can be up to an hour long. Live streams, and things that need an account on their site, don't work.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Tuner and recording delay" body="Both are under Tools in the main menu.">
+        <Bullets
+          items={[
+            <>
+              <Strong>Tuner:</Strong> pick your microphone, press <Ui>Start</Ui> and play a note. Pick your instrument under <Ui>Tuning</Ui> to see its strings, and click one to hear how it should sound.
+            </>,
+            <>
+              <Strong>Recording Delay Test:</Strong> for recordings that land behind the beat. Unplug your headphones, turn the speakers up, hold the microphone near them and click <Ui>Run the Test</Ui>.
+            </>,
+            <>
+              You can also set the extra delay by hand there. <Ui>Clear</Ui> takes it back to nothing.
+            </>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="MIDI keyboards" body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
         <Bullets
           items={[
             <>Plug it into the device you use Runo on. Click the piano button at the top of Studio, then <Ui>Connect</Ui>, and allow MIDI in the browser.</>,
