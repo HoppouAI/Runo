@@ -159,7 +159,7 @@ Open **Effects** on a vocal track and click **Match a Vocal**, or right click th
 
 1. Pick a vocal you like the sound of. It can be another track, a song from your library or a file.
 2. Turn on **It's a full song** when it still has the music in it. The vocal gets split out first.
-3. Click **Match**. It takes about a minute, plus the split.
+3. Click **Match**. It takes about a minute, plus the split. The button turns into a progress bar and you can keep working, click the X on it to stop. It also stops when you leave the project.
 
 Runo builds EQ, compression, width, echo and reverb on your track until the two sound close. They are normal effects, so you can change every knob or save them as a preset.
 
@@ -210,7 +210,7 @@ The key comes from the project. Without one, the notes are not held to a scale.
 - A cover of a track lands where the original starts. **Mute Original** mutes the old one when the cover can be heard, and **Original Length** asks for the same length.
 - Every version gets its own track, and only the first one plays. Press **Use** in **Results** to switch to another, or the X to stop one you do not want.
 
-Everything you generate is saved to your library too.
+Everything you generate is saved to your library too. The copy Runo makes of a track so it can cover it is not.
 
 ## Changing the voice in Studio
 

@@ -8,6 +8,7 @@ import { useIsMobile } from "@/lib/use-mobile";
 import { PanKnob, VolumeSlider } from "../controls";
 import { player } from "../engine/player";
 import { useAutomationTargets, useEffectPicker } from "../keyframes";
+import { useMatch } from "../match-effects";
 import { OthersOnTrack } from "../people/on-timeline";
 import { useStudio } from "../studio-store";
 import { automationOptions, automationTarget } from "./automation";
@@ -28,6 +29,7 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
   const edit = (patch: Partial<StudioTrack>, key?: string) => useStudio.getState().editTrack(track.id, patch, key);
   const look = (patch: Partial<StudioTrack>) => useStudio.getState().lookTrack(track.id, patch);
   const active = track.effects.length > 0;
+  const matching = useMatch((s) => (s.running[track.id] ? Math.round((s.running[track.id]?.progress ?? 0) * 100) : undefined));
   const mobile = useIsMobile();
   const levels = [() => player.strip(track.id)?.level() ?? 0];
   const openEffects = () => {
@@ -87,11 +89,11 @@ export const TrackHead = memo(function TrackHead({ track, index, depth, selected
               <button
                 type="button"
                 onClick={openEffects}
-                title={active ? track.presetName || "Effects" : "Add effects"}
+                title={matching === undefined ? (active ? track.presetName || "Effects" : "Add effects") : "Matching the vocal effects"}
                 className={cn("h-6 max-w-22 shrink-0 truncate rounded-full px-2.5 text-[11px] font-semibold", active && track.effectsOn ? "text-ink-50" : "text-foreground-secondary glass-border hover:bg-background-glass-thin")}
                 style={active && track.effectsOn ? { background: track.color } : undefined}
               >
-                {active ? track.presetName || "FX" : "+FX"}
+                {matching === undefined ? active ? track.presetName || "FX" : "+FX" : <span className="tabular-nums">FX {matching}%</span>}
               </button>
               <VolumeSlider label={`${track.name} volume`} value={track.volume} meters={levels} onChange={(volume) => edit({ volume }, "volume")} className="mx-1 min-w-0 flex-1" />
               <PanKnob value={track.pan} onChange={(pan) => edit({ pan }, "pan")} />

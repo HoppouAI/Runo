@@ -7,7 +7,7 @@ import { exportFormats } from "../export-format";
 import { exportTrack } from "../exports";
 import { canWrap, editGroup, foldersFor, newFolder, place, takeOut } from "../groups";
 import { coverItems } from "../make/open";
-import { openMatch } from "../match-effects";
+import { openMatch, useMatch } from "../match-effects";
 import { newRegion, uid } from "../model";
 import { remakeable } from "../remake";
 import { openReverbDialog } from "../reverb-dialog";
@@ -66,7 +66,7 @@ export function trackMenu(track: StudioTrack): MenuItemSpec[] {
           { label: "Split Into Stems", icon: <Layers />, disabled: splittable(track).length === 0, onClick: () => useSplitDialog.setState({ ids: splittable(track).map((r) => r.id) }) },
           { label: "Convert Voice", icon: <MicVocal />, disabled: remakeable(track).length === 0, onClick: () => openVoiceDialog(track) },
           { label: "Remove Reverb and Echo", icon: <Waves />, disabled: remakeable(track).length === 0, onClick: () => openReverbDialog(track) },
-          { label: "Match Vocal Effects", icon: <AudioLines />, disabled: remakeable(track).length === 0, onClick: () => openMatch(track.id) },
+          { label: "Match Vocal Effects", icon: <AudioLines />, disabled: remakeable(track).length === 0 || !!useMatch.getState().running[track.id],onClick: () => openMatch(track.id) },
         ]
       : []),
     ...coverItems(track),

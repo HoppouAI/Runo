@@ -135,6 +135,7 @@ export function StudioSection() {
             <>
               Turn on <Ui>It's a full song</Ui> when it still has the music in it. The vocal gets split out first.
             </>,
+            <>It takes about a minute and you can keep working. The button shows how far it is, and the X on it stops it. Leaving the project stops it too.</>,
             <>
               <Ui>Strength</Ui> turns all of it up or down together. It goes away once you change one of the effects yourself.
             </>,
