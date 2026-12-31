@@ -169,6 +169,8 @@ Runo, a local AI music studio on top of acestep.cpp. Each phase ends with `pnpm 
 ## Phase 16: studio together
 - [x] trash for projects, emptied after 30 days
 - [x] folders in folders and groups on the projects page, drag and Move to
+- [x] select many projects to move or trash them together, the ones someone else owns always stay
+- [x] the owner of a shared project can leave it, it goes to whoever joined first after them, or hand it to someone they pick and stay
 - [x] invite links, live editing with everyone's changes merged, who is there, permissions to edit, export, copy and invite for the link and each person
 - [x] VST3 effects and instruments from the server computer, run in a helper process: knobs, automation, state, own window on that computer, live, rendered ahead and in exports
 - [x] numbers can be typed, the view stays put when you scroll while playing, the keyframe diamond closes its lane on a second click

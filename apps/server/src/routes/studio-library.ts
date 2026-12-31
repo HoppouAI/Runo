@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { maxStudioFolders, maxStudioMembers, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioPlace, StudioPlay, StudioRights, StudioSpot, StudioView, type StudioInvite, type StudioSharing } from "@runo/shared";
+import { maxStudioFolders, maxStudioMembers, StudioBulk, StudioFolderCreate, StudioFolderPatch, StudioLive, StudioOwner, StudioPlace, StudioPlay, StudioRights, StudioSpot, StudioView, type StudioBulkDone, type StudioInvite, type StudioSharing } from "@runo/shared";
 import type { AppContext } from "../context";
 import { currentUserId } from "../auth/scope";
 import { StudioPresence } from "../studio/here";
-import { purgeProject } from "../studio/keep";
+import { purgeProject, throwAway } from "../studio/keep";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const LinkRequest = z.object({ fresh: z.boolean().default(false) });
@@ -22,6 +22,7 @@ export function studioLibraryRoutes(ctx: AppContext) {
       owner: people.person(people.owner(id)),
       members: people.members(id).map((m) => ({ ...people.person(m), rights: people.rights(id, m) })),
       mine: studio.owns(id),
+      next: people.next(id) ? people.person(people.next(id)) : null,
       rights,
       token: rights.invite ? people.token(id) : "",
       linkRights: people.linkRights(id),
@@ -57,6 +58,18 @@ export function studioLibraryRoutes(ctx: AppContext) {
     if (folderId && !folders.get(folderId)) return notFound("folder");
     studio.place(reach(c.req.param("id")), folderId);
     return c.json({ ok: true });
+  });
+
+  app.post("/projects/bulk", async (c) => {
+    const body = await parseBody(c, StudioBulk);
+    if (body.action === "move" && body.folderId && !folders.get(body.folderId)) return notFound("folder");
+    const ids = [...new Set(body.ids)].filter((id) => studio.can(id));
+    const fits = body.action === "move" ? ids : ids.filter((id) => studio.owns(id));
+    for (const id of fits) {
+      if (body.action === "move") studio.place(id, body.folderId);
+      else throwAway(ctx, id);
+    }
+    return c.json({ done: fits.length, kept: ids.length - fits.length } satisfies StudioBulkDone);
   });
 
   app.get("/trash", (c) => c.json(studio.trash()));
@@ -105,11 +118,21 @@ export function studioLibraryRoutes(ctx: AppContext) {
     return c.json(sharing(id));
   });
 
+  app.put("/projects/:id/owner", async (c) => {
+    const { userId } = await parseBody(c, StudioOwner);
+    const id = own(c.req.param("id"));
+    if (!studio.handOver(id, userId, true)) return badRequest("You can only hand it over to someone who is in this project");
+    tell(id, "People");
+    return c.json(sharing(id));
+  });
+
   app.delete("/projects/:id/people/:userId", (c) => {
     const id = reach(c.req.param("id"));
     const who = c.req.param("userId") === "me" ? currentUserId() : c.req.param("userId");
     if (who !== currentUserId()) own(id);
-    if (!people.drop(id, who)) return notFound("person");
+    if (who === people.owner(id)) {
+      if (!studio.handOver(id)) return badRequest("Nobody else in this project can take it over, delete it instead");
+    } else if (!people.drop(id, who)) return notFound("person");
     presence.drop(id, who);
     ctx.events.emit({ type: "studio", projectId: id, rev: 0, label: "Removed", gone: true }, [who]);
     tell(id, "People");

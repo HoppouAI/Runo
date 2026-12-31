@@ -50,8 +50,15 @@ export function useDropOn(to: string) {
   };
 }
 
+const named = (folders: StudioFolder[], among: StudioFolder[]) => [
+  { id: "", label: "Studio" },
+  ...among.map((f) => ({ id: f.id, label: pathTo(folders, f.id).map((up) => up.name).join(" / ") })).sort((a, b) => a.label.localeCompare(b.label)),
+];
+
+export const placesFor = (folders: StudioFolder[]) => named(folders, folders);
+
 export function moveItems(folders: StudioFolder[], item: Moved, now: string, move: (item: Moved, to: string) => void): MenuItemSpec {
   const fits = folders.filter((f) => (item.kind === "project" || f.kind === "folder") && !pathTo(folders, f.id).some((up) => up.id === item.id));
-  const places = [{ id: "", label: "Studio" }, ...fits.map((f) => ({ id: f.id, label: pathTo(folders, f.id).map((up) => up.name).join(" / ") })).sort((a, b) => a.label.localeCompare(b.label))];
+  const places = named(folders, fits);
   return { type: "submenu", label: "Move to", disabled: places.length < 2, items: places.map((p) => ({ label: p.label, disabled: p.id === now, onClick: () => move(item, p.id) })) };
 }

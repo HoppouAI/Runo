@@ -1,6 +1,6 @@
-import { useState, type DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { AudioLines, ChevronRight, FolderInput, FolderPlus, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { AudioLines, ChevronRight, FolderInput, FolderPlus, ListChecks, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import type { StudioProjectSummary } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,6 +13,8 @@ import { openProject, pickProject, projectFile, say } from "./actions";
 import { FolderDialog, type FolderDraft } from "./library/folder-dialog";
 import { useDropOn } from "./library/move";
 import { FolderCard, GroupBlock, ProjectColumns, ProjectRow } from "./library/rows";
+import { SelectBar } from "./library/select-bar";
+import { setSelecting, useSelecting } from "./library/selecting";
 import { TrashView } from "./library/trash-view";
 import { countIn, pathTo, useFolders, useLibraryRefresh } from "./library/use-folders";
 import { useOpenedFile } from "./project-file/opened";
@@ -51,6 +53,11 @@ export function StudioPage() {
   const inside = folders.filter((f) => f.parentId === folderId);
   const cards = inside.filter((f) => f.kind === "folder");
   const groups = inside.filter((f) => f.kind === "group");
+  const listed = [...groups.map((g) => projects.filter((p) => p.folderId === g.id)), here].flat();
+  const order = listed.map((p) => p.id);
+  const canSelect = !inTrash && listed.length > 0;
+  const selecting = useSelecting((s) => s.on) && canSelect;
+  useEffect(() => () => setSelecting(false), [folderId, inTrash]);
   const [opening, setOpening] = useState("");
   const [dropping, setDropping] = useState(false);
   const pick = () => pickProject(setOpening, folderId);
@@ -97,7 +104,8 @@ export function StudioPage() {
               <Menu
                 trigger={
                   <Button variant="tertiary" className={small}>
-                    <FolderPlus size={17} /> New folder
+                    <FolderPlus size={17} /> <span className="max-md:hidden">New folder</span>
+                    <span className="md:hidden">Folder</span>
                   </Button>
                 }
                 items={[
@@ -109,6 +117,11 @@ export function StudioPage() {
                 <FolderInput size={17} /> <span className="max-md:hidden">Import project</span>
                 <span className="md:hidden">Import</span>
               </Button>
+              {canSelect && (
+                <Button variant={selecting ? "secondary" : "tertiary"} className={small} aria-pressed={selecting} onClick={() => setSelecting(!selecting)} title="Move or delete many projects at once">
+                  <ListChecks size={17} className="max-md:hidden" /> Select
+                </Button>
+              )}
             </div>
             <Button variant="primary" className="max-md:order-1 max-md:ml-auto max-md:h-10 max-md:px-4" onClick={start} disabled={create.isPending}>
               <Plus size={18} /> New project
@@ -142,7 +155,7 @@ export function StudioPage() {
               </ul>
             )}
             {groups.map((g) => (
-              <GroupBlock key={g.id} folder={g} folders={folders} projects={projects.filter((p) => p.folderId === g.id)} onRename={setRenaming} onEdit={setDraft} />
+              <GroupBlock key={g.id} folder={g} folders={folders} projects={projects.filter((p) => p.folderId === g.id)} order={order} onRename={setRenaming} onEdit={setDraft} />
             ))}
             {!isLoading && !error && here.length === 0 && inside.length === 0 && (
               <button type="button" onClick={start} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border-secondary py-20 text-foreground-secondary hover:border-accent-brand hover:text-foreground-primary">
@@ -163,7 +176,7 @@ export function StudioPage() {
                 <ProjectColumns />
                 <ul className="flex flex-col">
                   {here.map((p) => (
-                    <ProjectRow key={p.id} project={p} folders={folders} onRename={setRenaming} />
+                    <ProjectRow key={p.id} project={p} folders={folders} order={order} onRename={setRenaming} />
                   ))}
                 </ul>
               </section>
@@ -188,6 +201,7 @@ export function StudioPage() {
           </Button>
         </form>
       </Dialog>
+      {selecting && <SelectBar projects={listed} folders={folders} />}
     </div>
   );
 }

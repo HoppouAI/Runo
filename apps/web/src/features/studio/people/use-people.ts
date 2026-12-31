@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { create } from "zustand";
 import type { StudioHere, StudioInvite, StudioRights, StudioSharing, StudioSpot } from "@runo/shared";
+import { toast } from "@/components/ui/toaster";
 import { useSettings } from "@/features/setup/use-setup";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
@@ -28,6 +29,13 @@ export function useSharingActions(id: string) {
     closeLink: useMutation({ mutationFn: () => api.del<StudioSharing>(`/studio/projects/${id}/link`), onSuccess: keep }),
     setRights: useMutation({ mutationFn: ({ userId, rights }: { userId: string; rights: StudioRights }) => api.put<StudioSharing>(`/studio/projects/${id}/people/${userId}/rights`, rights), onSuccess: keep }),
     setLinkRights: useMutation({ mutationFn: (rights: StudioRights) => api.put<StudioSharing>(`/studio/projects/${id}/link/rights`, rights), onSuccess: keep }),
+    handOver: useMutation({
+      mutationFn: (userId: string) => api.put<StudioSharing>(`/studio/projects/${id}/owner`, { userId }),
+      onSuccess: (sharing) => {
+        keep(sharing);
+        void client.invalidateQueries({ queryKey: ["studio", "projects"] });
+      },
+    }),
     remove: useMutation({ mutationFn: (userId: string) => api.del(`/studio/projects/${id}/people/${userId}`), onSuccess: refresh }),
   };
 }
@@ -44,7 +52,14 @@ export const onlyHere = (url: string) => /^https?:\/\/(localhost|127\.|\[::1\])/
 
 export function usePresence(id: string) {
   const client = useQueryClient();
-  const together = (useSharing(id).data?.members.length ?? 0) > 0;
+  const sharing = useSharing(id).data;
+  const together = (sharing?.members.length ?? 0) > 0;
+  const mine = sharing?.mine;
+  const was = useRef({ id, mine });
+  useEffect(() => {
+    if (was.current.id === id && was.current.mine === false && mine) toast.success("This project is yours now");
+    was.current = { id, mine };
+  }, [id, mine]);
   useEffect(
     () =>
       onServerEvent((event) => {

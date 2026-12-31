@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { StudioFolder, StudioFolderCreate, StudioFolderPatch, StudioProjectSummary } from "@runo/shared";
+import type { StudioBulk, StudioBulkDone, StudioFolder, StudioFolderCreate, StudioFolderPatch, StudioProjectSummary } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 
@@ -25,6 +25,7 @@ export function useLibraryActions() {
       onMutate: ({ id, folderId }) => client.setQueryData<StudioProjectSummary[]>(listKey, (list) => list?.map((p) => (p.id === id ? { ...p, folderId } : p))),
       onSettled: refresh,
     }),
+    bulk: useMutation({ mutationFn: (body: StudioBulk) => api.post<StudioBulkDone>("/studio/projects/bulk", body), onSettled: refresh }),
     restore: useMutation({ mutationFn: (id: string) => api.post(`/studio/projects/${id}/restore`), onSuccess: refresh }),
     purge: useMutation({ mutationFn: (id: string) => api.del(id ? `/studio/trash/${id}` : "/studio/trash"), onSuccess: refresh }),
     leave: useMutation({ mutationFn: (id: string) => api.del(`/studio/projects/${id}/people/me`), onSuccess: refresh }),

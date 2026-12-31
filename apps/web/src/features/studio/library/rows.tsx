@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ChevronDown, Folder, MoreHorizontal } from "lucide-react";
 import type { StudioFolder, StudioProjectSummary } from "@runo/shared";
@@ -7,10 +7,12 @@ import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { say } from "../actions";
 import { Faces } from "../people/faces";
+import { LeaveDialog } from "../people/leave-dialog";
 import { saveProjectFile } from "../project-file/save";
 import { useProjectActions } from "../use-project";
 import { dragItem, moveItems, useDropOn, useMove } from "./move";
 import type { FolderDraft } from "./folder-dialog";
+import { usePicked, useSelecting } from "./selecting";
 import { useLibraryActions } from "./use-folders";
 
 export const when = (iso: string) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
@@ -43,18 +45,34 @@ export function ProjectColumns() {
   );
 }
 
-type ProjectProps = { project: StudioProjectSummary; folders: StudioFolder[]; onRename: (p: StudioProjectSummary) => void };
+type ProjectProps = { project: StudioProjectSummary; folders: StudioFolder[]; order: string[]; onRename: (p: StudioProjectSummary) => void };
 
-export function ProjectRow({ project: p, folders, onRename }: ProjectProps) {
+export function ProjectRow({ project: p, folders, order, onRename }: ProjectProps) {
   const navigate = useNavigate();
   const { duplicate, remove } = useProjectActions();
   const { leave } = useLibraryActions();
   const move = useMove();
+  const selecting = useSelecting((s) => s.on);
+  const picked = usePicked((s) => s.ids.includes(p.id));
+  const { toggle, rangeTo } = usePicked.getState();
+  const pick = (e: MouseEvent) => (e.shiftKey ? rangeTo(p.id, order) : toggle(p.id));
+  const [leaving, setLeaving] = useState(false);
+  const goOut = () => leave.mutate(p.id, { onError: say });
   const tracks = `${p.tracks} track${p.tracks === 1 ? "" : "s"}`;
   const open = () => void navigate(`/studio/${p.id}`);
   return (
-    <li {...dragItem({ kind: "project", id: p.id })} className="group flex items-center gap-4 border-b border-border-primary max-md:gap-1">
-      <Link to={`/studio/${p.id}`} draggable={false} className="flex min-w-0 flex-1 items-center gap-4 py-4 max-md:gap-3 max-md:py-3">
+    <li {...(selecting ? {} : dragItem({ kind: "project", id: p.id }))} className={cn("group flex items-center gap-4 border-b border-border-primary max-md:gap-1", selecting && "select-none", picked && "bg-background-glass-thin")}>
+      {selecting && <input type="checkbox" checked={picked} onClick={pick} onChange={() => undefined} aria-label={`Select ${p.title}`} className="ml-2 size-4 shrink-0 cursor-pointer accent-accent-brand max-md:mr-2" />}
+      <Link
+        to={`/studio/${p.id}`}
+        draggable={false}
+        onClick={(e) => {
+          if (!selecting) return;
+          e.preventDefault();
+          pick(e);
+        }}
+        className="flex min-w-0 flex-1 items-center gap-4 py-4 max-md:gap-3 max-md:py-3"
+      >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-baseline gap-2.5">
             <span className="truncate text-base font-medium group-hover:text-accent-brand">{p.title}</span>
@@ -86,9 +104,11 @@ export function ProjectRow({ project: p, folders, onRename }: ProjectProps) {
           { label: "Download project file", disabled: !p.rights.export || !p.rights.copy, onClick: () => void saveProjectFile(p.id) },
           moveItems(folders, { kind: "project", id: p.id }, p.folderId, move),
           { type: "separator" },
-          p.owner ? { label: "Leave project", danger: true, onClick: () => leave.mutate(p.id, { onError: say }) } : { label: "Move to trash", danger: true, onClick: () => remove.mutate(p.id, { onError: say }) },
+          ...(p.owner || p.people.length > 0 ? [{ label: "Leave project", danger: true, onClick: () => (p.owner ? goOut() : setLeaving(true)) }] : []),
+          ...(p.owner ? [] : [{ label: "Move to trash", danger: true, onClick: () => remove.mutate(p.id, { onError: say }) }]),
         ]}
       />
+      <LeaveDialog id={p.id} title={p.title} open={leaving} close={() => setLeaving(false)} onLeave={goOut} />
     </li>
   );
 }
@@ -124,15 +144,16 @@ export function FolderCard({ count, to, ...props }: FolderProps & { count: numbe
   );
 }
 
-export function GroupBlock({ projects, onRename, ...props }: FolderProps & { projects: StudioProjectSummary[]; onRename: ProjectProps["onRename"] }) {
+export function GroupBlock({ projects, order, onRename, ...props }: FolderProps & { projects: StudioProjectSummary[] } & Pick<ProjectProps, "order" | "onRename">) {
   const { folder, folders } = props;
-  const [shut, setShut] = useState(false);
+  const [folded, setFolded] = useState(false);
+  const shut = useSelecting((s) => !s.on) && folded;
   const drop = useDropOn(folder.id);
   const items = useFolderMenu(props);
   return (
     <section {...drop.props} aria-label={folder.name} className={cn("rounded-xl bg-background-glass-thin pr-3 pl-4 max-md:pr-2", drop.over && "ring-2 ring-accent-brand")}>
       <div {...dragItem({ kind: "folder", id: folder.id })} className="flex items-center gap-3">
-        <button type="button" aria-expanded={!shut} onClick={() => setShut(!shut)} className="flex min-w-0 flex-1 items-center gap-2.5 py-3 text-left">
+        <button type="button" aria-expanded={!shut} onClick={() => setFolded(!shut)} className="flex min-w-0 flex-1 items-center gap-2.5 py-3 text-left">
           <ChevronDown size={16} className={cn("shrink-0 text-foreground-tertiary transition-transform", shut && "-rotate-90")} />
           <span className="truncate text-sm font-semibold">{folder.name}</span>
           <span className="shrink-0 text-xs text-foreground-tertiary">{projectCount(projects.length)}</span>
@@ -143,7 +164,7 @@ export function GroupBlock({ projects, onRename, ...props }: FolderProps & { pro
       {!shut && projects.length > 0 && (
         <ul className="flex flex-col pl-6.5 max-md:pl-0 [&>li:last-child]:border-b-0">
           {projects.map((p) => (
-            <ProjectRow key={p.id} project={p} folders={folders} onRename={onRename} />
+            <ProjectRow key={p.id} project={p} folders={folders} order={order} onRename={onRename} />
           ))}
         </ul>
       )}
