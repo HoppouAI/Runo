@@ -245,9 +245,9 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
   }
   const parallel = props?.parallel ?? 1;
   if (request.sampler === "er_sde" && !props?.samplers.includes("er_sde")) Object.assign(request, { sampler: flashSamplerInfo.ab3.engine, steps: flashSamplerInfo.ab3.steps });
-  const { referenceLora } = deps.settings.get().flash;
+  const { coverLora } = deps.settings.get().flash;
   const hearsClip = cover && !plan.extras?.reference_cover && !!request.reference_guidance && heard.length > 0;
-  const ownLora = hearsClip && !request.lora && referenceLora ? pickReferenceLora(props?.loras ?? []) : "";
+  const ownLora = hearsClip && !request.lora && coverLora ? pickReferenceLora(props?.loras ?? []) : "";
   const together = songIds.length > 1 && parallel > 1;
   const plans = planTogether(together ? songIds.length : 1);
   if (!server && parallel > 1) deps.flash.holdSlots(jobId, clipPlace(songIds, "").clips);

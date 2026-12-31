@@ -258,7 +258,7 @@ export const SettingsPatch = z.object({
       writerEffort: Yue2WriterEffort,
     })
     .partial(),
-  flash: z.object({ bits: FlashLmPrecision, model: FlashLmModel, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), voicePick: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart, referenceHide: FlashReferenceHide, referenceLora: z.boolean(), audiotok: z.boolean(), yue2Render: z.boolean(), renderReference: z.boolean(), renderHears: FlashRenderHears, dehiss: FlashDehiss }).partial(),
+  flash: z.object({ bits: FlashLmPrecision, model: FlashLmModel, loops: FlashLoopDepth, drafter: z.boolean(), sampler: FlashSampler, score: z.boolean(), audioInfluence: z.boolean(), voicePick: z.boolean(), referenceVocals: z.boolean(), referenceSeconds: FlashReferenceSeconds, referencePart: FlashReferencePart, referenceHide: FlashReferenceHide, coverLora: z.boolean(), audiotok: z.boolean(), yue2Render: z.boolean(), renderReference: z.boolean(), renderHears: FlashRenderHears, dehiss: FlashDehiss }).partial(),
   stems: z.object({ separator: Separator, size: FissionSize, quality: SizeQualities, fast: z.boolean(), stream: z.boolean(), reverb: Separator }).partial(),
   voiceTraining: z.object({ card: z.number().int().min(-1).max(63), ignoreMinMemory: z.boolean(), besideSongs: z.boolean() }).partial(),
 }).partial();

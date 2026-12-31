@@ -244,13 +244,13 @@ export function FlashTab({ settings, update, pending }: TabProps) {
             title="Reference LoRA on covers"
             body={
               referenceLora
-                ? `Adds the ${referenceLora} LoRA to every cover with Audio Influence above 0. It was trained to follow the clip it hears, so the singer and sound land closer to the original. Covers with Use Score off skip it, and picking another LoRA for a cover uses that one instead.${referenceLora === "Reference Slot v2" ? "" : " There is a newer one, Reference Slot v2, in the Recommended tab under Library, LoRAs. Once it's installed it takes over."}`
+                ? `Off by default. On adds the ${referenceLora} LoRA to every cover with Audio Influence above 0. It was trained to follow the clip it hears, so the singer and sound land closer to the original, but Audio Influence gets touchier and the original's words can come back over new lyrics. Covers with Use Score off skip it, and picking another LoRA for a cover uses that one instead.${referenceLora === "Reference Slot v2" ? "" : " There is a newer one, Reference Slot v2, in the Recommended tab under Library, LoRAs. Once it's installed it takes over."}`
                 : "Needs the Reference Slot v2 LoRA. Download it from the Recommended tab under Library, LoRAs, it's on the Flash shelf."
             }
             label="Flash covers use the reference LoRA"
-            checked={f.referenceLora && !!referenceLora}
+            checked={f.coverLora && !!referenceLora}
             disabled={!referenceLora}
-            onChange={(on) => set({ referenceLora: on })}
+            onChange={(coverLora) => set({ coverLora })}
           />
         )}
       </SettingsSection>

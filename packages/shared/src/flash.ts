@@ -111,7 +111,7 @@ export const FlashSettings = z.object({
   referenceSeconds: FlashReferenceSeconds.default(40),
   referencePart: FlashReferencePart.default("spread"),
   referenceHide: FlashReferenceHide.default(0),
-  referenceLora: z.boolean().default(true),
+  coverLora: z.boolean().default(false),
   audiotok: z.boolean().default(true),
   yue2Render: z.boolean().default(false),
   renderReference: z.boolean().default(true),
