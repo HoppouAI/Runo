@@ -8,15 +8,21 @@ export function Toggle({ on, label, letter, tone, onClick }: { on: boolean; labe
   );
 }
 
-type NameProps = { name: string; renaming: boolean; setRenaming: (on: boolean) => void; onName: (name: string) => void; className?: string };
+export function NameText({ name, className, onDoubleClick }: { name: string; className?: string; onDoubleClick?: () => void }) {
+  const [, start, end] = name.match(/^(.*\S)\s(\([^()]+\))$/) ?? [];
+  return (
+    <span className={cn("flex min-w-0", className)} title={name} onDoubleClick={onDoubleClick}>
+      <span className="truncate">{start ?? name}</span>
+      {end && <span className="max-w-3/4 shrink-0 truncate pl-[0.3em]">{end}</span>}
+    </span>
+  );
+}
+
+type NameProps ={ name: string; renaming: boolean; setRenaming: (on: boolean) => void; onName: (name: string) => void; className?: string };
 
 export function NameField({ name, renaming, setRenaming, onName, className }: NameProps) {
   if (!renaming) {
-    return (
-      <span className={cn("min-w-0 flex-1 truncate text-[13px] font-medium", className)} onDoubleClick={() => setRenaming(true)} title={name}>
-        {name}
-      </span>
-    );
+    return <NameText name={name} className={cn("flex-1 text-[13px] font-medium", className)} onDoubleClick={() => setRenaming(true)} />;
   }
   return (
     <input

@@ -82,7 +82,9 @@ export function newRegion(patch: Pick<StudioRegion, "kind" | "name" | "start" | 
 
 export const newNote = (pitch: number, start: number, length: number, velocity = 0.8): StudioNote => ({ id: uid(), pitch, start, length, velocity });
 
-export const regionEnd = (r: StudioRegion) => r.start + r.length;
+export const labeled = (name: string, label: string) => `${name.slice(0, 197 - label.length)} (${label})`;
+
+export const regionEnd =(r: StudioRegion) => r.start + r.length;
 
 export function docLength(doc: StudioDoc) {
   return doc.tracks.reduce((max, t) => t.regions.reduce((m, r) => Math.max(m, regionEnd(r)), max), 0);

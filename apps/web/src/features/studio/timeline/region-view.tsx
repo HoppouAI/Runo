@@ -8,6 +8,7 @@ import { assetFailed, useAssets } from "../engine/assets";
 import { dragPointer, dragScroll } from "../frames";
 import { clamp, findRegion, regionEnd, secondsPerBeat, tint, uid } from "../model";
 import { useStudio } from "../studio-store";
+import { NameText } from "./head-parts";
 import { RegionCanvas } from "./region-canvas";
 import { AudioLoading, RegionLoading, useRegionSplit } from "./region-loading";
 import { regionMenu, takeItems } from "./region-menu";
@@ -168,7 +169,7 @@ export const RegionView = memo(function RegionView({ track, region, selected, px
               className="w-full bg-transparent text-[11px] font-medium text-ink-50 outline-none"
             />
           ) : (
-            <span className="min-w-0 flex-1 truncate text-[11px] leading-4 font-medium text-ink-50">{region.name}</span>
+            <NameText name={region.name} className="flex-1 text-[11px] leading-4 font-medium text-ink-50" />
           )}
           {region.takes.length > 1 && width > 90 && !renaming && (
             <Menu

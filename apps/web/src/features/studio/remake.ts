@@ -47,8 +47,8 @@ export async function remake<Body extends StudioRemake>({ trackId, ids }: Clips,
   const { jobId, stems } = await api.post<StudioSplitStart>(path, { ...extra, projectId, name: track.name.slice(0, 160), assetIds, seconds: lengths.reduce((a, b) => a + b, 0) });
   if (useStudio.getState().projectId !== projectId) return void cancelSplit(jobId);
   holdStems(jobId, stems.map((s) => s.assetId));
-  const copies = names.map((name, n) => ({
-    name: `${track.name} (${name})`,
+  const copies = names.map((label, n) => ({
+    label,
     assets: new Map(
       assetIds.flatMap((id, i) => {
         const stem = stems[n * assetIds.length + i];
