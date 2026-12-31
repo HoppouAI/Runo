@@ -5,10 +5,11 @@ import { Readable } from "node:stream";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { StudioConvertRequest, StudioDoc, StudioDryRequest, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioAsset, type StudioRight } from "@runo/shared";
+import { StudioConvertRequest, StudioDoc, StudioDryRequest, StudioExportRequest, StudioProjectSave, StudioSplitRequest, StudioVoiceRequest, studioAssetIds, studioRefusals, type StudioRight, type StudioSongAsset } from "@runo/shared";
 import type { AppContext } from "../context";
 import { toShareFile } from "../audio/ffmpeg";
 import { hasSongAudio, songSourcePath } from "../audio/files";
+import { exactSeconds } from "../audio/length";
 import { currentUserId } from "../auth/scope";
 import { newId } from "../db/database";
 import { assetPath, chooseSplit, soundsSung, startStudioSplit, studioSplitState } from "../engine/studio-split";
@@ -118,10 +119,11 @@ export function studioRoutes(ctx: AppContext) {
     const source = songSourcePath(songId);
     const { size, mtime } = statSync(source);
     const kept = ctx.studio.songCopy(songId, size, mtime.toISOString());
-    if (kept && existsSync(assetPath(kept))) return c.json({ id: kept.id, name: kept.name, bytes: kept.bytes, createdAt: kept.createdAt } satisfies StudioAsset);
+    const seconds = await exactSeconds(source);
+    if (kept && existsSync(assetPath(kept))) return c.json({ id: kept.id, name: kept.name, bytes: kept.bytes, createdAt: kept.createdAt, seconds } satisfies StudioSongAsset);
     const asset = { id: newId(), ext: extname(source).toLowerCase() };
     await copyFile(source, assetPath(asset));
-    return c.json(ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size, songId }), 201);
+    return c.json({ ...ctx.studio.addAsset({ ...asset, name: song.title, bytes: statSync(assetPath(asset)).size, songId }), seconds } satisfies StudioSongAsset, 201);
   });
 
   app.get("/assets/:id/song", (c) => {

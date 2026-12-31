@@ -253,6 +253,7 @@ export type StudioProjectSummary = {
   deletedAt: string | null;
 };
 export type StudioAsset = { id: string; name: string; bytes: number; createdAt: string };
+export type StudioSongAsset = StudioAsset & { seconds: number };
 export type StudioProject = StudioProjectSummary & { doc: StudioDoc; assets: StudioAsset[] };
 
 export type StudioFontSound = { bank: number; program: number; name: string };

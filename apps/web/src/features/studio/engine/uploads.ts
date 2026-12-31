@@ -1,4 +1,4 @@
-import type { StudioAsset } from "@runo/shared";
+import type { StudioAsset, StudioSongAsset } from "@runo/shared";
 import { api } from "@/lib/api";
 import { uploadChunked } from "@/lib/chunked-upload";
 import { decode, downloadAsset, loadAsset, putAsset, setAssetReader } from "./assets";
@@ -56,9 +56,7 @@ export const assetSaved = (id: string) => uploads.get(id) ?? Promise.resolve();
 export const allSaved = () => Promise.allSettled(uploads.values());
 
 export async function songAsset(songId: string) {
-  const asset = await api.post<StudioAsset>("/studio/assets/from-song", { songId });
+  const asset = await api.post<StudioSongAsset>("/studio/assets/from-song", { songId });
   loadAsset(asset.id).catch(() => undefined);
   return asset;
 }
-
-export const songSeconds = async (song: { duration?: number }, assetId: string) => song.duration || (await loadAsset(assetId)).duration;

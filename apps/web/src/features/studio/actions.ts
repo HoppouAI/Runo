@@ -5,7 +5,7 @@ import type { BeatStarter } from "./engine/drums";
 import { player } from "./engine/player";
 import { isVoiceEffect } from "./engine/plugins";
 import { startRecording, stopRecording } from "./engine/recorder";
-import { addRecording, readFile, saveInLine, songAsset, songSeconds } from "./engine/uploads";
+import { addRecording, readFile, saveInLine, songAsset } from "./engine/uploads";
 import { gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
 import type { PresetChoice } from "./presets";
 import { maxTracks } from "./split-doc";
@@ -134,7 +134,7 @@ export async function importFiles(files: File[], where: Placement = {}) {
   if (here()) set({ busy: "" });
 }
 
-export async function importSongs(songs: { id: string; title: string; duration?: number }[], where: Placement = {}) {
+export async function importSongs(songs: { id: string; title: string }[], where: Placement = {}) {
   if (!mayEdit()) return;
   const { set, projectId } = useStudio.getState();
   const beat = where.beat ?? player.position();
@@ -142,8 +142,8 @@ export async function importSongs(songs: { id: string; title: string; duration?:
   const found = await Promise.all(
     songs.map(async (song): Promise<Clip[]> => {
       try {
-        const { id } = await songAsset(song.id);
-        return [{ name: song.title, assetId: id, seconds: await songSeconds(song, id) }];
+        const { id, seconds } = await songAsset(song.id);
+        return [{ name: song.title, assetId: id, seconds }];
       } catch (err) {
         say(err);
         return [];

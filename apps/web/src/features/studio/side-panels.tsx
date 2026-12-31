@@ -41,7 +41,7 @@ function SongLine({ song, playing, onPreview, inset }: { song: SongSummary; play
       <div
         draggable
         onDragStart={(e) => {
-          e.dataTransfer.setData(songDrag, JSON.stringify([{ id: song.id, title: song.title, duration: song.duration }]));
+          e.dataTransfer.setData(songDrag, JSON.stringify([{ id: song.id, title: song.title }]));
           e.dataTransfer.effectAllowed = "copy";
         }}
         className={cn("group flex cursor-grab items-center gap-1.5 rounded-lg py-1.5 pr-1.5 hover:bg-background-glass-thin", inset ? "pl-9" : "pl-1.5")}

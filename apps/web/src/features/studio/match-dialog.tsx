@@ -45,7 +45,7 @@ function PickReference({ trackId, onPick }: { trackId: string; onPick: Pick }) {
       <button type="button" onClick={() => pickFiles("audio/*,.flac,.wav,.mp3,.ogg,.m4a", false, ([file]) => file && onPick({ kind: "file", file, name: plainName(file.name) }, !vocalWords.test(file.name)))} className={row}>
         <FolderOpen /> A file from this device
       </button>
-      <LibraryPicker audioOnly open={browse} onOpenChange={setBrowse} onPick={(s) => onPick({ kind: "song", id: s.id, name: s.title, duration: s.duration }, !vocalWords.test(s.title))} title="Pick a song to sound like" />
+      <LibraryPicker audioOnly open={browse} onOpenChange={setBrowse} onPick={(s) => onPick({ kind: "song", id: s.id, name: s.title }, !vocalWords.test(s.title))} title="Pick a song to sound like" />
     </section>
   );
 }

@@ -5,12 +5,12 @@ import { api } from "@/lib/api";
 import { applyPreset } from "./actions";
 import { assetBuffer } from "./engine/assets";
 import { newEffect } from "./engine/effects";
-import { assetSaved, songAsset, songSeconds, uploadAsset } from "./engine/uploads";
+import { assetSaved, songAsset, uploadAsset } from "./engine/uploads";
 import { secondsPerBeat } from "./model";
 import { useStudio } from "./studio-store";
 
 type Piece = StudioMatchRequest["target"][number];
-export type Reference = { name: string } & ({ kind: "track"; trackId: string } | { kind: "song"; id: string; duration?: number } | { kind: "file"; file: File });
+export type Reference = { name: string } & ({ kind: "track"; trackId: string } | { kind: "song"; id: string } | { kind: "file"; file: File });
 type Matched = { ids: string[]; result: StudioMatchResult };
 type Running = { doing: string; progress: number };
 
@@ -76,8 +76,8 @@ async function piecesOf(reference: Reference): Promise<Piece[]> {
     const { asset, buffer } = await uploadAsset(reference.file, reference.file.name);
     return [{ assetId: asset.id, from: 0, seconds: buffer.duration }];
   }
-  const { id } = await songAsset(reference.id);
-  return [{ assetId: id, from: 0, seconds: await songSeconds(reference, id) }];
+  const { id, seconds } = await songAsset(reference.id);
+  return [{ assetId: id, from: 0, seconds }];
 }
 
 async function compare(body: StudioMatchRequest, go: (doing: string, progress: number) => void) {
