@@ -9,7 +9,7 @@ import { bandCenters, measure, rate, usableBands, type Stereo } from "./measure"
 import { busiest, cutOut, lagBetween, lowPass } from "./pieces";
 import { quick } from "./quick";
 import { scoreFor, search, type Vectors } from "./search";
-import { sungIn, tuningLike } from "./tuning";
+import { tuningLike } from "./tuning";
 
 type Piece = { path: string; from: number; seconds: number };
 export type MatchFiles = Pick<StudioMatchRequest, "bpm" | "tune" | "notes"> & { reference: Piece[]; target: Piece[]; engine: string; models: string; rounds?: number };
@@ -21,7 +21,7 @@ const otherVoice = 0.3;
 const wholeSeconds = 240;
 const tunedSeconds = 60;
 const mostLimited = 6;
-const hands = Math.max(2, Math.min(10, Math.floor(availableParallelism() / 2)));
+const hands = Math.max(2, Math.min(24, Math.floor(availableParallelism() * 0.6)));
 const highest = (sound: Stereo) => sound.reduce((top, d) => d.reduce((most, x) => Math.max(most, Math.abs(x)), top), 0);
 
 async function read(pieces: Piece[]): Promise<Stereo> {
@@ -44,22 +44,33 @@ async function read(pieces: Piece[]): Promise<Stereo> {
   return out;
 }
 
-async function tuningOf(ref: Stereo, own: Stereo, notes: boolean[] | null, together: boolean) {
+type Crew = ReturnType<typeof helpers>;
+
+async function tuningOf(crew: Crew, ref: Stereo, own: Stereo, notes: boolean[] | null, together: boolean) {
   const part = (sound: Stereo) => (clipSeconds(sound) > tunedSeconds ? cutOut(sound, busiest(sound, tunedSeconds / 5, 5)) : sound);
-  const [heard, sung] = [await sungIn(part(ref)), await sungIn(part(own))];
+  const [heard, sung] = await Promise.all([crew.sung(part(ref)), crew.sung(part(own))]);
   return heard && sung ? tuningLike(heard, sung, notes, together) : null;
 }
 
-export async function match({ reference, target, bpm, tune, notes, engine, models, rounds }: MatchFiles, say: (doing: string, progress: number) => void) {
+export async function match(files: MatchFiles, say: (doing: string, progress: number) => void) {
+  const crew = helpers(hands);
+  try {
+    return await matchWith(crew, files, say);
+  } finally {
+    crew.stop();
+    if (files.engine) await letGo(files.engine);
+  }
+}
+
+async function matchWith(crew: Crew, { reference, target, bpm, tune, notes, engine, models, rounds }: MatchFiles, say: (doing: string, progress: number) => void) {
   say("Reading the audio", 0.01);
   const [ref, all] = await Promise.all([read(reference), read(target)]);
   if (clipSeconds(ref) < shortest) throw new Error("The reference is too short, use at least a few seconds of singing");
   if (clipSeconds(all) < shortest) throw new Error("That track is too short to match, it needs at least a few seconds of singing");
   const lag = lagBetween(all, ref);
   const together = lag.like > sameTake;
-  if (tune) say("Listening to the tuning", 0.03);
   const tuned = tune
-    ? await tuningOf(ref, all, notes, together).catch((err: unknown) => {
+    ? tuningOf(crew, ref, all, notes, together).catch((err: unknown) => {
         console.error("the tuning could not be read:", err);
         return null;
       })
@@ -81,29 +92,24 @@ export async function match({ reference, target, bpm, tune, notes, engine, model
     vectors = await listenTo(engine, models, clips.map((c) => (bandsOwn < bandsRef ? lowPass(c, top) : c)), true).then(average, () => null);
   }
 
-  const crew = helpers({ source, bands, engine: vectors ? engine : "", models, clip: bandsRef < bandsOwn ? top : 0 }, hands);
-  try {
-    const dry = measure(source, bands);
-    const heard = measure(goal, bands);
-    const want = together ? heard : { ...heard, tone: heard.tone.map((t, i) => (dry.tone[i] as number) + (t - (dry.tone[i] as number)) * otherVoice) };
-    const { start, best } = await search({ want, loud: dry.loud, together, bpm, vectors, ...(rounds === undefined ? {} : { rounds }) }, { attempt: crew.attempt, say });
-    say("Setting the level", 0.97);
-    const chain = (level: number, peaks = false) => effectsOf(best.settings, { loud: dry.loud, bpm, level, peaks });
-    const peak = highest(quick(clipSeconds(all) > wholeSeconds ? cutOut(all, busiest(all, 30, wholeSeconds / 30)) : all, chain(0)));
-    const room = -1.5 - 20 * Math.log10(Math.max(1e-4, peak));
-    const level = Math.min(dry.loud - best.sound.loud, room + mostLimited);
-    const result: StudioMatchResult = {
-      effects: chain(level, level > room),
-      tune: tuned,
-      before: scoreFor(start),
-      after: scoreFor(best),
-      together,
-      listened: !!vectors,
-      emptyAbove: bandsOwn < bandsRef - 1 ? Math.round(top / 100) * 100 : 0,
-    };
-    return { result, start, best, bands, lag };
-  } finally {
-    crew.stop();
-    if (vectors) await letGo(engine);
-  }
+  crew.ready({ source, bands, engine: vectors ? engine : "", models, clip: bandsRef < bandsOwn ? top : 0 });
+  const dry = measure(source, bands);
+  const heard = measure(goal, bands);
+  const want = together ? heard : { ...heard, tone: heard.tone.map((t, i) => (dry.tone[i] as number) + (t - (dry.tone[i] as number)) * otherVoice) };
+  const { start, best } = await search({ want, loud: dry.loud, together, bpm, vectors, ...(rounds === undefined ? {} : { rounds }) }, { attempt: crew.attempt, say });
+  say("Setting the level", 0.97);
+  const chain = (level: number, peaks = false) => effectsOf(best.settings, { loud: dry.loud, bpm, level, peaks });
+  const peak = highest(quick(clipSeconds(all) > wholeSeconds ? cutOut(all, busiest(all, 30, wholeSeconds / 30)) : all, chain(0)));
+  const room = -1.5 - 20 * Math.log10(Math.max(1e-4, peak));
+  const level = Math.min(dry.loud - best.sound.loud, room + mostLimited);
+  const result: StudioMatchResult = {
+    effects: chain(level, level > room),
+    tune: await tuned,
+    before: scoreFor(start),
+    after: scoreFor(best),
+    together,
+    listened: !!vectors,
+    emptyAbove: bandsOwn < bandsRef - 1 ? Math.round(top / 100) * 100 : 0,
+  };
+  return { result, start, best, bands, lag };
 }

@@ -164,7 +164,7 @@ Open **Effects** on a vocal track and click **Match a Vocal**, or right click th
 
 1. Pick a vocal you like the sound of. It can be another track, a song from your library or a file.
 2. Turn on **It's a full song** when it still has the music in it. The vocal gets split out first.
-3. Click **Match**. It takes about a minute, plus the split. The button turns into a progress bar and you can keep working, click the X on it to stop. It also stops when you leave the project.
+3. Click **Match**. It usually takes under a minute, plus the split. The button turns into a progress bar and you can keep working, click the X on it to stop. It also stops when you leave the project.
 
 Runo builds EQ, compression, width, echo and reverb on your track until the two sound close. They are normal effects, so you can change every knob or save them as a preset.
 

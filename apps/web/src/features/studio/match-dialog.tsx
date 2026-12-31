@@ -98,7 +98,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
       }
     >
       <div className="flex flex-col gap-3">
-        <p className="px-1 text-sm text-foreground-secondary">Pick a vocal you like the sound of. Runo works out its EQ, compression, width, echo and reverb, then builds that on this track with normal effects you can change. It takes about a minute and you can keep working.</p>
+        <p className="px-1 text-sm text-foreground-secondary">Pick a vocal you like the sound of. Runo works out its EQ, compression, width, echo and reverb, then builds that on this track with normal effects you can change. It usually takes under a minute and you can keep working.</p>
         {reference ? (
           <section aria-label="Sound like" className="flex items-center gap-3 rounded-2xl bg-background-fog-thin p-3 pl-4">
             <AudioLines size={18} className="shrink-0 text-foreground-tertiary" />
