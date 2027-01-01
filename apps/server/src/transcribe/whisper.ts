@@ -11,13 +11,9 @@ const timeoutMs = 15 * 60 * 1000;
 
 const running = new Set<Promise<unknown>>();
 
-export function runWhisper(input: {
-  audioPath: string;
-  modelPath: string;
-  vadModelPath?: string;
-  useGpu?: boolean;
-  signal?: AbortSignal;
-}): Promise<WhisperSegment[]> {
+type WhisperInput = { audioPath: string; modelPath: string; useGpu?: boolean; signal?: AbortSignal };
+
+export function runWhisper(input: WhisperInput): Promise<WhisperSegment[]> {
   const task = launch(input);
   running.add(task);
   void task.catch(() => undefined).then(() => running.delete(task));
@@ -28,13 +24,7 @@ export async function whisperIdle(): Promise<void> {
   while (running.size > 0) await Promise.allSettled([...running]);
 }
 
-function launch(input: {
-  audioPath: string;
-  modelPath: string;
-  vadModelPath?: string;
-  useGpu?: boolean;
-  signal?: AbortSignal;
-}): Promise<WhisperSegment[]> {
+function launch(input: WhisperInput): Promise<WhisperSegment[]> {
   const workerPath = join(dirname(fileURLToPath(import.meta.url)), "whisper-worker.mjs");
   const env = { ...process.env };
   if (process.platform === "linux") {
@@ -72,15 +62,7 @@ function launch(input: {
       stderr += chunk.toString("utf8");
     });
     child.stdin.on("error", () => undefined);
-    child.stdin.end(
-      JSON.stringify({
-        audioPath: input.audioPath,
-        modelPath: input.modelPath,
-        vadModelPath: input.vadModelPath,
-        useGpu: input.useGpu ?? true,
-        vad: Boolean(input.vadModelPath),
-      }),
-    );
+    child.stdin.end(JSON.stringify({ audioPath: input.audioPath, modelPath: input.modelPath, useGpu: input.useGpu ?? true }));
   });
 }
 

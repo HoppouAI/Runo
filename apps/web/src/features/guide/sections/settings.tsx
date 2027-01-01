@@ -126,7 +126,7 @@ export function SettingsSection() {
             { term: "Style description", body: "Who writes the Styles text for an import. The built in analysis is the engine's own listen and is often vague or plain wrong about the instruments. Gemini listens to the file and writes a proper style prompt instead, in the same shape the Enhance button produces. Also powers Redescribe in Song Details." },
             { term: "Lyric lookup", body: "Gemini searches your own SearXNG instance for a published lyric sheet, opens the pages that match the song you uploaded and checks them against the recording while it transcribes. What is actually sung always wins, so covers, live takes, edits and parodies keep their real words and a sheet only fills in words that were hard to make out. If the first search brings back the wrong song it rewrites the query and tries once more. Needs the toggle on, a Gemini key and the address of a SearXNG whose JSON output is switched on. Costs one extra Gemini call per import, and it runs on Retranscribe too." },
             { term: "Qwen3-ASR", body: "Writes down what is sung right on your GPU, a whole song takes a few seconds. Pick Large (2.5 GB) or Small (1.0 GB) and press Download. It was trained on singing and on songs with music, in 30 languages. Lines that come back later in the song are marked as the chorus. Install Lyric sync too, then it can tell where a line ends from the pauses in the singing." },
-            { term: "Whisper", body: "Turbo is the default, a 1.6 GB download that handles singing and many languages well. Small is fine for clean recordings. The voice activity detector rides along with either download and keeps the transcription from inventing lines in instrumental parts. Or point at your own server that speaks the OpenAI transcription API, like speaches, faster-whisper-server or Groq: save the address, an optional key and the model." },
+            { term: "Whisper", body: "Turbo is the default, a 1.6 GB download that handles singing and many languages well. Small is fine for clean recordings. Whisper can make up lines where nobody sings, so install Lyric sync too, then Runo checks every line against the song and leaves the made up ones out. Or point at your own server that speaks the OpenAI transcription API, like speaches, faster-whisper-server or Groq: save the address, an optional key and the model." },
             { term: "Gemini key", body: "Paste a Google AI Studio API key and uploaded songs get their lyrics transcribed properly, credited to the artist with the real title when the song is recognised. Also powers Retranscribe in Song Details. The key stays on this computer, only the audio of the song you upload or the text you ask about is sent." },
           ]}
         />
@@ -148,7 +148,7 @@ export function SettingsSection() {
             ["Temporary files", "Scratch space, safe to clear when nothing is running.", "Yes"],
             ["Models", "Downloaded sound models and composers, plus the YuE2 files in their own subfolder.", "No, delete files from the folder"],
             ["Writing helpers", "The local language model files the writing helpers load.", "No"],
-            ["Whisper", "Transcription models and the voice detector.", "No"],
+            ["Whisper", "Transcription models.", "No"],
             ["LoRAs", "Style add-ons for the sound models.", "No, delete them in the Library LoRAs tab"],
             ["Engine", "The music engine binaries, YuE2 in its own subfolder.", "No"],
           ]}

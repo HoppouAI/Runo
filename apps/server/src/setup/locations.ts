@@ -18,7 +18,7 @@ const labels: Record<LocationKey, { label: string; body: string }> = {
   songs: { label: "Songs", body: "Your songs and the files that keep them editable, moved over when you switch" },
   adapters: { label: "LoRAs", body: "Style adapters, including anything you merge in the LoRA Lab" },
   assist: { label: "Writing helpers", body: "Local language models for the lyric and style helpers" },
-  whisper: { label: "Whisper", body: "Transcription models and the voice detector" },
+  whisper: { label: "Whisper", body: "Transcription models" },
 };
 
 export class LocationError extends Error {}

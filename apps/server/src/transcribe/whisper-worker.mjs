@@ -9,8 +9,7 @@ try {
     use_gpu: request.useGpu,
     no_prints: true,
     max_len: request.maxLen ?? 50,
-    vad: Boolean(request.vadModelPath),
-    vad_model: request.vadModelPath,
+    vad: false,
   });
   const rows = Array.isArray(result.transcription) ? result.transcription : [];
   const segments = rows

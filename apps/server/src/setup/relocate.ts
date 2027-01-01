@@ -1,6 +1,6 @@
 import { existsSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
-import { assistFileName, assistModels, whisperModels, whisperVad } from "@runo/shared";
+import { assistFileName, assistModels, whisperModels } from "@runo/shared";
 import { config } from "../config";
 
 export function relocateLocalModels() {
@@ -8,7 +8,6 @@ export function relocateLocalModels() {
     for (const quality of info.qualities) move(assistFileName(info.id, quality), config.assistModelsDir);
   }
   for (const model of whisperModels) move(model.file, config.whisperModelsDir);
-  move(whisperVad.file, config.whisperModelsDir);
 }
 
 function move(file: string, dir: string) {

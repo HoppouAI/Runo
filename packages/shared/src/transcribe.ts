@@ -84,8 +84,6 @@ export const whisperModels: WhisperModelInfo[] = [
   },
 ];
 
-export const whisperVad = { file: "ggml-silero-v6.2.0.bin", sizeBytes: 885098 };
-
 export function whisperModelInfo(id: string) {
   return whisperModels.find((model) => model.id === id);
 }

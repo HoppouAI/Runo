@@ -90,7 +90,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
       icon: Mic,
       ready: r.whisper,
       status: keyStatus(r.whisper),
-      panel: <WhisperSection settings={settings} update={update} whisperInstalled={assist.data?.whisperInstalled ?? []} vadInstalled={assist.data?.vadInstalled ?? false} downloads={assist.data?.downloads ?? []} onDownload={downloadWhisperModel} />,
+      panel: <WhisperSection settings={settings} update={update} whisperInstalled={assist.data?.whisperInstalled ?? []} downloads={assist.data?.downloads ?? []} onDownload={downloadWhisperModel} />,
     },
     { id: "sync", label: "Lyric sync", blurb: "Times synced lyrics", icon: Captions, ready: aligner, status: aligner ? "Ready" : "Not installed", panel: <LyricsAlignerSection /> },
     { id: "agent", label: "Score agent", blurb: "Revise for YuE2", icon: ScrollText, ready: agentReady, status: keyStatus(agentReady), panel: <AgentSection settings={settings} update={update} /> },

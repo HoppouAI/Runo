@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { AssistModelsBody, AssistState, EnhanceRequest, LyricsRequest, QwenAsrBody, RemoteModels, RemoteModelsQuery, WhisperBody } from "@runo/shared";
 import type { AppContext } from "../context";
 import { badRequest, parseBody, parseQuery } from "./validate";
-import { assistModelItems, installedAssistQualities, installedWhisperModels, vadModelInstalled, whisperModelItems } from "../setup/manifest";
+import { assistModelItems, installedAssistQualities, installedWhisperModels, whisperModelItems } from "../setup/manifest";
 import { remoteModelList } from "../assist/remote";
 import { openaiTarget } from "../assist/openai";
 import { anthropicModelList } from "../assist/anthropic";
@@ -35,7 +35,6 @@ export function assistRoutes(ctx: AppContext) {
       downloading: downloads.some((item) => item.state === "downloading" || item.state === "pending"),
       loaded: ctx.local.loaded(),
       whisperInstalled: installedWhisperModels(),
-      vadInstalled: vadModelInstalled(),
       qwenAsrInstalled: installedQwenAsr(),
     };
     return c.json(state);

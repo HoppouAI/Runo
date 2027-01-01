@@ -16,7 +16,6 @@ import {
   vaeFile,
   whisperModelInfo,
   whisperModels,
-  whisperVad,
   type DownloadItem,
   type LmSize,
   type ModelQuality,
@@ -30,7 +29,6 @@ import { flashReady } from "./flash-manifest";
 
 const modelBase = "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/main/";
 const whisperBase = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
-const vadBase = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/";
 
 function item(id: string, label: string, url: string, dest: string, bytes = 0): DownloadItem {
   return { id, label, url, dest, bytes, received: 0, state: "pending", error: "" };
@@ -74,19 +72,11 @@ export function installedAssistQualities(): Record<string, string[]> {
 export function whisperModelItems(id: string): DownloadItem[] {
   const info = whisperModelInfo(id);
   if (!info) return [];
-  const items = [item(`whisper:${info.file}`, info.label, `${whisperBase}${info.file}`, resolve(config.whisperModelsDir, info.file), info.sizeBytes)];
-  if (!vadModelInstalled()) {
-    items.push(item(`whisper:${whisperVad.file}`, "Voice activity detector", `${vadBase}${whisperVad.file}`, resolve(config.whisperModelsDir, whisperVad.file), whisperVad.sizeBytes));
-  }
-  return items;
+  return [item(`whisper:${info.file}`, info.label, `${whisperBase}${info.file}`, resolve(config.whisperModelsDir, info.file), info.sizeBytes)];
 }
 
 export function installedWhisperModels(): string[] {
   return whisperModels.filter((model) => fileInstalled(model.file, model.sizeBytes, config.whisperModelsDir)).map((model) => model.id);
-}
-
-export function vadModelInstalled() {
-  return fileInstalled(whisperVad.file, whisperVad.sizeBytes, config.whisperModelsDir);
 }
 
 function fileInstalled(file: string, expected: number, dir: string) {

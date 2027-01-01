@@ -144,7 +144,6 @@ export const AssistState = z.object({
   downloading: z.boolean(),
   loaded: z.boolean(),
   whisperInstalled: z.array(z.string()),
-  vadInstalled: z.boolean(),
   qwenAsrInstalled: z.array(z.string()).default([]),
 });
 export type AssistState = z.infer<typeof AssistState>;

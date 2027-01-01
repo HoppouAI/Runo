@@ -12,12 +12,11 @@ type Props = {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
   whisperInstalled: string[];
-  vadInstalled: boolean;
   downloads: DownloadItem[];
   onDownload: (id: string) => void;
 };
 
-export function WhisperSection({ settings, update, whisperInstalled, vadInstalled, downloads, onDownload }: Props) {
+export function WhisperSection({ settings, update, whisperInstalled, downloads, onDownload }: Props) {
   const [showKey, setShowKey] = useState(false);
   const models = useRemoteModels("whisper");
   const server = settings.whisperMode === "server";
@@ -34,7 +33,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
   }, [server, list, settings.whisperServerModel]);
 
   return (
-    <SettingsSection title="Whisper" body="Used when Lyrics under Imported songs is set to Whisper. The voice detector comes along automatically, and the Local LLM turns the heard lines into sections.">
+    <SettingsSection title="Whisper" body="Used when Lyrics under Imported songs is set to Whisper. The Local LLM turns the heard lines into sections.">
       <SettingsRow title="Source" body={server ? "A server that speaks the OpenAI transcription API, like speaches, faster-whisper-server or Groq." : "Whisper runs right here on your GPU, nothing leaves your computer."}>
         <Select
           ariaLabel="Whisper source"
@@ -128,9 +127,7 @@ export function WhisperSection({ settings, update, whisperInstalled, vadInstalle
               />
             ))}
           </div>
-          <p className="py-3.5 text-xs text-foreground-tertiary">
-            {vadInstalled ? "Voice detector ready, it keeps the transcription from inventing lines in instrumental parts." : "The voice detector downloads automatically with the model."}
-          </p>
+          <p className="py-3.5 text-xs text-foreground-tertiary">Whisper can make up lines where nobody sings. Download Lyric sync too, then Runo checks every line against the song and leaves the made up ones out.</p>
         </>
       )}
     </SettingsSection>
