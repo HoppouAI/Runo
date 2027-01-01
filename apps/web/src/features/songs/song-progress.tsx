@@ -1,6 +1,5 @@
 import { useId, useRef } from "react";
 import type { Progress, SongSummary as Song } from "@runo/shared";
-import { CountUp } from "@/components/ui/count-up";
 import { cn } from "@/lib/cn";
 import { clipRole, etaText, splitClips, waitText, type JobEta } from "@/features/engine/progress-store";
 
@@ -66,7 +65,7 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
   peak.current = fraction;
   const percent = Math.round(fraction * 100);
   return (
-    <span className="absolute inset-0 z-2 flex items-center justify-center bg-black/45 backdrop-blur-[1px]" aria-live="polite">
+    <span className="absolute inset-0 z-2 flex items-center justify-center bg-black/45" aria-live="polite">
       <svg viewBox="0 0 60 60" className="size-15 -rotate-90" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
@@ -76,7 +75,7 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
         </defs>
         <circle cx="30" cy="30" r={r} fill="none" stroke="currentColor" strokeWidth="3.5" className="text-white/20" />
         {eta.state === "running" && !waiting && (
-          <circle cx="30" cy="30" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} className="transition-[stroke-dashoffset] duration-700 ease-out" />
+          <circle cx="30" cy="30" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} />
         )}
       </svg>
       <span className={cn("absolute font-mono leading-none font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)]", eta.state === "running" && !waiting ? "text-[13px]" : "text-[11px]")}>
@@ -84,7 +83,7 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
           "Next"
         ) : eta.state === "running" ? (
           <>
-            <CountUp to={percent} duration={0.6} />%
+            {percent}%
           </>
         ) : (
           `#${eta.position}`

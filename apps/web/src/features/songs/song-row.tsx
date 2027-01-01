@@ -6,7 +6,6 @@ import { Download, MoreHorizontal, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wa
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
-import { ShinyText } from "@/components/ui/shiny-text";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
@@ -164,12 +163,12 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             </span>
           )}
           {ready && (
-            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/15 px-1.5 font-mono text-[10px] tracking-tight text-ink-950 backdrop-blur-xl [text-shadow:0_2px_5px_rgba(0,0,0,0.35)]">
+            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/50 px-1.5 font-mono text-[10px] tracking-tight text-white">
               {formatDuration(song.duration)}
             </span>
           )}
           {live && (
-            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/40 px-1.5 font-mono text-[10px] tracking-tight text-white backdrop-blur-xl">Streaming</span>
+            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/60 px-1.5 font-mono text-[10px] tracking-tight text-white">Streaming</span>
           )}
         </button>
 
@@ -180,7 +179,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             ) : (
               <div className="group/title flex min-w-0 items-center gap-1 rounded-md transition-colors hover:bg-background-fog-thin">
                 <Link to={`/song/${song.id}`} className="flex min-w-0 text-sm leading-4 font-medium hover:underline" onDoubleClick={(e) => e.stopPropagation()}>
-                  {busy ? <ShinyText text={song.title} /> : <span className="truncate">{song.title}</span>}
+                  <span className={cn("truncate", busy && "text-foreground-secondary")}>{song.title}</span>
                 </Link>
                 <button type="button" aria-label="Edit title" onClick={() => setEditing(true)} className="w-0 overflow-hidden text-foreground-tertiary opacity-0 transition-[width,opacity] group-hover/title:w-5 group-hover/title:opacity-100">
                   <Pencil size={12} strokeWidth={2} />

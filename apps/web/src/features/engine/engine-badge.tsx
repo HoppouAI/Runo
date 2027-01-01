@@ -43,7 +43,7 @@ function Ring({ fraction = 0, spin, center }: RingProps) {
   return (
     <span className="relative flex size-4.5 shrink-0 items-center justify-center">
       <span className="absolute flex size-7 items-center justify-center">
-        <svg viewBox="0 0 60 60" className={cn("size-7 -rotate-90", spin && "animate-spin")} aria-hidden>
+        <svg viewBox="0 0 60 60" className={cn("size-7 -rotate-90", spin && "animate-[spin_1s_steps(12)_infinite]")} aria-hidden>
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#c98a1b" />
@@ -54,7 +54,7 @@ function Ring({ fraction = 0, spin, center }: RingProps) {
           {spin ? (
             <circle cx="30" cy="30" r={r} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * 0.75} className={spin} />
           ) : (
-            fraction > 0 && <circle cx="30" cy="30" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} className="transition-[stroke-dashoffset] duration-700 ease-out" />
+            fraction > 0 && <circle cx="30" cy="30" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} />
           )}
         </svg>
         <span className="absolute flex items-center justify-center font-mono text-[9px] leading-none font-medium text-foreground-primary">{center}</span>
