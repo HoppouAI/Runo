@@ -6,6 +6,7 @@ import { Download, MoreHorizontal, Pause, Pencil, Play, ThumbsDown, ThumbsUp, Wa
 import { Button } from "@/components/ui/button";
 import { ContextMenu } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
+import { ShinyText } from "@/components/ui/shiny-text";
 import { cn } from "@/lib/cn";
 import { formatDuration, songArtUrl } from "@/lib/format";
 import { useUi } from "@/app/ui-store";
@@ -18,6 +19,7 @@ import { useSelection } from "./selection-store";
 import { useSees } from "@/features/auth/use-parts";
 import { guardedAttach } from "@/features/create/overwrite-guard";
 import { useJobEta } from "@/features/engine/progress-store";
+import { CoverBadge } from "./cover-badge";
 import { ProgressRing, statusLine } from "./song-progress";
 import { isMobile } from "@/lib/use-mobile";
 
@@ -155,7 +157,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
           aria-label={isPlaying ? `Pause ${song.title}` : `Play ${song.title}`}
           className="relative size-18 shrink-0 overflow-hidden rounded-xl @lg:size-21.5 outline-none ring-1 ring-border-primary ring-inset focus-visible:ring-2 focus-visible:ring-border-focus/60"
         >
-          <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && !eta && "animate-shimmer")} />
+          <img src={songArtUrl(song.artSeed)} alt="" className={cn("size-full object-cover", busy && (eta ? "scale-105 blur-[1px]" : "animate-shimmer"))} />
           {busy && eta && <ProgressRing eta={eta} song={song} />}
           {playable && (
             <span className={cn("absolute inset-0 z-2 flex items-center justify-center bg-black/50 transition-opacity", isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
@@ -163,12 +165,10 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             </span>
           )}
           {ready && (
-            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/50 px-1.5 font-mono text-[10px] tracking-tight text-white">
-              {formatDuration(song.duration)}
-            </span>
+            <CoverBadge seed={song.artSeed} shade="bg-black/15" className="text-ink-950 [text-shadow:0_2px_5px_rgba(0,0,0,0.35)]">{formatDuration(song.duration)}</CoverBadge>
           )}
           {live && (
-            <span className="absolute right-1 bottom-1 z-3 flex min-h-6 items-center rounded-xl bg-black/60 px-1.5 font-mono text-[10px] tracking-tight text-white">Streaming</span>
+            <CoverBadge seed={song.artSeed} shade="bg-black/40" className="text-white">Streaming</CoverBadge>
           )}
         </button>
 
@@ -179,7 +179,7 @@ export const SongRow = memo(function SongRow({ song, queue: queueProp }: Props) 
             ) : (
               <div className="group/title flex min-w-0 items-center gap-1 rounded-md transition-colors hover:bg-background-fog-thin">
                 <Link to={`/song/${song.id}`} className="flex min-w-0 text-sm leading-4 font-medium hover:underline" onDoubleClick={(e) => e.stopPropagation()}>
-                  <span className={cn("truncate", busy && "text-foreground-secondary")}>{song.title}</span>
+                  {busy ? <ShinyText text={song.title} /> : <span className="truncate">{song.title}</span>}
                 </Link>
                 <button type="button" aria-label="Edit title" onClick={() => setEditing(true)} className="w-0 overflow-hidden text-foreground-tertiary opacity-0 transition-[width,opacity] group-hover/title:w-5 group-hover/title:opacity-100">
                   <Pencil size={12} strokeWidth={2} />

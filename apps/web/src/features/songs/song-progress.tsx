@@ -1,5 +1,7 @@
 import { useId, useRef } from "react";
 import type { Progress, SongSummary as Song } from "@runo/shared";
+import { CountUp } from "@/components/ui/count-up";
+import { ProgressArc } from "@/components/ui/progress-arc";
 import { cn } from "@/lib/cn";
 import { clipRole, etaText, splitClips, waitText, type JobEta } from "@/features/engine/progress-store";
 
@@ -52,8 +54,6 @@ export function statusLine(song: Song, eta: JobEta | null) {
 
 export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
   const id = useId();
-  const r = 26;
-  const c = 2 * Math.PI * r;
   const peak = useRef(0);
   const split = eta.state === "running" && splitClips(eta.progress);
   const role = split && eta.state === "running" && eta.progress ? clipRole(eta.progress, song) : "active";
@@ -73,9 +73,9 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
             <stop offset="1" stopColor="#f0c062" />
           </linearGradient>
         </defs>
-        <circle cx="30" cy="30" r={r} fill="none" stroke="currentColor" strokeWidth="3.5" className="text-white/20" />
+        <circle cx="30" cy="30" r="26" fill="none" stroke="currentColor" strokeWidth="3.5" className="text-white/20" />
         {eta.state === "running" && !waiting && (
-          <circle cx="30" cy="30" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} />
+          <ProgressArc fraction={fraction} stroke={`url(#${id})`} width={3.5} />
         )}
       </svg>
       <span className={cn("absolute font-mono leading-none font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.5)]", eta.state === "running" && !waiting ? "text-[13px]" : "text-[11px]")}>
@@ -83,7 +83,7 @@ export function ProgressRing({ eta, song }: { eta: JobEta; song: Song }) {
           "Next"
         ) : eta.state === "running" ? (
           <>
-            {percent}%
+            <CountUp to={percent} duration={0.6} />%
           </>
         ) : (
           `#${eta.position}`

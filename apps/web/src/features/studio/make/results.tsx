@@ -129,7 +129,7 @@ function Version({ run, id, number, playing, onPreview }: RowProps) {
           <X size={15} />
         </IconButton>
       )}
-      {!done && !over && <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-accent-brand" style={{ width: `${share * 100}%` }} />}
+      {!done && !over && <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-accent-brand transition-[width] duration-1000 ease-[steps(20)]" style={{ width: `${share * 100}%` }} />}
     </article>
   );
 }
