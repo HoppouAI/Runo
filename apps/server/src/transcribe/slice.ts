@@ -10,7 +10,7 @@ import { openaiTranscribe, whisperServerTranscribe } from "./remote";
 
 type SliceInput = { settings: Settings; local: LocalLlama; source: string; start: number; end: number; title: string; caption: string; signal?: AbortSignal };
 
-async function listen({ settings, local, source, start, end, title, caption, signal }: SliceInput): Promise<TranscribeResult | null> {
+export async function hearSlice({ settings, local, source, start, end, title, caption, signal }: SliceInput): Promise<TranscribeResult | null> {
   const cut = `atrim=start=${start.toFixed(2)}:end=${end.toFixed(2)},asetpts=PTS-STARTPTS`;
   const hints = { title, duration: end - start, caption };
   const provider = transcriptionProvider(settings);
@@ -32,7 +32,7 @@ async function listen({ settings, local, source, start, end, title, caption, sig
 }
 
 export async function sliceWords(input: SliceInput): Promise<string | null> {
-  const heard = await listen(input);
+  const heard = await hearSlice(input);
   if (!heard) return null;
   if (heard.instrumental) return "";
   return formatLyrics(heard)

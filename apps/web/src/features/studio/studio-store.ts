@@ -81,7 +81,7 @@ type StudioState = {
   setTempo: (bpm: number) => void;
 };
 
-const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "major", tracks: [], groups: [], master: { volume: 0, preset: "", intensity: 0.5, eqOn: false, low: 0, mid: 0, high: 0 }, cycle: { on: false, start: 0, end: 4 }, notes: "", splits: [] } satisfies StudioDoc;
+const emptyDoc = { version: 1, bpm: 120, beatsPerBar: 4, key: null, scale: "major", tracks: [], groups: [], master: { volume: 0, preset: "", intensity: 0.5, eqOn: false, low: 0, mid: 0, high: 0 }, cycle: { on: false, start: 0, end: 4 }, notes: "", lyricTimes: [], splits: [] } satisfies StudioDoc;
 
 const mapTrack = (doc: StudioDoc, id: string, fn: (t: StudioTrack) => StudioTrack): StudioDoc => ({ ...doc, tracks: doc.tracks.map((t) => (t.id === id ? fn(t) : t)) });
 

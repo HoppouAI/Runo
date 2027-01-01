@@ -22,6 +22,7 @@ import { streamFile } from "./media";
 import { soundFontRoutes } from "./soundfonts";
 import { studioFileRoutes } from "./studio-files";
 import { studioLinkRoutes } from "./studio-links";
+import { studioLyricsRoutes } from "./studio-lyrics";
 import { studioMatchRoutes } from "./studio-match";
 import { studioMidiRoutes } from "./studio-midi";
 import { studioPresetRoutes } from "./studio-presets";
@@ -164,6 +165,7 @@ export function studioRoutes(ctx: AppContext) {
     return "problem" in made ? badRequest(made.problem) : c.json(made, 201);
   });
 
+  app.route("/lyrics", studioLyricsRoutes(ctx, recordings));
   app.route("/match", studioMatchRoutes(recordings));
   app.route("/midi", studioMidiRoutes(recordings));
   app.route("/links", studioLinkRoutes(ctx));

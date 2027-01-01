@@ -14,6 +14,7 @@ import { StudioDialogs } from "./dialogs";
 import { EffectPicker } from "./effect-picker";
 import { watchTracks } from "./engine/freeze";
 import { watchMidi } from "./engine/midi-input";
+import { stopLyrics } from "./lyrics/lyrics-work";
 import { StudioMatchDialog } from "./match-dialog";
 import { StudioMidiDialog } from "./midi-dialog";
 import { MobileSettings, MobileTransport } from "./mobile-bars";
@@ -45,6 +46,7 @@ function Editor({ id }: { id: string }) {
     return watchTracks();
   }, []);
   useEffect(watchMidi, []);
+  useEffect(() => stopLyrics, [id]);
   useLive(id);
   useEffect(() => {
     if (status !== "loading") pageArrived();

@@ -3,6 +3,7 @@ import type { SongPlan, SongStream } from "./events";
 import type { JobStage } from "./song";
 import { SeparateRequest } from "./stems";
 import type { StudioPerson, StudioRights } from "./studio-library";
+import { StudioLyricLine } from "./studio-lyrics";
 import { maxPluginState } from "./studio-plugins";
 
 export const studioColors = ["#a56bf0", "#4a9be6", "#2fb8c4", "#63b84a", "#e9a93b", "#e8703a", "#ec4b36"] as const;
@@ -213,6 +214,7 @@ export const StudioDoc = z.object({
   master: StudioMaster.prefault({}),
   cycle: z.object({ on: z.boolean(), start: beats, end: beats }).default({ on: false, start: 0, end: 4 }),
   notes: z.string().max(maxStudioNotes).default(""),
+  lyricTimes: z.array(StudioLyricLine).max(2000).default([]),
   splits: z.array(StudioSplit).max(50).default([]),
 });
 export type StudioDoc = z.infer<typeof StudioDoc>;

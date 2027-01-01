@@ -45,23 +45,29 @@ function fill(texts: string[], hits: Hit[], duration: number): SyncedLine[] {
   });
 }
 
-export async function ctcAlign(song: Song, lyrics: string): Promise<LyricSync | null> {
+export async function readyAligner() {
   const model = lyricsAlignerPath();
-  if (!model) return null;
+  if (!model) return false;
   const set = await fetch(`${base()}/lyrics/model`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: model }), signal: AbortSignal.timeout(5000) }).catch(() => null);
-  if (!set?.ok) return null;
+  return !!set?.ok;
+}
+
+export async function ctcAlign(song: Song, lyrics: string): Promise<LyricSync | null> {
+  if (!(await readyAligner())) return null;
   const master = songMasterPath(song.id);
   const source = existsSync(master) ? master : hasSongAudio(song.id) ? songMp3Path(song.id) : null;
-  if (!source) return null;
+  return source ? alignPcm(await toF32Mono16k(source), lyrics) : null;
+}
+
+export async function alignPcm(pcm: Buffer, lyrics: string, signal?: AbortSignal): Promise<LyricSync | null> {
   const texts = lyrics
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  const pcm = await toF32Mono16k(source);
   const form = new FormData();
   form.append("audio", new Blob([new Uint8Array(pcm)]), "audio.f32");
   form.append("request", JSON.stringify({ lines: texts.map((t) => (isTagLine(t) ? "" : alignText(t))) }));
-  const res = await fetch(`${base()}/lyrics/align`, { method: "POST", body: form, signal: AbortSignal.timeout(600000) }).catch(() => null);
+  const res = await fetch(`${base()}/lyrics/align`, { method: "POST", body: form, signal: AbortSignal.any([AbortSignal.timeout(600000), ...(signal ? [signal] : [])]) }).catch(() => null);
   if (!res?.ok) return null;
   const body = (await res.json()) as { lines: Hit[]; seconds: number };
   const sung = texts.filter((t) => !isTagLine(t)).length;

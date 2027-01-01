@@ -135,7 +135,23 @@ export function StudioSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Copying the effects of another vocal" body="Open Effects on a vocal track and pick Match a Vocal.">
+      <GuideSection title="Transcribing lyrics" body="Open Lyrics and Notes and press Transcribe at the top of it.">
+        <Bullets
+          items={[
+            <>Pick the track to listen to. One with only the vocal works best. When it is done the lyrics go in the box, and if something is already there you choose to replace it or add them below.</>,
+            <>
+              Already have the lyrics? Pick <Ui>Time mine</Ui>. Your words stay the same and Runo only finds when each line is sung.
+            </>,
+            <>
+              The round button next to it downloads what is in the box as <Ui>.txt</Ui>. Once the lyrics are timed you can also get subtitles as <Ui>.srt</Ui>.
+            </>,
+            <>You can fix words after transcribing, the .srt uses your version. It also follows along when you move the clips or change the tempo.</>,
+            <>It listens with what staff picked for lyrics in Settings, under AI. Timing needs Lyric sync from the same page.</>,
+          ]}
+        />
+      </GuideSection>
+
+      <GuideSection title="Copying the effects of another vocal"body="Open Effects on a vocal track and pick Match a Vocal.">
         <Bullets
           items={[
             <>Pick a vocal you like the sound of: another track, a song from your library or a file. Runo builds EQ, compression, width, echo and reverb on your track until the two sound close.</>,
