@@ -135,18 +135,20 @@ export function StudioSection() {
         />
       </GuideSection>
 
-      <GuideSection title="Transcribing lyrics" body="Open Lyrics and Notes and press Transcribe at the top of it.">
+      <GuideSection title="Auto Lyrics" body="Open Lyrics and Notes and press Auto Lyrics at the top of it, then pick the track to listen to. One with only the vocal works best.">
         <Bullets
           items={[
-            <>Pick the track to listen to. One with only the vocal works best. When it is done the lyrics go in the box, and if something is already there you choose to replace it or add them below.</>,
             <>
-              Already have the lyrics? Pick <Ui>Time mine</Ui>. Your words stay the same and Runo only finds when each line is sung.
+              <Ui>Align my lyrics</Ui> is for when your lyrics are already in the box. Your words stay the same and Runo finds when each line is sung.
             </>,
             <>
-              The round button next to it downloads what is in the box as <Ui>.txt</Ui>. Once the lyrics are timed you can also get subtitles as <Ui>.srt</Ui>.
+              <Ui>Transcribe</Ui> writes down what is sung and aligns it too. The lyrics go in the box, and if something is already there you choose to replace it or add them below.
+            </>,
+            <>
+              The round button next to it downloads what is in the box as <Ui>.txt</Ui>. Once the lyrics are aligned you can also get subtitles as <Ui>.srt</Ui>.
             </>,
             <>You can fix words after transcribing, the .srt uses your version. It also follows along when you move the clips or change the tempo.</>,
-            <>It listens with what staff picked for lyrics in Settings, under AI. Qwen3-ASR there runs on the server itself. Timing needs Lyric sync from the same page.</>,
+            <>It listens with what staff picked for lyrics in Settings, under AI. Qwen3-ASR there runs on the server itself. Aligning needs Lyric sync from the same page.</>,
           ]}
         />
       </GuideSection>

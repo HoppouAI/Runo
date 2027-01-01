@@ -7,7 +7,7 @@ import { assetSaved } from "../engine/uploads";
 import { useStudio } from "../studio-store";
 import { clipGaps, heardLines, lyricClips } from "./lyric-clips";
 
-type Running = { run: symbol; doing: string; progress: number };
+type Running = { run: symbol; align: boolean; doing: string; progress: number };
 type Heard = { text: string; lines: StudioLyricLine[]; untimed: StudioLyricsResult["untimed"] };
 type LyricsWork = { running: Running | null; heard: Heard | null; error: string };
 
@@ -60,26 +60,26 @@ export function putLyrics({ text, lines, untimed }: Heard, how: "replace" | "add
   if (untimed) toast.info(`The lyrics are in. ${untimedNote({ untimed })}`);
 }
 
-export async function transcribeTrack(trackId: string, timeOnly: boolean) {
+export async function transcribeTrack(trackId: string, align: boolean) {
   const run = Symbol(trackId);
   const { projectId, doc } = useStudio.getState();
   const say = (doing: string, progress: number) => {
     if (useLyricsWork.getState().running?.run !== run || useStudio.getState().projectId !== projectId) throw new Stopped();
-    useLyricsWork.setState({ running: { run, doing, progress } });
+    useLyricsWork.setState({ running: { run, align, doing, progress } });
   };
-  useLyricsWork.setState({ ...idle, running: { run, doing: "Getting the audio", progress: 0.02 } });
+  useLyricsWork.setState({ ...idle, running: { run, align, doing: "Getting the audio", progress: 0.02 } });
   try {
     const track = doc.tracks.find((t) => t.id === trackId);
     const clips = lyricClips(track, doc.bpm);
     if (clips.length === 0) throw new Error("There is no recording on that track");
     await Promise.all([...new Set(clips.map((c) => c.assetId))].map(assetSaved));
-    const result = await finish({ clips: clipGaps(clips), title: track?.name ?? "", lyrics: timeOnly ? doc.notes : "" }, say);
+    const result = await finish({ clips: clipGaps(clips), title: track?.name ?? "", lyrics: align ? doc.notes : "" }, say);
     say("Done", 1);
     const heard = { text: result.text, lines: heardLines(result.lines, clips, trackId), untimed: result.untimed };
-    if (timeOnly) {
+    if (align) {
       if (heard.untimed) throw new Error(`The lyrics were not changed. ${untimedNote(heard)}`);
       useStudio.getState().edit((now) => ({ ...now, lyricTimes: heard.lines }));
-      toast.success("The lyrics are timed, you can download them as .srt now");
+      toast.success("Your lyrics are aligned, you can download them as .srt now");
     } else if (useStudio.getState().doc.notes.trim()) {
       useLyricsWork.setState({ heard });
       toast.success("The lyrics are ready, pick where they go in Lyrics and Notes");

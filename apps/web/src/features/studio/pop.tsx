@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
+import { arrowClass, Nub } from "@/components/ui/menu";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 
@@ -8,8 +9,13 @@ export function Pop({ trigger, children, className, align = "center" }: { trigge
     <Popover.Root>
       <Popover.Trigger render={trigger as ReactElement} />
       <Popover.Portal>
-        <Popover.Positioner sideOffset={8} align={align} className="z-50">
-          <Popover.Popup className={cn("popup p-4 text-foreground-primary", className)}>{children}</Popover.Popup>
+        <Popover.Positioner sideOffset={10} align={align} collisionPadding={8} className="z-50">
+          <Popover.Popup className={cn("popup p-4 text-foreground-primary", className)}>
+            <Popover.Arrow className={arrowClass}>
+              <Nub />
+            </Popover.Arrow>
+            {children}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

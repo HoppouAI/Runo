@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
-import { Captions, Download, FileText } from "lucide-react";
-import { wordLines, timedLyrics, toSrt } from "@runo/shared";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AlignLeft, Captions, Download, FileText, Mic } from "lucide-react";
+import { wordLines, timedLyrics, toSrt, type StudioDoc } from "@runo/shared";
 import { Button } from "@/components/ui/button";
 import { Menu, type MenuItemSpec } from "@/components/ui/menu";
 import { Select } from "@/components/ui/select";
-import { SegmentedTabs } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import { saveText } from "@/lib/save-text";
 import { Pop } from "../pop";
@@ -18,7 +17,7 @@ const note = "text-xs leading-relaxed text-foreground-tertiary";
 function TrackPick({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const tracks = useStudio((s) => s.doc.tracks);
   const options = tracks.filter((t) => t.type === "audio" && t.regions.some((r) => r.assetId)).map((t) => ({ value: t.id, label: t.name }));
-  return <Select ariaLabel="Track to transcribe" size="sm" className="h-9 w-full rounded-lg px-3" value={value} options={options} onChange={onChange} />;
+  return <Select ariaLabel="Track to listen to" size="sm" className="h-9 w-full rounded-lg px-3" value={value} options={options} onChange={onChange} />;
 }
 
 function bestTrack() {
@@ -29,43 +28,81 @@ function bestTrack() {
   return (picked && (sung.length === 0 || sung.includes(picked)) ? picked : (sung.find((t) => !t.mute) ?? sung[0] ?? sound[0]))?.id ?? "";
 }
 
+function Action({ icon, title, body, missing, disabled, onClick }: { icon: ReactNode; title: string; body: string; missing?: string; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || !!missing}
+      onClick={onClick}
+      className="group flex items-start gap-3 rounded-xl bg-background-glass-thin p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-border-focus/60 enabled:hover:bg-background-glass-thick"
+    >
+      <span className="mt-0.5 text-foreground-primary group-disabled:opacity-40 [&>svg]:size-4">{icon}</span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-semibold group-disabled:opacity-40">{title}</span>
+        <span className={cn("text-xs leading-relaxed", missing ? "text-accent-warning" : "text-foreground-tertiary")}>{missing || body}</span>
+      </span>
+    </button>
+  );
+}
+
+function timedState(doc: StudioDoc) {
+  const lines = wordLines(doc.notes).length;
+  const timed = doc.lyricTimes.length > 0 ? timedLyrics(doc.notes, placedLines(doc)).length : 0;
+  if (lines === 0) return "";
+  if (timed === 0) return "Not aligned yet";
+  return timed >= lines ? "All lines aligned" : `${timed} of ${lines} lines aligned`;
+}
+
+function TimedState() {
+  const doc = useStudio((s) => s.doc);
+  const state = useMemo(() => timedState(doc), [doc]);
+  return <span className="text-xs text-foreground-tertiary">{state}</span>;
+}
+
 function Start() {
   const setup = useLyricsSetup().data;
   const error = useLyricsWork((s) => s.error);
-  const words = useStudio((s) => wordLines(s.doc.notes).length > 0);
+  const lines = useStudio((s) => wordLines(s.doc.notes).length);
   const [trackId, setTrackId] = useState(bestTrack);
-  const [mode, setMode] = useState<"write" | "time">("write");
-  const timing = mode === "time" && words;
-  const able = setup ? (timing ? setup.times : setup.transcribes) : true;
   if (!trackId) return <p className={note}>There is no recording in this project yet. Add or record a vocal first.</p>;
+  const go = (align: boolean) => mayEdit() && void transcribeTrack(trackId, align);
+  const align = (
+    <Action
+      key="align"
+      icon={<AlignLeft />}
+      title="Align my lyrics"
+      body={lines > 0 ? "Keeps the words in the box and finds when each line is sung." : "Type or paste your lyrics in the box first."}
+      missing={setup && !setup.times ? "Staff need to download Lyric sync in Settings, under AI." : ""}
+      disabled={lines === 0}
+      onClick={() => go(true)}
+    />
+  );
+  const write = (
+    <Action
+      key="write"
+      icon={<Mic />}
+      title="Transcribe"
+      body={lines > 0 ? "Writes down what is sung, then you pick if it replaces your lyrics." : "Writes down what is sung and when. A track with only the vocal works best."}
+      missing={setup && !setup.transcribes ? "Staff need to download Qwen3-ASR in Settings, under AI, or pick another service there." : ""}
+      onClick={() => go(false)}
+    />
+  );
   return (
     <>
-      <TrackPick value={trackId} onChange={setTrackId} />
-      {words && (
-        <SegmentedTabs
-          ariaLabel="What to do"
-          value={mode}
-          onChange={setMode}
-          tabs={[
-            { value: "write", label: "New lyrics" },
-            { value: "time", label: "Time mine" },
-          ]}
-        />
-      )}
-      <p className={note}>{timing ? "Keeps your words and finds when each line is sung, for the .srt." : "Writes down what is sung and when, for the .txt and .srt. A track with only the vocal works best."}</p>
-      {!able && <p className="text-xs leading-relaxed text-accent-warning">{timing ? "Staff need to download Lyric sync in Settings, under AI." : "Staff need to download Qwen3-ASR in Settings, under AI, or pick another service there."}</p>}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs text-foreground-tertiary">Listen to</span>
+        <TrackPick value={trackId} onChange={setTrackId} />
+      </div>
+      <div className="flex flex-col gap-2">{lines > 0 ? [align, write] : [write, align]}</div>
       {error && <p className="text-xs leading-relaxed text-accent-error">{error}</p>}
-      <Button size="sm" variant="primary" disabled={!able} onClick={() => mayEdit() && void transcribeTrack(trackId, timing)}>
-        {timing ? "Time my lyrics" : "Transcribe"}
-      </Button>
     </>
   );
 }
 
-function Going({ doing, progress }: { doing: string; progress: number }) {
+function Going({ doing, progress, align }: { doing: string; progress: number; align: boolean }) {
   return (
     <>
-      <div role="progressbar" aria-label="Transcribing the lyrics" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-background-tertiary">
+      <div role="progressbar" aria-label={align ? "Aligning your lyrics" : "Transcribing the lyrics"} aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-background-glass-thick">
         <div className="h-full origin-left bg-accent-brand" style={{ transform: `scaleX(${progress})` }} />
       </div>
       <p className={note}>{doing}. You can keep working.</p>
@@ -81,7 +118,7 @@ function Heard() {
   if (!heard) return null;
   return (
     <>
-      <p className="max-h-40 overflow-y-auto rounded-lg bg-background-tertiary p-3 text-xs leading-relaxed whitespace-pre-wrap text-foreground-secondary">{heard.text}</p>
+      <p className="max-h-40 overflow-y-auto rounded-lg bg-background-glass-thin p-3 text-xs leading-relaxed whitespace-pre-wrap text-foreground-secondary">{heard.text}</p>
       <p className={note}>{`There is already something in the box. ${untimedNote(heard)}`}</p>
       <div className="grid grid-cols-2 gap-2">
         <Button size="sm" variant="standard" onClick={() => mayEdit() && putLyrics(heard, "add")}>
@@ -98,22 +135,26 @@ function Heard() {
   );
 }
 
-function TranscribeButton({ small }: { small: boolean }) {
+function AutoLyrics({ small }: { small: boolean }) {
   const { running, heard } = useLyricsWork();
-  const label = running ? `${Math.round(running.progress * 100)}%` : heard ? "Ready" : "Transcribe";
+  const label = running ? `${Math.round(running.progress * 100)}%` : heard ? "Ready" : "Auto Lyrics";
+  const title = running ? (running.align ? "Aligning your lyrics" : "Transcribing") : heard ? "Your lyrics are ready" : "Auto Lyrics";
   return (
     <Pop
       align="end"
-      className="flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3"
+      className="flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-3"
       trigger={
-        <button type="button" aria-label="Transcribe lyrics" title="Transcribe lyrics" className={cn(round, small && !running && !heard ? "w-7" : "px-2.5", (running || heard) && "text-accent-brand hover:text-accent-brand")}>
+        <button type="button" aria-label="Auto Lyrics" title="Align or transcribe lyrics" className={cn(round, small && !running && !heard ? "w-7" : "px-2.5", (running || heard) && "text-accent-brand hover:text-accent-brand")}>
           <Captions size={14} />
           {(!small || running || heard) && <span className="tabular-nums">{label}</span>}
         </button>
       }
     >
-      <span className="text-sm font-semibold">{heard ? "Your lyrics are ready" : "Transcribe lyrics"}</span>
-      {running ? <Going doing={running.doing} progress={running.progress} /> : heard ? <Heard /> : <Start />}
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm font-semibold">{title}</span>
+        {!running && !heard && <TimedState />}
+      </div>
+      {running ? <Going doing={running.doing} progress={running.progress} align={running.align} /> : heard ? <Heard /> : <Start />}
     </Pop>
   );
 }
@@ -123,7 +164,7 @@ function downloads(): MenuItemSpec[] {
   const timed = doc.lyricTimes.length > 0 ? timedLyrics(doc.notes, placedLines(doc)) : [];
   return [
     { label: "Text (.txt)", icon: <FileText />, disabled: !doc.notes.trim(), onClick: () => saveText(title, "txt", doc.notes) },
-    { label: "Subtitles (.srt)", icon: <Captions />, disabled: timed.length === 0, badge: timed.length === 0 && <span className="text-xs">Transcribe first</span>, onClick: () => saveText(title, "srt", toSrt(timed), "application/x-subrip") },
+    { label: "Subtitles (.srt)", icon: <Captions />, disabled: timed.length === 0, badge: timed.length === 0 && <span className="text-xs">Align first</span>, onClick: () => saveText(title, "srt", toSrt(timed), "application/x-subrip") },
   ];
 }
 
@@ -132,7 +173,7 @@ export function LyricsTools({ small }: { small: boolean }) {
   useEffect(() => () => void (useLyricsWork.getState().error && useLyricsWork.setState({ error: "" })), []);
   return (
     <div className="mr-1 flex shrink-0 items-center gap-1.5">
-      {edits && <TranscribeButton small={small} />}
+      {edits && <AutoLyrics small={small} />}
       <Menu
         align="end"
         items={downloads}

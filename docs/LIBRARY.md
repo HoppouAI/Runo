@@ -158,16 +158,16 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - **Record** plays the bar before the playhead with clicks on top, then starts recording at the playhead. The metronome menu sets the count in to two bars or off.
 - Recording over an audio clip keeps the old one as a **take**. You hear the old one during the count in, and it goes quiet where your recording starts. With the loop on, every pass is a take. Pick one from the **Take** button on the clip.
 
-## Transcribing lyrics in Studio
+## Auto Lyrics in Studio
 
-Open **Lyrics and Notes** and press **Transcribe** at the top of it, then pick the track to listen to. One with only the vocal works best. You can keep working while it listens.
+Open **Lyrics and Notes** and press **Auto Lyrics** at the top of it, then pick the track to listen to. One with only the vocal works best. You can keep working while it listens.
 
-- The lyrics go in the box when it is done. If something is already in there, you choose to replace it or add them below.
-- Already have the lyrics? Pick **Time mine**. Your words stay the same and Runo only finds when each line is sung.
-- The round button next to it downloads what is in the box as a .txt. Once the lyrics are timed you can also get them as .srt subtitles.
+- **Align my lyrics** is for when your lyrics are already in the box. Your words stay the same and Runo finds when each line is sung.
+- **Transcribe** writes down what is sung and aligns it too. If something is already in the box, you choose to replace it or add them below.
+- The round button next to it downloads what is in the box as a .txt. Once the lyrics are aligned you can also get them as .srt subtitles.
 - You can fix words afterwards, the .srt uses your version. It also follows along when you move the clips or change the tempo.
 
-Runo listens with whatever staff picked for lyrics in **Settings**, under **AI**: Qwen3-ASR on your own card, Gemini, Whisper or OpenAI. The timing needs **Lyric sync** from the same page.
+Runo listens with whatever staff picked for lyrics in **Settings**, under **AI**: Qwen3-ASR on your own card, Gemini, Whisper or OpenAI. Aligning needs **Lyric sync** from the same page.
 
 ## Copying the effects of another vocal in Studio
 
