@@ -2,8 +2,7 @@ import { parentPort } from "node:worker_threads";
 import { effectsOf, plain } from "./chain";
 import { listenTo } from "./ears";
 import { measure, rate, type Sound, type Stereo } from "./measure";
-import { lowPass } from "./pieces";
-import { quick } from "./quick";
+import { lend, lowPass, quick } from "./quick";
 import type { Vectors } from "./search";
 import { sungIn, type Sung } from "./tuning";
 
@@ -21,7 +20,7 @@ async function attempt(effects: Effects): Promise<Tried> {
   if (!setup) throw new Error("There is no audio to try effects on");
   const { source, bands, engine, models, clip } = setup;
   const audio = quick(source, effects);
-  const heard = engine ? listenTo(engine, models, [clip ? lowPass(audio, clip) : audio], true) : null;
+  const heard = engine ? listenTo(engine, models, [clip ? lowPass(audio, clip, lend("heard", audio[0].length)) : audio], true) : null;
   return { sound: measure(audio, bands), vectors: (await heard)?.[0] ?? null };
 }
 

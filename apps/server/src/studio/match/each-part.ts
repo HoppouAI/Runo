@@ -4,7 +4,8 @@ import { listenTo } from "./ears";
 import type { Effects, HandSetup, Tried } from "./hand";
 import { measure, type Stereo } from "./measure";
 import type { Part } from "./parts";
-import { busiest, cutOut, lowPass } from "./pieces";
+import { busiest, cutOut } from "./pieces";
+import { lowPass } from "./quick";
 import { refine, type Try } from "./search";
 
 type Crew = { ready: (setup: HandSetup) => void; attempt: (effects: Effects) => Promise<Tried> };

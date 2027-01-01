@@ -1,4 +1,5 @@
-import { fftOf } from "./fft";
+import { fourier } from "./fft";
+import { view } from "./simd";
 
 export type Stereo = [Float32Array, Float32Array];
 
@@ -25,8 +26,8 @@ export function picture([left, right]: Stereo): Picture {
   const frames = Math.max(1, Math.floor((left.length - size) / hop) + 1);
   const mid = new Float32Array(frames * bandCount);
   const side = new Float32Array(frames * bandCount);
-  const re = new Float64Array(size);
-  const im = new Float64Array(size);
+  const fft = fourier(size);
+  const [re, im] = [view(fft.re, size), view(fft.im, size)];
   for (let f = 0; f < frames; f++) {
     for (let i = 0; i < size; i++) {
       const l = left[f * hop + i] ?? 0;
@@ -35,7 +36,7 @@ export function picture([left, right]: Stereo): Picture {
       re[i] = ((l + r) / 2) * w;
       im[i] = ((l - r) / 2) * w;
     }
-    fftOf(size).run(re, im);
+    fft.run();
     for (let k = 1; k < size / 2; k++) {
       const band = bandOf[k] as number;
       if (band < 0) continue;

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { runStep, StepBase, stepQuantum, type ProcessorClass } from "@runo/shared";
 import { config } from "../../config";
 import { eqBands } from "./chain";
-import { convolve, roomOf, type Room } from "./fft";
+import { convolve, forgetRooms, roomOf, type Room } from "./fft";
 import { rate, type Stereo } from "./measure";
 
 type Effect = { type: string; params: Record<string, number> };
@@ -67,6 +67,13 @@ function filter([left, right]: Stereo, ...shapes: Biquad[]) {
   }
 }
 
+const steep = [0.5062, 0.5612, 0.7071, 1.1013, 3.1962].map((q) => 20 * Math.log10(q));
+export function lowPass(sound: Stereo, hz: number, to = sound.map((d) => new Float32Array(d.length)) as Stereo): Stereo {
+  to.forEach((data, c) => data.set(sound[c] as Float32Array));
+  filter(to, ...steep.map((q) => biquad("lowpass", hz, q)));
+  return to;
+}
+
 const tanhZero = 320;
 const tanhs = Float64Array.from({ length: tanhZero * 2 + 1 }, (_, i) => Math.tanh((i - tanhZero) / 16));
 function curve(data: Float32Array, push: number, level: number) {
@@ -82,7 +89,7 @@ function curve(data: Float32Array, push: number, level: number) {
 }
 
 const buffers = new Map<string, Stereo>();
-function lend(name: string, length: number): Stereo {
+export function lend(name: string, length: number): Stereo {
   const known = buffers.get(name);
   if (known?.[0].length === length) return known;
   const fresh: Stereo = [new Float32Array(length), new Float32Array(length)];
@@ -146,8 +153,11 @@ function plateRoom(seconds: number, tone: number) {
     gain(data, 1 / Math.sqrt(energy));
     return data;
   }) as Stereo;
+  if (rooms.size > 40) {
+    rooms.clear();
+    forgetRooms();
+  }
   const room = roomOf(...sides);
-  if (rooms.size > 40) rooms.clear();
   rooms.set(key, room);
   return room;
 }

@@ -10,6 +10,13 @@ const edge = "runo-effects-listen-part";
 const partOf = (name: string, more = "") => `--${edge}\r\ncontent-disposition: form-data; name="${name}"${more}\r\n\r\n`;
 const audioPart = partOf("audio", '; filename="audio.f32"');
 
+const mostSpare = 3;
+const spare: Buffer<ArrayBuffer>[] = [];
+function giveBack(body: Buffer<ArrayBuffer>) {
+  spare.unshift(body);
+  spare.length = Math.min(spare.length, mostSpare);
+}
+
 function formOf(clips: Stereo[], request: object) {
   const frames = clips[0]?.[0].length ?? 0;
   const text = `${partOf("request")}${JSON.stringify(request)}`;
@@ -17,7 +24,9 @@ function formOf(clips: Stereo[], request: object) {
   const head = Buffer.from(`${text}${" ".repeat((4 - past) % 4)}\r\n${audioPart}`);
   const tail = Buffer.from(`\r\n--${edge}--\r\n`);
   const bytes = frames * 2 * clips.length * Float32Array.BYTES_PER_ELEMENT;
-  const body = Buffer.allocUnsafeSlow(head.length + bytes + tail.length);
+  const size = head.length + bytes + tail.length;
+  const body = spare.find((b) => b.length === size) ?? Buffer.allocUnsafeSlow(size);
+  if (spare.includes(body)) spare.splice(spare.indexOf(body), 1);
   head.copy(body);
   tail.copy(body, head.length + bytes);
   const out = new Float32Array(body.buffer, head.length, frames * 2 * clips.length);
@@ -71,7 +80,9 @@ export async function listenTo(base: string, models: string, clips: Stereo[], ke
   const out: Vectors[] = [];
   for (let at = 0; at < clips.length; at += most) {
     const some = clips.slice(at, at + most);
-    const { models: heard } = await send(`${base}/studio/effects/listen`, formOf(some, { clips: some.length, models, keep }));
+    const body = formOf(some, { clips: some.length, models, keep });
+    const { models: heard } = await send(`${base}/studio/effects/listen`, body);
+    giveBack(body);
     some.forEach((_, i) => out.push(heard.map((m) => ({ name: m.name, parts: m.parts, clip: m.clips[i] as number[][] }))));
   }
   return out;

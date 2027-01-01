@@ -8,8 +8,8 @@ import { average, clipSeconds, letGo, listenTo } from "./ears";
 import { helpers } from "./hands";
 import { bandCenters, measure, rate, usableBands, type Stereo } from "./measure";
 import { partsOf } from "./parts";
-import { busiest, cutOut, lagBetween, lowPass } from "./pieces";
-import { quick } from "./quick";
+import { busiest, cutOut, lagBetween } from "./pieces";
+import { lowPass, quick } from "./quick";
 import { scoreFor, search, type Vectors } from "./search";
 import { tuningLike } from "./tuning";
 

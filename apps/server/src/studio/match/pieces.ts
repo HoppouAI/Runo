@@ -78,29 +78,3 @@ export function cutOut([left, right]: Stereo, spans: { from: number; to: number 
   });
   return out;
 }
-
-export function lowPass(sound: Stereo, hz: number): Stereo {
-  const run = (data: Float32Array, q: number) => {
-    const w = (2 * Math.PI * hz) / rate;
-    const alpha = Math.sin(w) / (2 * q);
-    const a0 = 1 + alpha;
-    const b1 = (1 - Math.cos(w)) / a0;
-    const b0 = b1 / 2;
-    const a1 = (-2 * Math.cos(w)) / a0;
-    const a2 = (1 - alpha) / a0;
-    const out = new Float32Array(data.length);
-    let [x1, x2, y1, y2] = [0, 0, 0, 0];
-    for (let i = 0; i < data.length; i++) {
-      const x = at(data, i);
-      const y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
-      out[i] = y;
-      x2 = x1;
-      x1 = x;
-      y2 = y1;
-      y1 = y;
-    }
-    return out;
-  };
-  const deep = (data: Float32Array) => [0.5062, 0.5612, 0.7071, 1.1013, 3.1962].reduce(run, data);
-  return [deep(sound[0]), deep(sound[1])];
-}
