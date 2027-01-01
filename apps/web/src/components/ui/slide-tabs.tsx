@@ -15,18 +15,20 @@ export function SlideTabs<T extends string>({ value, options, onChange, ariaLabe
   const track = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ left: number; width: number } | null>(null);
 
+  const shown = options.map((o) => o.value).join("|");
+
   useLayoutEffect(() => {
     const el = track.current;
     if (!el) return;
     const measure = () => {
       const on = el.querySelector<HTMLElement>(`[data-value="${value}"]`);
-      if (on) setBox({ left: on.offsetLeft, width: on.offsetWidth });
+      if (on) setBox((was) => (was?.left === on.offsetLeft && was.width === on.offsetWidth ? was : { left: on.offsetLeft, width: on.offsetWidth }));
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    for (const part of [el, ...el.querySelectorAll("button")]) observer.observe(part);
     return () => observer.disconnect();
-  }, [value]);
+  }, [value, shown]);
 
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
