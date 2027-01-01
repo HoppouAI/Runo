@@ -13,6 +13,9 @@ const releaseBase = process.env.RUNO_ENGINE_RELEASE ?? "https://github.com/Hoppo
 const windowsVulkan = "runo-server-windows-vulkan.zip";
 const linuxVulkan = "runo-server-linux-vulkan.tar.gz";
 const linuxCuda = "runo-server-linux-cuda.tar.gz";
+const cudaUpdate = (cuda: string) => `runo-server-linux-cuda-update-${cuda}.tar.gz`;
+const cudaLibs = ["libcudart.so.12", "libcublas.so.12", "libcublasLt.so.12"];
+const cudaBySize: Record<number, string> = { 749210000: "12.9" };
 const firstRelease: Record<number, Build> = { 54532096: { asset: windowsVulkan, tag: "v0.1.0" }, 65565144: { asset: linuxVulkan, tag: "v0.1.0" } };
 const oldestCudaDriver = 525;
 const keepMs = 10 * 60_000;
@@ -72,12 +75,29 @@ export function installedBuild(): Build | null {
   }
 }
 
+function installedCuda() {
+  const files = cudaLibs.map((lib) => resolve(paths.runoEngine, lib));
+  if (!files.every((f) => existsSync(f))) return "";
+  const note = resolve(paths.runoEngine, "cuda-version.txt");
+  const version = existsSync(note) ? readFileSync(note, "utf8").trim() : (cudaBySize[statSync(files[2] as string).size] ?? "");
+  return /^\d+\.\d+$/.test(version) ? version : "";
+}
+
+async function latestCuda() {
+  const full = await latest(linuxCuda);
+  const version = installedCuda();
+  const update = full && version ? await latest(cudaUpdate(version)) : null;
+  return update && update.tag === full?.tag ? update : full;
+}
+
+const sameBuild = (a: string, b: string) => a === b || [a, b].every((asset) => asset.startsWith("runo-server-linux-cuda"));
+
 async function wanted(backend: GpuBackend, installed: Build | null) {
   if (process.arch !== "x64") return null;
   if (process.platform === "win32") return latest(windowsVulkan);
   if (process.platform !== "linux") return null;
-  if (backend === "cpu" && installed) return latest(installed.asset);
-  const cuda = (backend === "cuda" || backend === "auto") && (await cardsRunCuda()) ? await latest(linuxCuda) : null;
+  if (backend === "cpu" && installed) return sameBuild(installed.asset, linuxCuda) ? latestCuda() : latest(installed.asset);
+  const cuda = (backend === "cuda" || backend === "auto") && (await cardsRunCuda()) ? await latestCuda() : null;
   return cuda ?? latest(linuxVulkan);
 }
 
@@ -85,7 +105,7 @@ export async function engineItems(backend: GpuBackend): Promise<DownloadItem[]> 
   const installed = installedBuild();
   if (runoInstalled() && (!installed || process.env.RUNO_CPP_ENGINE)) return [];
   const offer = await wanted(backend, installed);
-  if (installed && (!offer || (offer.asset === installed.asset && offer.tag === installed.tag))) return [];
+  if (installed && (!offer || (sameBuild(offer.asset, installed.asset) && offer.tag === installed.tag))) return [];
   const plain = process.platform === "win32" ? windowsVulkan : process.platform === "linux" ? linuxVulkan : null;
   if (process.arch !== "x64" || !plain) return [];
   const { asset, url, bytes } = offer ?? { asset: plain, url: `${releaseBase}${plain}`, bytes: 0 };
@@ -105,15 +125,19 @@ export async function installEngine(it: DownloadItem, beforeSwap: () => Promise<
     await untar(it.dest, fresh);
     const name = basename(runoBinary());
     if (!existsSync(resolve(fresh, name))) throw new Error("the engine download has no server in it");
+    const asset = basename(it.dest);
+    const cuda = installedCuda();
+    const keepsLibs = !!cuda && asset === cudaUpdate(cuda);
+    if (asset.startsWith("runo-server-linux-cuda-update-") && !keepsLibs) throw new Error("the CUDA files this update needs are missing, run setup again to get the full download");
     if (process.platform !== "win32") chmodSync(resolve(fresh, name), 0o755);
     if (existsSync(resolve(dir, name))) await beforeSwap();
     rmSync(markerFile(), { force: true });
-    for (const old of readdirSync(dir).filter((f) => /^libcu.*\.so/.test(f))) rmSync(resolve(dir, old), { force: true });
+    for (const old of readdirSync(dir).filter((f) => !keepsLibs && (/^libcu.*\.so/.test(f) || f === "cuda-version.txt"))) rmSync(resolve(dir, old), { force: true });
     for (const f of readdirSync(fresh)) {
       rmSync(resolve(dir, f), { recursive: true, force: true });
       renameSync(resolve(fresh, f), resolve(dir, f));
     }
-    writeFileSync(markerFile(), JSON.stringify({ asset: basename(it.dest), tag: tagIn(it.url), size: statSync(runoBinary()).size }));
+    writeFileSync(markerFile(), JSON.stringify({ asset: keepsLibs ? linuxCuda : asset, tag: tagIn(it.url), size: statSync(runoBinary()).size }));
     rmSync(it.dest, { force: true });
   } finally {
     rmSync(fresh, { recursive: true, force: true });
