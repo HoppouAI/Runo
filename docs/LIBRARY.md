@@ -164,7 +164,7 @@ Open **Effects** on a vocal track and click **Match a Vocal**, or right click th
 
 1. Pick a vocal you like the sound of. It can be another track, a song from your library or a file.
 2. Turn on **It's a full song** when it still has the music in it. The vocal gets split out first.
-3. Click **Match**. It usually takes under a minute, plus the split. The button turns into a progress bar and you can keep working, click the X on it to stop. It also stops when you leave the project.
+3. Click **Match**. It usually takes about a minute, plus the split. The button turns into a progress bar and you can keep working, click the X on it to stop. It also stops when you leave the project.
 
 Runo builds EQ, compression, width, echo and reverb on your track until the two sound close. They are normal effects, so you can change every knob or save them as a preset.
 
@@ -172,7 +172,8 @@ Runo builds EQ, compression, width, echo and reverb on your track until the two 
 - **Match the auto-tune** turns on Pitch Correction, as strong as it takes to sit as tight on the notes as the other vocal. It uses the project key, or the key it hears when there is none. Change it under **Pitch**. It leaves the pitch alone when the other vocal isn't tuned, or when yours is just as in tune already. Stacked harmonies confuse it, so pick a vocal with one voice.
 - It works best on a dry vocal. Use **Remove Reverb and Echo** first when there is some in the recording.
 - With a different singer it only goes part of the way on EQ, so your voice keeps its own tone. With the same take it goes all the way.
-- It copies one sound for the whole track. Echo on a single word, stutters and chops are not copied.
+- **Follow changes in the song** gives parts that sound different their own settings, like a phone effect on the intro or a wider chorus. You get normal keyframes where each part starts and ends, and Strength moves those too. Both vocals have to sing the same song at the same time. With another song you get one sound for the whole track.
+- Echo on a single word, stutters and chops are not copied.
 - It can't bring back highs that are not in the recording. Runo tells you when that is the case.
 
 Staff can download the **effect listener** in [Settings](SETTINGS.md#stem-splitting). Without it Runo only measures the sound.

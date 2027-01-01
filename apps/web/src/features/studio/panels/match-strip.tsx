@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { AudioLines, X } from "lucide-react";
 import type { StudioMatchTune, StudioTrack } from "@runo/shared";
 import { LineSlider } from "../controls";
+import { showLane } from "../keyframes";
 import { openMatch, recordingsOf, setStrength, stopMatch, strengthOf, useMatch } from "../match-effects";
 import { mayEdit, useStudio } from "../studio-store";
 import { TypeIn } from "../type-in";
@@ -24,6 +25,8 @@ export function MatchStrip({ track }: { track: StudioTrack }) {
   const running = useMatch((s) => s.running[track.id]);
   const strength = useMemo(() => strengthOf(track, matched), [track, matched]);
   const change = (value: number) => matched && setStrength(track, matched, value);
+  const lane = matched?.points[0]?.lane;
+  const sounds = new Set(matched?.result.parts.map((p) => p.sound)).size;
   if (track.type !== "audio") return null;
   return (
     <div className="flex w-full flex-col gap-2 border-t border-border-primary pt-3">
@@ -35,6 +38,11 @@ export function MatchStrip({ track }: { track: StudioTrack }) {
           </span>
           <LineSlider label="Match strength" min={0} max={1} step={0.01} reset={1} value={strength} onChange={change} format={percent} />
           {matched.result.emptyAbove > 0 && <span className="text-xs text-foreground-tertiary">This recording has nothing above {(matched.result.emptyAbove / 1000).toFixed(1)} kHz, so it can't get as bright as the other one.</span>}
+          {lane && (
+            <button type="button" onClick={() => showLane(track.id, lane)} className="self-start text-left text-xs text-foreground-tertiary underline-offset-2 outline-none hover:text-foreground-primary hover:underline focus-visible:underline">
+              {sounds} different sounds over the song. Show the keyframes
+            </button>
+          )}
         </div>
       )}
       {matched?.result.tune && !running && <Tuning tune={matched.result.tune} on={track.tune.on} />}

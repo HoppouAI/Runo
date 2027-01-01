@@ -4,15 +4,16 @@ import { atStrength, type Separator, type StudioMatchRequest, type StudioMatchRe
 import { jobEta, useProgress } from "@/features/engine/progress-store";
 import { api } from "@/lib/api";
 import { applyPreset } from "./actions";
-import { assetBuffer } from "./engine/assets";
 import { newEffect } from "./engine/effects";
 import { assetSaved, songAsset, uploadAsset } from "./engine/uploads";
-import { scaleNotes, secondsPerBeat } from "./model";
+import { lanesAt, lanesFit, lanesOf, recorded, type MatchPoint } from "./match-lanes";
+import { scaleNotes } from "./model";
 import { mayEdit, useStudio } from "./studio-store";
 
 type Piece = StudioMatchRequest["target"][number];
 export type Reference = { name: string } & ({ kind: "track"; trackId: string } | { kind: "song"; id: string } | { kind: "file"; file: File });
-type Matched = { ids: string[]; result: StudioMatchResult };
+type Matched = { ids: string[]; points: MatchPoint[]; result: StudioMatchResult };
+export type MatchOptions = { separator: Separator | null; tune: boolean; follow: boolean };
 type Running = { run: symbol; doing: string; progress: number };
 type Go = (doing: string, progress: number) => void;
 
@@ -31,16 +32,13 @@ export const useMatchSetup = () => useQuery({ queryKey: ["studio", "match-setup"
 const splitShare = 0.3;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function recordingsOf(track: StudioTrack | undefined): Piece[] {
-  const spb = secondsPerBeat(useStudio.getState().doc.bpm);
-  const clips = [...(track?.regions ?? [])].filter((r) => r.kind === "audio" && r.assetId).sort((a, b) => a.start - b.start);
-  return clips.slice(0, 200).flatMap((r) => {
-    const from = r.offset * r.rate;
-    const whole = assetBuffer(r.assetId)?.duration ?? Infinity;
-    const seconds = Math.min(r.length * spb * r.rate, whole - from);
-    if (r.reversed) return [{ assetId: r.assetId as string, from: 0, seconds: 0 }];
-    return seconds > 0.05 ? [{ assetId: r.assetId as string, from, seconds }] : [];
-  });
+export const recordingsOf = (track: StudioTrack | undefined): Piece[] => recorded(track, useStudio.getState().doc.bpm).map((r) => r.piece);
+
+function clipsNow(trackId: string, before: StudioTrack | undefined, bpm: number) {
+  const now = useStudio.getState().doc;
+  const [old, fresh] = [recorded(before, bpm), recorded(now.tracks.find((t) => t.id === trackId), now.bpm)];
+  const same = old.length === fresh.length && old.every((r, i) => r.piece.assetId === fresh[i]?.piece.assetId && Math.abs(r.piece.from - fresh[i].piece.from) < 0.01 && Math.abs(r.piece.seconds - fresh[i].piece.seconds) < 0.01);
+  return same ? { clips: fresh, bpm: now.bpm } : { clips: old, bpm };
 }
 
 async function vocalOf({ assetId, seconds }: Piece, name: string, separator: Separator, go: Go, projectId: string) {
@@ -117,7 +115,7 @@ function tuneTrack(trackId: string, { amount, detune, key }: StudioMatchTune, pr
   );
 }
 
-export async function matchEffects(trackId: string, reference: Reference, separator: Separator | null, tune: boolean) {
+export async function matchEffects(trackId: string, reference: Reference, { separator, tune, follow }: MatchOptions) {
   const run = Symbol(trackId);
   const { projectId, doc } = useStudio.getState();
   const mine = () => useMatch.getState().running[trackId]?.run === run;
@@ -140,14 +138,18 @@ export async function matchEffects(trackId: string, reference: Reference, separa
     const ref = separator ? [await vocalOf(first, reference.name, separator, go, projectId ?? "")] : pieces;
     const allowed = doc.key === null ? null : scaleNotes(doc.key, doc.scale);
     const notes = allowed && Array.from({ length: 12 }, (_, n) => allowed.has((n + movedBy + 24) % 12));
-    const result = await compare({ reference: ref, target, bpm: doc.bpm, tune, notes }, separator ? 0.02 + splitShare : 0.05, go);
+    const result = await compare({ reference: ref, target, bpm: doc.bpm, tune, follow, notes }, separator ? 0.02 + splitShare : 0.05, go);
     go("Adding the effects", 1);
     if (!mayEdit()) return null;
     const effects = result.effects.map((e) => newEffect(e.type, atStrength(e, 1)));
     const step = `matched-${effects[0]?.id ?? ""}`;
     applyPreset(trackId, { key: "", name: `Like ${reference.name}`.slice(0, 80), blurb: "", group: "", make: () => effects }, step);
+    const ids = effects.map((e) => e.id);
+    const now = clipsNow(trackId, track, doc.bpm);
+    const { lanes, points } = lanesOf(result, ids, now.clips, now.bpm);
+    if (points.length) useStudio.getState().editTrack(trackId, (t) => ({ ...t, automation: { ...t.automation, ...lanes } }), step);
     if (result.tune?.use === "tune") tuneTrack(trackId, result.tune, notes !== null, movedBy, step);
-    useMatch.setState((s) => ({ matched: { ...s.matched, [trackId]: { ids: effects.map((e) => e.id), result } } }));
+    useMatch.setState((s) => ({ matched: { ...s.matched, [trackId]: { ids, points, result } } }));
     return result;
   } catch (err) {
     if (err instanceof Stopped) return null;
@@ -161,12 +163,13 @@ export function strengthOf(track: StudioTrack, matched: Matched | undefined) {
   if (!matched) return null;
   const now = matched.ids.map((id) => track.effects.find((e) => e.id === id));
   if (now.some((e) => !e)) return null;
-  const fits = (percent: number) => matched.result.effects.every((made, i) => Object.entries(atStrength(made, percent / 100)).every(([key, v]) => Math.abs((now[i]?.params[key] ?? NaN) - v) < 0.051));
+  const moved = lanesFit(track.automation, matched.result, matched.points);
+  const fits = (percent: number) => moved(percent / 100) && matched.result.effects.every((made, i) => Object.entries(atStrength(made, percent / 100)).every(([key, v]) => Math.abs((now[i]?.params[key] ?? NaN) - v) < 0.051));
   for (let percent = 100; percent >= 0; percent--) if (fits(percent)) return percent / 100;
   return null;
 }
 
-export function setStrength(track: StudioTrack, { ids, result }: Matched, strength: number) {
+export function setStrength(track: StudioTrack, { ids, points, result }: Matched, strength: number) {
   const next = new Map(ids.map((id, i) => [id, result.effects[i]]));
   useStudio.getState().editTrack(
     track.id,
@@ -176,6 +179,7 @@ export function setStrength(track: StudioTrack, { ids, result }: Matched, streng
         const made = next.get(e.id);
         return made ? { ...e, params: { ...e.params, ...atStrength(made, strength) } } : e;
       }),
+      automation: points.length ? lanesAt(t.automation, result, points, strength) : t.automation,
     }),
     "match",
   );

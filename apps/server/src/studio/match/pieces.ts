@@ -41,13 +41,15 @@ export function lagBetween(a: Stereo, b: Stereo, most = 4) {
   return { like: best.like, seconds: best.lag * stepSeconds };
 }
 
-export function busiest(sound: Stereo, seconds: number, count: number) {
+export function busiest(sound: Stereo, seconds: number, count: number, within: { from: number; to: number }[] = []) {
   const levels = levelsOf(sound);
   const size = Math.round(seconds / stepSeconds);
   if (levels.length <= size * 1.2) return [{ from: 0, to: sound[0].length / rate }];
-  const top = topOf(levels);
+  const allowed = within.map(({ from, to }) => [Math.floor(from / stepSeconds), Math.ceil(to / stepSeconds)] as const);
+  const top = topOf(within.length ? Float32Array.from(allowed.flatMap(([from, to]) => [...levels.subarray(from, to)])) : levels);
   const spots: { from: number; score: number }[] = [];
-  for (let f = 0; f + size <= levels.length; f += Math.round(0.5 / stepSeconds)) {
+  for (let f = 0; f + size <= levels.length; f += Math.round((within.length ? 0.1 : 0.5) / stepSeconds)) {
+    if (within.length && !allowed.some(([from, to]) => f >= from && f + size <= to)) continue;
     const part = levels.subarray(f, f + size);
     const sung = part.reduce((sum, l) => sum + (l > top - 25 ? 1 : 0), 0) / size;
     spots.push({ from: f * stepSeconds, score: Math.min(sung, 0.88) - Math.max(0, top - 6 - topOf(part)) * 0.03 });

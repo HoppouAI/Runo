@@ -152,7 +152,10 @@ export function StudioSection() {
             <>
               They are normal effects, so you can change every knob, or press <Ui>Save</Ui> to use them as a preset on other tracks.
             </>,
-            <>It works best on a dry vocal, so remove the reverb first when there is some in the recording. It copies one sound for the whole track, not effects that only happen on a few words.</>,
+            <>It works best on a dry vocal, so remove the reverb first when there is some in the recording. It does not copy effects that only happen on a few words.</>,
+            <>
+              <Ui>Follow changes in the song</Ui> gives parts that sound different their own settings, like a phone effect on the intro, with keyframes where they start and end. Both vocals have to sing the same song at the same time. With another song you get one sound for the whole track.
+            </>,
           ]}
         />
       </GuideSection>

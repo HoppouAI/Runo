@@ -60,6 +60,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
   const [reference, setReference] = useState<Reference | null>(null);
   const [song, setSong] = useState(false);
   const [tune, setTune] = useState(true);
+  const [follow, setFollow] = useState(true);
 
   const start = async () => {
     if (!reference) return;
@@ -68,8 +69,8 @@ function MatchForm({ track }: { track: StudioTrack }) {
     selectTrack(track.id);
     set({ bottom: "effects" });
     try {
-      const result = await matchEffects(track.id, reference, song ? separator : null, tune);
-      if (result) toast.success(`${track.name} has the new effects${tuned(result.tune)}. Strength in the Effects panel turns the effects up or down`);
+      const result = await matchEffects(track.id, reference, { separator: song ? separator : null, tune, follow });
+      if (result) toast.success(`${track.name} has the new effects${tuned(result.tune)}${result.parts.length ? ", with keyframes where the sound changes" : ""}. Strength in the Effects panel turns the effects up or down`);
     } catch (err) {
       say(err);
     }
@@ -98,7 +99,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
       }
     >
       <div className="flex flex-col gap-3">
-        <p className="px-1 text-sm text-foreground-secondary">Pick a vocal you like the sound of. Runo works out its EQ, compression, width, echo and reverb, then builds that on this track with normal effects you can change. It usually takes under a minute and you can keep working.</p>
+        <p className="px-1 text-sm text-foreground-secondary">Pick a vocal you like the sound of. Runo works out its EQ, compression, width, echo and reverb, then builds that on this track with normal effects you can change. It usually takes about a minute and you can keep working.</p>
         {reference ? (
           <section aria-label="Sound like" className="flex items-center gap-3 rounded-2xl bg-background-fog-thin p-3 pl-4">
             <AudioLines size={18} className="shrink-0 text-foreground-tertiary" />
@@ -121,6 +122,7 @@ function MatchForm({ track }: { track: StudioTrack }) {
             <SwitchRow title="It's a full song" body="Splits the vocal out first. Leave this off when it is already only the vocal." label="It's a full song" checked={song} onChange={setSong} />
             {song && !canSplit && <MissingModels separator={separator} />}
             <SwitchRow title="Match the auto-tune" body="Turns on Pitch Correction when the other vocal is tuned tighter than this one. Works on one voice at a time, not on stacked harmonies." label="Match the auto-tune" checked={tune} onChange={setTune} />
+            <SwitchRow title="Follow changes in the song" body="Gives parts that sound different their own settings, with keyframes where they start and end. Only works when both vocals sing the same song at the same time." label="Follow changes in the song" checked={follow} onChange={setFollow} />
           </div>
         )}
         <div className="flex items-center justify-between gap-4 px-1">

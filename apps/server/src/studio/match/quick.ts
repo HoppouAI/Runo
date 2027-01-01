@@ -263,7 +263,10 @@ export function quick(source: Stereo, effects: Effect[]): Stereo {
   });
   for (const effect of effects) {
     const { type, params } = effect;
-    if (type === "eq3") filter(sound, biquad("highpass", p(effect, "cut")));
+    if (type === "filter") {
+      const shape = p(effect, "mode") === 1 ? "highpass" : "lowpass";
+      filter(sound, biquad(shape, p(effect, "cutoff"), p(effect, "resonance")), biquad(shape, p(effect, "cutoff"), 0.6));
+    } else if (type === "eq3") filter(sound, biquad("highpass", p(effect, "cut")));
     else if (type === "graphic") filter(sound, ...eqBands.map((f, i) => biquad(i === 0 ? "lowshelf" : i === eqBands.length - 1 ? "highshelf" : "peaking", f, 1.1, p(effect, `b${f}`))));
     else if (type === "deess") sound = step(sound, "runo-deess", { amount: p(effect, "amount") / 100, threshold: p(effect, "threshold"), frequency: p(effect, "frequency") });
     else if (type === "compressor") sound = step(sound, "runo-dynamics", { glide: p(effect, "feel"), threshold: p(effect, "threshold"), ratio: p(effect, "ratio"), attack: p(effect, "attack") / 1000, release: p(effect, "release") / 1000, knee: p(effect, "knee"), makeup: p(effect, "makeup"), mix: p(effect, "mix") / 100 });

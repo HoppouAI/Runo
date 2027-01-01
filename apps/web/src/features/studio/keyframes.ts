@@ -68,7 +68,7 @@ export function useLaneShown(trackId: string, key: string) {
 
 export const hideLanes = () => useStudio.getState().set({ automation: false });
 
-function showLane(trackId: string, key: string) {
+export function showLane(trackId: string, key: string) {
   useAutomationTargets.getState().choose(trackId, key);
   useStudio.getState().set({ automation: true });
 }

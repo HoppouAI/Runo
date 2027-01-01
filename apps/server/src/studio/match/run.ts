@@ -2,17 +2,19 @@ import type { StudioMatchRequest, StudioMatchResult } from "@runo/shared";
 import { availableParallelism } from "node:os";
 import { toFloatWav } from "../../audio/ffmpeg";
 import { parseFloatWav } from "../float-wav";
-import { effectsOf } from "./chain";
+import { effectsOf, movingEffects } from "./chain";
+import { matchParts, spansOf } from "./each-part";
 import { average, clipSeconds, letGo, listenTo } from "./ears";
 import { helpers } from "./hands";
 import { bandCenters, measure, rate, usableBands, type Stereo } from "./measure";
+import { partsOf } from "./parts";
 import { busiest, cutOut, lagBetween, lowPass } from "./pieces";
 import { quick } from "./quick";
 import { scoreFor, search, type Vectors } from "./search";
 import { tuningLike } from "./tuning";
 
 type Piece = { path: string; from: number; seconds: number };
-export type MatchFiles = Pick<StudioMatchRequest, "bpm" | "tune" | "notes"> & { reference: Piece[]; target: Piece[]; engine: string; models: string; rounds?: number };
+export type MatchFiles = Pick<StudioMatchRequest, "bpm" | "tune" | "follow" | "notes"> & { reference: Piece[]; target: Piece[]; engine: string; models: string; rounds?: number };
 
 const pieceSeconds = 5.5;
 const shortest = 3;
@@ -21,6 +23,7 @@ const otherVoice = 0.3;
 const wholeSeconds = 240;
 const tunedSeconds = 60;
 const mostLimited = 6;
+const mainShare = 0.7;
 const hands = Math.max(2, Math.min(24, Math.floor(availableParallelism() * 0.6)));
 const highest = (sound: Stereo) => sound.reduce((top, d) => d.reduce((most, x) => Math.max(most, Math.abs(x)), top), 0);
 
@@ -62,7 +65,7 @@ export async function match(files: MatchFiles, say: (doing: string, progress: nu
   }
 }
 
-async function matchWith(crew: Crew, { reference, target, bpm, tune, notes, engine, models, rounds }: MatchFiles, say: (doing: string, progress: number) => void) {
+async function matchWith(crew: Crew, { reference, target, bpm, tune, follow, notes, engine, models, rounds }: MatchFiles, say: (doing: string, progress: number) => void) {
   say("Reading the audio", 0.01);
   const [ref, all] = await Promise.all([read(reference), read(target)]);
   if (clipSeconds(ref) < shortest) throw new Error("The reference is too short, use at least a few seconds of singing");
@@ -75,7 +78,9 @@ async function matchWith(crew: Crew, { reference, target, bpm, tune, notes, engi
         return null;
       })
     : null;
-  const spans = busiest(all, pieceSeconds, 2);
+  const found = follow && together ? partsOf(all, ref, lag.seconds, Math.min(usableBands(measure(all)), usableBands(measure(ref)))) : [];
+  const changes = found.some((p) => p.group > 0);
+  const spans = busiest(all, pieceSeconds, 2, changes ? spansOf(found, 0) : []);
   const source = cutOut(all, spans);
   const goal = cutOut(ref, together ? spans : busiest(ref, pieceSeconds, 4), together ? lag.seconds : 0);
   const [fullRef, fullOwn] = [measure(goal), measure(source)];
@@ -92,18 +97,29 @@ async function matchWith(crew: Crew, { reference, target, bpm, tune, notes, engi
     vectors = await listenTo(engine, models, clips.map((c) => (bandsOwn < bandsRef ? lowPass(c, top) : c)), true).then(average, () => null);
   }
 
-  crew.ready({ source, bands, engine: vectors ? engine : "", models, clip: bandsRef < bandsOwn ? top : 0 });
+  const setup = { bands, engine: vectors ? engine : "", models, clip: bandsRef < bandsOwn ? top : 0 };
+  crew.ready({ source, ...setup });
   const dry = measure(source, bands);
   const heard = measure(goal, bands);
   const want = together ? heard : { ...heard, tone: heard.tone.map((t, i) => (dry.tone[i] as number) + (t - (dry.tone[i] as number)) * otherVoice) };
-  const { start, best } = await search({ want, loud: dry.loud, together, bpm, vectors, ...(rounds === undefined ? {} : { rounds }) }, { attempt: crew.attempt, say });
+  const share = changes ? mainShare : 1;
+  const { start, best } = await search({ want, loud: dry.loud, together, bpm, vectors, ...(rounds === undefined ? {} : { rounds }) }, { attempt: crew.attempt, say: (doing, progress) => say(doing, progress * share) });
+  const song = { own: all, ref, lag: lag.seconds, bpm, lowered: bandsOwn < bandsRef ? top : 0 };
+  const { sounds, parts } = changes
+    ? await matchParts(crew, found, song, { best, ownLoud: dry.loud, wantLoud: heard.loud }, setup, (doing, progress) => say(doing, mainShare + progress * (0.96 - mainShare)))
+    : { sounds: [{ settings: best.settings, change: 0, spans: [] }], parts: [] };
   say("Setting the level", 0.97);
-  const chain = (level: number, peaks = false) => effectsOf(best.settings, { loud: dry.loud, bpm, level, peaks });
-  const peak = highest(quick(clipSeconds(all) > wholeSeconds ? cutOut(all, busiest(all, 30, wholeSeconds / 30)) : all, chain(0)));
-  const room = -1.5 - 20 * Math.log10(Math.max(1e-4, peak));
+  const setting = { loud: dry.loud, bpm };
+  const rooms = sounds.map(({ settings, change, spans: own }) => {
+    const sound = own.length ? cutOut(all, own) : all;
+    const sung = clipSeconds(sound) > wholeSeconds ? cutOut(sound, busiest(sound, 30, wholeSeconds / 30)) : sound;
+    return -1.5 - 20 * Math.log10(Math.max(1e-4, highest(quick(sung, effectsOf(settings, setting))))) - change;
+  });
+  const room = Math.min(...rooms);
   const level = Math.min(dry.loud - best.sound.loud, room + mostLimited);
   const result: StudioMatchResult = {
-    effects: chain(level, level > room),
+    effects: movingEffects(sounds.map(({ settings, change }) => ({ settings, level: level + change })), { ...setting, peaks: level > room }),
+    parts: parts.some((p) => p.sound > 0) ? parts : [],
     tune: await tuned,
     before: scoreFor(start),
     after: scoreFor(best),

@@ -25,14 +25,14 @@ export function studioMatchRoutes(recordings: (assetIds: string[]) => StoredAsse
   app.get("/setup", async (c) => c.json(await setup()));
 
   app.post("/", async (c) => {
-    const { reference, target, bpm, tune, notes } = await parseBody(c, StudioMatchRequest);
+    const { reference, target, bpm, tune, follow, notes } = await parseBody(c, StudioMatchRequest);
     if (jobs.busy(currentUserId())) return c.json({ error: "Let your other matches finish first" }, 429);
     if ([reference, target].some((pieces) => pieces.reduce((sum, p) => sum + p.seconds, 0) > maxSeconds)) return badRequest("That is too long to match, the limit is 20 minutes");
     const files = new Map(recordings([...reference, ...target].map((p) => p.assetId)).map((a) => [a.id, assetPath(a)]));
     if ([...files.values()].some((path) => !existsSync(path))) return notFound("audio");
     const piece = ({ assetId, from, seconds }: StudioMatchRequest["target"][number]) =>({ path: files.get(assetId) as string, from, seconds });
     const { listens } = await setup();
-    return c.json(jobs.start(currentUserId(), { reference: reference.map(piece), target: target.map(piece), bpm, tune, notes, engine: listens ? base() : "", models: paths.commonModels }), 201);
+    return c.json(jobs.start(currentUserId(), { reference: reference.map(piece), target: target.map(piece), bpm, tune, follow, notes, engine: listens ? base() : "", models: paths.commonModels }), 201);
   });
 
   app.get("/:id", (c) => c.json(jobs.state(c.req.param("id"), currentUserId()) ?? notFound("match")));
