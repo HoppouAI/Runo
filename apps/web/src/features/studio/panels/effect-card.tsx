@@ -60,9 +60,9 @@ export function EffectCard({ track, effect, index }: { track: StudioTrack; effec
       onDragOver={(e) => e.dataTransfer.types.includes(effectDrag) && e.preventDefault()}
       onDrop={drop}
       className={cn("flex h-full shrink-0 flex-col rounded-xl bg-background-tertiary", effect.collapsed ? "w-11 items-center" : single && menus.length === 0 ? "w-40" : "")}
-      style={effect.collapsed || single ? undefined : { width: def.wide ? wideWidth(def) : plugin ? Math.min(430, Math.max(230, def.params.length * 92 + 28)) : faders || def.cue ? 340 : Math.max(200, Math.ceil(knobs.length / 2) * 74 + 28) }}
+      style={effect.collapsed || single ? undefined : { width: def.wide ? wideWidth(def) : plugin ? Math.min(430, Math.max(230, def.params.length * 92 + 28)) : faders || def.cue ? 340 : Math.max(200, Math.ceil(knobs.length / (menus.length > 1 ? 1 : 2)) * 74 + 28) }}
     >
-      <div className={cn("flex items-center gap-1 px-2 py-2", effect.collapsed && "flex-col px-0")}>
+      <div className={cn("flex shrink-0 items-center gap-1 px-2 py-2", effect.collapsed && "flex-col px-0")}>
         <button type="button" aria-label={effect.on ? "Turn off" : "Turn on"} title={effect.on ? "Turn off" : "Turn on"} onClick={() => patch({ on: !effect.on })} className={cn("flex size-6 items-center justify-center rounded-md", !effect.on && "bg-background-glass-thick text-foreground-tertiary")} style={effect.on ? filled(track.color) : undefined}>
           <Power size={13} strokeWidth={2.5} />
         </button>
@@ -83,7 +83,7 @@ export function EffectCard({ track, effect, index }: { track: StudioTrack; effec
       {effect.collapsed ? (
         <span className="mt-1 text-xs font-semibold text-foreground-secondary [writing-mode:vertical-rl]">{def.name}</span>
       ) : (
-        <div className={cn("flex min-h-0 flex-1 flex-col justify-center px-3 pb-3 transition-opacity duration-100", def.cue ? "gap-3" : "gap-2", !awake && "opacity-45")}>
+        <div className={cn("flex min-h-0 flex-1 flex-col justify-center-safe overflow-x-hidden overflow-y-auto px-3 pb-1.5 transition-opacity duration-100 [scrollbar-width:thin]", def.cue ? "gap-3" : "gap-2", !awake && "opacity-45")}>
           {def.wide ? (
             <WideBody track={track} effect={effect} def={def} />
           ) : plugin ? (
