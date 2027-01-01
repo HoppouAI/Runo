@@ -189,7 +189,7 @@ function EditDetailsForm({ song, open, onOpenChange }: { song: Song; open: boole
             </label>
             <div className="flex items-center gap-3">
               <span className="text-xs text-foreground-tertiary">{form.instrumental ? "Instrumental" : `${form.lyrics.length}/7500`}</span>
-              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "whisper" ? "Listen to the song again with Whisper and rewrite the lyrics" : provider === "openai" ? "Listen to the song again with OpenAI and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Listen to the song again and rewrite the lyrics, Gemini or Whisper in Settings under AI do this better"} className="gap-1.5 px-2.5">
+              <Button variant="standard" size="xs" onClick={retranscribe} disabled={!canTranscribe} title={provider === "qwen" ? "Listen to the song again with Qwen3-ASR and rewrite the lyrics" : provider === "whisper" ? "Listen to the song again with Whisper and rewrite the lyrics" : provider === "openai" ? "Listen to the song again with OpenAI and rewrite the lyrics" : provider === "gemini" ? "Listen to the song again with Gemini and rewrite the lyrics" : "Listen to the song again and rewrite the lyrics"} className="gap-1.5 px-2.5">
                 {transcribe.isPending ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} strokeWidth={2} />}
                 {transcribe.isPending ? "Listening" : "Retranscribe"}
               </Button>

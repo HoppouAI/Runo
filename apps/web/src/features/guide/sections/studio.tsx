@@ -146,7 +146,7 @@ export function StudioSection() {
               The round button next to it downloads what is in the box as <Ui>.txt</Ui>. Once the lyrics are timed you can also get subtitles as <Ui>.srt</Ui>.
             </>,
             <>You can fix words after transcribing, the .srt uses your version. It also follows along when you move the clips or change the tempo.</>,
-            <>It listens with what staff picked for lyrics in Settings, under AI. Timing needs Lyric sync from the same page.</>,
+            <>It listens with what staff picked for lyrics in Settings, under AI. Qwen3-ASR there runs on the server itself. Timing needs Lyric sync from the same page.</>,
           ]}
         />
       </GuideSection>

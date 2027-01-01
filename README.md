@@ -129,10 +129,10 @@ Drop an audio file anywhere in the app, or paste a YouTube link, and the song la
 
 | Part | Where it can come from |
 |---|---|
-| **Lyrics** | The engine's own analysis, Gemini, Whisper on your own machine, or OpenAI |
+| **Lyrics** | Qwen3-ASR or Whisper on your own machine, Gemini, OpenAI, or the engine's own analysis |
 | **Style description** | ACE Music Flash listening on your card, the engine's own analysis, or Gemini |
 
-The engine's own lyrics guess is rough and often wrong about the words, so a Gemini key or Whisper is worth setting up. `Retranscribe` and `Redescribe` in Song Details redo either one for a song you already have.
+The engine's own lyrics guess is rough and often wrong about the words, so Qwen3-ASR or a Gemini key is worth setting up. `Retranscribe` and `Redescribe` in Song Details redo either one for a song you already have.
 
 The style description is the text that covers and extends of that song start from, so a vague one hurts everything you build on top of it.
 

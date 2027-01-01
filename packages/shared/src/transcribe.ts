@@ -11,7 +11,7 @@ export type LyricsTranscript = {
   source: string;
 };
 
-export const TranscribeProvider = z.enum(["auto", "engine", "gemini", "whisper", "openai"]);
+export const TranscribeProvider = z.enum(["auto", "engine", "qwen", "gemini", "whisper", "openai"]);
 export type TranscribeProvider = z.infer<typeof TranscribeProvider>;
 export type ResolvedTranscribeProvider = Exclude<TranscribeProvider, "auto">;
 
@@ -28,11 +28,36 @@ export function geminiOnlyImports(settings: Pick<Settings, "geminiOnlyImports" |
   return settings.geminiOnlyImports && settings.geminiApiKey.trim().length > 0;
 }
 
-export function transcriptionProvider(settings: Pick<Settings, "transcribeProvider" | "geminiApiKey" | "geminiOnlyImports">): ResolvedTranscribeProvider {
+export function transcriptionProvider(settings: Pick<Settings, "transcribeProvider" | "geminiApiKey" | "geminiOnlyImports">, qwenReady = false): ResolvedTranscribeProvider {
   if (geminiOnlyImports(settings)) return "gemini";
-  if (settings.transcribeProvider === "auto") return settings.geminiApiKey.trim() ? "gemini" : "engine";
+  if (settings.transcribeProvider === "auto") return settings.geminiApiKey.trim() ? "gemini" : qwenReady ? "qwen" : "engine";
   return settings.transcribeProvider;
 }
+
+export const QwenAsrModel = z.enum(["large", "small"]);
+export type QwenAsrModel = z.infer<typeof QwenAsrModel>;
+
+export type QwenAsrInfo = { id: QwenAsrModel; label: string; blurb: string; words: string; audio: string };
+
+export const qwenAsrModels: QwenAsrInfo[] = [
+  {
+    id: "large",
+    label: "Large",
+    blurb: "The default, 1.7B. Gets a few more words right and is almost as fast. Uses about 5 GB of video memory while it listens.",
+    words: "common/qwen3-asr-1.7b-q8_0.gguf",
+    audio: "common/qwen3-asr-1.7b-audio-q8_0.gguf",
+  },
+  {
+    id: "small",
+    label: "Small",
+    blurb: "0.6B, a smaller download that is a little faster. Gets a few more words wrong. Uses about 4 GB of video memory while it listens.",
+    words: "common/qwen3-asr-0.6b-q8_0.gguf",
+    audio: "common/qwen3-asr-0.6b-audio-q8_0.gguf",
+  },
+];
+
+export const QwenAsrBody = z.object({ model: QwenAsrModel });
+export type QwenAsrBody = z.infer<typeof QwenAsrBody>;
 
 export type WhisperModelInfo = {
   id: string;

@@ -53,7 +53,7 @@ function Start() {
         />
       )}
       <p className={note}>{timing ? "Keeps your words and finds when each line is sung, for the .srt." : "Writes down what is sung and when, for the .txt and .srt. A track with only the vocal works best."}</p>
-      {!able && <p className="text-xs leading-relaxed text-accent-warning">{timing ? "Staff need to download Lyric sync in Settings, under AI." : "Staff need to pick Gemini, Whisper or OpenAI for lyrics in Settings, under AI."}</p>}
+      {!able && <p className="text-xs leading-relaxed text-accent-warning">{timing ? "Staff need to download Lyric sync in Settings, under AI." : "Staff need to download Qwen3-ASR in Settings, under AI, or pick another service there."}</p>}
       {error && <p className="text-xs leading-relaxed text-accent-error">{error}</p>}
       <Button size="sm" variant="primary" disabled={!able} onClick={() => mayEdit() && void transcribeTrack(trackId, timing)}>
         {timing ? "Time my lyrics" : "Transcribe"}

@@ -1,6 +1,6 @@
 import { rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { AceRequest, captionWriter, geminiOnlyImports, geminiTranscribeModels, lyricsSearchReady, transcriptionProvider, type Job, type MasterIntensity, type MasterStyle, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
+import { AceRequest, captionWriter, geminiOnlyImports, geminiTranscribeModels, lyricsSearchReady, type Job, type MasterIntensity, type MasterStyle, type ProgressPhase, type QueueLane, type ResolvedTranscribeProvider, type Settings, type Song, type User } from "@runo/shared";
 import { currentUser, runAs } from "../auth/scope";
 import type { AceClient } from "./client";
 import type { QueueEta, Workload } from "./queue-eta";
@@ -11,12 +11,13 @@ import type { SettingsRepo } from "../db/repos/settings";
 import type { EngineSupervisor } from "./supervisor";
 import type { ProgressTracker } from "./progress";
 import type { LocalLlama } from "../assist/local";
-import { f32ToFloatWavFile, loudnessFilter, toF32Pcm48k, toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
+import { f32ToFloatWavFile, loudnessFilter, toF32Mono16k, toF32Pcm48k, toMonoMp3, toMp3, toWav16k, toWav48k, wavDuration, writeFlac } from "../audio/ffmpeg";
 import { latentDuration, songMasterPath, songMp3Path, songSourcePath, songVaePath } from "../audio/files";
 import { masterFilter } from "../audio/master";
 import { matchSong } from "../audio/match";
 import { paths } from "../config";
 import { localTranscribe } from "../transcribe/local";
+import { lyricsListener, qwenTranscribe } from "../transcribe/qwen";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
@@ -66,7 +67,7 @@ export class Ingest {
     const phases: ProgressPhase[] = light ? ["encode", "save"] : ["encode", "analyze", "save"];
     const kind = item.reencode ? "reencode" : item.youtube ? "youtube" : item.edit ? "edit" : "upload";
     const seconds = item.seconds ?? 0;
-    return { phases, kind, model: "import", lm: "", vae: s.vaeModel || "default", analyzer: `${transcriptionProvider(s)}+${captionWriter(s)}${geminiOnlyImports(s) ? "+only" : ""}`, steps: 0, clips: 1, seconds, sourceSeconds: seconds };
+    return { phases, kind, model: "import", lm: "", vae: s.vaeModel || "default", analyzer: `${lyricsListener(s)}+${captionWriter(s)}${geminiOnlyImports(s) ? "+only" : ""}`, steps: 0, clips: 1, seconds, sourceSeconds: seconds };
   }
 
   snapshot(): QueueLane {
@@ -202,8 +203,9 @@ export class Ingest {
     this.setSong(songId, { duration, status: "generating" });
     item.seconds = duration;
     this.onQueue();
-    const provider = light ? null : transcriptionProvider(this.settings.get());
-    const transcript = provider && provider !== "engine" ? this.startTranscription(item, duration, provider) : null;
+    const provider = light ? null : lyricsListener(this.settings.get());
+    const ahead = provider && provider !== "engine" && provider !== "qwen" ? this.startTranscription(item, duration, provider) : null;
+    const transcript = () => (provider === "qwen" ? this.startTranscription(item, duration, provider) : ahead);
     const measures = !light && !geminiOnlyImports(this.settings.get());
     const early = light || measures ? null : this.startCaption(item, duration);
     const caption = () => early ?? (light ? null : this.startCaption(item, duration));
@@ -211,7 +213,7 @@ export class Ingest {
     const latent = await this.encodeAudio(item, wav);
     if (!latent) {
       await this.applyCaption(item, caption());
-      await this.applyTranscript(item, transcript, provider);
+      await this.applyTranscript(item, transcript(), provider);
       if (!light) await this.applyFlash(item);
       this.setSong(songId, { status: "done", error: "" });
       this.stage(item, "done");
@@ -225,7 +227,7 @@ export class Ingest {
       await this.understand(songId, latent, item.job.id);
     }
     await this.applyCaption(item, caption());
-    await this.applyTranscript(item, transcript, provider);
+    await this.applyTranscript(item, transcript(), provider);
     await this.applyFlash(item);
     this.progress.phase(item.job.id, "save", "Saving the song");
     this.setSong(songId, { status: "done", error: "" });
@@ -238,6 +240,7 @@ export class Ingest {
     const hints = { title: song?.title, duration, caption: song?.caption };
     let pending: Promise<TranscribeResult>;
     if (provider === "whisper") pending = this.transcribeWithWhisper(item, settings, hints);
+    else if (provider === "qwen") pending = toF32Mono16k(item.sourcePath as string).then((pcm) => qwenTranscribe({ settings, pcm, title: song?.title ?? "" }));
     else if (provider === "openai") pending = this.mono(item).then((audio) => openaiTranscribe({ settings, local: this.local, audio, hints }));
     else pending = this.transcribeWithGemini(item, settings, hints);
     pending.catch(() => undefined);
@@ -331,7 +334,7 @@ export class Ingest {
 
   private async applyTranscript(item: IngestItem, pending: Promise<TranscribeResult> | null, provider: ResolvedTranscribeProvider | null) {
     if (!pending) return;
-    const label = provider === "whisper" ? "Whisper" : provider === "openai" ? "OpenAI" : "Gemini";
+    const label = provider === "qwen" ? "Qwen3-ASR" : provider === "whisper" ? "Whisper" : provider === "openai" ? "OpenAI" : "Gemini";
     this.progress.phase(item.job.id, "analyze", `Transcribing the lyrics with ${label}`);
     try {
       const transcript = await pending;

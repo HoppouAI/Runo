@@ -59,17 +59,21 @@ export async function ctcAlign(song: Song, lyrics: string): Promise<LyricSync | 
   return source ? alignPcm(await toF32Mono16k(source), lyrics) : null;
 }
 
+export async function alignTexts(pcm: Buffer, texts: string[], signal?: AbortSignal) {
+  const form = new FormData();
+  form.append("audio", new Blob([new Uint8Array(pcm)]), "audio.f32");
+  form.append("request", JSON.stringify({ lines: texts.map((t) => (isTagLine(t) ? "" : alignText(t))) }));
+  const res = await fetch(`${base()}/lyrics/align`, { method: "POST", body: form, signal: AbortSignal.any([AbortSignal.timeout(600000), ...(signal ? [signal] : [])]) }).catch(() => null);
+  return res?.ok ? ((await res.json()) as { lines: Hit[]; seconds: number }) : null;
+}
+
 export async function alignPcm(pcm: Buffer, lyrics: string, signal?: AbortSignal): Promise<LyricSync | null> {
   const texts = lyrics
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  const form = new FormData();
-  form.append("audio", new Blob([new Uint8Array(pcm)]), "audio.f32");
-  form.append("request", JSON.stringify({ lines: texts.map((t) => (isTagLine(t) ? "" : alignText(t))) }));
-  const res = await fetch(`${base()}/lyrics/align`, { method: "POST", body: form, signal: AbortSignal.any([AbortSignal.timeout(600000), ...(signal ? [signal] : [])]) }).catch(() => null);
-  if (!res?.ok) return null;
-  const body = (await res.json()) as { lines: Hit[]; seconds: number };
+  const body = await alignTexts(pcm, texts, signal);
+  if (!body) return null;
   const sung = texts.filter((t) => !isTagLine(t)).length;
   const found = body.lines.filter((h, i) => h && !isTagLine(texts[i] ?? "")) as NonNullable<Hit>[];
   if (!sung || found.length < sung / 2) return null;

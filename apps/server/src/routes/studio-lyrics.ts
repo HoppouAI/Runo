@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { StudioLyricsRequest, transcriptionProvider, type StudioLyricsSetup } from "@runo/shared";
+import { StudioLyricsRequest, type StudioLyricsSetup } from "@runo/shared";
 import { currentUserId } from "../auth/scope";
 import type { AppContext } from "../context";
 import type { StoredAsset } from "../db/repos/studio";
 import { assetPath } from "../engine/studio-split";
 import { lyricsAlignerPath } from "../setup/yue2-manifest";
 import { studioLyrics } from "../studio/lyrics-jobs";
+import { canWriteLyrics } from "../transcribe/qwen";
 import { badRequest, notFound, parseBody } from "./validate";
 
 const maxSeconds = 20 * 60;
@@ -13,7 +14,7 @@ const maxSeconds = 20 * 60;
 export function studioLyricsRoutes(ctx: AppContext, recordings: (assetIds: string[]) => StoredAsset[]) {
   const app = new Hono();
   const jobs = studioLyrics();
-  const setup = (): StudioLyricsSetup => ({ transcribes: transcriptionProvider(ctx.settings.get()) !== "engine", times: lyricsAlignerPath() !== null });
+  const setup = (): StudioLyricsSetup => ({ transcribes: canWriteLyrics(ctx.settings.get()), times: lyricsAlignerPath() !== null });
 
   app.get("/setup", (c) => c.json(setup()));
 

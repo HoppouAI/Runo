@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GpuBackend, LmSize, ModelEngine, ModelQuality, ModelTier } from "./engine";
 import { DcwMode, Solver, timestepsPattern } from "./ace";
 import { AssistProvider } from "./assist";
-import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, TranscribeProvider } from "./transcribe";
+import { GeminiModelId, geminiTranscribeDefaults, geminiTranscribeMax, QwenAsrModel, TranscribeProvider } from "./transcribe";
 import { CaptionProvider } from "./research";
 import { Yue2Backbone, Yue2Cot, Yue2Solver, Yue2Tokenizer, Yue2Transcriber, Yue2Vae, Yue2WriterEffort, Yue2WriterProvider } from "./yue2";
 import { maxServers, ServerLink } from "./servers";
@@ -122,6 +122,7 @@ export const Settings = z.object({
   lyricsSearch: z.boolean().default(false),
   searxngUrl: z.string().max(300).default(""),
   lyricsSearchSources: z.number().int().min(1).max(5).default(3),
+  qwenAsrModel: QwenAsrModel.default("large"),
   whisperModel: z.string().max(64).default("large-v3-turbo"),
   enhanceProvider: AssistProvider.default("engine"),
   lyricsProvider: AssistProvider.default("engine"),
@@ -198,6 +199,7 @@ export const SettingsPatch = z.object({
   lyricsSearch: z.boolean(),
   searxngUrl: z.string().max(300),
   lyricsSearchSources: z.number().int().min(1).max(5),
+  qwenAsrModel: QwenAsrModel,
   whisperModel: z.string().max(64),
   enhanceProvider: AssistProvider,
   lyricsProvider: AssistProvider,

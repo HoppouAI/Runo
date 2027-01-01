@@ -1,4 +1,4 @@
-import { Bot, Captions, Cpu, Globe, KeyRound, Mic, ScrollText, Sparkle } from "lucide-react";
+import { Bot, Captions, Cpu, Ear, Globe, KeyRound, Mic, ScrollText, Sparkle } from "lucide-react";
 import { Settings, assistModelInfo, assistQuality, lyricsSearchReady, type AssistProvider, type CaptionProvider, type TranscribeProvider } from "@runo/shared";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
@@ -10,6 +10,7 @@ import { GeminiSection } from "./gemini-section";
 import { LocalLlmSection } from "./local-llm-section";
 import { LyricsAlignerSection } from "./lyrics-aligner-section";
 import { OpenAiSection } from "./openai-section";
+import { QwenAsrSection } from "./qwen-asr-section";
 import { ResearchSection } from "./research-section";
 import { ResetButton } from "./reset-button";
 import { SectionSplit, type SplitItem } from "./section-split";
@@ -18,7 +19,7 @@ import type { TabProps } from "./settings-tabs";
 import { useAssistState, useDownloadWhisperModel } from "./use-assist";
 import { WhisperSection } from "./whisper-section";
 
-type Readiness = { gemini: boolean; local: boolean; openai: boolean; whisper: boolean; claude: boolean; flash: boolean };
+type Readiness = { gemini: boolean; local: boolean; openai: boolean; whisper: boolean; qwen: boolean; claude: boolean; flash: boolean };
 
 const needs = (what: string) => `Set up ${what} under Services below first.`;
 
@@ -37,7 +38,8 @@ const captionOptions = (r: Readiness) => [
 ];
 
 const transcribeOptions = (r: Readiness) => [
-  { value: "auto" as TranscribeProvider, label: "Automatic", description: "Gemini when a key is set, otherwise the built in analysis." },
+  { value: "auto" as TranscribeProvider, label: "Automatic", description: "Gemini when a key is set, Qwen3-ASR when it is installed, otherwise the built in analysis." },
+  { value: "qwen" as TranscribeProvider, label: "Qwen3-ASR", description: r.qwen ? "Made for singing too, runs on your GPU in a few seconds." : needs("Qwen3-ASR"), disabled: !r.qwen },
   { value: "engine" as TranscribeProvider, label: "Built in analysis", description: "The engine's own guess, usually rough." },
   { value: "gemini" as TranscribeProvider, label: "Gemini", description: r.gemini ? "Far better, and recognized songs get their real title." : needs("Gemini"), disabled: !r.gemini },
   { value: "whisper" as TranscribeProvider, label: "Whisper", description: r.whisper ? "Whisper listens, nothing leaves your computer." : needs("Whisper"), disabled: !r.whisper },
@@ -57,6 +59,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
     openai: settings.openaiMode === "official" ? settings.openaiApiKey.trim().length > 0 : settings.openaiEndpoint.trim().length > 0 && settings.openaiModel.trim().length > 0,
     claude: settings.anthropicApiKey.trim().length > 0 && settings.anthropicModel.trim().length > 0,
     whisper: settings.whisperMode === "server" ? settings.whisperEndpoint.trim().length > 0 && settings.whisperServerModel.trim().length > 0 : (assist.data?.whisperInstalled ?? []).includes(settings.whisperModel),
+    qwen: (assist.data?.qwenAsrInstalled ?? []).includes(settings.qwenAsrModel),
     local: Boolean(info),
     flash: !!(settings.flash.audiotok && flashParts?.engine && flashParts.lm.length && flashParts.encoder && flashParts.audiotok),
   };
@@ -71,6 +74,15 @@ export function AiTab({ settings, update, pending }: TabProps) {
     { id: "openai", label: "OpenAI", blurb: "Cloud or your server", icon: Bot, ready: r.openai, status: keyStatus(r.openai), panel: <OpenAiSection settings={settings} update={update} /> },
     { id: "claude", label: "Claude", blurb: "Writing helpers", icon: KeyRound, ready: r.claude, status: keyStatus(r.claude), panel: <ClaudeSection settings={settings} update={update} /> },
     { id: "local", label: "Local LLM", blurb: "Writes on this PC", icon: Cpu, ready: localInstalled, status: keyStatus(localInstalled), panel: <LocalLlmSection settings={settings} update={update} assist={assist.data} /> },
+    {
+      id: "qwen",
+      label: "Qwen3-ASR",
+      blurb: "Hears lyrics on this PC",
+      icon: Ear,
+      ready: r.qwen,
+      status: r.qwen ? "Ready" : "Not installed",
+      panel: <QwenAsrSection settings={settings} update={update} installed={assist.data?.qwenAsrInstalled ?? []} downloads={assist.data?.downloads ?? []} />,
+    },
     {
       id: "whisper",
       label: "Whisper",
@@ -96,6 +108,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
       lyricsSearch: d.lyricsSearch,
       searxngUrl: d.searxngUrl,
       lyricsSearchSources: d.lyricsSearchSources,
+      qwenAsrModel: d.qwenAsrModel,
       whisperModel: d.whisperModel,
       whisperMode: d.whisperMode,
       whisperEndpoint: d.whisperEndpoint,
@@ -127,7 +140,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
           disabled={!r.gemini}
           onChange={(geminiOnlyImports) => update({ geminiOnlyImports })}
         />
-        <SettingsRow title="Lyrics" body="Automatic keeps the usual behavior: Gemini with a key, the built in analysis without one.">
+        <SettingsRow title="Lyrics" body="Automatic uses Gemini with a key, Qwen3-ASR when it is installed, and the built in analysis without either. Studio's Transcribe button uses the same choice.">
           <Select ariaLabel="Transcription provider" value={settings.transcribeProvider} onChange={(transcribeProvider) => update({ transcribeProvider })} options={transcribeOptions(r)} />
         </SettingsRow>
         <SettingsRow title="Style description" body="Who writes the Styles text that covers, remasters and extends of the import start from.">
@@ -148,7 +161,7 @@ export function AiTab({ settings, update, pending }: TabProps) {
         <SectionSplit label="Services" param="service" items={services} />
       </SettingsSection>
 
-      <ResetButton title="Reset AI settings?" description="This resets who does each job, lyric lookup, and the OpenAI, Whisper and local model setup back to defaults. The Gemini and Claude keys and the score agent stay." onReset={reset} disabled={pending} />
+      <ResetButton title="Reset AI settings?" description="This resets who does each job, lyric lookup, and the OpenAI, Qwen3-ASR, Whisper and local model setup back to defaults. The Gemini and Claude keys and the score agent stay." onReset={reset} disabled={pending} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AssistState, DownloadItem, RemoteModels } from "@runo/shared";
+import type { AssistState, DownloadItem, QwenAsrBody, RemoteModels } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 
@@ -15,7 +15,7 @@ export function useAssistState() {
     () =>
       onServerEvent((event) => {
         if (event.type !== "download") return;
-        if (!event.item.id.startsWith("assist:") && !event.item.id.startsWith("whisper:")) return;
+        if (!/^(assist:|whisper:|model:common\/qwen3-asr-)/.test(event.item.id)) return;
         client.setQueryData<AssistState>(assistKeys.state, (prev) => {
           if (!prev) return prev;
           const downloads = prev.downloads.some((d) => d.id === event.item.id)
@@ -42,6 +42,14 @@ export function useDownloadWhisperModel() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: { model: string }) => api.post<{ items: DownloadItem[] }>("/assist/whisper", body),
+    onSuccess: () => void client.invalidateQueries({ queryKey: assistKeys.state }),
+  });
+}
+
+export function useDownloadQwenAsr() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: QwenAsrBody) => api.post<{ items: DownloadItem[] }>("/assist/qwen-asr", body),
     onSuccess: () => void client.invalidateQueries({ queryKey: assistKeys.state }),
   });
 }

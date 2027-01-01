@@ -124,9 +124,9 @@ Windows may ask to let Node through the firewall the first time. Allow it on pri
 
 - **Imported songs** picks who listens to songs you upload or pull in from YouTube. **Lyrics** writes down the words, **Style description** writes the style text that covers and extensions of the song start from. The same choices are used by Retranscribe and Redescribe in Song Details.
 - **Writing helpers** picks who writes when you press **Enhance** on the Styles box or the wand on the Lyrics box. The built in composer runs on your card and needs nothing else.
-- **Services** further down is where you set up Gemini, OpenAI, Claude, a local language model, Whisper, the score agent and Lyric lookup. A choice above stays grayed out until its service is set up.
+- **Services** further down is where you set up Gemini, OpenAI, Claude, a local language model, Qwen3-ASR, Whisper, the score agent and Lyric lookup. A choice above stays grayed out until its service is set up.
 
-The engine's own lyrics guess for imports is rough and often wrong about the words, so a Gemini key or Whisper is worth setting up. Nothing on this page is required, and nothing leaves your computer unless you turn on an outside service yourself.
+The engine's own lyrics guess for imports is rough and often wrong about the words, so Qwen3-ASR or a Gemini key is worth setting up. Qwen3-ASR runs on your own card: open it under **Services**, pick Large (2.5 GB) or Small (1.0 GB) and press Download. It was trained on singing and hears 30 languages. Studio's Transcribe button uses it too. Nothing on this page is required, and nothing leaves your computer unless you turn on an outside service yourself.
 
 **Lyric lookup** has Gemini check a published lyric sheet while it transcribes, through your own SearXNG instance. To set it up, switch it on, paste the address of your instance (for example `http://127.0.0.1:8888`) and press **Test**. SearXNG needs its JSON output on: open its `settings.yml`, add `json` to the `formats` list under `search`, and restart it.
 

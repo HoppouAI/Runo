@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { BulkSongBody, EmptyTrashBody, canRemove, canReencode, goneTrack, keptTrack, latentEncodable, CreateRequest, removeInfo, removerName, SeparateRequest, separatorNames, isWholeVocal, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, transcriptionProvider, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
+import { BulkSongBody, EmptyTrashBody, canRemove, canReencode, goneTrack, keptTrack, latentEncodable, CreateRequest, removeInfo, removerName, SeparateRequest, separatorNames, isWholeVocal, stemHasVocals, geminiTranscribeModels, lyricsSearchReady, PeaksQuery, SharePatch, SongPatch, SongQuery, toSongSummary, type DescribeResult, type LyricsTranscript, type Song } from "@runo/shared";
 import { removeShareVideos } from "../audio/share-video";
 import { prepareShareVideo } from "../embed/meta";
 import type { AppContext } from "../context";
@@ -11,10 +11,11 @@ import { songPeaks } from "../audio/peaks";
 import { LyricSyncError, readLyricSync, removeLyricSync, syncSongLyrics } from "../audio/lyric-sync";
 import { ensureLatent } from "../engine/yue2/latent";
 import { hasSungLyrics, songSections } from "../audio/sections";
-import { toMonoMp3, toWav16k } from "../audio/ffmpeg";
+import { toF32Mono16k, toMonoMp3, toWav16k } from "../audio/ffmpeg";
 import { paths } from "../config";
 import { lyricsAlignerPath } from "../setup/yue2-manifest";
 import { localTranscribe } from "../transcribe/local";
+import { lyricsListener, qwenTranscribe } from "../transcribe/qwen";
 import { openaiTranscribe, whisperServerTranscribe } from "../transcribe/remote";
 import { formatLyrics, hasWords, recognizedTitle, transcribeLyrics, type TranscribeResult } from "../transcribe/gemini";
 import { describeAudio } from "../transcribe/caption";
@@ -189,8 +190,13 @@ export function songRoutes(ctx: AppContext) {
     if (!song) return notFound("song");
     if (!hasSongAudio(id)) badRequest("This song has no audio to listen to yet");
     const settings = ctx.settings.get();
-    const provider = transcriptionProvider(settings);
+    const provider = lyricsListener(settings);
     const hints = { title: song.title, duration: song.duration, caption: song.caption };
+    if (provider === "qwen") {
+      const t = await qwenTranscribe({ settings, pcm: await toF32Mono16k(songMp3Path(id)), title: song.title, signal: c.req.raw.signal });
+      if (!hasWords(t)) badRequest("Qwen3-ASR could not hear any lyrics in this song");
+      return c.json(transcriptResult(t));
+    }
     if (provider === "whisper") {
       const wav = await toWav16k(songMp3Path(id));
       if (settings.whisperMode === "server") {

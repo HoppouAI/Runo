@@ -167,7 +167,7 @@ Open **Lyrics and Notes** and press **Transcribe** at the top of it, then pick t
 - The round button next to it downloads what is in the box as a .txt. Once the lyrics are timed you can also get them as .srt subtitles.
 - You can fix words afterwards, the .srt uses your version. It also follows along when you move the clips or change the tempo.
 
-Runo listens with whatever staff picked for lyrics in **Settings**, under **AI**: Gemini, Whisper or OpenAI. The timing needs **Lyric sync** from the same page.
+Runo listens with whatever staff picked for lyrics in **Settings**, under **AI**: Qwen3-ASR on your own card, Gemini, Whisper or OpenAI. The timing needs **Lyric sync** from the same page.
 
 ## Copying the effects of another vocal in Studio
 
