@@ -87,7 +87,7 @@ Check what came back, then **Save**.
 
 Click **Invite** at the top of a project and send the link. Whoever opens it signs in, joins, and finds the project on their own Studio page. Everyone sees the changes as they happen.
 
-You also see everyone's mouse with their name. It points at the same beat and track for everyone, even if you scrolled or zoomed somewhere else, and hides when that part is not on your screen. When someone records audio, the take grows on their track while they record. You see it but don't hear it until they stop, then the finished clip takes its place.
+You also see everyone's mouse with their name. It points at the same beat and track for everyone, even if you scrolled or zoomed somewhere else, and hides when that part is not on your screen. When someone records audio or notes, the take grows on their track while they record. You see it but don't hear it until they stop, then the finished clip takes its place. When someone plays an instrument, the keys they press light up in the instrument panel of everyone who has that track selected. Only they hear it.
 
 In **Lyrics and Notes** you see where the others are. Everyone has their own colored cursor, with their name next to it while they type, and what they select is marked in their color. You can write at the same time.
 
@@ -138,7 +138,7 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - Drum pads that send the usual drum notes hit the matching drum. Sampler pads start at C1, which is note 36.
 - Once connected, the button turns into a list where you pick the keyboard or turn it off. The piano button at the top of Studio moves it by octaves and can make every note equally loud.
 - Firefox asks to install a small add-on for the site: click **Continue to Installation**, then **Add**. It says no without asking when it can't find a keyboard, so plug yours in first and restart Firefox if that happens.
-- If it connects but nothing plays, close other music programs. Some keyboards only work with one program at a time.
+- If it connects but nothing plays, click anywhere in Studio first. Browsers keep a page silent until you click it, also after a refresh. If it is still silent, close other music programs. Some keyboards only work with one program at a time.
 - It works in Chrome, Edge and Firefox, not in Safari or on iPhones and iPads. Like all of Studio it needs https or the computer that runs Runo.
 
 ## Track folders in Studio

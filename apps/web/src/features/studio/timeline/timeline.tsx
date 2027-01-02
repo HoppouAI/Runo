@@ -7,7 +7,7 @@ import { useIsMobile } from "@/lib/use-mobile";
 import { importFiles, importSongs, pickAudio, pickProject, say, showBusy, snapBeat } from "../actions";
 import { IconButton } from "../controls";
 import { addPlugins, pluginDrops } from "../engine/plugin-library";
-import { useInput } from "../engine/recorder";
+import { liveNotes, useInput } from "../engine/recorder";
 import { player } from "../engine/player";
 import { dragPointer, useFrame, watchPinch } from "../frames";
 import { rowsOf } from "../groups";
@@ -19,6 +19,7 @@ import { useStudio } from "../studio-store";
 import { addTrackItems } from "../add-track";
 import { AutomationLane } from "./automation";
 import { GroupRow } from "./group-row";
+import { drawLiveNotes } from "./note-strip";
 import { drawWave } from "./region-canvas";
 import { inView, RegionView } from "./region-view";
 import { LoopShade } from "./loop-bar";
@@ -91,11 +92,13 @@ function LiveTake({ height, color, pxPerBeat }: { height: number; color: string;
   useFrame(() => {
     const width = Math.max(2, (player.position() - from.current) * pxPerBeat);
     if (box.current) box.current.style.width = `${width}px`;
-    if (!live || !canvas.current) return;
+    const keys = live ? null : liveNotes();
+    if ((!live && !keys) || !canvas.current) return;
     const shown = Math.min(width, 1400);
     const g = fitCanvas(canvas.current, shown, height - 20);
     const spb = 60 / useStudio.getState().doc.bpm;
-    if (g) drawWave(g, live.peaks, player.ctx?.sampleRate ?? 48000, shown, height - 20, tint(color, 0.4), 1, (x) => ((x + width - shown) / pxPerBeat) * spb);
+    if (g && keys) drawLiveNotes(g, [...keys.played, ...keys.held], from.current, width - shown, pxPerBeat, shown, height - 20, tint(color, 0.4));
+    if (g && live) drawWave(g, live.peaks, player.ctx?.sampleRate ?? 48000, shown, height - 20, tint(color, 0.4), 1, (x) => ((x + width - shown) / pxPerBeat) * spb);
   });
   return (
     <div ref={box} className="absolute top-0.5 z-2 overflow-hidden rounded-md bg-accent-error/25 outline-1 outline-accent-error" style={{ left: from.current * pxPerBeat, height: height - 4 }}>

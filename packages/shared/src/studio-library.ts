@@ -59,6 +59,13 @@ export type StudioView = z.infer<typeof StudioView>;
 
 export const StudioMouse = z.object({ spot: z.string().min(1).max(160), x: z.number().min(-1).max(100_000), y: z.number().min(-1).max(2) });
 export type StudioMouse = z.infer<typeof StudioMouse>;
+const pitch = z.number().int().min(0).max(127);
+const liveBeat = z.number().min(0).max(100_000);
+export const maxLiveNotes = 400;
+export const StudioLiveNote = z.object({ pitch, start: liveBeat, length: liveBeat });
+export type StudioLiveNote = z.infer<typeof StudioLiveNote>;
+export const StudioLiveKeys = z.object({ trackId: id.min(1), pitches: z.array(pitch).max(128) });
+export type StudioLiveKeys = z.infer<typeof StudioLiveKeys>;
 export const StudioTakePart = z.object({
   id: id.min(1),
   trackId: id.min(1),
@@ -66,6 +73,8 @@ export const StudioTakePart = z.object({
   step: z.number().min(0.005).max(1),
   from: z.number().int().min(0).max(100_000),
   peaks: z.array(z.number().int().min(0).max(100)).max(400),
+  beats: liveBeat.optional(),
+  notes: z.array(StudioLiveNote).max(maxLiveNotes).optional(),
   done: z.boolean(),
 });
 export type StudioTakePart = z.infer<typeof StudioTakePart>;
@@ -73,7 +82,7 @@ export const writingContext = 32;
 const spot = z.number().int().min(0).max(1_000_000);
 export const StudioWriting = z.object({ start: spot, end: spot, before: z.string().max(writingContext), from: z.string().max(writingContext), typing: z.boolean() });
 export type StudioWriting = z.infer<typeof StudioWriting>;
-export const StudioLive = z.object({ clientId: z.string().min(1).max(64), mouse: StudioMouse.nullable().optional(), take: StudioTakePart.optional(), writing: StudioWriting.nullable().optional() });
+export const StudioLive = z.object({ clientId: z.string().min(1).max(64), mouse: StudioMouse.nullable().optional(), take: StudioTakePart.optional(), keys: StudioLiveKeys.optional(), writing: StudioWriting.nullable().optional() });
 export type StudioLive = z.infer<typeof StudioLive>;
 
 export const trashDaysLeft = (deletedAt: string, now = Date.now()) => Math.max(0, Math.ceil(studioTrashDays - (now - Date.parse(deletedAt)) / 86_400_000));

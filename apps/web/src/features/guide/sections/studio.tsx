@@ -338,6 +338,8 @@ export function StudioSection() {
             <>That button turns into a list where you pick the keyboard or turn it off. Its icon lights up when you hit a key.</>,
             <>It plays the selected track, there is nothing to arm. How hard you press and the sustain pedal both count. Press record to keep the notes.</>,
             <>The piano button at the top moves the keyboard by octaves and can make every note equally loud.</>,
+            <>No sound after a refresh? Click anywhere in Studio. Browsers keep a page silent until you click it.</>,
+            <>In a shared project others see the keys you press and your take as it grows. They hear it once it is recorded and they play it.</>,
           ]}
         />
         <Note>It works in Chrome, Edge and Firefox. Firefox asks to install a small add-on, and only if the keyboard was plugged in before Firefox started. Safari, iPhones and iPads can't use MIDI keyboards.</Note>

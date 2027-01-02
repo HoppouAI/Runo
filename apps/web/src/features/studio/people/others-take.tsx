@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import { useFrame } from "../frames";
 import { secondsPerBeat, tint } from "../model";
 import { useStudio } from "../studio-store";
+import { drawLiveNotes } from "../timeline/note-strip";
 import { fitCanvas, useView } from "../timeline/view";
-import { useTakes, type OthersTake } from "./live";
+import { takeLanded, useTakes, type OthersTake } from "./live";
 import { useHere } from "./use-people";
 
 const drop = (id: string) => useTakes.setState((s) => ({ takes: s.takes.filter((t) => t.id !== id) }));
@@ -13,18 +14,19 @@ function Take({ take, height, color, pxPerBeat }: { take: OthersTake; height: nu
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef({ seconds: 0, at: 0 });
-  const landed = useStudio((s) => take.done && !!s.doc.tracks.find((t) => t.id === take.trackId)?.regions.some((r) => r.assetId && !take.before.includes(r.assetId)));
+  const landed = useStudio(() => takeLanded(take));
   useEffect(() => {
     if (landed) drop(take.id);
   }, [landed, take.id]);
   useFrame(() => {
     const now = performance.now();
-    const have = take.levels.length * take.step;
+    const spb = secondsPerBeat(useStudio.getState().doc.bpm);
+    const have = take.beats === undefined ? take.levels.length * take.step : take.beats * spb;
     const last = shown.current;
     const seconds = Math.min(have, Math.max(have - 0.8, last.seconds + (last.at ? (now - last.at) / 1000 : 0)));
     shown.current = { seconds, at: now };
     if (!box.current || !canvas.current) return;
-    const perSecond = pxPerBeat / secondsPerBeat(useStudio.getState().doc.bpm);
+    const perSecond = pxPerBeat / spb;
     const width = Math.max(2, seconds * perSecond);
     box.current.style.width = `${width}px`;
     const view = useView.getState();
@@ -34,6 +36,7 @@ function Take({ take, height, color, pxPerBeat }: { take: OthersTake; height: nu
     canvas.current.style.left = `${left}px`;
     const g = fitCanvas(canvas.current, wide, tall);
     if (!g) return;
+    if (take.beats !== undefined) return drawLiveNotes(g, take.notes, take.start, left, pxPerBeat, wide, tall, tint(color, 0.4));
     g.fillStyle = tint(color, 0.4);
     for (let x = 0; x < wide; x++) {
       const from = Math.floor((x + left) / perSecond / take.step);

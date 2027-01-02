@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { StudioNote } from "@runo/shared";
+import type { StudioLiveNote, StudioNote } from "@runo/shared";
 import { cutOut, newNote, newRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { recordedRegion, stackTakes } from "../takes";
@@ -194,6 +194,19 @@ export async function startRecording() {
   chunks = [];
   const size = Math.ceil((60 * 30 * (player.ctx?.sampleRate ?? 48000)) / peakStep);
   useInput.setState({ live: { start: started.beat, peaks: { min: new Float32Array(size), max: new Float32Array(size) }, version: 0 } });
+}
+
+export function liveNotes() {
+  if (!take?.midi) return null;
+  const { trackId, beat: start, notes, held } = take;
+  const now = player.position();
+  return {
+    trackId,
+    start,
+    now,
+    played: notes.map((n): StudioLiveNote => ({ pitch: n.pitch, start: start + n.start, length: n.length })),
+    held: [...held].map(([pitch, { beat }]): StudioLiveNote => ({ pitch, start: beat, length: Math.max(0.05, now - beat) })),
+  };
 }
 
 function finishNote(pitch: number, beat: number) {

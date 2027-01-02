@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import type { StudioLive, StudioMouse, StudioTakePart } from "@runo/shared";
+import type { StudioLive, StudioLiveNote, StudioMouse, StudioTakePart } from "@runo/shared";
 import { api } from "@/lib/api";
 import { onServerEvent } from "@/lib/use-server-events";
 import { peakStep } from "../engine/peaks";
 import { player } from "../engine/player";
 import { useInput } from "../engine/recorder";
 import { useStudio } from "../studio-store";
+import { hearKeys, watchKeys, watchNotes } from "./live-notes";
 import { clientId, useHere } from "./use-people";
 import { hearWriting, watchWriting } from "./writing";
 
@@ -16,27 +17,35 @@ const lostMs = 6000;
 const grouped = 8;
 const mostSent = 400;
 
-export type OthersTake = Omit<StudioTakePart, "from" | "peaks"> & { clientId: string; levels: number[]; before: string[]; at: number };
+export type OthersTake = Omit<StudioTakePart, "from" | "peaks" | "notes"> & { clientId: string; levels: number[]; notes: StudioLiveNote[]; before: string[]; had: number; at: number };
 
 export const useMice = create<{ mice: Record<string, StudioMouse> }>(() => ({ mice: {} }));
 export const useTakes = create<{ takes: OthersTake[] }>(() => ({ takes: [] }));
 
 export const soundsOn = (trackId: string) => useStudio.getState().doc.tracks.find((t) => t.id === trackId)?.regions.flatMap((r) => r.assetId ?? []) ?? [];
+const notesOn = (trackId: string) => useStudio.getState().doc.tracks.find((t) => t.id === trackId)?.regions.reduce((sum, r) => sum + r.notes.length, 0) ?? 0;
+
+export function takeLanded({ done, trackId, beats, notes, had, before }: OthersTake) {
+  if (!done) return false;
+  return beats === undefined ? soundsOn(trackId).some((id) => !before.includes(id)) : notes.length === 0 || notesOn(trackId) > had;
+}
 
 function noteMouse(from: string, mouse: StudioMouse | null) {
   const { [from]: _, ...mice } = useMice.getState().mice;
   useMice.setState({ mice: mouse ? { ...mice, [from]: mouse } : mice });
 }
 
-function noteTake(from: string, { from: first, peaks, ...part }: StudioTakePart) {
+function noteTake(from: string, { from: first, peaks, notes: fresh, ...part }: StudioTakePart) {
   const { takes } = useTakes.getState();
   const old = takes.find((t) => t.clientId === from && t.id === part.id);
   if (!old && part.done) return;
   const before = takes.find((t) => t.clientId === from && t.trackId === part.trackId)?.before ?? soundsOn(part.trackId);
+  const had = old?.had ?? notesOn(part.trackId);
+  const notes = fresh ? [...(old?.notes.slice(0, first) ?? []), ...fresh] : (old?.notes ?? []);
   const levels = old?.levels ?? [];
-  while (levels.length < first) levels.push(0);
+  while (!fresh && !part.done && levels.length < first) levels.push(0);
   peaks.forEach((level, i) => (levels[first + i] = level));
-  useTakes.setState({ takes: [...takes.filter((t) => t.clientId !== from), { ...part, clientId: from, levels, before, at: performance.now() }] });
+  useTakes.setState({ takes: [...takes.filter((t) => t.clientId !== from), { ...part, clientId: from, levels, notes, before, had, at: performance.now() }] });
 }
 
 export function spotSize(el: HTMLElement) {
@@ -95,6 +104,7 @@ export function useLive(id: string) {
         if (event.type !== "studioLive" || event.projectId !== id || event.clientId === clientId) return;
         if (event.mouse !== undefined) noteMouse(event.clientId, event.mouse);
         if (event.take) noteTake(event.clientId, event.take);
+        if (event.keys) hearKeys(event.clientId, event.keys);
         if (event.writing !== undefined) hearWriting(event.clientId, event.writing);
       }),
     [id],
@@ -115,18 +125,20 @@ export function useLive(id: string) {
       const fresh = mouse !== undefined && JSON.stringify(mouse) !== shown;
       moved = false;
       const writing = writer.next();
-      if (!fresh && takes.length === 0 && writing === undefined) return;
+      const keys = keyboard.next();
+      if (!fresh && takes.length === 0 && writing === undefined && !keys) return;
       busy = true;
       sentAt = performance.now();
       if (fresh) shown = JSON.stringify(mouse);
-      const body: StudioLive = { clientId, mouse: fresh ? mouse : undefined, take: takes.shift(), writing };
+      const body: StudioLive = { clientId, mouse: fresh ? mouse : undefined, take: takes.shift(), keys, writing };
       void api.post(`/studio/projects/${id}/live`, body).catch(() => undefined).finally(() => {
         busy = false;
-        if (moved || takes.length > 0 || writer.waiting()) soon();
+        if (moved || takes.length > 0 || writer.waiting() || keyboard.waiting()) soon();
       });
     };
     const soon = () => (timer ??= setTimeout(flush, Math.max(0, mouseMs - (performance.now() - sentAt))));
     const writer = watchWriting(soon);
+    const keyboard = watchKeys(soon);
     const move = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       point = { x: e.clientX, y: e.clientY };
@@ -143,12 +155,13 @@ export function useLive(id: string) {
       moved = true;
       soon();
     };
-    const take = watchTake((part) => {
+    const queue = (part: StudioTakePart) => {
       takes.push(part);
       soon();
-    });
+    };
+    const watches = [watchTake(queue), watchNotes(queue)];
     const ticking = setInterval(() => {
-      if (takes.length === 0) take();
+      if (takes.length === 0) for (const look of watches) look();
       const now = performance.now();
       const { takes: theirs } = useTakes.getState();
       const kept = theirs.filter((t) => now - t.at < lostMs);
@@ -161,6 +174,7 @@ export function useLive(id: string) {
     return () => {
       clearInterval(ticking);
       writer.stop();
+      keyboard.stop();
       if (timer) clearTimeout(timer);
       window.removeEventListener("pointermove", move, { capture: true });
       window.removeEventListener("scroll", scrolled, { capture: true });

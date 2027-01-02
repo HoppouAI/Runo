@@ -7,6 +7,7 @@ import { peakStep, type Peaks } from "../engine/peaks";
 import { patternBeats, regionEvents, stepsPerBeat } from "../engine/schedule";
 import { dbToGain, regionEnd, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
+import { noteStrip } from "./note-strip";
 import { fitCanvas, useView } from "./view";
 
 export function drawWave(g: CanvasRenderingContext2D, peaks: Peaks, sampleRate: number, width: number, height: number, color: string, gain: number, timeAt: (x: number) => number, at = (time: number) => time) {
@@ -92,18 +93,9 @@ export const RegionCanvas = memo(function RegionCanvas({ track, region, height, 
       }
       g.globalAlpha = 1;
     } else {
-      const pitches = region.notes.map((n) => n.pitch);
-      const low = Math.min(...pitches, 127);
-      const high = Math.max(...pitches, 0);
-      const middle = (low + high) / 2;
-      const range = Math.max(12, high - low + 2);
-      const h = Math.max(1.5, Math.min(6, height / range));
       g.fillStyle = ink;
-      for (const e of regionEvents(track, region, beatsPerBar, Math.max(region.start, region.start + left / pxPerBeat - 16), regionEnd(region))) {
-        const x = (e.beat - region.start) * pxPerBeat - left;
-        if (x > width) continue;
-        g.fillRect(x, height / 2 - ((e.pitch - middle) / range) * (height - h) - h / 2, Math.max(1.5, e.length * pxPerBeat - 1), h);
-      }
+      const draw = noteStrip(g, region.notes.map((n) => n.pitch), width, height);
+      for (const e of regionEvents(track, region, beatsPerBar, Math.max(region.start, region.start + left / pxPerBeat - 16), regionEnd(region))) draw((e.beat - region.start) * pxPerBeat - left, e.pitch, e.length * pxPerBeat);
     }
     const repeat = region.kind === "pattern" ? patternBeats(track, region, beatsPerBar) : span;
     if (region.loop || region.kind === "pattern") {

@@ -76,6 +76,7 @@ function press(source: string, note: number, loudness: number) {
   const { shift, even } = useMidi.getState();
   const track = doc.tracks.find((t) => t.id === trackId);
   if (!track || track.type === "audio") return void toast.info("Pick an instrument, drum or sampler track to play it with your MIDI keyboard");
+  if (navigator.userActivation?.hasBeenActive === false) toast.warning("Click anywhere in Studio to hear your keyboard. Browsers keep a page silent until you click it.");
   const pitch = pitchFor(track, note, shift);
   if (pitch < 0 || pitch > 127) return;
   const key = `${source}${note}`;

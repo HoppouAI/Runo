@@ -3,6 +3,7 @@ import { cn } from "@/lib/cn";
 import { say } from "../actions";
 import { player } from "../engine/player";
 import { noteName } from "../model";
+import { useTheirKeys } from "../people/live-notes";
 
 const isBlack = (pitch: number) => [1, 3, 6, 8, 10].includes(pitch % 12);
 const typed = "AWSEDFTGYHUJKOLP";
@@ -22,7 +23,8 @@ export function useHeldNotes(trackId: string) {
       }),
     [trackId],
   );
-  return held;
+  const theirs = Object.values(useTheirKeys((s) => s.keys)).filter((k) => k.trackId === trackId);
+  return theirs.length === 0 ? held : new Set([...held, ...theirs.flatMap((k) => k.pitches)]);
 }
 
 type Props = { trackId: string; from: number; count: number; typing: number | null; scale: Set<number> | null; color: string; range?: [number, number] };
