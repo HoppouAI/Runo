@@ -250,15 +250,19 @@ export function noteScore(doc: StudioDoc, kind: ProjectPart["kind"], id: string)
   const [lead = [], second = []] = tracks.map((notes) => topLine(notes, holdsOn(notes)));
   const chords = tracks.length > 1 || holdsOn(all) ? chordsOf(all, bars, barSize, key) : [];
   const write = (section: string, vocal: Note[], ins: Note[], spare: Note[]) => {
-    const head = ["X:1", "T:", `M:${beats}/4`, `L:1/${steps * 4}`, `Q:1/4=${Math.round(doc.bpm * fold)}`, 'V: Vocal clef=treble name="Vocal Melody" snm="Vocal"', 'V: Ins clef=treble name="Ins Melody" snm="Inst."', `K:${keyName(key)}`, `% ${section}`];
-    for (let first = 0; first < bars; first += barsPerLine) {
-      const row = Array.from({ length: Math.min(barsPerLine, bars - first) }, (_, i) => first + i);
+    const head = ["X:1", "T:", `M:${beats}/4`, `L:1/${steps * 4}`, `Q:1/4=${Math.round(doc.bpm * fold)}`, 'V: Vocal clef=treble name="Vocal Melody" snm="Vocal"', 'V: Ins clef=treble name="Ins Melody" snm="Inst."', `K:${keyName(key)}`];
+    const opens = Math.floor((vocal[0]?.at ?? 0) / barSize);
+    for (let first = 0, next = 0; first < bars; first = next) {
+      if (first === 0 && opens > 0) head.push("% intro");
+      if (first === opens) head.push(`% ${section}`);
+      next = Math.min(first + barsPerLine, first < opens ? opens : bars, bars);
+      const row = Array.from({ length: next - first }, (_, i) => first + i);
       const text = (line: Note[], bar: number, named: boolean) => barText(line, bar * barSize, (bar + 1) * barSize, key, named ? chords.slice(bar * 2, bar * 2 + 2) : null);
       head.push("V: Vocal", joinBars(row.map((bar) => text(vocal, bar, true))));
       head.push("V: Ins", joinBars(row.map((bar) => (text(ins, bar, false) === "Z" ? text(spare, bar, false) : text(ins, bar, false)))));
     }
     return `${head.join("\n")}\n`;
   };
-  const score = { sung: flashVocalRegister(write("verse", lead, second, [])).abc, played: write("instrumental", [], lead, second) };
+  const score = { sung: flashVocalRegister(write("verse", lead, second, [])).abc, played: write("interlude", [], lead, second) };
   return score.sung.length > yue2AbcMax || score.played.length > yue2AbcMax ? undefined : score;
 }
