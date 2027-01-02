@@ -270,6 +270,9 @@ export function StudioSection() {
               Folders can hold more folders, up to 4 deep. Click a folder's icon to pick another icon and a color. <Ui>Change Color</Ui> in a track's menu does the same for a track, and <Ui>Custom</Ui> opens a color wheel where you can also type a hex code.
             </>,
             <>A folder has its own volume, mute and solo for everything in it. The arrow folds it away.</>,
+            <>
+              Files and songs you bring in always land outside your folders, drag them in if you want them there. <Ui>Add Track</Ui> adds to the folder of the selected track while that folder is open.
+            </>,
           ]}
         />
       </GuideSection>

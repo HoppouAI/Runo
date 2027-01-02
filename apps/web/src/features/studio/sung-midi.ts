@@ -33,7 +33,7 @@ export async function makeMidi(regionId: string, ids: string[] = []) {
     const name = `${region.name} MIDI`.slice(0, 200);
     const made = newRegion({ kind: "midi", name, start: region.start, length: region.length, loop: region.loop, notes });
     useStudio.getState().selectTrack(track.id);
-    addTrack("instrument", { name, regions: [made] });
+    addTrack("instrument", { name, regions: [made] }, "none");
     set({ regionIds: [made.id], noteIds: [], bottom: "midi" });
     toast.success(`${notes.length} notes added on a new instrument track`);
   } catch (err) {

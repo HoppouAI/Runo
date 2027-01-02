@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { allStudioRights, shareValue, studioRefusals, type StudioDoc, type StudioNote, type StudioRegion, type StudioRights, type StudioSungNote, type StudioTrack } from "@runo/shared";
 import { toast } from "@/components/ui/toaster";
 import { copyTrack } from "./copy-track";
-import { dropRow, moveRow, tidyGroups } from "./groups";
+import { addBelow, dropRow, folderToLeave, moveRow, tidyGroups, type Leave } from "./groups";
 import { onBase, readOwn, viewChanges, withOwn, type OwnView } from "./own-view";
 import { clamp, findRegion, regionEnd, retempo, secondsPerBeat, sliceRegion, uid, type GridSize } from "./model";
 import { defaultTab } from "./tabs";
@@ -69,7 +69,7 @@ type StudioState = {
   selectRegion: (id: string, add?: boolean) => void;
   editTrack: (id: string, change: Partial<StudioTrack> | ((t: StudioTrack) => StudioTrack), mergeKey?: string) => void;
   editRegion: (id: string, change: Partial<StudioRegion> | ((r: StudioRegion) => StudioRegion), mergeKey?: string) => void;
-  addTrack: (...added: StudioTrack[]) => void;
+  addTracks: (added: StudioTrack[], leave: Leave) => void;
   addRegion: (trackId: string, region: StudioRegion) => void;
   removeTrack: (id: string) => void;
   duplicateTrack: (id: string) => void;
@@ -269,15 +269,10 @@ export const useStudio = create<StudioState>((set, get) => ({
       return mapTrack(doc, found.track.id, (t) => ({ ...t, regions: t.regions.map((r) => (r.id === id ? (typeof change === "function" ? change(r) : { ...r, ...change }) : r)) }));
     }, mergeKey && `${mergeKey}:${id}`),
 
-  addTrack: (...added) => {
+  addTracks: (added, leave) => {
     const { trackId } = get();
-    get().edit((doc) => {
-      const at = doc.tracks.findIndex((t) => t.id === trackId);
-      const tracks = [...doc.tracks];
-      const inside = doc.tracks[at]?.groupId;
-      tracks.splice(at < 0 ? tracks.length : at + 1, 0, ...(inside ? added.map((t) => ({ ...t, groupId: inside })) : added));
-      return { ...doc, tracks };
-    });
+    const leaving = folderToLeave(get().doc, trackId, leave);
+    get().edit((doc) => addBelow(doc, trackId, added, leaving));
     const last = added.at(-1);
     if (last) get().selectTrack(last.id);
   },
@@ -296,13 +291,13 @@ export const useStudio = create<StudioState>((set, get) => ({
   },
 
   duplicateTrack: (id) => {
-    const { base, doc, addTrack, lookTrack } = get();
+    const { base, doc, addTracks, lookTrack } = get();
     const track = base.tracks.find((t) => t.id === id);
     const shown = doc.tracks.find((t) => t.id === id);
     if (!track || !shown) return;
     set({ trackId: id });
     const copy = copyTrack(track);
-    addTrack(copy);
+    addTracks([copy], "none");
     lookTrack(copy.id, { mute: shown.mute, solo: shown.solo, collapsed: shown.collapsed });
   },
 

@@ -95,6 +95,22 @@ export const groupOf = (doc: StudioDoc, track: StudioTrack) => (track.groupId ? 
 export const folderGain = (doc: StudioDoc, track: StudioTrack) => foldersAbove(doc, track.groupId).reduce((gain, g) => gain * dbToGain(g.volume), 1);
 export const folderPath = (doc: StudioDoc, id: string) => foldersAbove(doc, id).map((g) => g.name).reverse().join(" / ");
 
+export type Leave = "none" | "closed" | "all";
+
+export function folderToLeave(doc: StudioDoc, trackId: string | null, leave: Leave) {
+  const above = leave === "none" ? [] : foldersAbove(doc, doc.tracks.find((t) => t.id === trackId)?.groupId ?? "");
+  return above.findLast((g) => leave === "all" || g.collapsed)?.id ?? "";
+}
+
+export function addBelow(doc: StudioDoc, trackId: string | null, added: StudioTrack[], leaving: string): StudioDoc {
+  const left = doc.groups.find((g) => g.id === leaving);
+  const at = left ? doc.tracks.findLastIndex((t) => foldersAbove(doc, t.groupId).includes(left)) : doc.tracks.findIndex((t) => t.id === trackId);
+  const groupId = left ? left.parentId : (doc.tracks[at]?.groupId ?? "");
+  const tracks = [...doc.tracks];
+  tracks.splice(at < 0 ? tracks.length : at + 1, 0, ...added.map((t) => (groupId ? { ...t, groupId } : t)));
+  return { ...doc, tracks };
+}
+
 const anySolo = (doc: StudioDoc) => doc.tracks.some((t) => t.solo) || doc.groups.some((g) => g.solo);
 
 export function isHeard(doc: StudioDoc, track: StudioTrack) {

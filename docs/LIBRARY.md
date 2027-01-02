@@ -148,6 +148,7 @@ Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads
 - Folders can hold more folders, up to 4 deep. **New Folder Inside** is in the folder's menu.
 - Click a folder's icon to pick another icon and a color. **Change Color** in a track's menu does the same for a track. **Custom** opens a color wheel, and you can type a hex code there too.
 - A folder has its own volume, mute and solo for everything in it. The arrow folds it away.
+- Files and songs you bring in always land outside your folders, drag them in if you want them there. **Add Track** adds to the folder of the selected track while that folder is open.
 - **Remove Folder, Keep Tracks** takes only the folder away.
 
 ## Effect presets and takes in Studio

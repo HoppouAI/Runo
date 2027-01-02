@@ -6,6 +6,7 @@ import { player } from "./engine/player";
 import { isVoiceEffect } from "./engine/plugins";
 import { startRecording, stopRecording } from "./engine/recorder";
 import { addRecording, readFile, saveInLine, songAsset } from "./engine/uploads";
+import type { Leave } from "./groups";
 import { gridBeats, newRegion, newTrack, regionEnd, secondsPerBeat, snapTo } from "./model";
 import type { PresetChoice } from "./presets";
 import { maxTracks } from "./split-doc";
@@ -22,13 +23,13 @@ export const currentGrid = () => {
 
 export const snapBeat = (beat: number, free = false) => (useStudio.getState().snap && !free ? snapTo(beat, currentGrid()) : beat);
 
-export function addTrack(kind: StudioTrackType | "guitar" | "bass", patch: Parameters<typeof newTrack>[2] = {}) {
-  const { doc, addTrack: add, set } = useStudio.getState();
+export function addTrack(kind: StudioTrackType | "guitar" | "bass", patch: Parameters<typeof newTrack>[2] = {}, leave: Leave = "closed") {
+  const { doc, addTracks, set } = useStudio.getState();
   const names = { guitar: "Guitar", bass: "Bass" } as const;
   const type = kind === "guitar" || kind === "bass" ? "audio" : kind;
   const extra = kind === "guitar" || kind === "bass" ? { name: names[kind], effects: startingEffects(kind), presetName: kind === "guitar" ? "Sparkling Clean" : "Solid Bass" } : {};
   const track = newTrack(doc, type, { ...extra, ...patch });
-  add(track);
+  addTracks([track], leave);
   set({ bottom: type === "audio" ? (kind === "audio" ? "tune" : "effects") : type === "instrument" ? "instrument" : type });
   return track.id;
 }
@@ -52,7 +53,7 @@ type Placement = { trackId?: string | null; beat?: number };
 type Clip = { name: string; assetId: string; seconds: number };
 
 export function placeClips(clips: Clip[], where: Placement) {
-  const { doc, addRegion, addTrack: add, bottom, set } = useStudio.getState();
+  const { doc, addRegion, addTracks, bottom, set } = useStudio.getState();
   const start = where.beat ?? player.position();
   const regions = clips.map(({ name, assetId, seconds }) => newRegion({ kind: "audio", name, start, length: seconds / secondsPerBeat(doc.bpm), assetId }));
   const [first] = regions;
@@ -64,7 +65,7 @@ export function placeClips(clips: Clip[], where: Placement) {
   if (doc.tracks.length + regions.length > maxTracks) throw new Error(`A project can have ${maxTracks} tracks, remove some first`);
   const tracks: StudioTrack[] = [];
   for (const region of regions) tracks.push(newTrack({ ...doc, tracks: [...doc.tracks, ...tracks] }, "audio", { name: region.name, regions: [region] }));
-  add(...tracks);
+  addTracks(tracks, "all");
   set({ regionIds: regions.slice(-1).map((r) => r.id), bottom: bottom ? "editor" : null });
 }
 
