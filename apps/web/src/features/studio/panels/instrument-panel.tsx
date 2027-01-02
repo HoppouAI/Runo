@@ -13,6 +13,7 @@ import { firstKey, isKit } from "../engine/kit-notes";
 import { newEffect } from "../engine/effects";
 import { player } from "../engine/player";
 import { pluginCategory, pluginVoice, withVoice } from "../engine/plugins";
+import { MidiInput, useMidiHint } from "../midi-menu";
 import { minorish, scaleNotes } from "../model";
 import { useStudio } from "../studio-store";
 import { Browser } from "./browser";
@@ -70,6 +71,7 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
   const fonts = useFonts((s) => s.list);
   const failed = useFonts((s) => s.failed);
   const [loading, setLoading] = useState("");
+  const midiHint = useMidiHint();
   useEffect(() => void listFonts().catch(say), []);
   const sounds = [
     ...museSounds.map((i) => ({ ...i, group: i.category, blurb: "MuseScore" })),
@@ -123,7 +125,7 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
   const problem = !voice && info && (failed[info.key] ?? (fonts.length > 0 && info.id !== museFont && !info.font ? "That SoundFont is missing" : ""));
   return (
     <div className="flex h-full min-w-0 gap-5 p-4 max-md:flex-col max-md:overflow-y-auto">
-      <div className="flex w-52 shrink-0 flex-col gap-3 max-md:w-full">
+      <div className="scrollbar-hide flex w-52 shrink-0 flex-col gap-2.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
         <span className={cn("truncate text-[11px]", problem ? "text-accent-error" : "text-foreground-tertiary")}>{loading ? `Loading ${loading}` : problem || current.category}</span>
         <div className="flex items-stretch gap-1">
           <button type="button" aria-label="Previous instrument" onClick={() => step(-1)} className="flex w-8 items-center justify-center rounded-lg bg-background-glass-thin hover:bg-background-glass-thick">
@@ -142,11 +144,12 @@ export function InstrumentPanel({ track }: { track: StudioTrack }) {
             <Keyboard size={17} />
           </IconButton>
         </div>
-        <button type="button" disabled={!!loading} onClick={addFont} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-background-glass-thin text-xs font-medium hover:bg-background-glass-thick disabled:opacity-50">
+        <MidiInput className="h-8 w-full" />
+        <button type="button" disabled={!!loading} onClick={addFont} className="flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-background-glass-thin text-xs font-medium hover:bg-background-glass-thick disabled:opacity-50">
           <FileUp size={14} /> Load SoundFont
         </button>
         {voice && <WindowButton trackId={track.id} effect={voice} />}
-        <p className={cn("text-xs leading-relaxed text-foreground-tertiary", !voice && "max-md:hidden")}>{voice ? "This track plays a VST. Its knobs are also in Effects." : typing ? "The letter keys play notes. Z and X change the octave." : "Press record to capture what you play, or double click the timeline to draw notes."}</p>
+        <p className={cn("text-xs leading-relaxed text-foreground-tertiary", !voice && "max-md:hidden")}>{voice ? "This track plays a VST. Its knobs are also in Effects." : typing ? "The letter keys play notes. Z and X change the octave." : midiHint || "Record keeps what you play. Double click the timeline to draw notes."}</p>
       </div>
       <div ref={ref} className="min-w-0 flex-1 max-md:order-first max-md:h-40 max-md:flex-none">
         <PianoKeys trackId={track.id} from={Math.max(0, first - (octaves > 3 ? 12 : 0))} count={octaves * 12 + 1} typing={typing ? first : null} scale={key === null || kit ? null : scaleNotes(key, scale)} color={track.color} />

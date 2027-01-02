@@ -131,12 +131,14 @@ Studio can use the VST3 plugins installed on the computer that runs Runo.
 Play and record instrument, drum and sampler tracks with a MIDI keyboard or pads.
 
 1. Plug it into the device you use Runo on, not the one that runs it.
-2. Click the piano button at the top of Studio, then **Connect**, and allow MIDI in the browser. After that it connects by itself.
-3. Select a track and play. Press **Record** to keep the notes.
+2. Select an instrument, drum or sampler track, click **Connect MIDI Keyboard** in its panel and allow MIDI in the browser. After that it connects by itself.
+3. Play. The keyboard plays whichever track is selected, there is nothing to arm. Press **Record** to keep the notes.
 
 - How hard you press and the sustain pedal both count. The pitch and mod wheels do nothing yet.
 - Drum pads that send the usual drum notes hit the matching drum. Sampler pads start at C1, which is note 36.
-- The menu picks which keyboard to use, moves it by octaves and can make every note equally loud.
+- Once connected, the button turns into a list where you pick the keyboard or turn it off. The piano button at the top of Studio moves it by octaves and can make every note equally loud.
+- Firefox asks to install a small add-on for the site: click **Continue to Installation**, then **Add**. It says no without asking when it can't find a keyboard, so plug yours in first and restart Firefox if that happens.
+- If it connects but nothing plays, close other music programs. Some keyboards only work with one program at a time.
 - It works in Chrome, Edge and Firefox, not in Safari or on iPhones and iPads. Like all of Studio it needs https or the computer that runs Runo.
 
 ## Track folders in Studio

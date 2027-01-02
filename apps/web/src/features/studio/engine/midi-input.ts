@@ -7,12 +7,14 @@ import { padPitch } from "./schedule";
 
 type Settings = { on: boolean; deviceId: string; shift: number; even: boolean };
 type MidiState = Settings & {
-  status: "off" | "asking" | "ready" | "blocked" | "missing";
+  status: "off" | "asking" | "ready" | "blocked" | "unseen" | "missing";
   devices: { id: string; name: string }[];
   heardAt: number;
   change: (patch: Partial<Settings>) => void;
 };
 
+export const firefox = navigator.userAgent.includes("Firefox/");
+const lookAgainMs = 3000;
 const storageKey = "runo-studio-midi";
 const evenLoudness = 0.8;
 const padCount = 16;
@@ -49,6 +51,7 @@ const waiting = new Set<string>();
 const pedals = new Set<string>();
 let access: MIDIAccess | null = null;
 let visit = 0;
+let looking: ReturnType<typeof setInterval> | undefined;
 
 function release(key: string) {
   const note = held.get(key);
@@ -112,33 +115,45 @@ function readPorts(tell: boolean) {
   useMidi.setState({ devices });
 }
 
+const permission = () =>
+  navigator.permissions.query({ name: "midi" as PermissionName }).then(
+    (p) => p.state,
+    () => "prompt" as const,
+  );
+
+const lookAgain = () => void (document.visibilityState === "visible" && navigator.requestMIDIAccess().catch(() => undefined));
+
 export async function connectMidi() {
   const mine = visit;
   if (typeof navigator.requestMIDIAccess !== "function") return void useMidi.setState({ status: "missing" });
+  if (access || useMidi.getState().status === "asking") return;
   useMidi.setState({ status: "asking" });
   try {
     const opened = await navigator.requestMIDIAccess();
     if (mine !== visit) return;
     access = opened;
   } catch {
-    if (mine === visit) useMidi.setState({ status: "blocked" });
+    const state = await permission();
+    if (mine === visit) useMidi.setState({ status: firefox && state !== "denied" ? "unseen" : "blocked" });
     return;
   }
   readPorts(false);
   access.onstatechange = () => readPorts(true);
+  if (firefox) looking = setInterval(lookAgain, lookAgainMs);
   useMidi.setState({ status: "ready" });
   useMidi.getState().change({ on: true });
 }
 
 function hangUp() {
   visit++;
+  clearInterval(looking);
   releaseAll();
   if (access) {
     access.onstatechange = null;
     for (const port of access.inputs.values()) port.onmidimessage = null;
   }
   access = null;
-  useMidi.setState({ status: "off", devices: [] });
+  useMidi.setState({ status: "off", devices: [], heardAt: 0 });
 }
 
 export function stopMidi() {
@@ -149,10 +164,7 @@ export function stopMidi() {
 export function watchMidi() {
   const mine = visit;
   if (useMidi.getState().on && typeof navigator.requestMIDIAccess === "function") {
-    navigator.permissions
-      .query({ name: "midi" as PermissionName })
-      .then(({ state }) => (state === "granted" && mine === visit ? connectMidi() : undefined))
-      .catch(() => undefined);
+    void permission().then((state) => void (state === "granted" && mine === visit && connectMidi()));
   }
   return hangUp;
 }

@@ -10,6 +10,7 @@ import { player } from "../engine/player";
 import { padPitch } from "../engine/schedule";
 import { songAsset, uploadAsset } from "../engine/uploads";
 import { dragPointer } from "../frames";
+import { MidiInput } from "../midi-menu";
 import { clamp, dbToGain, formatDb, tint } from "../model";
 import { useStudio } from "../studio-store";
 import { drawWave } from "../timeline/region-canvas";
@@ -116,6 +117,7 @@ export function SamplerPanel({ track }: { track: StudioTrack }) {
       <div className="flex min-w-0 flex-1 flex-col gap-3 max-md:h-64 max-md:flex-none" onDragOver={over} onDrop={(e) => void drop(e, index)}>
         <div className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{pad.assetId ? pad.name : keys ? "No sound yet" : `Pad ${index + 1}`}</span>
+          <MidiInput className="h-8 max-w-52" />
           <IconButton label="Pick a sound from this computer" onClick={() => browse(index)}>
             <FolderOpen size={16} />
           </IconButton>

@@ -11,6 +11,7 @@ import { drumKits, drumRows } from "../engine/drums";
 import { player } from "../engine/player";
 import { stepsPerBeat } from "../engine/schedule";
 import { dragPointer, useFrame } from "../frames";
+import { MidiInput } from "../midi-menu";
 import { newRegion, regionEnd, uid } from "../model";
 import { useSelectedRegion, useStudio } from "../studio-store";
 import { TypeIn } from "../type-in";
@@ -99,6 +100,7 @@ export function DrumPanel({ track }: { track: StudioTrack }) {
           <Knob hideLabel label="Swing" className="w-auto" size={28} min={0} max={1} reset={0} value={track.swing} color={track.color} onChange={(swing) => editTrack(track.id, { swing }, "swing")} format={percent} />
           <TypeIn label="Swing" min={0} max={1} value={track.swing} onChange={(swing) => editTrack(track.id, { swing }, "swing")} format={percent} />
         </div>
+        <MidiInput className="h-8 max-w-52" />
         <span className="flex-1 max-md:hidden" />
         <div className="flex gap-1">
           {studioPatternNames.map((name) => {

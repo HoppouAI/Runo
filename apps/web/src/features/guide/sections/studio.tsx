@@ -334,12 +334,13 @@ export function StudioSection() {
       <GuideSection title="MIDI keyboards" body="Play instrument, drum and sampler tracks with a real keyboard or pads.">
         <Bullets
           items={[
-            <>Plug it into the device you use Runo on. Click the piano button at the top of Studio, then <Ui>Connect</Ui>, and allow MIDI in the browser.</>,
-            <>It plays the selected track. How hard you press and the sustain pedal both count. Press record to keep the notes.</>,
-            <>The same menu picks the keyboard, moves it by octaves and can make every note equally loud.</>,
+            <>Plug it into the device you use Runo on. Select an instrument, drum or sampler track, click <Ui>Connect MIDI Keyboard</Ui> in its panel and allow MIDI in the browser.</>,
+            <>That button turns into a list where you pick the keyboard or turn it off. Its icon lights up when you hit a key.</>,
+            <>It plays the selected track, there is nothing to arm. How hard you press and the sustain pedal both count. Press record to keep the notes.</>,
+            <>The piano button at the top moves the keyboard by octaves and can make every note equally loud.</>,
           ]}
         />
-        <Note>It works in Chrome, Edge and Firefox. Safari, iPhones and iPads can't use MIDI keyboards.</Note>
+        <Note>It works in Chrome, Edge and Firefox. Firefox asks to install a small add-on, and only if the keyboard was plugged in before Firefox started. Safari, iPhones and iPads can't use MIDI keyboards.</Note>
       </GuideSection>
 
       <GuideSection title="VST plugins" body="Use the VST3 plugins installed on the computer that runs Runo.">
