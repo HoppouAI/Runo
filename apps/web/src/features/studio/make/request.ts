@@ -3,7 +3,6 @@ import { createBody } from "@/features/create/create-body";
 import type { CreateState } from "@/features/create/create-store";
 import { minorish } from "../model";
 import type { MakeKind } from "./make-store";
-import type { NoteScore } from "./note-score";
 
 const meters = [2, 3, 4, 6];
 
@@ -27,11 +26,10 @@ export function lacking(form: Pick<CreateState, "mode" | "description" | "styles
   return form.styles.trim() ? "" : "Add a style first";
 }
 
-type Extras = { doc: StudioDoc; projectId: string; match: boolean; clips: number; voicePick: boolean; score?: NoteScore };
+type Extras = { doc: StudioDoc; projectId: string; match: boolean; clips: number; voicePick: boolean };
 
-export function makeRequest(kind: MakeKind, form: CreateState, { doc, projectId, match, clips, voicePick, score }: Extras): CreateRequestInput {
+export function makeRequest(kind: MakeKind, form: CreateState, { doc, projectId, match, clips, voicePick }: Extras): CreateRequestInput {
   const body = createBody(form, { engine: "flash", audioMode: kind === "cover" ? "cover" : null, voicePick });
   const { timesignature, ...fit } = projectFit(doc);
-  const sourceScore = kind === "cover" && score ? (form.instrumental ? score.played : score.sung) : "";
-  return { ...body, flash: { ...body.flash, sourceScore }, modelTier: "flash", studioId: projectId, clips, ...(match ? { ...fit, timesignature: kind === "cover" ? "" : timesignature } : {}) };
+  return { ...body, modelTier: "flash", studioId: projectId, clips, ...(match ? { ...fit, timesignature: kind === "cover" ? "" : timesignature } : {}) };
 }

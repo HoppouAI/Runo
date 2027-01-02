@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Yue2Transcription, yue2Files, yue2SpellingVersion, type Yue2ScoreMode } from "@runo/shared";
+import { NoteGrid, Yue2Transcription, yue2Files, yue2SpellingVersion, type Yue2ScoreMode } from "@runo/shared";
 import { paths } from "../../config";
 import { songMp3Path } from "../../audio/files";
 import type { Yue2Client, Yue2Progress } from "./client";
@@ -14,6 +14,14 @@ export function abcCachePath(songId: string, mode: Yue2ScoreMode) {
 }
 
 const legacyPath = (songId: string) => resolve(paths.abcCache, `${songId}.json`);
+const noteGridPath = (songId: string) => resolve(paths.abcCache, `${songId}.grid.json`);
+
+export async function saveNoteGrid(songId: string, grid: NoteGrid) {
+  await mkdir(paths.abcCache, { recursive: true });
+  await writeFile(noteGridPath(songId), JSON.stringify(grid));
+}
+
+const readNoteGrid = (songId: string) => readFile(noteGridPath(songId), "utf8").then((text) => NoteGrid.parse(JSON.parse(text)), () => null);
 
 export async function readCachedAbc(songId: string, mode: Yue2ScoreMode, model = ""): Promise<Yue2Transcription | null> {
   const file = abcCachePath(songId, mode);
@@ -87,7 +95,7 @@ export async function transcribeSong(client: Yue2Client, songId: string, opts: T
   // older caches were saved without the real bar times the reference clip needs
   if (cached && cached.abc && (!opts.timing || cached.playback?.measures.length)) return cached;
   const audio = await readFile(songMp3Path(songId));
-  const id = await client.submitTranscribe(audio, opts.mode === "melody", model);
+  const id = await client.submitTranscribe(audio, opts.mode === "melody", model, await readNoteGrid(songId));
   const { status, error } = await client.wait(id, { signal: opts.signal, onProgress: opts.onProgress });
   if (status !== "done") throw new TranscribeError(status === "cancelled" ? "Cancelled" : error || "The melody could not be transcribed, check the YuE2 log");
   const result = { ...(await client.resultTranscription(id)), spelling: yue2SpellingVersion, transcriber: model || yue2Files.transcriber };

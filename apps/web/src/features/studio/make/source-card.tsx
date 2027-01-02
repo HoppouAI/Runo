@@ -123,7 +123,7 @@ export function SourceCard() {
           <X size={16} />
         </IconButton>
       </div>
-      {source.score && <Note>Uses your exact notes, so Audio Influence starts at 0. It starts as an instrumental, turn that off to add lyrics.</Note>}
+      {source.notes && <Note>Takes the tempo and key from your project. Audio Influence starts at 0. It starts as an instrumental, turn that off to add lyrics.</Note>}
       {source.kind !== "song" && <Changed source={source} />}
     </section>
   );

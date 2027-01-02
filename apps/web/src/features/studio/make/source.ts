@@ -11,7 +11,7 @@ import { partToSong, type ProjectPart } from "../exports";
 import { findRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { followNotes, forms, useMake } from "./make-store";
-import { barBefore, noteScore, type NoteScore } from "./note-score";
+import { barBefore, noteFacts, type NoteFacts } from "./note-facts";
 
 export type Source = {
   key: string;
@@ -25,7 +25,7 @@ export type Source = {
   songId: string | null;
   filled: boolean;
   words?: string;
-  score?: NoteScore;
+  notes?: NoteFacts;
 };
 
 export const useSource = create<{ source: Source | null; working: string }>(() => ({ source: null, working: "" }));
@@ -96,8 +96,8 @@ function begin(source: Omit<Source, "key" | "projectId" | "filled" | "mark">, wo
   const { doc, projectId, side, set } = useStudio.getState();
   const key = token();
   const last = useSource.getState().source;
-  const again = !!source.score && !!last?.score && last.projectId === projectId && last.kind === source.kind && last.id === source.id;
-  if (!again) followNotes(!!source.score);
+  const again = !!source.notes && !!last?.notes && last.projectId === projectId && last.kind === source.kind && last.id === source.id;
+  if (!again) followNotes(!!source.notes);
   useSource.setState({ source: { ...source, key, projectId, filled: false, mark: markOf(doc, source.kind, source.id) }, working });
   forms.cover.getState().set({ duration: 0 });
   useMake.setState({ tab: "cover" });
@@ -120,16 +120,16 @@ export const coverSong = ({ id, title }: Pick<Song, "id" | "title">) => void beg
 
 const mixed = new Map<string, string>();
 
-async function songOfPart(part: ProjectPart, skipAnalysis: boolean) {
+async function songOfPart(part: ProjectPart, notes: NoteFacts | undefined) {
   const mark = () => {
     const { projectId, doc } = useStudio.getState();
-    return `${projectId} ${part.kind} ${part.start} ${markOf(doc, part.kind, part.id)}`;
+    return `${projectId} ${part.kind} ${part.start} ${JSON.stringify(notes)} ${markOf(doc, part.kind, part.id)}`;
   };
   const before = mark();
   const last = mixed.get(before);
   const kept = last && (await api.get<{ song: Song }>(`/songs/${last}`).catch(() => null))?.song;
   if (kept && kept.status !== "failed" && kept.status !== "cancelled") return kept.id;
-  const song = await partToSong(part, skipAnalysis);
+  const song = await partToSong(part, skipsListening(), notes);
   if (song && mark() === before) mixed.set(before, song.id);
   return song?.id ?? null;
 }
@@ -138,16 +138,16 @@ export async function coverPart(kind: ProjectPart["kind"], id = "") {
   const part = projectPart(kind, id);
   const { doc } = useStudio.getState();
   if (!part) return say(new Error("There is nothing on that track yet"));
-  const score = noteScore(doc, kind, id);
-  const { muteTrack, ...rest } = score ? { ...part, start: barBefore(doc, part.start) } : part;
-  const key = begin({ kind, id, title: rest.title, start: rest.start, muteTrack, songId: null, score }, "Getting it ready");
+  const notes = noteFacts(doc, kind, id);
+  const { muteTrack, ...rest } = notes ? { ...part, start: barBefore(doc, part.start) } : part;
+  const key = begin({ kind, id, title: rest.title, start: rest.start, muteTrack, songId: null, notes }, "Getting it ready");
   try {
     const assetId = wholeSong(doc, part);
     const known = assetId ? await songOfAsset(assetId) : null;
     const words = known ? undefined : await knownWords(doc, part);
     if (!isCurrent(key)) return;
     if (words) useSource.setState((s) => ({ source: s.source && { ...s.source, words } }));
-    const songId = known ?? (await songOfPart(rest, !!score || skipsListening()));
+    const songId = known ?? (await songOfPart(rest, notes));
     if (!known) void queryClient.invalidateQueries({ queryKey: jobKeys.all });
     settle(key, songId);
   } catch (err) {
@@ -186,7 +186,7 @@ export function fillForm(song: Song) {
   if (lyrics.trim() && lyrics !== filledWords) return;
   const known = source.words ?? song.lyrics;
   const words = (song.instrumental && !source.words) || known.trim() === "[Instrumental]" ? "" : known.slice(0, 5000);
-  set({ lyrics: words, instrumental: (song.instrumental || !!source.score) && !source.words });
+  set({ lyrics: words, instrumental: (song.instrumental || !!source.notes) && !source.words });
   useMake.setState({ filledWords: words });
 }
 

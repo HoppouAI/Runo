@@ -32,7 +32,7 @@ export function FollowPick() {
   const skip = useForm((s) => s.flashSkipScore);
   const influence = useForm((s) => s.flashInfluence);
   const set = useForm((s) => s.set);
-  const notes = !!useSourceSong().source?.score;
+  const notes = !!useSourceSong().source?.notes;
   const value: Follow = remix ? "remix" : skip && hears ? "free" : "score";
   const pick = (v: Follow) => set({ flashRemix: v === "remix", flashSkipScore: v === "free", ...(notes ? { flashInfluence: v === "free" ? influence || flashHearsInfluence : value === "free" ? 0 : influence } : {}) });
   return (

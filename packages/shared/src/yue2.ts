@@ -80,6 +80,9 @@ export const Yue2Result = z.object({
 });
 export type Yue2Result = z.infer<typeof Yue2Result>;
 
+export const NoteGrid = z.object({ bpm: z.number().min(20).max(400), beats: z.number().int().min(1).max(16), seconds: z.number().min(0), key: z.string().regex(/^[A-G][#b]?:(major|minor)$/) });
+export type NoteGrid = z.infer<typeof NoteGrid>;
+
 export const Yue2Transcription = z.object({
   abc: z.string().default(""),
   abc_error: z.string().default(""),

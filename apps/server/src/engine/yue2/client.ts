@@ -1,4 +1,4 @@
-import { withoutLyricCues, Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type Yue2RequestInput } from "@runo/shared";
+import { withoutLyricCues, Yue2JobStatus, Yue2Props, Yue2Result, Yue2Transcription, type AceJobStatus, type NoteGrid, type Yue2RequestInput } from "@runo/shared";
 import { EngineError } from "../client";
 import { jobSocketUrl, watchJob } from "../job-socket";
 import { boundaryFrom, parseMultipart, type MultipartPart } from "../multipart";
@@ -76,9 +76,9 @@ export class Yue2Client {
     return Yue2Result.parse(await this.resultJson<unknown>(id));
   }
 
-  async submitTranscribe(audio: Buffer, melodyOnly = true, model = "") {
+  async submitTranscribe(audio: Buffer, melodyOnly = true, model = "", grid: NoteGrid | null = null) {
     const form = new FormData();
-    form.append("request", JSON.stringify(model ? { melody_only: melodyOnly, model } : { melody_only: melodyOnly }));
+    form.append("request", JSON.stringify({ melody_only: melodyOnly, ...(model ? { model } : {}), ...(grid ? { grid } : {}) }));
     form.append("audio", new Blob([new Uint8Array(audio)]), "source.mp3");
     const res = await fetch(`${this.baseUrl}/transcribe`, { method: "POST", body: form });
     return this.readJobId(res);

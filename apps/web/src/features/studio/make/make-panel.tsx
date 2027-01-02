@@ -108,7 +108,7 @@ function CreateBar({ kind }: { kind: MakeKind }) {
     const full = noRoom(clips);
     if (full) return say(new Error(full));
     const { title, duration } = form;
-    create.mutate(makeRequest(kind, form, { doc, projectId, match, clips, voicePick, score: source?.score }), {
+    create.mutate(makeRequest(kind, form, { doc, projectId, match, clips, voicePick }), {
       onSuccess: ({ job, songs }) => {
         store.getState().set({ title: "" });
         songsStarted({ job, songs, projectId, kind, title, seconds: duration || (cover ? (song?.duration ?? 0) : 0), match, source: cover ? source : null });
