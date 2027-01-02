@@ -11,7 +11,7 @@ import { partToSong, type ProjectPart } from "../exports";
 import { findRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
 import { followNotes, forms, useMake } from "./make-store";
-import { barBefore, noteFacts, type NoteFacts } from "./note-facts";
+import { noteFacts, type NoteFacts } from "./note-facts";
 
 export type Source = {
   key: string;
@@ -139,7 +139,7 @@ export async function coverPart(kind: ProjectPart["kind"], id = "") {
   const { doc } = useStudio.getState();
   if (!part) return say(new Error("There is nothing on that track yet"));
   const notes = noteFacts(doc, kind, id);
-  const { muteTrack, ...rest } = notes ? { ...part, start: barBefore(doc, part.start) } : part;
+  const { muteTrack, ...rest } = notes ? { ...part, start: notes.start } : part;
   const key = begin({ kind, id, title: rest.title, start: rest.start, muteTrack, songId: null, notes }, "Getting it ready");
   try {
     const assetId = wholeSong(doc, part);

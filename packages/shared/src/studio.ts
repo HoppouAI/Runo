@@ -70,6 +70,7 @@ export const StudioRegion = z.object({
   takes: z.array(StudioTake).max(100).default([]),
   take: z.string().max(64).default(""),
   pattern: z.enum(studioPatternNames).default("A"),
+  ownTempo: z.object({ bpm: z.number().min(20).max(400), beats: z.number().int().min(0).max(16) }).optional(),
 });
 export type StudioRegion = z.infer<typeof StudioRegion>;
 

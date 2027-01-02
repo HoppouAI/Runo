@@ -110,7 +110,7 @@ export function StudioSection() {
               <Ui>Keep it</Ui> follows the original melody and chords, <Ui>Remix</Ui> writes a new arrangement and <Ui>Loose</Ui> only listens to it.
             </>,
             <>
-              Covering an instrument track or clip takes the tempo, time signature and key from your project, and Runo listens to it for the melody, chords and sections. <Ui>Audio Influence</Ui> starts at 0 so the instrument's own sound doesn't carry over, and it starts as an instrumental. Turn <Ui>Instrumental</Ui> off and add lyrics to have the melody sung.
+              Covering an instrument track or clip uses the track's own tempo, and Runo listens to it for the melody, chords and sections. An imported MIDI file is covered at the tempo saved in it, even when your project is set to something else. <Ui>Audio Influence</Ui> starts at 0 so the instrument's own sound doesn't carry over, and it starts as an instrumental. Turn <Ui>Instrumental</Ui> off and add lyrics to have the melody sung.
             </>,
             <>
               A cover of a track lands where the original starts. <Ui>Mute Original</Ui> mutes the old one when the cover can be heard, and <Ui>Original Length</Ui> asks for the same length.

@@ -12,6 +12,7 @@ import { useSong } from "@/features/songs/use-songs";
 import { pickFiles } from "../actions";
 import { IconButton } from "../controls";
 import { useStudio } from "../studio-store";
+import type { NoteFacts } from "./note-facts";
 import { coverable, coverFile, coverPart, coverSong, dropSource, fillForm, holdSource, sourceChanged, sourceGone, useSource, type Source } from "./source";
 
 const stages: Partial<Record<Song["status"], string>> = { queued: "Waiting to be read", planning: "Converting the audio", generating: "Reading the audio", finishing: "Listening for the words" };
@@ -91,6 +92,12 @@ function Changed({ source }: { source: Source }) {
 
 const Note = ({ children }: { children: ReactNode }) => <p className="px-3 pb-2.5 text-xs text-foreground-tertiary">{children}</p>;
 
+function tempoNote({ from, plays }: NoteFacts) {
+  const bpm = `${Math.round(plays * 10) / 10} bpm`;
+  if (from === "file") return `Uses the MIDI file's own tempo, ${bpm}.`;
+  return from === "track" ? `Uses the tempo of the notes, ${bpm}.` : `The notes don't line up with ${bpm}, so Runo listens for the tempo.`;
+}
+
 export function useSourceSong() {
   const { source, working } = useSource();
   const projectId = useStudio((s) => s.projectId);
@@ -123,7 +130,7 @@ export function SourceCard() {
           <X size={16} />
         </IconButton>
       </div>
-      {source.notes && <Note>Takes the tempo and key from your project. Audio Influence starts at 0. It starts as an instrumental, turn that off to add lyrics.</Note>}
+      {source.notes && <Note>{tempoNote(source.notes)} Audio Influence starts at 0. It starts as an instrumental, turn that off to add lyrics.</Note>}
       {source.kind !== "song" && <Changed source={source} />}
     </section>
   );

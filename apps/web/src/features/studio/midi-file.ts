@@ -17,6 +17,7 @@ export function readMidi(data: ArrayBuffer) {
   const parts: (Part & { channel: number })[] = [];
   const spare = new Map<number, number>();
   let bpm = 0;
+  let meter = 0;
   for (let t = 0; t < tracks && at + 8 <= data.byteLength; t++) {
     const end = at + 8 + view.getUint32(at + 4);
     at += 8;
@@ -44,6 +45,7 @@ export function readMidi(data: ArrayBuffer) {
         const size = varint();
         if (type === 3) name = new TextDecoder().decode(new Uint8Array(data, at, size));
         if (type === 0x51 && size === 3) bpm ||= 60_000_000 / Math.max(1, (view.getUint8(at) << 16) | view.getUint16(at + 1));
+        if (type === 0x58 && size >= 2) meter ||= (view.getUint8(at) * 4) / 2 ** view.getUint8(at + 1);
         at += size;
       } else if (kind === 0xf) at += varint();
       else {
@@ -63,17 +65,18 @@ export function readMidi(data: ArrayBuffer) {
     for (const [channel, program] of programs) if (!spare.has(channel)) spare.set(channel, program);
     for (const [channel, notes] of channels) parts.push({ name, notes, channel, drums: channel === 9, program: programs.get(channel) ?? -1 });
   }
-  return { parts: parts.map(({ channel, ...part }): Part => ({ ...part, program: part.program >= 0 ? part.program : (spare.get(channel) ?? 0) })), bpm };
+  return { parts: parts.map(({ channel, ...part }): Part => ({ ...part, program: part.program >= 0 ? part.program : (spare.get(channel) ?? 0) })), bpm, beats: Number.isInteger(meter) && meter <= 16 ? meter : 0 };
 }
 
 export function addMidiFile(data: ArrayBuffer, fallback: string, beat: number) {
-  const { parts } = readMidi(data);
+  const { parts, bpm, beats } = readMidi(data);
   if (parts.length === 0) throw new Error("There are no notes in that MIDI file");
+  const ownTempo = bpm >= 20 && bpm <= 400 ? { bpm: Math.round(bpm * 100) / 100, beats } : undefined;
   const { beatsPerBar } = useStudio.getState().doc;
   for (const part of parts) {
     const last = Math.max(...part.notes.map((n) => n.start + n.length));
     const name = part.name.trim() || fallback;
-    const region = newRegion({ kind: "midi", name, start: beat, length: Math.max(beatsPerBar, Math.ceil(last / beatsPerBar) * beatsPerBar), notes: part.notes });
+    const region = newRegion({ kind: "midi", name, start: beat, length: Math.max(beatsPerBar, Math.ceil(last / beatsPerBar) * beatsPerBar), notes: part.notes, ...(ownTempo ? { ownTempo } : {}) });
     addTrack("instrument", { name, instrument: part.drums ? museKit(part.program) : museSound(part.program), regions: [region] });
   }
 }

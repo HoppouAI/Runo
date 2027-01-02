@@ -19,7 +19,7 @@ import { checkQueueLimit } from "../auth/limits";
 const maxBytes = 200 * 1024 * 1024;
 const unsupported = "That file type is not supported, try mp3, wav, flac, ogg or m4a";
 const ChunkedUpload = z.object({ chunkId: z.string().min(1), title: z.string().max(200).optional(), workspaceId: z.string().default("default"), skipAnalysis: z.boolean().default(false), normalize: z.boolean().default(false), hidden: z.boolean().default(false) });
-const NotesUpload = z.object({ chunkId: z.string().min(1), title: z.string().trim().min(1).max(120), grid: NoteGrid });
+const NotesUpload = z.object({ chunkId: z.string().min(1), title: z.string().trim().min(1).max(120), grid: NoteGrid.nullable() });
 
 function extensionFor(name: string, type: string) {
   return extname(name).toLowerCase() || (type.includes("webm") ? ".webm" : type.includes("ogg") ? ".ogg" : ".bin");
@@ -82,8 +82,8 @@ export function uploadRoutes(ctx: AppContext) {
       const duration = wavDuration(wav);
       if (duration < 1) return badRequest("That part is shorter than a second");
       if (duration > 600) return badRequest("Audio longer than 10 minutes cannot be used as a source");
-      await Promise.all([writeFile(songMp3Path(id), mp3), writeFlac(wav, songMasterPath(id)), saveNoteGrid(id, grid)]);
-      const song = { ...importSong(id, title, "default", true), status: "done" as const, instrumental: true, duration, bpm: Math.round(grid.bpm), keyscale: grid.key.replace(":", " ") };
+      await Promise.all([writeFile(songMp3Path(id), mp3), writeFlac(wav, songMasterPath(id)), grid && saveNoteGrid(id, grid)]);
+      const song = { ...importSong(id, title, "default", true), status: "done" as const, instrumental: true, duration, ...(grid ? { bpm: Math.round(grid.bpm), keyscale: grid.key.replace(":", " ") } : {}) };
       ctx.songs.insert(song, null);
       return c.json({ song }, 201);
     } finally {

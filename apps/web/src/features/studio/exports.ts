@@ -6,6 +6,7 @@ import { splitOf } from "./engine/assets";
 import { renderParts, saveBlob, saveUrl, wavBlob } from "./engine/render";
 import { allSaved } from "./engine/uploads";
 import { useExportFormat } from "./export-format";
+import type { NoteFacts } from "./make/note-facts";
 import { docLength, findRegion, regionEnd } from "./model";
 import { useStudio } from "./studio-store";
 
@@ -135,10 +136,10 @@ export const exportTrack = (trackId: string, format?: StudioExportFormat) => exp
 
 export const exportRegion = (regionId: string, format?: StudioExportFormat) => exporting("Exporting the region", () => regionPlan(regionId), download, format);
 
-async function toLibrary({ id, wavs }: Made, title: string, skipAnalysis: boolean, hidden = false, grid?: NoteGrid) {
+async function toLibrary({ id, wavs }: Made, title: string, skipAnalysis: boolean, hidden = false, grid?: NoteGrid | null) {
   const wav = wavs[0];
   const chunkId = wav ? await uploadChunked(wav, `${title}.wav`) : (await api.post<{ chunkId: string }>(`/studio/exports/${id}/chunk`)).chunkId;
-  const { song } = await (grid ? api.post<{ song: Song }>("/uploads/notes", { chunkId, title, grid }) : api.post<{ song: Song }>("/uploads/chunked", { chunkId, title, skipAnalysis, normalize: false, hidden }));
+  const { song } = await (grid !== undefined ? api.post<{ song: Song }>("/uploads/notes", { chunkId, title, grid }) : api.post<{ song: Song }>("/uploads/chunked", { chunkId, title, skipAnalysis, normalize: false, hidden }));
   if (id) drop(id);
   return song;
 }
@@ -152,14 +153,13 @@ export const sendToLibrary = () =>
 
 export type ProjectPart = { kind: "track" | "clip" | "mix"; id: string; title: string; start: number };
 
-export async function partToSong({ kind, id, title, start }: ProjectPart, skipAnalysis: boolean, notes?: Omit<NoteGrid, "seconds">) {
+export async function partToSong({ kind, id, title, start }: ProjectPart, skipAnalysis: boolean, notes?: NoteFacts) {
   let song: Song | null = null;
   const plan = () => {
     const { doc, parts } = kind === "mix" ? mixPlan() : kind === "track" ? trackPlan(id) : regionPlan(id);
-    return { doc, parts: parts.map((p) => ({ ...p, from: start })) };
+    return { doc: notes ? { ...doc, bpm: notes.plays } : doc, parts: parts.map((p) => ({ ...p, from: start })) };
   };
-  const { bpm } = useStudio.getState().doc;
-  const gridOf = ([part]: StudioExportPart[]) => notes && part && { ...notes, seconds: ((part.to - part.from) * 60) / bpm };
+  const gridOf = ([part]: StudioExportPart[]) => notes && (notes.grid && part ? { ...notes.grid, seconds: ((part.to - part.from) * 60) / notes.plays } : null);
   await exporting("Getting it ready to cover", plan, async (made, parts) => void (song = await toLibrary(made, title.slice(0, 120), skipAnalysis, true, gridOf(parts))), "wav");
   return song as Song | null;
 }
