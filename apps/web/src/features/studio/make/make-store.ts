@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { makeCreateStore } from "@/features/create/create-store";
+import { makeCreateStore, type CreateState } from "@/features/create/create-store";
 import type { FormStore } from "@/features/create/form-scope";
 import { quietStorage } from "@/lib/quiet-storage";
 
@@ -14,8 +14,23 @@ const heights = { lyrics: 170 };
 export const forms: Record<MakeKind, FormStore> = { song: makeCreateStore("runo-studio-song", heights), cover: makeCreateStore("runo-studio-cover", heights) };
 
 const mostRuns = 60;
+const notesFollow: Follow = { flashInfluence: 0, flashRemixInfluence: 100, flashRemix: false, flashSkipScore: false };
 
-type Kept = { runs: Run[]; match: Record<MakeKind, boolean | null>; muteOld: boolean };
+export function followNotes(on: boolean) {
+  const form = forms.cover.getState();
+  const { beforeNotes } = useMake.getState();
+  if (on) {
+    const { flashInfluence, flashRemixInfluence, flashRemix, flashSkipScore } = form;
+    if (!beforeNotes) useMake.setState({ beforeNotes: { flashInfluence, flashRemixInfluence, flashRemix, flashSkipScore } });
+    form.set(notesFollow);
+  } else if (beforeNotes) {
+    form.set(beforeNotes);
+    useMake.setState({ beforeNotes: null });
+  }
+}
+
+type Follow = Pick<CreateState, "flashInfluence" | "flashRemixInfluence" | "flashRemix" | "flashSkipScore">;
+type Kept = { runs: Run[]; match: Record<MakeKind, boolean | null>; muteOld: boolean; beforeNotes: Follow | null };
 
 type MakeState = Kept & {
   tab: MakeTab;
@@ -33,6 +48,7 @@ export const useMake = create<MakeState>()(
       runs: [],
       match: { song: null, cover: null },
       muteOld: true,
+      beforeNotes: null,
       filledWords: "",
       filledStyle: "",
       setMatch: (kind, on) => set((s) => ({ match: { ...s.match, [kind]: on } })),

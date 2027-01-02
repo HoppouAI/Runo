@@ -88,7 +88,8 @@ function planFlashBase(req: CreateRequest, settings: Settings, source: Song | nu
   const clips = Math.min(maxClips, Math.max(1, req.clips ?? settings.clipsPerCreate));
   const weird = req.weirdness / 100;
   const supplied = req.yue2.abc.trim();
-  const own = mode === "cover" && source && !supplied ? ownScore(source) : "";
+  const given = /^K:/m.test(req.flash.sourceScore) ? req.flash.sourceScore.trim() : "";
+  const own = mode === "cover" && source && !supplied ? given || ownScore(source) : "";
   const sampler = req.flash.sampler ?? settings.flash.sampler;
   const flash: FlashRequestInput = { caption, lyrics, guidance_within: true, stream: req.yue2.stream, sampler: flashSamplerInfo[sampler].engine, steps: flashSamplerInfo[sampler].steps, abc: !keep && (cover || (req.flash.score ?? settings.flash.score)), ...((req.flash.dehiss ?? settings.flash.dehiss) > 0 ? { dehiss: req.flash.dehiss ?? settings.flash.dehiss } : {}), loops: settings.flash.loops };
   if (req.flash.keepStyle) flash.keep_caption = true;

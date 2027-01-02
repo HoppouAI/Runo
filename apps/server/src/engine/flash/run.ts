@@ -84,7 +84,7 @@ export async function runFlash(deps: PipelineDeps, item: QueuedJob, signal: Abor
     const transcription = await transcribeSong(deps.yue2.client, source.id, { mode: "full", signal, onProgress: (p) => deps.progress.phase(jobId, "analyze", transcribeDetail[p.stage] ?? "Transcribing the melody") });
     request.score = plan.extras?.even_bars ? evenBars(transcription.abc).abc : transcription.abc;
     layout = { abc: transcription.abc, measures: transcription.playback?.measures ?? [] };
-  } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the score this song was made from" : "Using your edited score");
+  } else if (cover) deps.progress.phase(jobId, "analyze", plan.extras?.score_origin === "source" ? "Using the original's own score" : "Using your edited score");
   if (!layout.abc) layout = { abc: request.score ?? "", measures: [] };
   if (request.score && plan.extras?.score_origin === "supplied" && (cover || mashupIds.length > 0) && (await keptKey(request.score, source))) request.score = flashVocalRegister(request.score).abc;
   if (cover && plan.instrumental && request.score && plan.extras?.score_origin !== "supplied") request.score = instrumentalScore(request.score);

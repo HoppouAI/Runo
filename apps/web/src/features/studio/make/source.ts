@@ -10,7 +10,8 @@ import { assetBuffer, splitOf } from "../engine/assets";
 import { partToSong, type ProjectPart } from "../exports";
 import { findRegion, secondsPerBeat } from "../model";
 import { useStudio } from "../studio-store";
-import { forms, useMake } from "./make-store";
+import { followNotes, forms, useMake } from "./make-store";
+import { barBefore, noteScore, type NoteScore } from "./note-score";
 
 export type Source = {
   key: string;
@@ -24,6 +25,7 @@ export type Source = {
   songId: string | null;
   filled: boolean;
   words?: string;
+  score?: NoteScore;
 };
 
 export const useSource = create<{ source: Source | null; working: string }>(() => ({ source: null, working: "" }));
@@ -93,6 +95,9 @@ function refresh() {
 function begin(source: Omit<Source, "key" | "projectId" | "filled" | "mark">, working = "") {
   const { doc, projectId, side, set } = useStudio.getState();
   const key = token();
+  const last = useSource.getState().source;
+  const again = !!source.score && !!last?.score && last.projectId === projectId && last.kind === source.kind && last.id === source.id;
+  if (!again) followNotes(!!source.score);
   useSource.setState({ source: { ...source, key, projectId, filled: false, mark: markOf(doc, source.kind, source.id) }, working });
   forms.cover.getState().set({ duration: 0 });
   useMake.setState({ tab: "cover" });
@@ -102,16 +107,20 @@ function begin(source: Omit<Source, "key" | "projectId" | "filled" | "mark">, wo
 
 function settle(key: string, songId: string | null) {
   if (!isCurrent(key)) return;
+  if (!songId) followNotes(false);
   useSource.setState((s) => ({ working: "", source: songId && s.source ? { ...s.source, songId } : null }));
 }
 
-export const dropSource = () => useSource.setState({ source: null, working: "" });
+export function dropSource() {
+  followNotes(false);
+  useSource.setState({ source: null, working: "" });
+}
 
 export const coverSong = ({ id, title }: Pick<Song, "id" | "title">) => void begin({ kind: "song", id, title, start: null, muteTrack: "", songId: id });
 
 const mixed = new Map<string, string>();
 
-async function songOfPart(part: ProjectPart) {
+async function songOfPart(part: ProjectPart, skipAnalysis: boolean) {
   const mark = () => {
     const { projectId, doc } = useStudio.getState();
     return `${projectId} ${part.kind} ${part.start} ${markOf(doc, part.kind, part.id)}`;
@@ -120,7 +129,7 @@ async function songOfPart(part: ProjectPart) {
   const last = mixed.get(before);
   const kept = last && (await api.get<{ song: Song }>(`/songs/${last}`).catch(() => null))?.song;
   if (kept && kept.status !== "failed" && kept.status !== "cancelled") return kept.id;
-  const song = await partToSong(part, skipsListening());
+  const song = await partToSong(part, skipAnalysis);
   if (song && mark() === before) mixed.set(before, song.id);
   return song?.id ?? null;
 }
@@ -129,15 +138,16 @@ export async function coverPart(kind: ProjectPart["kind"], id = "") {
   const part = projectPart(kind, id);
   const { doc } = useStudio.getState();
   if (!part) return say(new Error("There is nothing on that track yet"));
-  const { muteTrack, ...rest } = part;
-  const key = begin({ kind, id, title: part.title, start: part.start, muteTrack, songId: null }, "Getting it ready");
+  const score = noteScore(doc, kind, id);
+  const { muteTrack, ...rest } = score ? { ...part, start: barBefore(doc, part.start) } : part;
+  const key = begin({ kind, id, title: rest.title, start: rest.start, muteTrack, songId: null, score }, "Getting it ready");
   try {
     const assetId = wholeSong(doc, part);
     const known = assetId ? await songOfAsset(assetId) : null;
     const words = known ? undefined : await knownWords(doc, part);
     if (!isCurrent(key)) return;
     if (words) useSource.setState((s) => ({ source: s.source && { ...s.source, words } }));
-    const songId = known ?? (await songOfPart(rest));
+    const songId = known ?? (await songOfPart(rest, !!score || skipsListening()));
     if (!known) void queryClient.invalidateQueries({ queryKey: jobKeys.all });
     settle(key, songId);
   } catch (err) {
@@ -176,7 +186,7 @@ export function fillForm(song: Song) {
   if (lyrics.trim() && lyrics !== filledWords) return;
   const known = source.words ?? song.lyrics;
   const words = (song.instrumental && !source.words) || known.trim() === "[Instrumental]" ? "" : known.slice(0, 5000);
-  set({ lyrics: words, instrumental: song.instrumental && !source.words });
+  set({ lyrics: words, instrumental: (song.instrumental || !!source.score) && !source.words });
   useMake.setState({ filledWords: words });
 }
 

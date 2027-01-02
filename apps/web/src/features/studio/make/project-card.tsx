@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { maxClips } from "@runo/shared";
+import { flashHearsInfluence, maxClips } from "@runo/shared";
 import { SlideTabs } from "@/components/ui/slide-tabs";
 import { Switch } from "@/components/ui/switch";
 import { ChoiceRow, Row } from "@/features/create/option-rows";
@@ -30,11 +30,14 @@ export function FollowPick() {
   const hears = useHears();
   const remix = useForm((s) => s.flashRemix);
   const skip = useForm((s) => s.flashSkipScore);
+  const influence = useForm((s) => s.flashInfluence);
   const set = useForm((s) => s.set);
+  const notes = !!useSourceSong().source?.score;
   const value: Follow = remix ? "remix" : skip && hears ? "free" : "score";
+  const pick = (v: Follow) => set({ flashRemix: v === "remix", flashSkipScore: v === "free", ...(notes ? { flashInfluence: v === "free" ? influence || flashHearsInfluence : value === "free" ? 0 : influence } : {}) });
   return (
     <section className="flex flex-col gap-2">
-      <SlideTabs ariaLabel="How close the cover stays" value={value} onChange={(v) => set({ flashRemix: v === "remix", flashSkipScore: v === "free" })} options={hears ? follows : follows.slice(0, 2)} />
+      <SlideTabs ariaLabel="How close the cover stays" value={value} onChange={pick} options={hears ? follows : follows.slice(0, 2)} />
       <p className="px-1 text-xs text-foreground-tertiary">{follows.find((f) => f.value === value)?.hint}</p>
     </section>
   );

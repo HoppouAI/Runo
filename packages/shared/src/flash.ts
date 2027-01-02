@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EngineState } from "./engine";
+import { yue2AbcMax } from "./yue2";
 
 export const flashAttribution = { label: "ACE Music", url: "https://acemusic.ai" } as const;
 
@@ -135,6 +136,7 @@ export const FlashQuick = z.object({
   remixSinger: z.boolean().default(false),
   originalBpm: z.boolean().default(true),
   dehiss: FlashDehiss.nullable().default(null),
+  sourceScore: z.string().max(yue2AbcMax).default(""),
 });
 export type FlashQuick = z.infer<typeof FlashQuick>;
 

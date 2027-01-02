@@ -270,6 +270,8 @@ Both are under **Tools** in the main menu, and both let you pick the microphone.
 - **Match Project** asks for your tempo and key. The result can still be 1 or 2 bpm off, so check it in **Results**. In an empty project the project takes the tempo and key of the song.
 - **Cover** starts from a track, the whole mix, a song in your library, a file or a YouTube link. You can also right click a track or a clip and pick **Cover This Track** or **Cover This Clip**.
 - **Keep it** follows the original melody and chords, **Remix** writes a new arrangement, and **Loose** only listens to the original.
+- Covering an instrument track or clip uses your exact notes instead of working them out by ear. Chords go in as a melody plus chord names. **Audio Influence** starts at 0 so the instrument's own sound doesn't carry over, and it starts as an instrumental. Turn **Instrumental** off and add lyrics to have the melody sung.
+- Covering the whole mix does the same when everything besides the drums is an instrument track. With any recorded audio in the mix, Runo listens to it like before.
 - A cover of a track lands where the original starts. **Mute Original** mutes the old one when the cover can be heard, and **Original Length** asks for the same length.
 - Every version gets its own track, and only the first one plays. Press **Use** in **Results** to switch to another, or the X to stop one you do not want.
 
